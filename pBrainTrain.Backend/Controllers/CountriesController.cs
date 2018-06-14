@@ -11,8 +11,9 @@ using pBrainTrain.Backend.Models;
 using pBrainTrain.Domain;
 
 namespace pBrainTrain.Backend.Controllers
-{
-    public class CountriesController : Controller
+{ 
+      [Authorize(Roles = "Admin")]
+public class CountriesController : Controller
     {
         private LocalDataContext db = new LocalDataContext();
 
