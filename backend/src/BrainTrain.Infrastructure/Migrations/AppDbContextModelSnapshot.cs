@@ -388,6 +388,12 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<DateOnly?>("AdRewardDateUtc")
+                        .HasColumnType("date");
+
+                    b.Property<int>("AdRewardsToday")
+                        .HasColumnType("integer");
+
                     b.Property<string>("AvatarCode")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -436,11 +442,20 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<DateTime>("LivesUpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("MinigameDateUtc")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MinigameXpToday")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
                     b.Property<int>("PerfectSessions")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PremiumUntilUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("SessionsCompleted")
                         .HasColumnType("integer");
