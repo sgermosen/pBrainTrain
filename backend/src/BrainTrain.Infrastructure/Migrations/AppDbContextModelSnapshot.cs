@@ -427,6 +427,12 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<DateOnly?>("FocusDateUtc")
+                        .HasColumnType("date");
+
+                    b.Property<int>("FocusXpToday")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsGuest")
                         .HasColumnType("boolean");
 
