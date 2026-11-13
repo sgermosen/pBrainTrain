@@ -20,6 +20,7 @@ public class DuelRulesTests
     {
         Status = status,
         CreatedAtUtc = Now - createdAgo,
+        ChallengerUserId = 1, // un retador real (null = borró su cuenta, ver DuelDeletedPlayerRulesTests)
         ChallengerScore = challengerScore,
         OpponentUserId = joinedAgo is null ? null : 2,
         OpponentJoinedAtUtc = joinedAgo is null ? null : Now - joinedAgo,

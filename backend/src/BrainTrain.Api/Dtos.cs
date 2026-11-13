@@ -31,6 +31,8 @@ public sealed record ProfileDto(
     bool IsPremium, DateTime? PremiumUntilUtc, bool ShowAds,
     int LeagueTier, string LeagueName, bool Calibrated);
 public sealed record UpdateProfileRequest(string? DisplayName, string? AvatarCode);
+/// <summary>Borrar la cuenta: con email exige su contraseña; un invitado la deja en null.</summary>
+public sealed record DeleteAccountRequest(string? Password);
 
 // ---------- Contenido ----------
 public sealed record CategoryDto(int Id, string Slug, string Name, string Emoji, string Color, string Description);
@@ -159,6 +161,7 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(PortalLoginRequest))]
 [JsonSerializable(typeof(ProfileDto))]
 [JsonSerializable(typeof(UpdateProfileRequest))]
+[JsonSerializable(typeof(DeleteAccountRequest))]
 [JsonSerializable(typeof(LivesDto))]
 [JsonSerializable(typeof(List<CategoryDto>))]
 [JsonSerializable(typeof(StartGameRequest))]

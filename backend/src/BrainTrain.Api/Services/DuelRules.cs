@@ -21,7 +21,8 @@ public enum DuelVerdict
 /// Reglas puras de expiración y abandono de duelos. La "ventana" de cada jugador es la misma
 /// que produce session_expired al enviar (Game:SessionExpiryMinutes) contada desde el inicio
 /// de SU partida: la del retador empieza al crear el duelo; la del rival, al unirse. Pasada su
-/// ventana, un jugador ya no puede enviar, así que el resultado queda decidido.
+/// ventana, un jugador ya no puede enviar, así que el resultado queda decidido. Un jugador que
+/// borró su cuenta (su id quedó en null) tampoco puede enviar: cuenta como fuera de su ventana.
 /// </summary>
 public static class DuelRules
 {
@@ -30,12 +31,15 @@ public static class DuelRules
         if (duel.Status is DuelStatus.Complete or DuelStatus.Expired)
             return DuelVerdict.None;
 
-        var challengerGone = duel.ChallengerScore is null && nowUtc - duel.CreatedAtUtc > sessionWindow;
+        var challengerDeleted = duel.ChallengerUserId is null;
+        var challengerGone = duel.ChallengerScore is null
+                             && (challengerDeleted || nowUtc - duel.CreatedAtUtc > sessionWindow);
 
         if (duel.Status == DuelStatus.WaitingOpponent)
         {
-            // Nadie aceptó en el plazo, o el retador abandonó su partida: ya no hay duelo que jugar.
-            return nowUtc - duel.CreatedAtUtc > waitingExpiry || challengerGone
+            // Nadie aceptó en el plazo, o el retador abandonó su partida o borró su cuenta: ya no
+            // hay duelo que jugar.
+            return nowUtc - duel.CreatedAtUtc > waitingExpiry || challengerGone || challengerDeleted
                 ? DuelVerdict.Expire
                 : DuelVerdict.None;
         }
@@ -44,12 +48,19 @@ public static class DuelRules
         if (duel.ChallengerScore is not null && duel.OpponentScore is not null)
             return DuelVerdict.Complete;
 
+        // En curso siempre hubo rival: si su id está en null, borró su cuenta.
         var opponentStart = duel.OpponentJoinedAtUtc ?? duel.CreatedAtUtc;
-        var opponentGone = duel.OpponentScore is null && nowUtc - opponentStart > sessionWindow;
+        var opponentGone = duel.OpponentScore is null
+                           && (duel.OpponentUserId is null || nowUtc - opponentStart > sessionWindow);
 
         if (challengerGone && opponentGone) return DuelVerdict.Expire;
         if (challengerGone && duel.OpponentScore is not null) return DuelVerdict.ChallengerAbandoned;
         if (opponentGone && duel.ChallengerScore is not null) return DuelVerdict.OpponentAbandoned;
         return DuelVerdict.None; // alguien sigue dentro de su ventana
     }
+
+    /// <summary>¿Alguien aceptó el reto? (también si después borró su cuenta y su id quedó en null).</summary>
+    public static bool HadOpponent(Duel duel) =>
+        duel.OpponentUserId is not null || duel.OpponentJoinedAtUtc is not null
+        || duel.Status is DuelStatus.InProgress or DuelStatus.Complete;
 }

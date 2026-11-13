@@ -40,6 +40,17 @@ public static class MeEndpoints
             return Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
         });
 
+        // Borrar la cuenta y todo lo suyo (B1) → 204. Con email exige la contraseña (400
+        // invalid_password); un invitado no. Lleva el límite "auth" (por IP): la contraseña no se
+        // puede adivinar a fuerza bruta por aquí. Cuerpo opcional para invitados.
+        g.MapPost("/delete", async (DeleteAccountRequest? req, HttpContext http, AccountService accounts,
+                CancellationToken ct) =>
+            {
+                await accounts.DeleteAsync(http.User.UserId(), req?.Password, ct);
+                return Results.NoContent();
+            })
+            .RequireRateLimiting("auth");
+
         g.MapGet("/lives", async (HttpContext http, AppDbContext db, IOptions<GameOptions> opt, CancellationToken ct) =>
         {
             var userId = http.User.UserId();

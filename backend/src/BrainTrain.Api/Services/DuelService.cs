@@ -87,17 +87,20 @@ public sealed class DuelService(
         var sessionCutoff = now - SessionWindow;
 
         // Perezoso: cierra de una vez los públicos que ya no se pueden jugar (mismas reglas que
-        // DuelRules para WaitingOpponent: plazo de espera vencido o retador que abandonó).
+        // DuelRules para WaitingOpponent: plazo de espera vencido, retador que abandonó o que
+        // borró su cuenta).
         await db.Duels
             .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
                         && (d.CreatedAtUtc < waitingCutoff
+                            || d.ChallengerUserId == null
                             || (d.ChallengerScore == null && d.CreatedAtUtc < sessionCutoff)))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.Status, DuelStatus.Expired)
                 .SetProperty(d => d.CompletedAtUtc, (DateTime?)now), ct);
 
         var open = await db.Duels
-            .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent && d.ChallengerUserId != userId
+            .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
+                        && d.ChallengerUserId != null && d.ChallengerUserId != userId
                         && d.CreatedAtUtc >= waitingCutoff
                         && (d.ChallengerScore != null || d.CreatedAtUtc >= sessionCutoff))
             .OrderBy(d => d.CreatedAtUtc)
@@ -225,8 +228,10 @@ public sealed class DuelService(
         var iAmChallenger = d.ChallengerUserId == viewerId;
         return new DuelDto(
             d.Id, d.Code, d.Status,
-            ChallengerName: d.Challenger?.DisplayName ?? "?",
-            OpponentName: d.Opponent?.DisplayName,
+            // Quien borró su cuenta queda en null: los demás lo ven como "Jugador eliminado".
+            ChallengerName: d.ChallengerUserId is null ? DisplayNames.DeletedPlayer : d.Challenger?.DisplayName ?? "?",
+            OpponentName: d.OpponentUserId is not null ? d.Opponent?.DisplayName
+                : DuelRules.HadOpponent(d) ? DisplayNames.DeletedPlayer : null,
             MyScore: iAmChallenger ? d.ChallengerScore : d.OpponentScore,
             TheirScore: iAmChallenger ? d.OpponentScore : d.ChallengerScore,
             IAmChallenger: iAmChallenger,

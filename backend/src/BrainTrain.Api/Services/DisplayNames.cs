@@ -12,6 +12,9 @@ public static class DisplayNames
     public const int MinLength = 2;
     public const int MaxLength = 40;
 
+    /// <summary>Cómo ven los demás (p. ej. en sus duelos) a un jugador que borró su cuenta.</summary>
+    public const string DeletedPlayer = "Jugador eliminado";
+
     /// <summary>Limpia y valida un nombre elegido por el usuario. Lanza GameError 400 bad_name / name_not_allowed.</summary>
     public static string Validate(string? name)
     {

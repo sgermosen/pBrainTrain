@@ -141,6 +141,7 @@ builder.Services.AddResponseCompression(o =>
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<QuestionCatalog>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
 builder.Services.AddScoped<StoreService>();
@@ -214,6 +215,12 @@ app.MapSocial();
 app.MapAdmin();
 app.MapGet("/portal", () => Results.Redirect("/portal/index.html"));
 app.MapGet("/admin", () => Results.Redirect("/admin/index.html"));
+// Borrar la cuenta desde la web (B1): es la URL que piden Google Play y App Store, sin redirección.
+app.MapGet("/account/delete", (IWebHostEnvironment env) =>
+{
+    var page = env.WebRootFileProvider.GetFileInfo("account/delete.html");
+    return page.Exists ? Results.Stream(page.CreateReadStream(), "text/html; charset=utf-8") : Results.NotFound();
+});
 
 app.Run();
 
