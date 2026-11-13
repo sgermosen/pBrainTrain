@@ -20,6 +20,9 @@ public static class L
     private static string T(string es, string en, string pt) =>
         Language switch { "en" => en, "pt" => pt, _ => es };
 
+    /// <summary>Formato de los números enteros que llevan algunos textos (igual en los tres idiomas).</summary>
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.InvariantCulture;
+
     // ---------- Onboarding ----------
     public static string App_Slogan => T(
         "Acertijos, lógica y preguntas capciosas.\nEntrena tu ingenio jugando.",
@@ -68,6 +71,76 @@ public static class L
     public static string Store_WatchAd => T("Ver anuncio", "Watch ad", "Ver anúncio");
     public static string Store_RefillTitle => T("Recarga con monedas", "Refill with coins", "Recarregue com moedas");
     public static string Store_Refill => T("Recargar vidas", "Refill lives", "Recarregar vidas");
+    public static string Store_RefillDone => T("⚡ ¡Vidas recargadas con tus monedas!", "⚡ Lives refilled with your coins!", "⚡ Vidas recarregadas com suas moedas!");
+    public static string Store_LivesGranted(int lives) => string.Format(Culture,
+        T("⚡ +{0} vidas. ¡A jugar!", "⚡ +{0} lives. Let's play!", "⚡ +{0} vidas. Bora jogar!"), lives);
+    public static string Store_CoinsGranted(int coins) => string.Format(Culture,
+        T("🪙 +{0} monedas.", "🪙 +{0} coins.", "🪙 +{0} moedas."), coins);
+    public static string Store_PremiumGranted => T(
+        "⭐ ¡Ya eres Premium! Sin anuncios, 8 vidas y regeneración rápida.",
+        "⭐ You're Premium! No ads, 8 lives and faster refills.",
+        "⭐ Agora você é Premium! Sem anúncios, 8 vidas e recarga mais rápida.");
+    public static string Store_AlreadyCredited => T(
+        "✅ Esa compra ya estaba acreditada en tu cuenta.",
+        "✅ That purchase was already credited to your account.",
+        "✅ Essa compra já estava creditada na sua conta.");
+    public static string Store_PurchasePending => T(
+        "⏳ Tu pago está pendiente. Lo acreditaremos apenas la tienda lo confirme.",
+        "⏳ Your payment is pending. We'll credit it as soon as the store confirms it.",
+        "⏳ Seu pagamento está pendente. Vamos creditar assim que a loja confirmar.");
+    public static string Store_PurchaseSavedOffline => T(
+        "Sin conexión con el servidor. Tu compra quedó guardada y se acreditará al volver a abrir la tienda.",
+        "Couldn't reach the server. Your purchase is saved and will be credited the next time you open the store.",
+        "Sem conexão com o servidor. Sua compra ficou salva e será creditada quando você abrir a loja de novo.");
+    public static string Store_PurchasesRecovered(int count) => string.Format(Culture, T(
+        "🎁 Recuperamos {0} compra(s) que habían quedado pendientes. ¡Ya están en tu cuenta!",
+        "🎁 We recovered {0} purchase(s) that were left pending. They're in your account now!",
+        "🎁 Recuperamos {0} compra(s) que tinham ficado pendentes. Já estão na sua conta!"), count);
+    public static string Store_StoreUnavailable => T(
+        "La tienda de tu plataforma no está disponible ahora. Inténtalo más tarde.",
+        "Your platform's store isn't available right now. Please try again later.",
+        "A loja da sua plataforma não está disponível agora. Tente mais tarde.");
+    public static string Store_ProductUnavailable => T(
+        "Este paquete no está disponible en tu tienda.",
+        "This pack isn't available in your store.",
+        "Este pacote não está disponível na sua loja.");
+    public static string Store_NotAllowed => T(
+        "Este dispositivo no permite compras (revisa el control parental).",
+        "This device doesn't allow purchases (check parental controls).",
+        "Este dispositivo não permite compras (verifique o controle parental).");
+    public static string Store_PurchaseFailed => T(
+        "No se pudo completar la compra. Inténtalo de nuevo.",
+        "The purchase couldn't be completed. Please try again.",
+        "Não foi possível concluir a compra. Tente novamente.");
+    public static string Store_AdUnavailable => T(
+        "No hay anuncios disponibles ahora. Prueba en un rato.",
+        "No ads available right now. Try again in a bit.",
+        "Não há anúncios disponíveis agora. Tente daqui a pouco.");
+    public static string Store_AdDismissed => T(
+        "Mira el anuncio hasta el final para ganar la vida.",
+        "Watch the ad to the end to earn the life.",
+        "Assista ao anúncio até o fim para ganhar a vida.");
+    public static string Store_AdVerifying => T("⏳ Verificando tu anuncio…", "⏳ Verifying your ad…", "⏳ Verificando seu anúncio…");
+    public static string Store_AdPendingReward => T(
+        "Tu anuncio se está verificando. Toca «Reclamar mi vida» en unos segundos.",
+        "Your ad is still being verified. Tap “Claim my life” in a few seconds.",
+        "Seu anúncio ainda está sendo verificado. Toque em “Resgatar minha vida” em alguns segundos.");
+    public static string Store_ClaimPendingReward => T("❤️ Reclamar mi vida", "❤️ Claim my life", "❤️ Resgatar minha vida");
+    public static string Store_AdLifeGranted(int remainingToday) => string.Format(Culture, T(
+        "❤️ ¡+1 vida! Te quedan {0} anuncios hoy.",
+        "❤️ +1 life! {0} ads left today.",
+        "❤️ +1 vida! Restam {0} anúncios hoje."), remainingToday);
+    public static string Store_LivesFull => T(
+        "❤️ Ya tienes las vidas completas: guarda el anuncio para cuando lo necesites.",
+        "❤️ Your lives are already full: save the ad for when you need it.",
+        "❤️ Suas vidas já estão completas: guarde o anúncio para quando precisar.");
+    public static string Store_PremiumNoAds => T(
+        "⭐ Eres Premium: no necesitas anuncios.",
+        "⭐ You're Premium: no ads needed.",
+        "⭐ Você é Premium: não precisa de anúncios.");
+
+    // ---------- Comunes ----------
+    public static string Common_Offline => T("Sin conexión. Revisa tu internet.", "No connection. Check your internet.", "Sem conexão. Verifique sua internet.");
 
     // ---------- Práctica offline ----------
     public static string Practice_Title => T("📴 Práctica", "📴 Practice", "📴 Prática");

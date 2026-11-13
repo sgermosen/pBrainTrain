@@ -17,8 +17,11 @@ public sealed record ReviewItem(
 /// el momento de aprendizaje más importante de la app.
 /// </summary>
 public partial class ResultsViewModel(
-    GameFlow flow, INavigationService nav, IShareService? share = null, ISfxPlayer? sfx = null) : ObservableObject
+    GameFlow flow, INavigationService nav, IShareService? share = null, ISfxPlayer? sfx = null,
+    IAdService? ads = null) : ObservableObject
 {
+    private bool _transitionAdHandled;
+
     [ObservableProperty] private string _headline = "";
     [ObservableProperty] private string _scoreLabel = "";
     [ObservableProperty] private string _xpLabel = "";
@@ -67,10 +70,33 @@ public partial class ResultsViewModel(
     }
 
     [RelayCommand]
-    private Task PlayAgainAsync() => nav.GoToAsync("//home");
+    private async Task PlayAgainAsync()
+    {
+        await ShowTransitionAdAsync();
+        await nav.GoToAsync("//home");
+    }
 
     [RelayCommand]
-    private Task GoHomeAsync() => nav.GoToAsync("//home");
+    private async Task GoHomeAsync()
+    {
+        await ShowTransitionAdAsync();
+        await nav.GoToAsync("//home");
+    }
+
+    /// <summary>
+    /// Al salir de Resultados (pausa natural, nunca durante el juego) cuenta la partida para el
+    /// intersticial cada N partidas. Una sola vez por partida; nunca para Premium (ShowAds=false)
+    /// ni después del test inicial de nivel.
+    /// </summary>
+    private async Task ShowTransitionAdAsync()
+    {
+        if (_transitionAdHandled || ads is null || flow.LastResult is not { } result)
+            return;
+        _transitionAdHandled = true;
+        if (flow.Mode == GameModes.Calibration)
+            return;
+        await ads.ShowInterstitialIfDueAsync(result.Profile.ShowAds);
+    }
 
     /// <summary>Comparte el resultado estilo Wordle: cuadrícula de emojis sin spoilers.</summary>
     [RelayCommand]

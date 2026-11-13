@@ -92,32 +92,48 @@ public sealed class NoopReminderScheduler : IReminderScheduler
     public Task<bool> RequestPermissionAsync() => Task.FromResult(false);
 }
 
+#if DEBUG
 /// <summary>
-/// Anuncios simulados para desarrollo: "muestra" el rewarded con una pequeña
-/// espera y devuelve completado. En producción se reemplaza por AdMob
-/// (Plugin.MauiMTAdmob) — pasos exactos en docs/PUBLICACION.md.
+/// Anuncios simulados (solo Debug, cuando la app se compila sin AdMob): el recompensado "dura"
+/// un momento y se completa; no hay banner. El backend de desarrollo (Ads:RequireSsv=false)
+/// acredita la vida sin aviso SSV.
 /// </summary>
-public sealed class SandboxAdService : IAdService
+public sealed class SandboxAdService() : AdServiceBase(InterstitialPolicy.Default)
 {
-    public bool BannerEnabled => false;
+    public override bool BannerEnabled => false;
+    public override bool RewardedEnabled => true;
+    protected override bool InterstitialEnabled => true;
 
-    public async Task<bool> ShowRewardedAdAsync(CancellationToken ct = default)
+    protected override async Task<RewardedAdResult> PresentRewardedAsync(string ssvUserId, CancellationToken ct)
     {
         await Task.Delay(1200, ct); // simula la duración del anuncio
-        return true;
+        return RewardedAdResult.Earned;
     }
 
-    public Task ShowInterstitialIfDueAsync(CancellationToken ct = default) => Task.CompletedTask;
+    protected override Task<bool> PresentInterstitialAsync(CancellationToken ct)
+    {
+        System.Diagnostics.Debug.WriteLine("[Anuncios] Intersticial simulado.");
+        return Task.FromResult(true);
+    }
 }
 
 /// <summary>
-/// Compra sandbox para desarrollo: el backend (con Store:AllowTestReceipts=true)
-/// acepta el recibo "TEST-OK". En producción se reemplaza por Google Play
-/// Billing / StoreKit — pasos exactos en docs/PUBLICACION.md.
+/// Compra sandbox (solo Debug): el backend con Store:AllowTestReceipts=true acepta el recibo
+/// "TEST-OK". La tienda real (Play Billing / StoreKit) es <see cref="StorePurchaser"/>.
 /// </summary>
 public sealed class SandboxPurchaser : IPlatformPurchaser
 {
     public Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default) =>
         Task.FromResult<PlatformPurchase?>(
-            new PlatformPurchase("Test", $"sandbox-{Guid.NewGuid():N}", "TEST-OK"));
+            new PlatformPurchase(StorePlatforms.Test, $"sandbox-{Guid.NewGuid():N}", "TEST-OK") { ProductId = productId });
+
+    public Task FinalizeAsync(PlatformPurchase purchase, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(
+        IEnumerable<string> productIds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+
+    public Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PlatformPurchase>>([]);
 }
+#endif

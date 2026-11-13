@@ -16,27 +16,116 @@ public interface IReminderScheduler
     Task<bool> RequestPermissionAsync();
 }
 
-/// <summary>Resultado de una compra nativa (Google Play / App Store).</summary>
-public sealed record PlatformPurchase(string Platform, string TransactionId, string Receipt);
-
-/// <summary>
-/// Abstracción del billing nativo. La implementación de producción usa
-/// Google Play Billing / StoreKit; en desarrollo se usa el sandbox del backend.
-/// </summary>
-public interface IPlatformPurchaser
+/// <summary>Plataformas de pago tal como las entiende el backend (enum StorePlatform como texto).</summary>
+public static class StorePlatforms
 {
-    Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default);
+    public const string GooglePlay = "GooglePlay";
+    public const string AppStore = "AppStore";
+    /// <summary>Sandbox de desarrollo: el backend con Store:AllowTestReceipts acepta el recibo "TEST-OK".</summary>
+    public const string Test = "Test";
 }
 
 /// <summary>
-/// Anuncios de la plataforma (AdMob). El rewarded devuelve true solo si el
-/// usuario completó el anuncio; el servidor otorga la recompensa con tope diario.
+/// Compra nativa lista para canjear en el servidor. Contrato de recibos:
+/// GooglePlay → TransactionId = orderId, Receipt = purchaseToken;
+/// AppStore → TransactionId = transactionId de StoreKit, Receipt = JWS firmado de la transacción (o "").
+/// </summary>
+public sealed record PlatformPurchase(string Platform, string TransactionId, string Receipt)
+{
+    /// <summary>Producto comprado (hace falta para canjear compras recuperadas).</summary>
+    public string ProductId { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Pago aún sin confirmar (efectivo en Play, "Pedir permiso" en iOS): no se canjea todavía;
+    /// se recupera cuando la tienda lo confirme.
+    /// </summary>
+    public bool IsPending { get; init; }
+}
+
+/// <summary>Por qué falló una operación de la tienda nativa.</summary>
+public enum PurchaseFailure
+{
+    /// <summary>La tienda no está disponible (sin Play Store/App Store, sin cuenta o sin conexión con la tienda).</summary>
+    StoreUnavailable,
+    /// <summary>El producto no existe en la tienda (no creado en Play Console / App Store Connect).</summary>
+    ProductUnavailable,
+    /// <summary>Ya hay una compra de ese producto sin cerrar: hay que canjearla y consumirla primero.</summary>
+    AlreadyOwned,
+    /// <summary>El usuario no puede pagar (control parental, restricciones del dispositivo).</summary>
+    NotAllowed,
+    /// <summary>Error de red hablando con la tienda.</summary>
+    Network,
+    Unknown
+}
+
+/// <summary>Error de la tienda nativa traducido a algo que la app sabe explicar.</summary>
+public sealed class PurchaseFailedException(PurchaseFailure reason, string? detail = null, Exception? inner = null)
+    : Exception(detail ?? reason.ToString(), inner)
+{
+    public PurchaseFailure Reason { get; } = reason;
+}
+
+/// <summary>
+/// Billing nativo (Google Play Billing / StoreKit 2; en Debug, el sandbox del backend).
+/// Todos los productos son consumibles: se cierran con <see cref="FinalizeAsync"/> SOLO después de que el
+/// servidor confirmó el canje, así una caída a mitad de camino nunca se lleva el dinero sin entregar nada.
+/// </summary>
+public interface IPlatformPurchaser
+{
+    /// <summary>Lanza el flujo de compra nativo. null = el usuario canceló.</summary>
+    /// <exception cref="PurchaseFailedException">La tienda no pudo completar la compra.</exception>
+    Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Cierra la compra en la tienda (consumir en Android / terminar la transacción en iOS) para que el
+    /// consumible pueda volver a comprarse. Llamar solo cuando el servidor ya la acreditó.
+    /// </summary>
+    /// <exception cref="PurchaseFailedException">La tienda no pudo cerrarla (se reintenta en la próxima recuperación).</exception>
+    Task FinalizeAsync(PlatformPurchase purchase, CancellationToken ct = default);
+
+    /// <summary>Precio local de la tienda por id de producto (p. ej. "RD$ 59.00"). Nunca lanza: sin datos, vacío.</summary>
+    Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(IEnumerable<string> productIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Compras pagadas que aún no se cerraron (la app se cerró o falló la red antes del canje).
+    /// Nunca lanza: si la tienda no responde, devuelve una lista vacía.
+    /// </summary>
+    Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default);
+}
+
+/// <summary>Resultado de un anuncio recompensado.</summary>
+public enum RewardedAdResult
+{
+    /// <summary>El usuario vio el anuncio completo: toca reclamar la recompensa al servidor.</summary>
+    Earned,
+    /// <summary>El usuario lo cerró antes de terminar.</summary>
+    Dismissed,
+    /// <summary>No hubo anuncio (sin conexión, sin inventario, sin consentimiento o sin configurar).</summary>
+    Unavailable
+}
+
+/// <summary>
+/// Anuncios (AdMob). Nunca se muestran a quien no los ve (Premium): los llamadores pasan
+/// <c>ProfileDto.ShowAds</c>. El recompensado viaja con verificación del lado del servidor (SSV) y el id
+/// del perfil como userId; el servidor otorga la vida al recibir el aviso firmado de AdMob.
 /// </summary>
 public interface IAdService
 {
+    /// <summary>Hay unidad banner configurada (el banner va en Home).</summary>
     bool BannerEnabled { get; }
-    Task<bool> ShowRewardedAdAsync(CancellationToken ct = default);
-    Task ShowInterstitialIfDueAsync(CancellationToken ct = default);
+
+    /// <summary>Hay unidad recompensada configurada ("Vida gratis" de la tienda).</summary>
+    bool RewardedEnabled { get; }
+
+    /// <summary>Muestra un recompensado; <paramref name="ssvUserId"/> llega al callback SSV de AdMob como user_id.</summary>
+    Task<RewardedAdResult> ShowRewardedAdAsync(string ssvUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Llamar UNA vez por partida terminada, en la transición al salir de Resultados. Muestra un
+    /// intersticial cada N partidas (con un mínimo de tiempo entre ellos) y nunca si
+    /// <paramref name="userSeesAds"/> es false.
+    /// </summary>
+    Task ShowInterstitialIfDueAsync(bool userSeesAds, CancellationToken ct = default);
 }
 
 /// <summary>Reproductor de los audios locales de la sección Enfoque (loops + campana).</summary>

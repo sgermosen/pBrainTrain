@@ -7,7 +7,8 @@
              x:DataType="vm:HomeViewModel"
              Style="{StaticResource PageStyle}">
 
-    <RefreshView Command="{Binding LoadCommand}" IsRefreshing="{Binding IsBusy}">
+    <Grid RowDefinitions="*,Auto">
+    <RefreshView Grid.Row="0" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsBusy}">
         <ScrollView>
             <VerticalStackLayout Padding="20,32,20,24" Spacing="16">
 
@@ -162,4 +163,9 @@
             </VerticalStackLayout>
         </ScrollView>
     </RefreshView>
+
+    <!-- Banner de AdMob anclado al pie (fuera del scroll). Lo crea HomePage.xaml.cs solo si ShowBanner:
+         con unidad banner configurada y para quien ve anuncios (nunca Premium). -->
+    <ContentView Grid.Row="1" x:Name="BannerSlot" IsVisible="{Binding ShowBanner}" />
+    </Grid>
 </ContentPage>

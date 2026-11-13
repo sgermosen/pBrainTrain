@@ -3,29 +3,38 @@ using BrainTrain.App.Core.ViewModels;
 using BrainTrain.App.Pages;
 using BrainTrain.App.Services;
 using Microsoft.Extensions.Logging;
+#if ADMOB
+using Plugin.MauiMtAdmob;
+#endif
 
 namespace BrainTrain.App;
 
 public static class MauiProgram
 {
     /// <summary>
-    /// URL base de la API. En Android el emulador ve la máquina host como 10.0.2.2.
-    /// En Release apunta al dominio de producción (configurar antes de publicar).
+    /// URL base de la API, fijada al compilar con la propiedad MSBuild ApiBaseUrl
+    /// (<c>-p:ApiBaseUrl=https://api.midominio.com/</c>). En Debug: 10.0.2.2 en el emulador
+    /// Android (la máquina host) y localhost en iOS/Mac. Ver BrainTrain.App.csproj.
     /// </summary>
-#if DEBUG
-    public const string ApiBaseUrl = "http://10.0.2.2:5116/";
-#else
-    public const string ApiBaseUrl = "https://api.tudominio.com/"; // TODO: dominio real antes de publicar
-#endif
+    public static readonly Uri ApiBaseUrl = ApiEndpoint.NormalizeBaseUrl(BuildConfig.ApiBaseUrl);
 
     public static MauiApp CreateMauiApp()
     {
         // Idioma de la UI (es/en/pt) elegido en Ajustes.
         BrainTrain.App.Core.L.SetLanguage(Preferences.Get(BrainTrain.App.Core.L.PrefKey, "es"));
 
+#if IOS || MACCATALYST
+        // Consumibles: la transacción se termina SOLO cuando el servidor acreditó la compra
+        // (StorePurchaser.FinalizeAsync). Debe fijarse antes del primer acceso a CrossInAppBilling.
+        Plugin.InAppBilling.InAppBillingImplementation.FinishAllTransactions = false;
+#endif
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+#if ADMOB
+            .UseMauiMTAdmob()
+#endif
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -41,7 +50,7 @@ public static class MauiProgram
         // ---------- Núcleo ----------
         services.AddSingleton<ITokenStore, SecureStorageTokenStore>();
         services.AddSingleton(sp => new ApiClient(
-            new HttpClient { BaseAddress = new Uri(ApiBaseUrl), Timeout = TimeSpan.FromSeconds(20) },
+            new HttpClient { BaseAddress = ApiBaseUrl, Timeout = TimeSpan.FromSeconds(20) },
             sp.GetRequiredService<ITokenStore>()));
         services.AddSingleton<GameFlow>();
         services.AddSingleton<INavigationService, ShellNavigationService>();
@@ -52,11 +61,24 @@ public static class MauiProgram
 #else
         services.AddSingleton<IReminderScheduler, NoopReminderScheduler>();
 #endif
-        // Compras: sandbox en DEBUG (backend con AllowTestReceipts). Para producción,
-        // sustituir por la integración de Google Play Billing / StoreKit (ver PUBLICACION.md).
+        // Compras: Google Play Billing / StoreKit 2. En Debug, el sandbox del backend
+        // (Store:AllowTestReceipts) salvo que se compile con -p:UseStoreBilling=true.
+#if DEBUG && !STORE_BILLING
         services.AddSingleton<IPlatformPurchaser, SandboxPurchaser>();
-        // Anuncios: simulados en dev; producción usa AdMob (ver PUBLICACION.md).
+#else
+        services.AddSingleton<IPlatformPurchaser, StorePurchaser>();
+#endif
+        services.AddSingleton<PurchaseRedeemer>();
+
+        // Anuncios: AdMob cuando la app se compiló con App ID (en Debug, los IDs de prueba de Google).
+        // Sin App ID: en Debug, anuncios simulados; en Release, ninguno.
+#if ADMOB
+        services.AddSingleton<IAdService, AdMobAdService>();
+#elif DEBUG
         services.AddSingleton<IAdService, SandboxAdService>();
+#else
+        services.AddSingleton<IAdService, NoAdsService>();
+#endif
         // Audio de la sección Enfoque (loops procedurales locales).
         services.AddSingleton(Plugin.Maui.Audio.AudioManager.Current);
         services.AddSingleton<IFocusAudioPlayer, FocusAudioPlayer>();

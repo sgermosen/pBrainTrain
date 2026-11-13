@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -129,33 +130,18 @@ public partial class LeaderboardViewModel(ApiClient api) : ObservableObject
 }
 
 // ---------------------------------------------------------------- Tienda
+/// <summary>
+/// Tienda: paquetes con el precio local de la tienda, compra nativa con canje verificado en el
+/// servidor (la compra se cierra en la tienda solo después de que el servidor la acreditó), recuperación
+/// de compras que quedaron a medias y vida gratis por anuncio recompensado (SSV).
+/// </summary>
 public partial class StoreViewModel(
-    ApiClient api, IPlatformPurchaser purchaser, IAdService ads) : ObservableObject
+    ApiClient api, IPlatformPurchaser purchaser, IAdService ads,
+    AdRewardRetry? adRewardRetry = null, PurchaseRedeemer? redeemer = null) : ObservableObject
 {
-    [ObservableProperty] private int? _adLivesRemaining;
-
-    /// <summary>Ver un anuncio recompensado a cambio de una vida (tope diario en el servidor).</summary>
-    [RelayCommand]
-    private async Task WatchAdForLifeAsync()
-    {
-        if (IsBusy) return;
-        IsBusy = true;
-        Error = null;
-        Message = null;
-        try
-        {
-            if (!await ads.ShowRewardedAdAsync())
-                return; // el usuario cerró el anuncio antes de terminar
-
-            var reward = await api.ClaimAdRewardAsync();
-            Profile = reward.Profile;
-            AdLivesRemaining = reward.RemainingToday;
-            Message = $"❤️ ¡+1 vida! Te quedan {reward.RemainingToday} anuncios hoy.";
-        }
-        catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión."; }
-        finally { IsBusy = false; }
-    }
+    // En la app es el mismo PurchaseRedeemer (singleton) que usa la recuperación al arrancar.
+    private readonly PurchaseRedeemer _redeemer = redeemer ?? new PurchaseRedeemer(api, purchaser);
+    private readonly AdRewardRetry _retry = adRewardRetry ?? AdRewardRetry.Default;
 
     public ObservableCollection<StoreProductDto> Products { get; } = [];
     [ObservableProperty] private ProfileDto? _profile;
@@ -163,6 +149,18 @@ public partial class StoreViewModel(
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _message;
+    [ObservableProperty] private int? _adLivesRemaining;
+
+    /// <summary>
+    /// Se vio un anuncio completo pero el servidor todavía no recibió el aviso SSV de AdMob:
+    /// se puede reclamar la vida sin ver otro anuncio.
+    /// </summary>
+    [ObservableProperty] private bool _hasPendingAdReward;
+
+    /// <summary>"Vida gratis" visible solo si hay anuncios configurados y el usuario los ve (no Premium).</summary>
+    public bool CanWatchAds => ads.RewardedEnabled && Profile?.ShowAds == true;
+
+    partial void OnProfileChanged(ProfileDto? value) => OnPropertyChanged(nameof(CanWatchAds));
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -172,13 +170,28 @@ public partial class StoreViewModel(
         try
         {
             var catalog = await api.GetStoreCatalogAsync();
+            // Precio local de la tienda (moneda e impuestos del usuario); si no hay, el PriceHint del servidor.
+            var localPrices = await purchaser.GetLocalizedPricesAsync(catalog.Products.Select(p => p.ProductId));
             Products.Clear();
-            foreach (var p in catalog.Products) Products.Add(p);
+            foreach (var p in catalog.Products)
+                Products.Add(localPrices.TryGetValue(p.ProductId, out var price) && !string.IsNullOrWhiteSpace(price)
+                    ? p with { PriceHint = price }
+                    : p);
             RefillCoinCost = catalog.RefillCoinCost;
             Profile = await api.GetProfileAsync();
+
+            // Compras pagadas que quedaron sin canjear (app cerrada o sin red a mitad de la compra).
+            var recovered = await _redeemer.RecoverUnfinishedAsync();
+            if (recovered.Count > 0)
+            {
+                Profile = recovered.LastOrDefault(r => r.Response is not null)?.Response?.Profile
+                          ?? await api.GetProfileAsync();
+                Message = L.Store_PurchasesRecovered(recovered.Count);
+            }
         }
         catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión."; }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
         finally { IsBusy = false; }
     }
 
@@ -191,21 +204,158 @@ public partial class StoreViewModel(
         Message = null;
         try
         {
-            // 1) Compra nativa en la tienda de la plataforma.
-            var purchase = await purchaser.BuyAsync(product.ProductId);
-            if (purchase is null) return; // usuario canceló
+            if (await BuyAndRedeemAsync(product))
+                await RedeemLeftoverPurchaseAsync();
+        }
+        finally { IsBusy = false; }
+    }
 
-            // 2) Canje verificado en el servidor (anti-fraude).
-            var result = await api.PurchaseAsync(new PurchaseRequest(
-                purchase.Platform, product.ProductId, purchase.TransactionId, purchase.Receipt));
-            Profile = result.Profile;
-            Message = result.LivesGranted > 0
-                ? $"⚡ +{result.LivesGranted} vidas. ¡A jugar!"
-                : $"🪙 +{result.CoinsGranted} monedas.";
+    /// <summary>Compra y canje. Devuelve true si la tienda dijo que ya hay una compra igual sin cerrar.</summary>
+    private async Task<bool> BuyAndRedeemAsync(StoreProductDto product)
+    {
+        PlatformPurchase? purchase = null;
+        try
+        {
+            // 1) Compra nativa en la tienda de la plataforma.
+            purchase = await purchaser.BuyAsync(product.ProductId);
+            if (purchase is null) return false; // el usuario canceló
+            if (string.IsNullOrEmpty(purchase.ProductId))
+                purchase = purchase with { ProductId = product.ProductId };
+            if (purchase.IsPending)
+            {
+                Message = L.Store_PurchasePending; // se acredita cuando la tienda lo confirme
+                return false;
+            }
+
+            // 2) Canje verificado en el servidor; 3) solo entonces se consume/termina en la tienda.
+            var redeemed = await _redeemer.RedeemAsync(purchase);
+            if (redeemed.Response is { } result)
+            {
+                Profile = result.Profile;
+                Message = DescribeGrant(result);
+            }
+            else
+            {
+                Profile = await api.GetProfileAsync();
+                Message = L.Store_AlreadyCredited;
+            }
+        }
+        catch (PurchaseFailedException e) when (e.Reason == PurchaseFailure.AlreadyOwned) { return true; }
+        catch (PurchaseFailedException e) { Error = Describe(e.Reason); }
+        catch (ApiException e) { Error = e.Message; } // recibo rechazado: la compra NO se cierra en la tienda
+        catch (HttpRequestException) { Error = purchase is null ? L.Common_Offline : L.Store_PurchaseSavedOffline; }
+        catch (TaskCanceledException) { Error = purchase is null ? L.Common_Offline : L.Store_PurchaseSavedOffline; }
+        return false;
+    }
+
+    /// <summary>Una compra anterior de este producto quedó sin cerrar: se canjea ahora para poder recomprar.</summary>
+    private async Task RedeemLeftoverPurchaseAsync()
+    {
+        try
+        {
+            var recovered = await _redeemer.RecoverUnfinishedAsync();
+            if (recovered.Count == 0)
+            {
+                Error = L.Store_PurchaseFailed;
+                return;
+            }
+            Profile = await api.GetProfileAsync();
+            Message = L.Store_PurchasesRecovered(recovered.Count);
         }
         catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión."; }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
+    }
+
+    /// <summary>Ver un anuncio recompensado a cambio de una vida (tope diario en el servidor).</summary>
+    [RelayCommand]
+    private async Task WatchAdForLifeAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        Error = null;
+        Message = null;
+        var earned = false;
+        try
+        {
+            Profile ??= await api.GetProfileAsync();
+            if (!Profile.ShowAds)
+            {
+                Message = L.Store_PremiumNoAds; // Premium: nada de anuncios
+                return;
+            }
+            if (Profile.Lives.Current >= Profile.Lives.Max)
+            {
+                Message = L.Store_LivesFull; // el servidor no daría la vida: no se gasta un anuncio
+                return;
+            }
+
+            // SSV: AdMob avisa al servidor con user_id = id del perfil; el servidor guarda la recompensa.
+            var result = await ads.ShowRewardedAdAsync(Profile.Id.ToString(CultureInfo.InvariantCulture));
+            if (result == RewardedAdResult.Dismissed) { Message = L.Store_AdDismissed; return; }
+            if (result == RewardedAdResult.Unavailable) { Error = L.Store_AdUnavailable; return; }
+
+            earned = true;
+            await ClaimAdRewardAsync();
+        }
+        catch (ApiException e) { Error = e.Message; }
+        catch (HttpRequestException) { OnClaimOffline(earned); }
+        catch (TaskCanceledException) { OnClaimOffline(earned); }
         finally { IsBusy = false; }
+    }
+
+    /// <summary>Reclama una recompensa ya vista cuya verificación SSV tardó (sin ver otro anuncio).</summary>
+    [RelayCommand]
+    private async Task ClaimPendingAdRewardAsync()
+    {
+        if (IsBusy || !HasPendingAdReward) return;
+        IsBusy = true;
+        Error = null;
+        Message = null;
+        try { await ClaimAdRewardAsync(); }
+        catch (ApiException e) { HasPendingAdReward = false; Error = e.Message; }
+        catch (HttpRequestException) { OnClaimOffline(true); }
+        catch (TaskCanceledException) { OnClaimOffline(true); }
+        finally { IsBusy = false; }
+    }
+
+    /// <summary>
+    /// POST reward-life. Con Ads:RequireSsv el servidor responde 409 ad_not_verified_yet mientras no le
+    /// llega el aviso de AdMob: se reintenta (por defecto 3 veces cada 2 s) y, si sigue sin llegar,
+    /// queda "pendiente" para reclamarla con un toque.
+    /// </summary>
+    private async Task ClaimAdRewardAsync()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var reward = await api.ClaimAdRewardAsync();
+                Profile = reward.Profile;
+                AdLivesRemaining = reward.RemainingToday;
+                HasPendingAdReward = false;
+                Message = L.Store_AdLifeGranted(reward.RemainingToday);
+                return;
+            }
+            catch (ApiException e) when (e.Status == 409 && e.Code == "ad_not_verified_yet")
+            {
+                if (attempt >= _retry.Retries)
+                {
+                    HasPendingAdReward = true;
+                    Message = L.Store_AdPendingReward;
+                    return;
+                }
+                Message = L.Store_AdVerifying;
+                await Task.Delay(_retry.Delay);
+            }
+        }
+    }
+
+    private void OnClaimOffline(bool earned)
+    {
+        // Si el anuncio ya se vio, la recompensa sigue guardada en el servidor: se reclama al volver la red.
+        HasPendingAdReward |= earned;
+        Error = L.Common_Offline;
     }
 
     [RelayCommand]
@@ -218,12 +368,28 @@ public partial class StoreViewModel(
         try
         {
             Profile = await api.RefillWithCoinsAsync();
-            Message = "⚡ ¡Vidas recargadas con tus monedas!";
+            Message = L.Store_RefillDone;
         }
         catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión."; }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
         finally { IsBusy = false; }
     }
+
+    private static string DescribeGrant(PurchaseResponse result) =>
+        result.LivesGranted > 0 ? L.Store_LivesGranted(result.LivesGranted)
+        : result.CoinsGranted > 0 ? L.Store_CoinsGranted(result.CoinsGranted)
+        : result.Profile.IsPremium ? L.Store_PremiumGranted
+        : L.Store_AlreadyCredited;
+
+    private static string Describe(PurchaseFailure reason) => reason switch
+    {
+        PurchaseFailure.StoreUnavailable => L.Store_StoreUnavailable,
+        PurchaseFailure.ProductUnavailable => L.Store_ProductUnavailable,
+        PurchaseFailure.NotAllowed => L.Store_NotAllowed,
+        PurchaseFailure.Network => L.Common_Offline,
+        _ => L.Store_PurchaseFailed
+    };
 }
 
 // ---------------------------------------------------------------- Ajustes

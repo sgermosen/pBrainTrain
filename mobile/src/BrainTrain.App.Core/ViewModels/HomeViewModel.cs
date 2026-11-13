@@ -9,8 +9,13 @@ namespace BrainTrain.App.Core.ViewModels;
 /// destacado, juego rápido y categorías.
 /// </summary>
 public partial class HomeViewModel(
-    ApiClient api, GameFlow flow, INavigationService nav, ISfxPlayer? sfx = null) : ObservableObject
+    ApiClient api, GameFlow flow, INavigationService nav, ISfxPlayer? sfx = null, IAdService? ads = null) : ObservableObject
 {
+    /// <summary>Banner de AdMob al pie de Home: solo con unidad configurada y para quien ve anuncios (no Premium).</summary>
+    public bool ShowBanner => ads?.BannerEnabled == true && Profile?.ShowAds == true;
+
+    partial void OnProfileChanged(ProfileDto? value) => OnPropertyChanged(nameof(ShowBanner));
+
     [ObservableProperty] private ProfileDto? _profile;
     [ObservableProperty] private DailyStatusDto? _daily;
     [ObservableProperty] private bool _isBusy;

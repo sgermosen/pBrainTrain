@@ -13,6 +13,12 @@
 		<Nullable>enable</Nullable>
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
+		<!--
+		  Versión fija de .NET MAUI (no la del workload instalado): las referencias implícitas del SDK
+		  (Resizetizer, Essentials) usan esta misma propiedad, así que todo queda alineado y reproducible.
+		-->
+		<MauiVersion>10.0.120</MauiVersion>
+
 		<!-- Display name -->
 		<ApplicationTitle>BrainTrain</ApplicationTitle>
 
@@ -23,9 +29,67 @@
 		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<!-- iOS 15.4: mínimo que declara Plugin.MauiMTAdmob para su SDK de Google Mobile Ads 12 (StoreKit 2 pide 15.0). -->
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.4</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+	</PropertyGroup>
+
+	<!--
+	  ======================= Configuración de publicación (propiedades MSBuild) =======================
+	  Publicación y CI las pasan con -p:Nombre=valor. Ningún ID ni secreto vive en el repositorio.
+
+	    ApiBaseUrl           URL base de la API. Por defecto: Debug → http://10.0.2.2:5116/ (emulador Android)
+	                         o http://localhost:5116/ (iOS/Mac); Release → el marcador https://api.tudominio.com/.
+	    AdMobAppIdAndroid    App ID de AdMob de Android (ca-app-pub-XXXX~YYYY).
+	    AdMobAppIdIos        App ID de AdMob de iOS.
+	    AdMobRewardedId      Unidad recompensada (ca-app-pub-XXXX/ZZZZ) de la plataforma que se compila.
+	    AdMobBannerId        Unidad banner (Home).
+	    AdMobInterstitialId  Unidad intersticial (cada N partidas).
+	    AdMobLicense         Opcional: licencia de Plugin.MauiMTAdmob. Activa el formulario de consentimiento UMP.
+	    UseStoreBilling      Debug: true para probar la tienda real (Play/StoreKit) en vez del sandbox del backend.
+
+	  En Debug, las unidades vacías toman los IDs de prueba públicos de Google.
+	  Sin App ID de AdMob para la plataforma (Release por defecto) la app se compila SIN el SDK de anuncios:
+	  arranca normal y no muestra anuncios. Ejemplo de publicación Android:
+	    dotnet publish -f net10.0-android -c Release -p:ApiBaseUrl=https://api.midominio.com/
+	      -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ ...
+	-->
+	<PropertyGroup>
+		<BtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</BtPlatform>
+
+		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">http://10.0.2.2:5116/</ApiBaseUrl>
+		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug'">http://localhost:5116/</ApiBaseUrl>
+		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.tudominio.com/</ApiBaseUrl>
+	</PropertyGroup>
+
+	<!-- IDs de prueba públicos de Google (solo Debug): https://developers.google.com/admob/android/test-ads -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">
+		<AdMobAppIdAndroid Condition="'$(AdMobAppIdAndroid)' == ''">ca-app-pub-3940256099942544~3347511713</AdMobAppIdAndroid>
+		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/5224354917</AdMobRewardedId>
+		<AdMobBannerId Condition="'$(AdMobBannerId)' == ''">ca-app-pub-3940256099942544/9214589741</AdMobBannerId>
+		<AdMobInterstitialId Condition="'$(AdMobInterstitialId)' == ''">ca-app-pub-3940256099942544/1033173712</AdMobInterstitialId>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'ios'">
+		<AdMobAppIdIos Condition="'$(AdMobAppIdIos)' == ''">ca-app-pub-3940256099942544~1458002511</AdMobAppIdIos>
+		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/1712485313</AdMobRewardedId>
+		<AdMobBannerId Condition="'$(AdMobBannerId)' == ''">ca-app-pub-3940256099942544/2435281174</AdMobBannerId>
+		<AdMobInterstitialId Condition="'$(AdMobInterstitialId)' == ''">ca-app-pub-3940256099942544/4411468910</AdMobInterstitialId>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<BtAdMobAppId Condition="'$(BtPlatform)' == 'android'">$(AdMobAppIdAndroid)</BtAdMobAppId>
+		<BtAdMobAppId Condition="'$(BtPlatform)' == 'ios'">$(AdMobAppIdIos)</BtAdMobAppId>
+		<!-- AdMob solo existe en Android e iOS (Mac Catalyst no tiene SDK de anuncios). -->
+		<BtAdMobEnabled>false</BtAdMobEnabled>
+		<BtAdMobEnabled Condition="'$(BtAdMobAppId)' != ''">true</BtAdMobEnabled>
+		<DefineConstants Condition="'$(BtAdMobEnabled)' == 'true'">$(DefineConstants);ADMOB</DefineConstants>
+
+		<UseStoreBilling Condition="'$(UseStoreBilling)' == ''">false</UseStoreBilling>
+		<DefineConstants Condition="'$(UseStoreBilling)' == 'true'">$(DefineConstants);STORE_BILLING</DefineConstants>
+
+		<!-- Android: el App ID entra al manifiesto por placeholder (ver Platforms/Android/AdMobManifest.xml). -->
+		<AndroidManifestPlaceholders Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">admobAppId=$(AdMobAppIdAndroid)</AndroidManifestPlaceholders>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -49,11 +113,124 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-		<PackageReference Include="Plugin.Maui.Audio" Version="4.*" />
+		<PackageReference Include="Plugin.Maui.Audio" Version="4.0.0" />
+		<!-- Compras: Google Play Billing 9 (Android) y StoreKit 2 (iOS / Mac Catalyst). -->
+		<PackageReference Include="Plugin.InAppBilling" Version="11.0.0" />
+	</ItemGroup>
+
+	<!--
+	  Play Billing 9 trae AndroidX más nuevos que los de .NET MAUI 10; sin alinear los paquetes "Ktx"
+	  NuGet avisa NU1608 (versión fuera de rango). Lista recomendada por Plugin.InAppBilling.
+	-->
+	<ItemGroup Condition="'$(BtPlatform)' == 'android'">
+		<PackageReference Include="Xamarin.AndroidX.Activity.Ktx" Version="1.13.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.6.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx.Android" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModel.Ktx" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.SavedState.SavedState.Ktx" Version="1.5.0.1" />
+	</ItemGroup>
+
+	<!--
+	  Anuncios: el SDK solo entra a la app cuando la plataforma tiene App ID de AdMob.
+	  Plugin.MauiMTAdmob 2.x = SDK clásico de Google Mobile Ads en Android (el de más trayectoria en
+	  apps para familias); la línea 3.x (SDK Next-Gen) tiene la misma API pública si se quiere migrar.
+	-->
+	<ItemGroup Condition="'$(BtAdMobEnabled)' == 'true'">
+		<PackageReference Include="Plugin.MauiMTAdmob" Version="2.6.0" />
+	</ItemGroup>
+	<!-- Las dependencias AndroidX del SDK de anuncios, alineadas con las de Play Billing 9 (evita NU1608). -->
+	<ItemGroup Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Service" Version="2.11.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\BrainTrain.App.Core\BrainTrain.App.Core.csproj" />
 	</ItemGroup>
+
+	<!-- Android con anuncios: App ID, banderas del SDK y retiro del permiso AD_ID (público infantil). -->
+	<ItemGroup Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">
+		<AndroidManifestOverlay Include="Platforms\Android\AdMobManifest.xml" />
+	</ItemGroup>
+
+	<!--
+	  Genera BuildConfig.g.cs con los valores de arriba como constantes (sin reflexión: resiste el trimming
+	  de Release). Valida el formato para fallar al compilar y no en el teléfono del usuario.
+	-->
+	<Target Name="BtGenerateBuildConfig" BeforeTargets="PrepareForBuild" Condition="'$(TargetFramework)' != ''">
+		<Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ApiBaseUrl)', '^https?://[^\s&quot;\\]+$'))"
+		       Text="ApiBaseUrl inválida: '$(ApiBaseUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:ApiBaseUrl=https://api.midominio.com/" />
+		<Error Condition="'$(BtAdMobAppId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(BtAdMobAppId)', '^ca-app-pub-[0-9]+~[0-9]+$'))"
+		       Text="App ID de AdMob inválido: '$(BtAdMobAppId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY" />
+		<Error Condition="'$(AdMobRewardedId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobRewardedId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
+		       Text="AdMobRewardedId inválido: '$(AdMobRewardedId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
+		<Error Condition="'$(AdMobBannerId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobBannerId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
+		       Text="AdMobBannerId inválido: '$(AdMobBannerId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
+		<Error Condition="'$(AdMobInterstitialId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobInterstitialId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
+		       Text="AdMobInterstitialId inválido: '$(AdMobInterstitialId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
+		<Error Condition="'$(AdMobLicense)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobLicense)', '^[A-Za-z0-9+/=]+$'))"
+		       Text="AdMobLicense inválida: debe ser la clave base64 que entrega Plugin.MauiMTAdmob." />
+		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"
+		         Text="Se pasaron unidades de AdMob sin el App ID de la plataforma ($(BtPlatform)): la app se compila sin anuncios." />
+
+		<PropertyGroup>
+			<_BtBuildConfigFile>$(IntermediateOutputPath)BuildConfig.g.cs</_BtBuildConfigFile>
+			<_BtAdsUnitsActive Condition="'$(BtAdMobEnabled)' == 'true'">true</_BtAdsUnitsActive>
+		</PropertyGroup>
+		<ItemGroup>
+			<_BtBuildConfigLine Include="// &lt;auto-generated /&gt;" />
+			<_BtBuildConfigLine Include="// Generado por BrainTrain.App.csproj (target BtGenerateBuildConfig) a partir de propiedades MSBuild. No editar." />
+			<_BtBuildConfigLine Include="namespace BrainTrain.App%3B" />
+			<_BtBuildConfigLine Include="/// &lt;summary&gt;Configuración fijada al compilar (-p:ApiBaseUrl=..., -p:AdMob...=...).&lt;/summary&gt;" />
+			<_BtBuildConfigLine Include="internal static class BuildConfig" />
+			<_BtBuildConfigLine Include="{" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const string ApiBaseUrl = &quot;$([MSBuild]::Escape('$(ApiBaseUrl)'))&quot;%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const string AdMobAppId = &quot;$([MSBuild]::Escape('$(BtAdMobAppId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;$([MSBuild]::Escape('$(AdMobRewardedId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobBannerId = &quot;$([MSBuild]::Escape('$(AdMobBannerId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobInterstitialId = &quot;$([MSBuild]::Escape('$(AdMobInterstitialId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobBannerId = &quot;&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobInterstitialId = &quot;&quot;%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const string AdMobLicense = &quot;$([MSBuild]::Escape('$(AdMobLicense)'))&quot;%3B" />
+			<_BtBuildConfigLine Include="}" />
+		</ItemGroup>
+		<MakeDir Directories="$(IntermediateOutputPath)" />
+		<WriteLinesToFile File="$(_BtBuildConfigFile)" Lines="@(_BtBuildConfigLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(_BtBuildConfigFile)" />
+			<FileWrites Include="$(_BtBuildConfigFile)" />
+		</ItemGroup>
+	</Target>
+
+	<!-- iOS con anuncios: GADApplicationIdentifier se agrega al Info.plist final como manifiesto parcial. -->
+	<Target Name="BtGenerateAdMobPlist" BeforeTargets="PrepareForBuild" Condition="'$(BtPlatform)' == 'ios' and '$(BtAdMobEnabled)' == 'true'">
+		<PropertyGroup>
+			<_BtAdMobPlist>$(IntermediateOutputPath)admob.partial.plist</_BtAdMobPlist>
+		</PropertyGroup>
+		<ItemGroup>
+			<_BtPlistLine Include="&lt;%3Fxml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;%3F&gt;" />
+			<_BtPlistLine Include="&lt;!DOCTYPE plist PUBLIC &quot;-//Apple//DTD PLIST 1.0//EN&quot; &quot;http://www.apple.com/DTDs/PropertyList-1.0.dtd&quot;&gt;" />
+			<_BtPlistLine Include="&lt;plist version=&quot;1.0&quot;&gt;" />
+			<_BtPlistLine Include="&lt;dict&gt;" />
+			<_BtPlistLine Include="%20%20%20%20&lt;key&gt;GADApplicationIdentifier&lt;/key&gt;" />
+			<_BtPlistLine Include="%20%20%20%20&lt;string&gt;$([MSBuild]::Escape('$(AdMobAppIdIos)'))&lt;/string&gt;" />
+			<_BtPlistLine Include="%20%20%20%20&lt;key&gt;GADDelayAppMeasurementInit&lt;/key&gt;" />
+			<_BtPlistLine Include="%20%20%20%20&lt;true/&gt;" />
+			<_BtPlistLine Include="&lt;/dict&gt;" />
+			<_BtPlistLine Include="&lt;/plist&gt;" />
+		</ItemGroup>
+		<MakeDir Directories="$(IntermediateOutputPath)" />
+		<WriteLinesToFile File="$(_BtAdMobPlist)" Lines="@(_BtPlistLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<PartialAppManifest Include="$(_BtAdMobPlist)" />
+			<FileWrites Include="$(_BtAdMobPlist)" />
+		</ItemGroup>
+	</Target>
 
 </Project>

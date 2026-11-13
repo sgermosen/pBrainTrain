@@ -32,12 +32,15 @@
                 </Grid>
             </Border>
 
-            <!-- Vida gratis viendo un anuncio (tope diario) -->
-            <Border Style="{StaticResource Card}" IsVisible="{Binding Profile.ShowAds, FallbackValue=true}">
+            <!-- Vida gratis viendo un anuncio (tope diario). Solo con anuncios configurados y nunca para Premium. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding CanWatchAds}">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="{x:Static core:L.Store_FreeLife}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="16" />
                     <Label Text="{x:Static core:L.Store_FreeLifeDesc}" Style="{StaticResource SubtitleText}" FontSize="13" />
                     <Button Text="{x:Static core:L.Store_WatchAd}" Style="{StaticResource SecondaryButton}" Command="{Binding WatchAdForLifeCommand}" />
+                    <!-- Anuncio ya visto cuya verificación (SSV) tardó: se reclama sin ver otro. -->
+                    <Button Text="{x:Static core:L.Store_ClaimPendingReward}" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding ClaimPendingAdRewardCommand}" IsVisible="{Binding HasPendingAdReward}" />
                 </VerticalStackLayout>
             </Border>
 

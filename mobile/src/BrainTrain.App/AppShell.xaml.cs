@@ -5,7 +5,7 @@ namespace BrainTrain.App;
 
 public partial class AppShell : Shell
 {
-    public AppShell(ApiClient api)
+    public AppShell(ApiClient api, PurchaseRedeemer purchases)
     {
         InitializeComponent();
 
@@ -39,8 +39,13 @@ public partial class AppShell : Shell
         Dispatcher.Dispatch(async () =>
         {
             await api.InitializeAsync();
-            if (api.HasSession)
-                await GoToAsync("//home");
+            if (!api.HasSession)
+                return;
+            await GoToAsync("//home");
+            // Compras pagadas que quedaron sin canjear (app cerrada o sin red a mitad de la compra):
+            // se acreditan ya, sin esperar a que el usuario vuelva a la tienda (Play reembolsa a los 3 días
+            // las compras que no se consumen). Nunca lanza.
+            _ = purchases.RecoverUnfinishedAsync();
         });
     }
 }
