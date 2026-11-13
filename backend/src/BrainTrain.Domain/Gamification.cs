@@ -47,5 +47,17 @@ public class PurchaseReceipt
     public string ReceiptHash { get; set; } = string.Empty;
     public int LivesGranted { get; set; }
     public int CoinsGranted { get; set; }
+
+    /// <summary>Días de Premium que otorgó (para retirarlos si la compra se reembolsa).</summary>
+    public int PremiumDaysGranted { get; set; }
+
     public DateTime PurchasedAtUtc { get; set; }
+
+    /// <summary>
+    /// Cuándo la tienda avisó que la compra se reembolsó o se anuló; lo otorgado ya se retiró
+    /// (solo una vez: revocar es idempotente). Un recibo sin usuario, sin nada otorgado y con
+    /// esta fecha es un reembolso que llegó antes del canje: así esa transacción ya no se puede
+    /// canjear después.
+    /// </summary>
+    public DateTime? RefundedAtUtc { get; set; }
 }

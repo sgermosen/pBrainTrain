@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
     public DbSet<Duel> Duels => Set<Duel>();
     public DbSet<AuthCode> AuthCodes => Set<AuthCode>();
+    public DbSet<AdRewardGrant> AdRewardGrants => Set<AdRewardGrant>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -158,6 +159,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.UserId);
             // Al borrar la cuenta el recibo se conserva anonimizado (anti-replay y contabilidad).
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<AdRewardGrant>(e =>
+        {
+            e.Property(x => x.TransactionId).HasMaxLength(128);
+            // Un aviso SSV repetido (AdMob reintenta) no da otra recompensa.
+            e.HasIndex(x => x.TransactionId).IsUnique();
+            // reward-life busca la recompensa pendiente más antigua del usuario.
+            e.HasIndex(x => new { x.UserId, x.ConsumedAtUtc, x.CreatedAtUtc });
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

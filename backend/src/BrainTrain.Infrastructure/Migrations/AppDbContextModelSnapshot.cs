@@ -76,6 +76,38 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.ToTable("Achievements");
                 });
 
+            modelBuilder.Entity("BrainTrain.Domain.AdRewardGrant", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TransactionId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAtUtc", "CreatedAtUtc");
+
+                    b.ToTable("AdRewardGrants");
+                });
+
             modelBuilder.Entity("BrainTrain.Domain.AuthCode", b =>
                 {
                     b.Property<long>("Id")
@@ -375,6 +407,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<int>("Platform")
                         .HasColumnType("integer");
 
+                    b.Property<int>("PremiumDaysGranted")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ProductId")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -387,6 +422,9 @@ namespace BrainTrain.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(88)
                         .HasColumnType("character varying(88)");
+
+                    b.Property<DateTime?>("RefundedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("TransactionId")
                         .IsRequired()
@@ -680,6 +718,17 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.HasKey("UserId", "CategoryId");
 
                     b.ToTable("UserCategoryStats");
+                });
+
+            modelBuilder.Entity("BrainTrain.Domain.AdRewardGrant", b =>
+                {
+                    b.HasOne("BrainTrain.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BrainTrain.Domain.AuthCode", b =>
