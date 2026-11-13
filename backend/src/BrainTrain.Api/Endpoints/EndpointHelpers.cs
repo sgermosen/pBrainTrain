@@ -14,6 +14,19 @@ public static class EndpointHelpers
         return long.Parse(sub);
     }
 
+    /// <summary>
+    /// Partición del límite global: el id del usuario (claim sub que emite TokenService; el
+    /// handler JWT lo mapea a NameIdentifier) si la petición trae un token válido, y si no la IP.
+    /// Exige que UseAuthentication corra antes que UseRateLimiter.
+    /// </summary>
+    public static string RateLimitPartitionKey(HttpContext ctx)
+    {
+        if (ctx.User.Identity?.IsAuthenticated == true
+            && (ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.User.FindFirstValue("sub")) is { } sub)
+            return "user:" + sub;
+        return "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "anon");
+    }
+
     public static IResult Problem(this GameError e) => Results.Problem(
         statusCode: e.Status,
         title: e.Code,

@@ -6,6 +6,7 @@ using BrainTrain.Api.Services;
 using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -79,14 +80,33 @@ builder.Services.AddOutputCache(o =>
 });
 
 // ---------- Rate limiting: protege el VPS de abuso y de picos ----------
-var globalPerMinute = builder.Configuration.GetValue("RateLimiting:GlobalPerMinute", 120);
-var authPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPerMinute", 15);
-builder.Services.AddRateLimiter(o =>
+// El límite global es POR USUARIO autenticado y, sin sesión, por IP. Para eso UseRateLimiter
+// va después de UseAuthentication (ver el pipeline): antes iba primero, ctx.User siempre
+// estaba vacío y todos los jugadores detrás de una misma IP (una escuela, una familia, CGNAT
+// de la operadora) compartían un único cupo.
+// Los cupos se leen de la configuración final (al resolver las opciones, no al armar el
+// builder), así también aplican los valores que agregan las pruebas de integración.
+builder.Services.AddRateLimiter(_ => { });
+builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
 {
+    var globalPerMinute = config.GetValue("RateLimiting:GlobalPerMinute", 120);
+    var authPerMinute = config.GetValue("RateLimiting:AuthPerMinute", 15);
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            ctx.HttpContext.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "rate_limited",
+            Detail = "Demasiadas solicitudes seguidas. Espera un momento y vuelve a intentarlo."
+        }, ct);
+    };
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
         RateLimitPartition.GetSlidingWindowLimiter(
-            ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            EndpointHelpers.RateLimitPartitionKey(ctx),
             _ => new SlidingWindowRateLimiterOptions
             {
                 PermitLimit = globalPerMinute,
@@ -94,7 +114,8 @@ builder.Services.AddRateLimiter(o =>
                 SegmentsPerWindow = 6,
                 QueueLimit = 0
             }));
-    // Los endpoints de credenciales llevan un límite mucho más estricto (fuerza bruta).
+    // Los endpoints de credenciales llevan un límite mucho más estricto (fuerza bruta), y
+    // siempre por IP: ahí casi nunca hay sesión y un atacante no debe repartirse entre cuentas.
     o.AddPolicy("auth", ctx =>
         RateLimitPartition.GetFixedWindowLimiter(
             ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
@@ -165,8 +186,11 @@ app.UseResponseCompression();
 // Portal web de pagos (wwwroot/portal): página estática con PayPal JS SDK.
 app.UseStaticFiles();
 app.Use(EndpointHelpers.GameErrorMiddleware);
-app.UseRateLimiter();
 app.UseAuthentication();
+// Después de autenticar (para repartir el cupo por usuario) y antes de autorizar: así las
+// peticiones sin token a endpoints protegidos también consumen el cupo de su IP en vez de
+// colarse sin límite hasta el 401.
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseOutputCache();
 
