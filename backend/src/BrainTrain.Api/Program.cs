@@ -162,6 +162,15 @@ builder.Services.AddHttpClient<HttpPayPalGateway>();
 builder.Services.AddSingleton<IPayPalGateway>(sp =>
     sp.GetRequiredService<HttpPayPalGateway>());
 
+// Imágenes de preguntas subidas desde el admin: Admin:ImagesPath o, por defecto, wwwroot/img/q.
+builder.Services.AddSingleton(sp =>
+{
+    var env = sp.GetRequiredService<IWebHostEnvironment>();
+    var seedImages = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "img", "q");
+    var custom = sp.GetRequiredService<IConfiguration>()["Admin:ImagesPath"];
+    return new QuestionImageStore(string.IsNullOrWhiteSpace(custom) ? seedImages : custom, seedImages);
+});
+
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("database");
 builder.Services.AddScoped<DbHealthCheck>();
 
@@ -189,10 +198,30 @@ if (app.Configuration.GetValue("Database:AutoMigrate", true))
             scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 }
 
+if (app.Configuration["Admin:Key"] is { Length: > 0 } adminKey && !AdminKeyPolicy.IsSecure(adminKey))
+    app.Logger.LogWarning(
+        "Admin__Key es insegura (menos de {Min} caracteres o el valor de ejemplo de la guía): el panel de administración queda desactivado",
+        AdminKeyPolicy.MinLength);
+
 app.UseForwardedHeaders();
 app.UseResponseCompression();
-// Portal web de pagos (wwwroot/portal): página estática con PayPal JS SDK.
-app.UseStaticFiles();
+// Portal web de pagos (wwwroot/portal), panel admin, borrado de cuenta e imágenes de preguntas.
+// nosniff: una imagen subida nunca se interpreta como HTML aunque sus bytes lo intenten.
+var staticHeaders = new Action<Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext>(c =>
+    c.Context.Response.Headers.XContentTypeOptions = "nosniff");
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = staticHeaders });
+// Imágenes subidas a otra carpeta (Admin:ImagesPath): también se sirven en /img/q.
+var questionImages = app.Services.GetRequiredService<QuestionImageStore>();
+if (questionImages.IsSeparateFromWebRoot)
+{
+    Directory.CreateDirectory(questionImages.UploadDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(questionImages.UploadDirectory),
+        RequestPath = QuestionImageStore.RequestPath,
+        OnPrepareResponse = staticHeaders
+    });
+}
 app.Use(EndpointHelpers.GameErrorMiddleware);
 app.UseAuthentication();
 // Después de autenticar (para repartir el cupo por usuario) y antes de autorizar: así las

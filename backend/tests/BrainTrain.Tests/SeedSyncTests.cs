@@ -21,7 +21,7 @@ public class SeedSyncTests
     private const string FirstQuestionText =
         "Todos los gatos tienen bigotes. Michi es un gato. ¿Qué podemos concluir con seguridad?";
     private const string FirstQuestionKey = "logica-c45fe247e666d642";
-    private const string AdminKey = "test-admin-key-1234567890";
+    private const string AdminKey = ApiFactory.AdminKey;
 
     private static async Task<SeedResult> ReseedAsync(ApiFactory factory, string? contentRoot = null)
     {

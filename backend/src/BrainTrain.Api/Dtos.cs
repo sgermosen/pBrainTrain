@@ -137,12 +137,16 @@ public sealed record AdminStatsDto(
     int TotalUsers, int NewUsersToday, int DauToday, int SessionsToday,
     int PremiumActive, int ReceiptsTotal, int QuestionsActive);
 public sealed record AdminChoiceDto(string Text, bool IsCorrect);
+/// <summary>ImagePath: la ruta que devolvió POST /api/admin/images ("/img/q/…"); null o vacía = sin imagen.</summary>
 public sealed record AdminQuestionRequest(
     int CategoryId, QuestionType Type, int Difficulty, string Text,
-    string Explanation, string? FunFact, List<AdminChoiceDto> Choices);
+    string Explanation, string? FunFact, List<AdminChoiceDto> Choices, string? ImagePath = null);
+/// <summary>ImagePath como se guarda y llega a la app en QuestionDto.ImageUrl ("img/q/…", relativa a la API).</summary>
 public sealed record AdminQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text,
-    string Explanation, string? FunFact, bool IsActive, List<AdminChoiceDto> Choices);
+    string Explanation, string? FunFact, bool IsActive, List<AdminChoiceDto> Choices, string? ImagePath);
+/// <summary>Imagen subida: ruta pública "/img/q/&lt;id&gt;.&lt;ext&gt;" para el ImagePath de la pregunta.</summary>
+public sealed record AdminImageUploadDto(string Path);
 /// <summary>Usuario para moderación. NameFlagged = su nombre actual no pasa la moderación (p. ej. de antes de existir).</summary>
 public sealed record AdminUserDto(
     long Id, string DisplayName, string? Email, bool IsGuest, string AvatarCode,
@@ -211,6 +215,7 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(AdminQuestionRequest))]
 [JsonSerializable(typeof(AdminQuestionDto))]
 [JsonSerializable(typeof(List<AdminQuestionDto>))]
+[JsonSerializable(typeof(AdminImageUploadDto))]
 [JsonSerializable(typeof(AdminUserDto))]
 [JsonSerializable(typeof(AdminUsersPageDto))]
 [JsonSerializable(typeof(ApiInfoDto))]

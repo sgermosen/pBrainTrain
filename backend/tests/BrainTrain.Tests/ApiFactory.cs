@@ -16,7 +16,13 @@ namespace BrainTrain.Tests;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Clave del panel admin en las pruebas (32+ caracteres, como exige AdminKeyPolicy).</summary>
+    public const string AdminKey = "test-admin-key-0123456789abcdef-0123456789";
+
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"braintrain-test-{Guid.NewGuid():N}.db");
+
+    /// <summary>Carpeta temporal de las imágenes subidas desde el admin (no ensucia wwwroot del repo).</summary>
+    public string ImagesPath { get; } = Path.Combine(Path.GetTempPath(), $"braintrain-img-{Guid.NewGuid():N}");
 
     /// <summary>Overrides adicionales de configuración (subclases de fixture).</summary>
     protected virtual Dictionary<string, string?> ExtraSettings => [];
@@ -43,7 +49,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             // sustituye por FakePayPalGateway más abajo.
             ["PayPal:ClientId"] = "test-client-id",
             ["PayPal:Secret"] = "test-secret",
-            ["Admin:Key"] = "test-admin-key-1234567890"
+            ["Admin:Key"] = AdminKey,
+            ["Admin:ImagesPath"] = ImagesPath
         };
         foreach (var (k, v) in ExtraSettings) settings[k] = v;
         builder.UseSetting("environment", "Development");
@@ -64,6 +71,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         // borrar: sin esto cada corrida dejaba sus bases de prueba en %TEMP%.
         SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
         try { File.Delete(_dbPath); } catch { /* best effort */ }
+        try { if (Directory.Exists(ImagesPath)) Directory.Delete(ImagesPath, recursive: true); } catch { /* best effort */ }
     }
 }
 

@@ -243,7 +243,7 @@ public class SocialFeaturesTests : IClassFixture<ApiFactory>
         // Sin clave → 401 (la clave sí está configurada en la fixture).
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/admin/stats")).StatusCode);
 
-        client.DefaultRequestHeaders.Add("X-Admin-Key", "test-admin-key-1234567890");
+        client.DefaultRequestHeaders.Add("X-Admin-Key", ApiFactory.AdminKey);
         var stats = await (await client.GetAsync("/api/admin/stats")).ReadAs<AdminStatsDto>();
         Assert.True(stats.QuestionsActive >= 160);
 

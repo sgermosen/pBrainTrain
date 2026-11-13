@@ -10,7 +10,7 @@ namespace BrainTrain.Tests;
 /// <summary>A7: la moderación se aplica en todos los puntos de entrada y el admin puede buscar y resetear nombres.</summary>
 public class NameModerationApiTests : IClassFixture<ApiFactory>
 {
-    private const string AdminKey = "test-admin-key-1234567890";
+    private const string AdminKey = ApiFactory.AdminKey;
     private readonly ApiFactory _factory;
 
     public NameModerationApiTests(ApiFactory factory) => _factory = factory;
