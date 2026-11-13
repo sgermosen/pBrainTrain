@@ -61,11 +61,11 @@ public sealed class AppleSignedDataVerifier(AppleRootCertificates trust, ILogger
             return null;
         // Con revocationDate presente la compra está revocada, aunque la fecha no se pueda leer.
         DateTimeOffset? revoked = p.TryGetProperty("revocationDate", out var r) && r.ValueKind != JsonValueKind.Null
-            ? Millis(p, "revocationDate") ?? DateTimeOffset.UnixEpoch
+            ? JsonFields.Millis(p, "revocationDate") ?? DateTimeOffset.UnixEpoch
             : null;
         return new AppleTransaction(
             transactionId, Str(p, "originalTransactionId"), bundleId, productId, Str(p, "environment"),
-            revoked, Int(p, "quantity") ?? 1);
+            revoked, JsonFields.Int(p, "quantity") ?? 1);
     }
 
     /// <summary>La notificación de un signedPayload auténtico; null si no lo es.</summary>
@@ -108,6 +108,10 @@ public sealed class AppleSignedDataVerifier(AppleRootCertificates trust, ILogger
             if (!ChainIsTrusted(leaf, intermediate, signedAt))
                 return Reject("la cadena no llega a una raíz de Apple");
             return payload;
+        }
+        catch (CryptographicException)
+        {
+            return Reject("certificado o clave que no se pueden usar");
         }
         finally
         {
@@ -203,17 +207,5 @@ public sealed class AppleSignedDataVerifier(AppleRootCertificates trust, ILogger
         }
     }
 
-    internal static string? Str(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
-            ? v.GetString()
-            : null;
-
-    private static int? Int(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;
-
-    private static DateTimeOffset? Millis(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var ms)
-        && ms is > 0 and < 253402300799999
-            ? DateTimeOffset.FromUnixTimeMilliseconds(ms)
-            : null;
+    private static string? Str(JsonElement e, string name) => JsonFields.Str(e, name);
 }

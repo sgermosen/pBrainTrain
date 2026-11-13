@@ -97,6 +97,31 @@ public sealed class SsvApiFactory : ApiFactory
     }
 }
 
+/// <summary>Cupo global chico (3/min) con SSV: los avisos de AdMob no deben gastarlo.</summary>
+public sealed class TightLimitSsvApiFactory : ApiFactory
+{
+    public FakeAdMob AdMob { get; } = new();
+
+    protected override Dictionary<string, string?> ExtraSettings => new()
+    {
+        ["Ads:RequireSsv"] = "true",
+        ["RateLimiting:GlobalPerMinute"] = "3"
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureServices(s => s.AddSingleton<IAdMobKeySource>(AdMob));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+            AdMob.Dispose();
+    }
+}
+
 /// <summary>C5: verificación de la firma de los avisos SSV de AdMob.</summary>
 public sealed class AdMobSsvVerifierTests : IDisposable
 {
@@ -345,6 +370,22 @@ public class AdSsvApiTests : IClassFixture<SsvApiFactory>
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/v1/me/delete", null)).StatusCode);
         Assert.Empty(await GrantsAsync(userId));
+    }
+
+    [Fact]
+    public async Task LosAvisosDeAdMob_NoGastanElCupoGlobalDeSuIp()
+    {
+        // AdMob avisa desde pocas IPs compartidas por todos los jugadores.
+        await using var factory = new TightLimitSsvApiFactory();
+        var adMob = factory.CreateClient();
+        for (var i = 0; i < 8; i++)
+            Assert.Equal(HttpStatusCode.OK,
+                (await adMob.GetAsync("/api/v1/ads/ssv?" + factory.AdMob.Sign(FakeAdMob.Content($"ssv-cupo-{i}", null)))).StatusCode);
+
+        // El resto de la API sí sigue limitado para esa IP.
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(HttpStatusCode.OK, (await adMob.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await adMob.GetAsync("/")).StatusCode);
     }
 
     [Fact]

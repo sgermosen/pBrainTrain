@@ -49,7 +49,7 @@ public sealed class StoreNotificationService(
         using (doc)
         {
             var root = doc.RootElement;
-            var package = AppleSignedDataVerifier.Str(root, "packageName");
+            var package = JsonFields.Str(root, "packageName");
             if (package != _opt.GooglePlay.PackageName)
             {
                 logger.LogWarning("RTDN de otro paquete ({Package}): se ignora", package);
@@ -58,8 +58,14 @@ public sealed class StoreNotificationService(
 
             if (root.TryGetProperty("voidedPurchaseNotification", out var voided) && voided.ValueKind == JsonValueKind.Object)
             {
+                // BrainTrain solo vende productos de una vez (productType 2), no suscripciones (1).
+                if (JsonFields.Int(voided, "productType") is { } productType && productType != 2)
+                {
+                    logger.LogInformation("RTDN de una suscripción anulada (productType {Type}): BrainTrain no vende suscripciones", productType);
+                    return;
+                }
                 // El orderId es el TransactionId con que la app canjeó la compra.
-                var orderId = AppleSignedDataVerifier.Str(voided, "orderId");
+                var orderId = JsonFields.Str(voided, "orderId");
                 if (string.IsNullOrEmpty(orderId) || orderId.Length > 256)
                 {
                     logger.LogWarning("RTDN de compra anulada sin orderId: no se puede revocar");
@@ -74,7 +80,7 @@ public sealed class StoreNotificationService(
             {
                 // 1 = comprada (la canjea la app), 2 = cancelada estando pendiente (nunca se acreditó: solo
                 // se acreditan las pagadas). Ninguna requiere hacer nada aquí.
-                logger.LogInformation("RTDN de producto: tipo {Type}", StoreErrors.Int(oneTime, "notificationType"));
+                logger.LogInformation("RTDN de producto: tipo {Type}", JsonFields.Int(oneTime, "notificationType"));
                 return;
             }
 
