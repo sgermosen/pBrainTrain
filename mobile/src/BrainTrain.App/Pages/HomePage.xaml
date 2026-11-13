@@ -57,6 +57,22 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- Meta semanal de la liga (D2): subir, o no bajar si está en riesgo. Toca para ver la división. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding LeagueGoal, Converter={StaticResource NotNull}}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding GoLeaderboardCommand}" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{x:Static core:L.League_GoalTitle}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="15" />
+                            <Label Grid.Column="1" Text="{Binding LeagueRank}" Style="{StaticResource SubtitleText}" FontSize="12"
+                                   VerticalOptions="Center" />
+                        </Grid>
+                        <ProgressBar Progress="{Binding LeagueProgress}" ProgressColor="{StaticResource Amber}" />
+                        <Label Text="{Binding LeagueGoal}" Style="{StaticResource SubtitleText}" FontSize="13" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- Test inicial de nivel (una sola vez) -->
                 <Border Style="{StaticResource Card}" BackgroundColor="{StaticResource Amber}" IsVisible="{Binding NeedsCalibration}">
                     <VerticalStackLayout Spacing="8">

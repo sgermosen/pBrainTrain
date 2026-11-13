@@ -25,6 +25,7 @@
             <local:AllTrueConverter x:Key="AllTrue" />
             <local:RubikFaceColorConverter x:Key="RubikFaceColor" />
             <local:DuelStatusTextConverter x:Key="DuelStatusText" />
+            <local:DuelTitleConverter x:Key="DuelTitle" />
             <local:DuelWaitingConverter x:Key="DuelWaiting" />
             <local:IsZeroConverter x:Key="IsZero" />
             <local:QuestProgressConverter x:Key="QuestProgress" />

@@ -7,17 +7,58 @@
              x:DataType="vm:LeaderboardViewModel"
              Style="{StaticResource PageStyle}">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="20,36,20,0" RowSpacing="10">
-        <Label Text="🏆 Liga semanal" Style="{StaticResource TitleText}" />
-        <Border Grid.Row="1" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}"
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="20,36,20,0" RowSpacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="{x:Static core:L.Leaderboard_Title}" Style="{StaticResource TitleText}" />
+            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                               HeightRequest="24" WidthRequest="24" VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Global / Mi división (D2): la división son los jugadores de tu misma liga esta semana. -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Text="{x:Static core:L.Leaderboard_Global}" Style="{StaticResource SecondaryButton}" HeightRequest="44"
+                    FontSize="15" Command="{Binding ShowGlobalCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsDivision}" Value="False">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="{x:Static core:L.Leaderboard_Division}" Style="{StaticResource SecondaryButton}"
+                    HeightRequest="44" FontSize="15" Command="{Binding ShowDivisionCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsDivision}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <!-- Tu liga: la meta de la semana y tu puesto en la división. -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10"
+                IsVisible="{Binding League, Converter={StaticResource NotNull}}">
+            <VerticalStackLayout Spacing="2">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{Binding LeagueTitle}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="15" />
+                    <Label Grid.Column="1" Text="{Binding LeagueEnds}" Style="{StaticResource SubtitleText}" FontSize="11"
+                           VerticalOptions="Center" />
+                </Grid>
+                <Label Text="{Binding LeagueGoal}" Style="{StaticResource SubtitleText}" FontSize="13" />
+                <Label Text="{Binding LeagueRank}" TextColor="{StaticResource Primary}" FontSize="12" FontFamily="OpenSansSemibold" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}"
                 IsVisible="{Binding MyRank, Converter={StaticResource NotNull}}">
             <Grid ColumnDefinitions="*,Auto">
-                <Label Text="{Binding MyRank, StringFormat='Tu posición: #{0}'}" TextColor="White" FontFamily="OpenSansSemibold" />
+                <Label Text="{Binding MyRankText}" TextColor="White" FontFamily="OpenSansSemibold" />
                 <Label Grid.Column="1" Text="{Binding MyWeeklyXp, StringFormat='{0} XP'}" TextColor="#E4DEFF" />
             </Grid>
         </Border>
 
-        <CollectionView Grid.Row="2" ItemsSource="{Binding Top}" Margin="0,6,0,0">
+        <CollectionView Grid.Row="4" ItemsSource="{Binding Top}" Margin="0,6,0,0">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="core:LeaderboardEntryDto">
                     <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,10">
@@ -36,10 +77,9 @@
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
-            <CollectionView.EmptyView>
-                <Label Text="Aún no hay jugadores esta semana. ¡Sé la primera persona del podio!"
-                       Style="{StaticResource SubtitleText}" HorizontalTextAlignment="Center" Margin="20" />
-            </CollectionView.EmptyView>
         </CollectionView>
+        <Label Grid.Row="4" Text="{Binding EmptyText}" Style="{StaticResource SubtitleText}"
+               HorizontalTextAlignment="Center" VerticalOptions="Start" Margin="20"
+               IsVisible="{Binding Top.Count, Converter={StaticResource IsZero}}" />
     </Grid>
 </ContentPage>

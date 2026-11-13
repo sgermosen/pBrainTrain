@@ -26,11 +26,28 @@ public partial class HomeViewModel(
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _questMessage;
 
+    /// <summary>Liga de la semana (D2): la meta semanal para subir o para no bajar.</summary>
+    [ObservableProperty] private LeagueStatusDto? _league;
+
     public ObservableCollection<CategoryDto> Categories { get; } = [];
     public ObservableCollection<QuestDto> Quests { get; } = [];
 
     public bool NeedsCalibration => Profile is { Calibrated: false };
-    public string LeagueLabel => Profile is null ? "" : $"🛡️ Liga {Profile.LeagueName}";
+    public string LeagueLabel => League is not null ? L.League_Label(LeagueGoals.LeagueName(League))
+        : Profile is null ? "" : L.League_Label(L.League_Name(Profile.LeagueTier) ?? Profile.LeagueName);
+
+    /// <summary>"Gana X XP más para subir a Oro" o, si está en riesgo, "Mantén Y XP para no bajar…".</summary>
+    public string? LeagueGoal => League is null ? null : LeagueGoals.MainGoal(League);
+    public string? LeagueRank => League is null ? null : LeagueGoals.RankLine(League);
+    public double LeagueProgress => League is null ? 0 : LeagueGoals.Progress(League);
+
+    partial void OnLeagueChanged(LeagueStatusDto? value)
+    {
+        OnPropertyChanged(nameof(LeagueLabel));
+        OnPropertyChanged(nameof(LeagueGoal));
+        OnPropertyChanged(nameof(LeagueRank));
+        OnPropertyChanged(nameof(LeagueProgress));
+    }
 
     public bool DailyCompleted => Daily?.Completed == true;
     public string StreakLabel => Profile is null ? "" :
@@ -61,6 +78,7 @@ public partial class HomeViewModel(
             Quests.Clear();
             foreach (var q in await api.GetQuestsAsync())
                 Quests.Add(q);
+            League = await LeagueLoader.TryLoadAsync(api); // si no carga, Home sigue sin la meta
             OnPropertyChanged(nameof(DailyCompleted));
             OnPropertyChanged(nameof(StreakLabel));
             OnPropertyChanged(nameof(LivesLabel));

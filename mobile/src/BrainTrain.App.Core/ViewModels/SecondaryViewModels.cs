@@ -13,6 +13,9 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _message;
 
+    /// <summary>Liga de la semana: meta para subir, mínimo para no bajar y puesto en la división (D2).</summary>
+    [ObservableProperty] private LeagueStatusDto? _league;
+
     /// <summary>Editando el nombre visible (PATCH /me, moderado en el servidor).</summary>
     [ObservableProperty] private bool _isEditingName;
     [ObservableProperty] private string _newName = string.Empty;
@@ -24,6 +27,23 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
         ? 0 : Math.Clamp((double)Profile.XpIntoLevel / Profile.XpForNextLevel, 0, 1);
     public string Accuracy => Profile is null || Profile.Totals.Answered == 0
         ? "—" : $"{100.0 * Profile.Totals.Correct / Profile.Totals.Answered:F0}%";
+
+    public string? LeagueTitle => League is null ? null : L.League_Label(LeagueGoals.LeagueName(League));
+    public string? LeaguePromotion => League is null ? null : LeagueGoals.PromotionLine(League);
+    public string? LeagueStay => League is null ? null : LeagueGoals.StayLine(League);
+    public string? LeagueRank => League is null ? null : LeagueGoals.RankLine(League);
+    public string? LeagueEnds => League is null ? null : LeagueGoals.EndsLine(League, DateTime.UtcNow);
+    public double LeagueProgress => League is null ? 0 : LeagueGoals.Progress(League);
+
+    partial void OnLeagueChanged(LeagueStatusDto? value)
+    {
+        OnPropertyChanged(nameof(LeagueTitle));
+        OnPropertyChanged(nameof(LeaguePromotion));
+        OnPropertyChanged(nameof(LeagueStay));
+        OnPropertyChanged(nameof(LeagueRank));
+        OnPropertyChanged(nameof(LeagueEnds));
+        OnPropertyChanged(nameof(LeagueProgress));
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -41,6 +61,7 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
                 AvatarShop.Add(a);
             OnPropertyChanged(nameof(LevelProgress));
             OnPropertyChanged(nameof(Accuracy));
+            League = await LeagueLoader.TryLoadAsync(api);
         }
         catch (ApiException e) { Error = e.Message; }
         catch (HttpRequestException) { Error = "Sin conexión."; }
@@ -141,30 +162,95 @@ public partial class AchievementsViewModel(ApiClient api) : ObservableObject
 }
 
 // ---------------------------------------------------------------- Leaderboard
+/// <summary>
+/// Liga semanal: el top 50 global o el de la división del jugador (los de su misma liga esta semana),
+/// con la meta de la liga arriba (D2).
+/// </summary>
 public partial class LeaderboardViewModel(ApiClient api) : ObservableObject
 {
+    private int _loadSeq;
+
     public ObservableCollection<LeaderboardEntryDto> Top { get; } = [];
     [ObservableProperty] private int? _myRank;
     [ObservableProperty] private int _myWeeklyXp;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
 
+    /// <summary>true = solo la división del jugador; false = todos (global).</summary>
+    [ObservableProperty] private bool _isDivision;
+
+    [ObservableProperty] private LeagueStatusDto? _league;
+
+    public string? MyRankText => MyRank is { } rank ? L.Leaderboard_MyRank(rank) : null;
+    public string EmptyText => IsDivision ? L.Leaderboard_EmptyDivision : L.Leaderboard_EmptyGlobal;
+    public string? LeagueTitle => League is null ? null : L.League_Label(LeagueGoals.LeagueName(League));
+    public string? LeagueGoal => League is null ? null : LeagueGoals.MainGoal(League);
+    public string? LeagueRank => League is null ? null : LeagueGoals.RankLine(League);
+    public string? LeagueEnds => League is null ? null : LeagueGoals.EndsLine(League, DateTime.UtcNow);
+
+    partial void OnMyRankChanged(int? value) => OnPropertyChanged(nameof(MyRankText));
+    partial void OnIsDivisionChanged(bool value) => OnPropertyChanged(nameof(EmptyText));
+
+    partial void OnLeagueChanged(LeagueStatusDto? value)
+    {
+        OnPropertyChanged(nameof(LeagueTitle));
+        OnPropertyChanged(nameof(LeagueGoal));
+        OnPropertyChanged(nameof(LeagueRank));
+        OnPropertyChanged(nameof(LeagueEnds));
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
+        // Cambiar de pestaña con una carga en curso: solo vale la última (la anterior se descarta).
+        var seq = ++_loadSeq;
         IsBusy = true;
         Error = null;
         try
         {
-            var board = await api.GetLeaderboardAsync();
+            var board = await api.GetLeaderboardAsync(IsDivision ? LeaderboardScopes.Division : LeaderboardScopes.Global);
+            var league = await LeagueLoader.TryLoadAsync(api);
+            if (seq != _loadSeq) return;
             Top.Clear();
             foreach (var e in board.Top) Top.Add(e);
             MyRank = board.MyRank;
             MyWeeklyXp = board.MyWeeklyXp;
+            League = league;
         }
-        catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión."; }
-        finally { IsBusy = false; }
+        catch (ApiException e) { if (seq == _loadSeq) Error = e.Message; }
+        catch (HttpRequestException) { if (seq == _loadSeq) Error = L.Common_Offline; }
+        catch (TaskCanceledException) { if (seq == _loadSeq) Error = L.Common_Offline; }
+        finally { if (seq == _loadSeq) IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private Task ShowGlobalAsync() => SwitchAsync(division: false);
+
+    [RelayCommand]
+    private Task ShowDivisionAsync() => SwitchAsync(division: true);
+
+    private Task SwitchAsync(bool division)
+    {
+        if (IsDivision == division && Top.Count > 0)
+            return Task.CompletedTask;
+        IsDivision = division;
+        return LoadAsync();
+    }
+}
+
+/// <summary>El estado de la liga es un extra en las pantallas: si no carga, la pantalla sigue sin él.</summary>
+internal static class LeagueLoader
+{
+    public static async Task<LeagueStatusDto?> TryLoadAsync(ApiClient api)
+    {
+        try
+        {
+            return await api.GetLeagueStatusAsync();
+        }
+        catch (Exception e) when (e is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
     }
 }
 

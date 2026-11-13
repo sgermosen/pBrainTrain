@@ -135,20 +135,20 @@ public sealed class RubikFaceColorConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Estado del duelo en la lista (también el de los vencidos): ver <see cref="Core.DuelTexts.Status"/>.</summary>
 public sealed class DuelStatusTextConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not Core.DuelDto d) return "";
-        return d.Status switch
-        {
-            "WaitingOpponent" => $"Código {d.Code} — esperando rival. ¡Compártelo!",
-            "InProgress" => d.MyScore is null ? "¡Te toca jugar!" : "Esperando que tu rival termine…",
-            _ when d.MyScore > d.TheirScore => $"🏆 ¡Ganaste {d.MyScore}-{d.TheirScore}! (+20 XP)",
-            _ when d.MyScore < d.TheirScore => $"😅 Perdiste {d.MyScore}-{d.TheirScore}. ¡Revancha!",
-            _ => $"🤝 Empate {d.MyScore}-{d.TheirScore}"
-        };
-    }
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Core.DuelDto d ? Core.DuelTexts.Status(d) : "";
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>"Ana vs Beto" (o el marcador de que falta el rival).</summary>
+public sealed class DuelTitleConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Core.DuelDto d ? Core.DuelTexts.Title(d) : "";
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
@@ -156,7 +156,7 @@ public sealed class DuelStatusTextConverter : IValueConverter
 public sealed class DuelWaitingConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is Core.DuelDto { Status: "WaitingOpponent" };
+        value is Core.DuelDto d && Core.DuelTexts.CanShare(d);
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }

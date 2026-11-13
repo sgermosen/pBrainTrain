@@ -49,14 +49,9 @@
                         <Border Style="{StaticResource Card}">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                 <VerticalStackLayout Spacing="3">
-                                    <Label Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="15">
-                                        <Label.Text>
-                                            <MultiBinding StringFormat="{}{0} vs {1}">
-                                                <Binding Path="ChallengerName" />
-                                                <Binding Path="OpponentName" FallbackValue="(esperando rival)" TargetNullValue="(esperando rival)" />
-                                            </MultiBinding>
-                                        </Label.Text>
-                                    </Label>
+                                    <Label Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="15"
+                                           Text="{Binding ., Converter={StaticResource DuelTitle}}" />
+                                    <!-- Estado: esperando, en curso, ganado/perdido/empate o vencido (A5). -->
                                     <Label Style="{StaticResource SubtitleText}" FontSize="13"
                                            Text="{Binding ., Converter={StaticResource DuelStatusText}}" />
                                 </VerticalStackLayout>

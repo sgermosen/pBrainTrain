@@ -74,7 +74,7 @@ public partial class DuelsViewModel(
         try
         {
             var start = await starter();
-            CreatedCode = start.Duel.Status == "WaitingOpponent" ? start.Duel.Code : null;
+            CreatedCode = start.Duel.Status == DuelStatuses.WaitingOpponent ? start.Duel.Code : null;
             InviteMessage = null;
 
             // La partida del duelo se juega con el quiz normal.
@@ -88,6 +88,13 @@ public partial class DuelsViewModel(
         {
             Error = e.Message;
             await nav.GoToAsync("store");
+        }
+        catch (ApiException e) when (e.Code == "duel_expired")
+        {
+            // Unirse a un duelo vencido no cobra vida (A5): se avisa y se limpia el código que ya no sirve.
+            Error = ApiErrors.Message(e);
+            JoinCode = string.Empty;
+            InviteMessage = null;
         }
         catch (ApiException e) { Error = e.Message; }
         catch (HttpRequestException) { Error = "Sin conexión."; }

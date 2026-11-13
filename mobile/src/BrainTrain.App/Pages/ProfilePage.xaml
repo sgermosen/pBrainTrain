@@ -29,6 +29,22 @@
             <Label Text="{Binding Profile.Level, StringFormat='Nivel {0}'}" Style="{StaticResource SubtitleText}" HorizontalOptions="Center" />
             <ProgressBar Progress="{Binding LevelProgress}" ProgressColor="{StaticResource Primary}" />
 
+            <!-- Liga de la semana (D2): meta para subir, mínimo para no bajar y puesto en la división. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding League, Converter={StaticResource NotNull}}">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding LeagueTitle}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" />
+                        <Label Grid.Column="1" Text="{Binding LeagueEnds}" Style="{StaticResource SubtitleText}" FontSize="11"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <ProgressBar Progress="{Binding LeagueProgress}" ProgressColor="{StaticResource Amber}" />
+                    <Label Text="{Binding LeaguePromotion}" Style="{StaticResource SubtitleText}" FontSize="13" />
+                    <Label Text="{Binding LeagueStay}" Style="{StaticResource SubtitleText}" FontSize="13"
+                           IsVisible="{Binding LeagueStay, Converter={StaticResource NotNull}}" />
+                    <Label Text="{Binding LeagueRank}" TextColor="{StaticResource Primary}" FontSize="12" FontFamily="OpenSansSemibold" />
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Estadísticas -->
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
                 <Border Style="{StaticResource Card}">

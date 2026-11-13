@@ -356,7 +356,80 @@ public static class L
         "Couldn't open the browser. Type the address yourself.",
         "Não foi possível abrir o navegador. Digite o endereço.");
 
-    // ---------- Duelos ----------
+    // ---------- Ligas y leaderboard ----------
+    /// <summary>Nombre de la liga por su nivel (0 Bronce … 4 Leyenda); null si el servidor manda uno desconocido.</summary>
+    public static string? League_Name(int tier) => tier switch
+    {
+        0 => T("Bronce", "Bronze", "Bronze"),
+        1 => T("Plata", "Silver", "Prata"),
+        2 => T("Oro", "Gold", "Ouro"),
+        3 => T("Diamante", "Diamond", "Diamante"),
+        4 => T("Leyenda", "Legend", "Lenda"),
+        _ => null
+    };
+    public static string League_Label(string name) => string.Format(Culture, T("🛡️ Liga {0}", "🛡️ {0} League", "🛡️ Liga {0}"), name);
+    public static string League_GoalTitle => T("🎯 Meta de la semana", "🎯 This week's goal", "🎯 Meta da semana");
+    public static string League_GoalPromote(int xp, string nextName) => string.Format(Culture, T(
+        "Gana {0} XP más para subir a {1}",
+        "Earn {0} more XP to move up to {1}",
+        "Ganhe mais {0} XP para subir para {1}"), xp, nextName);
+    public static string League_GoalPromoted(string nextName) => string.Format(Culture, T(
+        "¡Ascenso asegurado! Subes a {0} al cerrar la semana",
+        "Promotion locked in! You move up to {0} when the week ends",
+        "Promoção garantida! Você sobe para {0} quando a semana fechar"), nextName);
+    public static string League_GoalStay(int stayXp, int missing) => string.Format(Culture, T(
+        "Mantén {0} XP para no bajar: te faltan {1}",
+        "Keep {0} XP to avoid moving down: {1} to go",
+        "Mantenha {0} XP para não cair: faltam {1}"), stayXp, missing);
+    public static string League_GoalSafe => T(
+        "Ya aseguraste quedarte en tu liga",
+        "You've secured your spot in this league",
+        "Você já garantiu sua vaga nesta liga");
+    public static string League_GoalTop => T("¡Estás en la liga más alta!", "You're in the top league!", "Você está na liga mais alta!");
+    public static string League_Rank(int rank, int players) => string.Format(Culture, T(
+        "Puesto #{0} de {1} en tu división",
+        "#{0} of {1} in your division",
+        "#{0} de {1} na sua divisão"), rank, players);
+    public static string League_EndsIn(string duration) => string.Format(Culture, T(
+        "La semana cierra en {0}",
+        "The week ends in {0}",
+        "A semana fecha em {0}"), duration);
+    public static string Leaderboard_Title => T("🏆 Liga semanal", "🏆 Weekly league", "🏆 Liga semanal");
+    public static string Leaderboard_Global => T("🌍 Global", "🌍 Global", "🌍 Global");
+    public static string Leaderboard_Division => T("🛡️ Mi división", "🛡️ My division", "🛡️ Minha divisão");
+    public static string Leaderboard_MyRank(int rank) => string.Format(Culture, T("Tu posición: #{0}", "Your position: #{0}", "Sua posição: #{0}"), rank);
+    public static string Leaderboard_EmptyGlobal => T(
+        "Aún no hay jugadores esta semana. ¡Sé la primera persona del podio!",
+        "No players yet this week. Be the first on the podium!",
+        "Ainda não há jogadores nesta semana. Seja a primeira pessoa no pódio!");
+    public static string Leaderboard_EmptyDivision => T(
+        "Nadie de tu división suma XP esta semana. ¡Juega una partida y toma la delantera!",
+        "No one in your division has XP this week yet. Play a game and take the lead!",
+        "Ninguém da sua divisão somou XP nesta semana. Jogue uma partida e saia na frente!");
+
+    // ---------- Duelos: estado de cada duelo ----------
+    public static string Duel_StatusWaiting(string code) => string.Format(Culture, T(
+        "Código {0} — esperando rival. ¡Compártelo!",
+        "Code {0} — waiting for a rival. Share it!",
+        "Código {0} — esperando um rival. Compartilhe!"), code);
+    public static string Duel_StatusYourTurn => T("¡Te toca jugar!", "Your turn to play!", "Sua vez de jogar!");
+    public static string Duel_StatusWaitingRival => T("Esperando que tu rival termine…", "Waiting for your rival to finish…", "Esperando seu rival terminar…");
+    public static string Duel_StatusWon(int mine, int theirs) => string.Format(Culture, T(
+        "🏆 ¡Ganaste {0}-{1}! (+20 XP)", "🏆 You won {0}-{1}! (+20 XP)", "🏆 Você ganhou de {0} a {1}! (+20 XP)"), mine, theirs);
+    public static string Duel_StatusLost(int mine, int theirs) => string.Format(Culture, T(
+        "😅 Perdiste {0}-{1}. ¡Revancha!", "😅 You lost {0}-{1}. Rematch!", "😅 Você perdeu de {0} a {1}. Revanche!"), mine, theirs);
+    public static string Duel_StatusTie(int mine, int theirs) => string.Format(Culture, T(
+        "🤝 Empate {0}-{1}", "🤝 Tie {0}-{1}", "🤝 Empate {0}-{1}"), mine, theirs);
+    public static string Duel_StatusExpiredNoRival => T(
+        "⌛ Expiró: nadie aceptó el reto a tiempo.",
+        "⌛ Expired: no one accepted the challenge in time.",
+        "⌛ Expirou: ninguém aceitou o desafio a tempo.");
+    public static string Duel_StatusExpired => T(
+        "⌛ Expiró: el duelo no se jugó a tiempo.",
+        "⌛ Expired: the duel wasn't played in time.",
+        "⌛ Expirou: o duelo não foi jogado a tempo.");
+    public static string Duel_WaitingRivalName => T("(esperando rival)", "(waiting for a rival)", "(esperando um rival)");
+    public static string Duel_NoRivalName => T("(sin rival)", "(no rival)", "(sem rival)");
     public static string Duel_Expired => T("Ese duelo ya expiró. ¡Crea uno nuevo!", "That duel has expired. Create a new one!", "Esse duelo já expirou. Crie um novo!");
 
     // ---------- Perfil: nombre visible ----------
