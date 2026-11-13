@@ -19,7 +19,7 @@ public sealed partial class PracticeChoice(ChoiceDto dto) : ObservableObject
 /// feedback instantáneo por pregunta y funciona sin internet. No otorga XP —
 /// es puro aprendizaje (y por eso no hay nada que hackear).
 /// </summary>
-public partial class PracticeViewModel(ApiClient api, IAppPreferences prefs) : ObservableObject
+public partial class PracticeViewModel(ApiClient api, IAppPreferences prefs, IHaptics? haptics = null) : ObservableObject
 {
     public const string PackKey = "practice.pack";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -92,7 +92,11 @@ public partial class PracticeViewModel(ApiClient api, IAppPreferences prefs) : O
         Answered = true;
         TotalCount++;
         WasCorrect = choice.Id == _current.CorrectChoiceId;
-        if (WasCorrect) CorrectCount++;
+        if (WasCorrect)
+        {
+            CorrectCount++;
+            haptics?.Success(); // refuerzo táctil sutil en cada acierto
+        }
 
         choice.IsSelected = true;
         foreach (var c in Choices)

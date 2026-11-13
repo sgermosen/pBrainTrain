@@ -97,9 +97,6 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
     public Task<ProfileDto> UpdateProfileAsync(UpdateProfileRequest req, CancellationToken ct = default) =>
         SendAsync<ProfileDto>(new HttpMethod("PATCH"), "api/v1/me", req, ct);
 
-    public Task<LivesDto> GetLivesAsync(CancellationToken ct = default) =>
-        GetAsync<LivesDto>("api/v1/me/lives", ct);
-
     public Task<List<CategoryDto>> GetCategoriesAsync(CancellationToken ct = default) =>
         GetAsync<List<CategoryDto>>("api/v1/categories", ct);
 

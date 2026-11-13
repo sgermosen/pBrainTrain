@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <!-- Colores de marca de BrainTrain (Resources/Styles/Colors.xaml: Primary y Tertiary). -->
+    <color name="colorPrimary">#6C4DF4</color>
+    <color name="colorPrimaryDark">#3B21A8</color>
+    <color name="colorAccent">#3B21A8</color>
 </resources>

@@ -94,7 +94,8 @@ public sealed class ReminderReceiver : BroadcastReceiver
 #pragma warning disable CA1422 // ruta legacy para API < 26
                 : new Notification.Builder(context))
 #pragma warning restore CA1422
-            .SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
+            .SetSmallIcon(Resource.Drawable.ic_stat_braintrain) // ícono propio monocromo (drawable vectorial)
+            .SetColor(global::Android.Graphics.Color.ParseColor("#6C4DF4").ToArgb())
             .SetContentTitle(intent?.GetStringExtra("title") ?? "🧠 Tu reto diario te espera")
             .SetContentText(intent?.GetStringExtra("message") ?? "5 minutos de ingenio mantienen tu racha viva.")
             .SetAutoCancel(true);
