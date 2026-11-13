@@ -70,6 +70,63 @@ public sealed class StoreOptions
     public bool AllowTestReceipts { get; set; }
 
     public List<StoreProduct> Products { get; set; } = [];
+
+    /// <summary>Verificación de compras de Google Play y sus notificaciones de reembolso (RTDN).</summary>
+    public GooglePlayStoreOptions GooglePlay { get; set; } = new();
+
+    /// <summary>Verificación de compras del App Store y sus notificaciones de reembolso.</summary>
+    public AppStoreOptions AppStore { get; set; } = new();
+}
+
+/// <summary>
+/// Google Play Developer API. En producción SIEMPRE por variables de entorno
+/// (Store__GooglePlay__ServiceAccountJson, …). Sin cuenta de servicio y paquete, las compras de
+/// Google Play responden 503 store_googleplay_not_configured.
+/// </summary>
+public sealed class GooglePlayStoreOptions
+{
+    /// <summary>JSON completo de la cuenta de servicio con acceso a la app en Play Console (Usuarios y permisos).</summary>
+    public string ServiceAccountJson { get; set; } = string.Empty;
+
+    /// <summary>Nombre del paquete Android (com.sgrysoft.braintrain).</summary>
+    public string PackageName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Secreto que la suscripción push de Pub/Sub manda en ?token= a
+    /// /api/v1/store/notifications/google (notificaciones en tiempo real de Play). Vacío → desactivadas.
+    /// </summary>
+    public string RtdnToken { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// App Store Server API con una clave de App Store Connect (Usuarios y acceso → Integraciones →
+/// Compras dentro de la app). En producción SIEMPRE por variables de entorno
+/// (Store__AppStore__IssuerId, …). Incompleta → 503 store_appstore_not_configured.
+/// </summary>
+public sealed class AppStoreOptions
+{
+    public string IssuerId { get; set; } = string.Empty;
+    public string KeyId { get; set; } = string.Empty;
+
+    /// <summary>Contenido del .p8 (PEM). En una variable de entorno los saltos de línea pueden ir como \n.</summary>
+    public string PrivateKeyP8 { get; set; } = string.Empty;
+
+    /// <summary>Bundle id de la app iOS.</summary>
+    public string BundleId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// "Production" o "Sandbox". En Production, una transacción que Apple no encuentra se busca en
+    /// Sandbox, como indica Apple: así compran la revisión de la App Store y TestFlight.
+    /// </summary>
+    public string Environment { get; set; } = "Production";
+
+    /// <summary>true = Sandbox, false = Production, null = valor no válido (queda sin configurar).</summary>
+    public bool? UsesSandbox => Environment.Trim().ToLowerInvariant() switch
+    {
+        "sandbox" => true,
+        "production" => false,
+        _ => null
+    };
 }
 
 public sealed class StoreProduct

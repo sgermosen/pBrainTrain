@@ -146,7 +146,17 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
 builder.Services.AddScoped<StoreService>();
-builder.Services.AddSingleton<IPurchaseVerifier, DefaultPurchaseVerifier>();
+// Verificación de recibos con Google Play y el App Store (C2). Los verificadores guardan sus tokens
+// de acceso: se crean una vez, cada uno con su HttpClient, dentro del verificador único.
+builder.Services.AddSingleton(_ => AppleRootCertificates.AppleRootCaG3());
+builder.Services.AddSingleton<AppleSignedDataVerifier>();
+builder.Services.AddHttpClient<GooglePlayPurchaseVerifier>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<AppStorePurchaseVerifier>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IPurchaseVerifier>(sp => new PurchaseVerifier(
+    sp.GetRequiredService<GooglePlayPurchaseVerifier>(),
+    sp.GetRequiredService<AppStorePurchaseVerifier>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StoreOptions>>(),
+    sp.GetRequiredService<ILogger<PurchaseVerifier>>()));
 builder.Services.AddScoped<MinigameService>();
 builder.Services.AddScoped<QuestService>();
 builder.Services.AddScoped<LeagueService>();

@@ -7,31 +7,6 @@ using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Services;
 
-/// <summary>
-/// Verificación de recibos por plataforma. Las implementaciones reales llaman
-/// a Google Play Developer API / App Store Server API con las credenciales
-/// configuradas (ver docs/PUBLICACION.md). Sin credenciales, rechazan siempre:
-/// nunca se otorgan compras sin verificar.
-/// </summary>
-public interface IPurchaseVerifier
-{
-    Task<bool> VerifyAsync(StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct);
-}
-
-public sealed class DefaultPurchaseVerifier(IOptions<StoreOptions> options, ILogger<DefaultPurchaseVerifier> logger) : IPurchaseVerifier
-{
-    public Task<bool> VerifyAsync(StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct)
-    {
-        if (platform == StorePlatform.Test)
-            return Task.FromResult(options.Value.AllowTestReceipts && receipt == "TEST-OK");
-
-        // Punto de extensión: integrar Google Play Developer API (purchases.products.get)
-        // y App Store Server API (JWS transaction verification). Documentado en PUBLICACION.md.
-        logger.LogWarning("Verificación de recibos de {Platform} no configurada; compra rechazada", platform);
-        return Task.FromResult(false);
-    }
-}
-
 public sealed class StoreService(
     AppDbContext db,
     IPurchaseVerifier verifier,
@@ -45,24 +20,47 @@ public sealed class StoreService(
         _store.Products.Select(p => new StoreProductDto(p.ProductId, p.Name, p.Description, p.Lives, p.Coins, p.PriceHint)).ToList(),
         _game.RefillCoinCost);
 
+    /// <summary>Tope de un recibo (el JWS de StoreKit ronda los 4 KB; el purchaseToken de Play, 200 caracteres).</summary>
+    internal const int MaxReceiptLength = 16 * 1024;
+
+    /// <summary>
+    /// Canjea una compra de la tienda de la app (C1/C2). Recibo según la plataforma: Google Play,
+    /// TransactionId = orderId y Receipt = purchaseToken; App Store, TransactionId = transactionId
+    /// de StoreKit y Receipt = su JWS o "" (el servidor le pregunta la transacción a Apple). Una
+    /// transacción ya canjeada o reembolsada → 409 duplicate_receipt: la app la da por cerrada.
+    /// </summary>
     public async Task<PurchaseResponse> PurchaseAsync(long userId, PurchaseRequest req, CancellationToken ct)
     {
         var product = _store.Products.FirstOrDefault(p => p.ProductId == req.ProductId)
                       ?? throw new GameError(400, "unknown_product", "Producto desconocido.");
 
-        if (string.IsNullOrWhiteSpace(req.TransactionId) || string.IsNullOrWhiteSpace(req.Receipt))
+        var receipt = req.Receipt ?? "";
+        if (string.IsNullOrWhiteSpace(req.TransactionId) || req.TransactionId.Length > 256
+            || receipt.Length > MaxReceiptLength
+            || (string.IsNullOrWhiteSpace(receipt) && req.Platform != StorePlatform.AppStore))
             throw new GameError(400, "bad_receipt", "Recibo incompleto.");
 
-        var valid = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, req.Receipt, ct);
+        // Anti-replay antes de preguntarle a la tienda: un reintento de la app no gasta otra
+        // consulta. El índice único (plataforma, transacción) cierra la carrera al acreditar.
+        await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
+
+        var valid = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, receipt, ct);
         if (!valid)
             throw new GameError(402, "invalid_receipt", "No se pudo verificar la compra.");
 
-        var duplicate = await db.PurchaseReceipts.AsNoTracking()
-            .AnyAsync(r => r.Platform == req.Platform && r.TransactionId == req.TransactionId, ct);
-        if (duplicate)
-            throw new GameError(409, "duplicate_receipt", "Esta compra ya fue canjeada.");
+        return await GrantProductAsync(userId, product, req.Platform, req.TransactionId, receipt, ct);
+    }
 
-        return await GrantProductAsync(userId, product, req.Platform, req.TransactionId, req.Receipt, ct);
+    private async Task ThrowIfRedeemedAsync(StorePlatform platform, string transactionId, CancellationToken ct)
+    {
+        var existing = await db.PurchaseReceipts.AsNoTracking()
+            .Where(r => r.Platform == platform && r.TransactionId == transactionId)
+            .Select(r => new { r.RefundedAtUtc })
+            .FirstOrDefaultAsync(ct);
+        if (existing is not null)
+            throw new GameError(409, "duplicate_receipt", existing.RefundedAtUtc is null
+                ? "Esta compra ya fue canjeada."
+                : "Esta compra fue reembolsada o anulada.");
     }
 
     /// <summary>
