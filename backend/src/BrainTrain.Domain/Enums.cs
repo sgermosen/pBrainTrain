@@ -19,7 +19,13 @@ public enum DuelStatus
 {
     WaitingOpponent = 0,
     InProgress = 1,
-    Complete = 2
+    Complete = 2,
+
+    /// <summary>
+    /// Cerrado sin resultado: nadie aceptó el reto a tiempo, o ningún jugador envió su partida
+    /// dentro de la ventana de sesión. No otorga bono.
+    /// </summary>
+    Expired = 3
 }
 
 public enum AchievementTier

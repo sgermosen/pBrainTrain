@@ -27,12 +27,7 @@ public static class MeEndpoints
             if (user is null) return Results.Problem(statusCode: 401, title: "user_not_found");
 
             if (req.DisplayName is not null)
-            {
-                var name = req.DisplayName.Trim();
-                if (name.Length is < 2 or > 40)
-                    return Results.Problem(statusCode: 400, title: "bad_name", detail: "El nombre debe tener entre 2 y 40 caracteres.");
-                user.DisplayName = name;
-            }
+                user.DisplayName = DisplayNames.Validate(req.DisplayName); // 400 bad_name / name_not_allowed
             if (req.AvatarCode is not null)
             {
                 if (!AvatarCatalog.Owns(user, req.AvatarCode))
@@ -44,6 +39,17 @@ public static class MeEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
         });
+
+        // Borrar la cuenta y todo lo suyo (B1) → 204. Con email exige la contraseña (400
+        // invalid_password); un invitado no. Lleva el límite "auth" (por IP): la contraseña no se
+        // puede adivinar a fuerza bruta por aquí. Cuerpo opcional para invitados.
+        g.MapPost("/delete", async (DeleteAccountRequest? req, HttpContext http, AccountService accounts,
+                CancellationToken ct) =>
+            {
+                await accounts.DeleteAsync(http.User.UserId(), req?.Password, ct);
+                return Results.NoContent();
+            })
+            .RequireRateLimiting("auth");
 
         g.MapGet("/lives", async (HttpContext http, AppDbContext db, IOptions<GameOptions> opt, CancellationToken ct) =>
         {
@@ -95,6 +101,13 @@ public static class MeEndpoints
         {
             if (string.IsNullOrWhiteSpace(req.Token) || req.Token.Length > 512)
                 return Results.Problem(statusCode: 400, title: "bad_token");
+            // El push sale por el canal de la plataforma (C6): GooglePlay → FCM, AppStore → APNs.
+            if (req.Platform is not (StorePlatform.GooglePlay or StorePlatform.AppStore))
+                return Results.Problem(statusCode: 400, title: "bad_platform",
+                    detail: "Plataforma de push no soportada: GooglePlay (FCM) o AppStore (APNs).");
+            if (req.Platform == StorePlatform.AppStore && !PushTokens.IsApnsToken(req.Token))
+                return Results.Problem(statusCode: 400, title: "bad_token",
+                    detail: "El token de APNs va en hexadecimal, tal como lo entrega iOS.");
 
             var userId = http.User.UserId();
             var existing = await db.DeviceTokens.FirstOrDefaultAsync(d => d.Token == req.Token, ct);

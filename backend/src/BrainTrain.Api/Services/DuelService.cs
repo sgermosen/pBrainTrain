@@ -7,21 +7,40 @@ namespace BrainTrain.Api.Services;
 
 /// <summary>
 /// Duelos asíncronos 1v1: crear (con código para compartir o abierto al
-/// público), unirse y listar. El puntaje lo escribe GameService al enviar la
-/// partida; el ganador recibe un bonus de XP.
+/// público), unirse y listar. El puntaje lo registra GameService al enviar la
+/// partida (<see cref="RecordScoreAsync"/>); el ganador recibe un bonus de XP.
+///
+/// Expiración y abandono se evalúan de forma perezosa, sin jobs, al listar, unirse,
+/// emparejar y enviar (reglas en <see cref="DuelRules"/>):
+///  • esperando rival más de Duels:WaitingExpiryHours (48 h) → Expired;
+///  • quien no envía su partida dentro de su ventana de sesión pierde por abandono (puntaje 0)
+///    y el otro se lleva el bono; si nadie envía → Expired sin bono.
+///
+/// Vidas: crear o unirse cuesta una vida y NO se reembolsa, ni si el duelo expira o el rival
+/// abandona. La partida del duelo ya otorga al enviarse su XP, monedas y racha normales (la
+/// vida pagó esa partida, como cualquier otra), y quien no la envía la pierde igual que al
+/// abandonar una partida normal. Reembolsar abriría la puerta a jugar gratis creando duelos
+/// que nadie acepta.
 /// </summary>
 public sealed class DuelService(
     AppDbContext db,
     QuestionCatalog catalog,
-    IOptions<GameOptions> options)
+    IOptions<GameOptions> options,
+    IOptions<DuelOptions> duelOptions)
 {
     public const int WinnerBonusXp = 20;
-    private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    /// <summary>Sin 0/O ni 1/I/L, que se confunden al dictarlos o copiarlos (también el código del portal).</summary>
+    public const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private readonly GameOptions _opt = options.Value;
+    private readonly TimeSpan _waitingExpiry = TimeSpan.FromHours(duelOptions.Value.WaitingExpiryHours);
+
+    /// <summary>La misma ventana que produce session_expired al enviar la partida.</summary>
+    private TimeSpan SessionWindow => TimeSpan.FromMinutes(_opt.SessionExpiryMinutes);
 
     public async Task<DuelStartResponse> CreateAsync(long userId, bool openToPublic, CancellationToken ct)
     {
-        var user = await SpendLifeAsync(userId, ct);
+        var now = DateTime.UtcNow;
+        var user = await SpendLifeAsync(userId, now, ct);
         var snap = await catalog.GetAsync(ct);
         var ids = GameService.PickQuestions(snap, snap.AllQuestionIds, _opt.QuestionsPerSession, 2.5, Random.Shared);
 
@@ -34,11 +53,11 @@ public sealed class DuelService(
             TotalCount = ids.Length,
             IsOpenToPublic = openToPublic,
             Status = DuelStatus.WaitingOpponent,
-            CreatedAtUtc = DateTime.UtcNow
+            CreatedAtUtc = now // = inicio de la partida del retador (misma marca que su sesión)
         };
         db.Duels.Add(duel);
 
-        var session = NewSession(userId, duel);
+        var session = NewSession(userId, duel, now);
         db.GameSessions.Add(session);
         await db.SaveChangesAsync(ct);
 
@@ -50,34 +69,63 @@ public sealed class DuelService(
         code = (code ?? "").Trim().ToUpperInvariant();
         var duel = await db.Duels.FirstOrDefaultAsync(d => d.Code == code, ct)
                    ?? throw new GameError(404, "duel_not_found", "No existe un duelo con ese código.");
-        return await JoinAsync(userId, duel, ct);
+
+        var now = DateTime.UtcNow;
+        if (await SettleAsync(duel, now, ct))
+            await db.SaveChangesAsync(ct); // guarda el cierre aunque luego se rechace la unión
+        return await JoinAsync(userId, duel, now, ct);
     }
 
-    /// <summary>Emparejamiento aleatorio: entra al duelo público más antiguo o crea uno nuevo.</summary>
+    /// <summary>
+    /// Emparejamiento aleatorio: entra al duelo público jugable más antiguo (nunca uno propio
+    /// ni uno vencido) o crea uno nuevo abierto al público.
+    /// </summary>
     public async Task<DuelStartResponse> JoinRandomAsync(long userId, CancellationToken ct)
     {
+        var now = DateTime.UtcNow;
+        var waitingCutoff = now - _waitingExpiry;
+        var sessionCutoff = now - SessionWindow;
+
+        // Perezoso: cierra de una vez los públicos que ya no se pueden jugar (mismas reglas que
+        // DuelRules para WaitingOpponent: plazo de espera vencido, retador que abandonó o que
+        // borró su cuenta).
+        await db.Duels
+            .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
+                        && (d.CreatedAtUtc < waitingCutoff
+                            || d.ChallengerUserId == null
+                            || (d.ChallengerScore == null && d.CreatedAtUtc < sessionCutoff)))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(d => d.Status, DuelStatus.Expired)
+                .SetProperty(d => d.CompletedAtUtc, (DateTime?)now), ct);
+
         var open = await db.Duels
-            .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent && d.ChallengerUserId != userId)
+            .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
+                        && d.ChallengerUserId != null && d.ChallengerUserId != userId
+                        && d.CreatedAtUtc >= waitingCutoff
+                        && (d.ChallengerScore != null || d.CreatedAtUtc >= sessionCutoff))
             .OrderBy(d => d.CreatedAtUtc)
             .FirstOrDefaultAsync(ct);
 
         return open is null
             ? await CreateAsync(userId, openToPublic: true, ct)
-            : await JoinAsync(userId, open, ct);
+            : await JoinAsync(userId, open, now, ct);
     }
 
-    private async Task<DuelStartResponse> JoinAsync(long userId, Duel duel, CancellationToken ct)
+    private async Task<DuelStartResponse> JoinAsync(long userId, Duel duel, DateTime now, CancellationToken ct)
     {
         if (duel.ChallengerUserId == userId)
             throw new GameError(409, "own_duel", "No puedes jugar contra ti. Comparte el código 😉");
+        if (duel.Status == DuelStatus.Expired)
+            throw new GameError(409, "duel_expired", "Ese duelo ya expiró. ¡Crea uno nuevo!");
         if (duel.Status != DuelStatus.WaitingOpponent)
             throw new GameError(409, "duel_taken", "Ese duelo ya tiene rival.");
 
-        var user = await SpendLifeAsync(userId, ct);
+        var user = await SpendLifeAsync(userId, now, ct);
         duel.OpponentUserId = userId;
+        duel.OpponentJoinedAtUtc = now; // = inicio de la partida del rival (misma marca que su sesión)
         duel.Status = DuelStatus.InProgress;
 
-        var session = NewSession(userId, duel);
+        var session = NewSession(userId, duel, now);
         db.GameSessions.Add(session);
         await db.SaveChangesAsync(ct);
 
@@ -87,14 +135,92 @@ public sealed class DuelService(
 
     public async Task<List<DuelDto>> MineAsync(long userId, CancellationToken ct)
     {
-        var duels = await db.Duels.AsNoTracking()
+        var duels = await db.Duels
             .Include(d => d.Challenger)
             .Include(d => d.Opponent)
             .Where(d => d.ChallengerUserId == userId || d.OpponentUserId == userId)
             .OrderByDescending(d => d.CreatedAtUtc)
             .Take(20)
             .ToListAsync(ct);
+
+        // Perezoso: cierra los vencidos y los abandonados antes de mostrarlos.
+        var now = DateTime.UtcNow;
+        var changed = false;
+        foreach (var duel in duels)
+            changed |= await SettleAsync(duel, now, ct);
+        if (changed)
+            await db.SaveChangesAsync(ct);
+
         return duels.Select(d => ToDto(d, userId)).ToList();
+    }
+
+    /// <summary>
+    /// Registra el puntaje de un jugador al enviar su partida del duelo y lo cierra si
+    /// corresponde (ambos enviaron, o el otro ya abandonó). No guarda: GameService persiste
+    /// todo junto con la partida en un único SaveChanges.
+    /// </summary>
+    internal async Task RecordScoreAsync(Guid duelId, long userId, int score, DateTime now, CancellationToken ct)
+    {
+        var duel = await db.Duels.FirstOrDefaultAsync(d => d.Id == duelId, ct);
+        if (duel is null || duel.Status is DuelStatus.Complete or DuelStatus.Expired)
+            return;
+
+        if (duel.ChallengerUserId == userId) duel.ChallengerScore = score;
+        else if (duel.OpponentUserId == userId) duel.OpponentScore = score;
+        else return;
+
+        await SettleAsync(duel, now, ct);
+    }
+
+    /// <summary>Aplica sobre el duelo rastreado el veredicto de <see cref="DuelRules"/> (sin guardar). true si cambió.</summary>
+    internal async Task<bool> SettleAsync(Duel duel, DateTime now, CancellationToken ct)
+    {
+        switch (DuelRules.Evaluate(duel, now, _waitingExpiry, SessionWindow))
+        {
+            case DuelVerdict.Expire:
+                duel.Status = DuelStatus.Expired;
+                duel.CompletedAtUtc = now;
+                return true;
+
+            case DuelVerdict.Complete:
+            {
+                var cs = duel.ChallengerScore!.Value;
+                var os = duel.OpponentScore!.Value;
+                await CompleteAsync(duel, cs == os ? null : cs > os ? duel.ChallengerUserId : duel.OpponentUserId, now, ct);
+                return true;
+            }
+
+            case DuelVerdict.ChallengerAbandoned:
+                duel.ChallengerScore = 0;
+                await CompleteAsync(duel, duel.OpponentUserId, now, ct);
+                return true;
+
+            case DuelVerdict.OpponentAbandoned:
+                duel.OpponentScore = 0;
+                await CompleteAsync(duel, duel.ChallengerUserId, now, ct);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Cierra el duelo y da el bono al ganador (null = empate, sin bono).</summary>
+    private async Task CompleteAsync(Duel duel, long? winnerId, DateTime now, CancellationToken ct)
+    {
+        duel.Status = DuelStatus.Complete;
+        duel.CompletedAtUtc = now;
+        if (winnerId is not { } id)
+            return;
+
+        // Si el ganador es quien está enviando su partida, FindAsync devuelve esa misma instancia.
+        var winner = await db.Users.FindAsync([id], ct);
+        if (winner is null)
+            return;
+        ProgressionLogic.EnsureCurrentWeek(winner, DateOnly.FromDateTime(now));
+        winner.Xp += WinnerBonusXp;
+        winner.WeeklyXp += WinnerBonusXp;
+        winner.Level = ProgressionLogic.LevelForXp(winner.Xp);
     }
 
     public static DuelDto ToDto(Duel d, long viewerId)
@@ -102,8 +228,10 @@ public sealed class DuelService(
         var iAmChallenger = d.ChallengerUserId == viewerId;
         return new DuelDto(
             d.Id, d.Code, d.Status,
-            ChallengerName: d.Challenger?.DisplayName ?? "?",
-            OpponentName: d.Opponent?.DisplayName,
+            // Quien borró su cuenta queda en null: los demás lo ven como "Jugador eliminado".
+            ChallengerName: d.ChallengerUserId is null ? DisplayNames.DeletedPlayer : d.Challenger?.DisplayName ?? "?",
+            OpponentName: d.OpponentUserId is not null ? d.Opponent?.DisplayName
+                : DuelRules.HadOpponent(d) ? DisplayNames.DeletedPlayer : null,
             MyScore: iAmChallenger ? d.ChallengerScore : d.OpponentScore,
             TheirScore: iAmChallenger ? d.OpponentScore : d.ChallengerScore,
             IAmChallenger: iAmChallenger,
@@ -112,11 +240,10 @@ public sealed class DuelService(
     }
 
     // ------------------------------------------------------------- helpers
-    private async Task<User> SpendLifeAsync(long userId, CancellationToken ct)
+    private async Task<User> SpendLifeAsync(long userId, DateTime now, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        var now = DateTime.UtcNow;
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _opt, now);
         var (lives, anchor, _) = ProgressionLogic.ComputeLives(user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
         if (lives <= 0)
@@ -126,14 +253,14 @@ public sealed class DuelService(
         return user;
     }
 
-    private static GameSession NewSession(long userId, Duel duel) => new()
+    private static GameSession NewSession(long userId, Duel duel, DateTime now) => new()
     {
         Id = Guid.NewGuid(),
         UserId = userId,
         Mode = GameMode.Duel,
         DuelId = duel.Id,
         QuestionIdsCsv = duel.QuestionIdsCsv,
-        StartedAtUtc = DateTime.UtcNow,
+        StartedAtUtc = now,
         TotalCount = duel.TotalCount
     };
 

@@ -17,7 +17,7 @@ namespace BrainTrain.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -74,6 +74,78 @@ namespace BrainTrain.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Achievements");
+                });
+
+            modelBuilder.Entity("BrainTrain.Domain.AdRewardGrant", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TransactionId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAtUtc", "CreatedAtUtc");
+
+                    b.ToTable("AdRewardGrants");
+                });
+
+            modelBuilder.Entity("BrainTrain.Domain.AuthCode", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(88)
+                        .HasColumnType("character varying(88)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Purpose", "CodeHash");
+
+                    b.HasIndex("UserId", "Purpose");
+
+                    b.ToTable("AuthCodes");
                 });
 
             modelBuilder.Entity("BrainTrain.Domain.Category", b =>
@@ -217,7 +289,7 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<int?>("ChallengerScore")
                         .HasColumnType("integer");
 
-                    b.Property<long>("ChallengerUserId")
+                    b.Property<long?>("ChallengerUserId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Code")
@@ -233,6 +305,9 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     b.Property<bool>("IsOpenToPublic")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("OpponentJoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("OpponentScore")
                         .HasColumnType("integer");
@@ -260,7 +335,7 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     b.HasIndex("OpponentUserId");
 
-                    b.HasIndex("IsOpenToPublic", "Status");
+                    b.HasIndex("IsOpenToPublic", "Status", "CreatedAtUtc");
 
                     b.ToTable("Duels");
                 });
@@ -332,6 +407,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<int>("Platform")
                         .HasColumnType("integer");
 
+                    b.Property<int>("PremiumDaysGranted")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ProductId")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -345,12 +423,15 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasMaxLength(88)
                         .HasColumnType("character varying(88)");
 
+                    b.Property<DateTime?>("RefundedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TransactionId")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<long>("UserId")
+                    b.Property<long?>("UserId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
@@ -393,6 +474,10 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SeedKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(600)
@@ -402,6 +487,9 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SeedKey")
+                        .IsUnique();
 
                     b.HasIndex("CategoryId", "IsActive", "Difficulty");
 
@@ -542,6 +630,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<int>("PerfectsToday")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PracticePackAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("PremiumUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -586,6 +677,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.HasIndex("WeekStartUtc", "WeeklyXp")
                         .IsDescending(false, true);
 
+                    b.HasIndex("WeekStartUtc", "LeagueTier", "WeeklyXp")
+                        .IsDescending(false, false, true);
+
                     b.ToTable("Users");
                 });
 
@@ -626,6 +720,28 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.ToTable("UserCategoryStats");
                 });
 
+            modelBuilder.Entity("BrainTrain.Domain.AdRewardGrant", b =>
+                {
+                    b.HasOne("BrainTrain.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BrainTrain.Domain.AuthCode", b =>
+                {
+                    b.HasOne("BrainTrain.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BrainTrain.Domain.Choice", b =>
                 {
                     b.HasOne("BrainTrain.Domain.Question", "Question")
@@ -653,8 +769,7 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.HasOne("BrainTrain.Domain.User", "Challenger")
                         .WithMany()
                         .HasForeignKey("ChallengerUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("BrainTrain.Domain.User", "Opponent")
                         .WithMany()
@@ -682,8 +797,7 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.HasOne("BrainTrain.Domain.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
                 });

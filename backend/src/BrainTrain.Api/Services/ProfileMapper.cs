@@ -14,6 +14,8 @@ public static class ProfileMapper
         var nextLevel = ProgressionLogic.XpForLevel(user.Level + 1);
         var today = DateOnly.FromDateTime(nowUtc);
         var isPremium = ProgressionLogic.IsPremium(user, nowUtc);
+        // Liga y XP de ESTA semana (si no jugó aún, la fila guarda la semana anterior sin evaluar).
+        var (leagueTier, weeklyXp) = ProgressionLogic.EffectiveLeague(user, today);
 
         return new ProfileDto(
             user.Id, user.DisplayName, user.AvatarCode, user.IsGuest, user.Email,
@@ -23,14 +25,14 @@ public static class ProfileMapper
             user.Coins,
             new LivesDto(lives, maxLives, secs),
             new StreakDto(user.StreakDays, user.BestStreakDays, user.LastActivityDateUtc == today),
-            user.WeeklyXp,
+            weeklyXp,
             new TotalsDto(user.TotalAnswered, user.TotalCorrect, user.SessionsCompleted,
                 user.PerfectSessions, user.DailyChallengesCompleted),
             IsPremium: isPremium,
             PremiumUntilUtc: isPremium ? user.PremiumUntilUtc : null,
             ShowAds: !isPremium,
-            LeagueTier: user.LeagueTier,
-            LeagueName: ProgressionLogic.LeagueNames[Math.Clamp(user.LeagueTier, 0, ProgressionLogic.LeagueNames.Length - 1)],
+            LeagueTier: leagueTier,
+            LeagueName: ProgressionLogic.LeagueNames[leagueTier],
             Calibrated: user.CalibratedAtUtc is not null);
     }
 }

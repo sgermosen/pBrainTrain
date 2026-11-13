@@ -97,15 +97,36 @@ public static class ProgressionLogic
         var week = WeekStart(todayUtc);
         if (user.WeekStartUtc == week) return;
 
-        var xp = user.WeeklyXp;
-        if (user.LeagueTier < LeaguePromoteXp.Length && xp >= LeaguePromoteXp[user.LeagueTier])
-            user.LeagueTier++;
-        else if (user.LeagueTier > 0 && xp < LeagueStayXp[user.LeagueTier])
-            user.LeagueTier--;
-
+        (user.LeagueTier, user.WeeklyXp) = EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, todayUtc);
         user.WeekStartUtc = week;
-        user.WeeklyXp = 0;
     }
+
+    /// <summary>
+    /// Liga y XP semanal VIGENTES sin modificar nada: lo que dejaría <see cref="EnsureCurrentWeek"/>.
+    /// Si la fila es de una semana ya cerrada (el jugador no sumó XP esta semana), se aplica la
+    /// evaluación pendiente (subir/bajar) y el XP de esta semana es 0. Para mostrar la liga y la
+    /// división sin escribir en cada lectura.
+    /// </summary>
+    public static (int Tier, int WeeklyXp) EffectiveLeague(int storedTier, int storedWeeklyXp, DateOnly storedWeekStart, DateOnly todayUtc)
+    {
+        var tier = Math.Clamp(storedTier, 0, LeagueNames.Length - 1);
+        if (storedWeekStart == WeekStart(todayUtc))
+            return (tier, storedWeeklyXp);
+
+        if (tier < LeaguePromoteXp.Length && storedWeeklyXp >= LeaguePromoteXp[tier])
+            tier++;
+        else if (tier > 0 && storedWeeklyXp < LeagueStayXp[tier])
+            tier--;
+        return (tier, 0);
+    }
+
+    /// <inheritdoc cref="EffectiveLeague(int, int, DateOnly, DateOnly)"/>
+    public static (int Tier, int WeeklyXp) EffectiveLeague(User user, DateOnly todayUtc) =>
+        EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, todayUtc);
+
+    /// <summary>Primer instante (UTC) de la semana siguiente: cuándo se cierra la liga de esta semana.</summary>
+    public static DateTime WeekEndsUtc(DateOnly todayUtc) =>
+        WeekStart(todayUtc).AddDays(7).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     /// <summary>Reinicio perezoso de los contadores de misiones diarias.</summary>
     public static void EnsureQuestDay(User user, DateOnly todayUtc)

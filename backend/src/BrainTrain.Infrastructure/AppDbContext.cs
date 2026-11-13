@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
     public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
     public DbSet<Duel> Duels => Set<Duel>();
+    public DbSet<AuthCode> AuthCodes => Set<AuthCode>();
+    public DbSet<AdRewardGrant> AdRewardGrants => Set<AdRewardGrant>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -33,6 +35,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.DeviceId).IsUnique();
             // Cubre la consulta del leaderboard semanal: WHERE WeekStart = X ORDER BY WeeklyXp DESC
             e.HasIndex(x => new { x.WeekStartUtc, x.WeeklyXp }).IsDescending(false, true);
+            // Y la de una división (liga): WHERE WeekStart = X AND LeagueTier = T ORDER BY WeeklyXp DESC
+            e.HasIndex(x => new { x.WeekStartUtc, x.LeagueTier, x.WeeklyXp }).IsDescending(false, false, true);
         });
 
         b.Entity<RefreshToken>(e =>
@@ -40,6 +44,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.TokenHash).HasMaxLength(88);
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => x.UserId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AuthCode>(e =>
+        {
+            e.Property(x => x.CodeHash).HasMaxLength(88);
+            // Canje del portal: se busca por hash. Recuperar contraseña: por usuario y propósito.
+            e.HasIndex(x => new { x.Purpose, x.CodeHash });
+            e.HasIndex(x => new { x.UserId, x.Purpose });
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -67,6 +80,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Explanation).HasMaxLength(800);
             e.Property(x => x.FunFact).HasMaxLength(500);
             e.Property(x => x.ImagePath).HasMaxLength(200);
+            e.Property(x => x.SeedKey).HasMaxLength(64);
+            // Única entre las sembradas; las del admin quedan en NULL (PostgreSQL y SQLite admiten varios NULL).
+            e.HasIndex(x => x.SeedKey).IsUnique();
             // Cubre la selección de preguntas por categoría/dificultad activas
             e.HasIndex(x => new { x.CategoryId, x.IsActive, x.Difficulty });
             e.HasOne(x => x.Category).WithMany(c => c.Questions)
@@ -123,11 +139,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Code).HasMaxLength(8);
             e.Property(x => x.QuestionIdsCsv).HasMaxLength(400);
             e.HasIndex(x => x.Code).IsUnique();
-            // Cubre el matchmaking aleatorio: duelos públicos esperando rival.
-            e.HasIndex(x => new { x.IsOpenToPublic, x.Status });
+            // Cubre el matchmaking aleatorio: duelos públicos esperando rival, del más antiguo al
+            // más nuevo, y la expiración perezosa de los que ya no se pueden jugar.
+            e.HasIndex(x => new { x.IsOpenToPublic, x.Status, x.CreatedAtUtc });
             e.HasIndex(x => x.ChallengerUserId);
             e.HasIndex(x => x.OpponentUserId);
-            e.HasOne(x => x.Challenger).WithMany().HasForeignKey(x => x.ChallengerUserId).OnDelete(DeleteBehavior.Cascade);
+            // Borrar una cuenta no borra los duelos de los demás: el jugador queda en null y se
+            // muestra como "Jugador eliminado" (AccountService borra los que ya no tienen a nadie).
+            e.HasOne(x => x.Challenger).WithMany().HasForeignKey(x => x.ChallengerUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Opponent).WithMany().HasForeignKey(x => x.OpponentUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -138,6 +157,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.ReceiptHash).HasMaxLength(88);
             e.HasIndex(x => new { x.Platform, x.TransactionId }).IsUnique();
             e.HasIndex(x => x.UserId);
+            // Al borrar la cuenta el recibo se conserva anonimizado (anti-replay y contabilidad).
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<AdRewardGrant>(e =>
+        {
+            e.Property(x => x.TransactionId).HasMaxLength(128);
+            // Un aviso SSV repetido (AdMob reintenta) no da otra recompensa.
+            e.HasIndex(x => x.TransactionId).IsUnique();
+            // reward-life busca la recompensa pendiente más antigua del usuario.
+            e.HasIndex(x => new { x.UserId, x.ConsumedAtUtc, x.CreatedAtUtc });
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }

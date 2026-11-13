@@ -78,6 +78,9 @@ public class User
     public DateOnly? FocusDateUtc { get; set; }
     public int FocusXpToday { get; set; }
 
+    // ----- Práctica offline (repaso): último pack entregado, para el límite de 1 cada 2 minutos -----
+    public DateTime? PracticePackAtUtc { get; set; }
+
     // ----- Contadores agregados para logros y estadísticas -----
     public int TotalAnswered { get; set; }
     public int TotalCorrect { get; set; }

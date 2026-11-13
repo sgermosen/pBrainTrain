@@ -5,6 +5,7 @@ using BrainTrain.Api;
 using BrainTrain.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,10 +16,22 @@ namespace BrainTrain.Tests;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Clave del panel admin en las pruebas (32+ caracteres, como exige AdminKeyPolicy).</summary>
+    public const string AdminKey = "test-admin-key-0123456789abcdef-0123456789";
+
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"braintrain-test-{Guid.NewGuid():N}.db");
+
+    /// <summary>Carpeta temporal de las imágenes subidas desde el admin (no ensucia wwwroot del repo).</summary>
+    public string ImagesPath { get; } = Path.Combine(Path.GetTempPath(), $"braintrain-img-{Guid.NewGuid():N}");
 
     /// <summary>Overrides adicionales de configuración (subclases de fixture).</summary>
     protected virtual Dictionary<string, string?> ExtraSettings => [];
+
+    /// <summary>Correos "enviados" por la API (sender falso): de aquí sacan las pruebas los códigos.</summary>
+    public FakeEmailSender Emails { get; } = new();
+
+    /// <summary>false = sin sender falso: queda el SMTP real sin configurar (email_not_configured).</summary>
+    protected virtual bool UseFakeEmail => true;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -36,33 +49,90 @@ public class ApiFactory : WebApplicationFactory<Program>
             // sustituye por FakePayPalGateway más abajo.
             ["PayPal:ClientId"] = "test-client-id",
             ["PayPal:Secret"] = "test-secret",
-            ["Admin:Key"] = "test-admin-key-1234567890"
+            ["PayPal:WebhookId"] = FakePayPalGateway.WebhookId,
+            ["Admin:Key"] = AdminKey,
+            ["Admin:ImagesPath"] = ImagesPath
         };
         foreach (var (k, v) in ExtraSettings) settings[k] = v;
         builder.UseSetting("environment", "Development");
         builder.ConfigureAppConfiguration((_, cfg) =>
             cfg.AddInMemoryCollection(settings));
         builder.ConfigureServices(s =>
-            s.AddSingleton<IPayPalGateway>(new FakePayPalGateway()));
+        {
+            s.AddSingleton<IPayPalGateway>(new FakePayPalGateway());
+            if (UseFakeEmail)
+                s.AddSingleton<IEmailSender>(Emails);
+        });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
+        // El pool de Microsoft.Data.Sqlite deja el archivo abierto y en Windows no se puede
+        // borrar: sin esto cada corrida dejaba sus bases de prueba en %TEMP%.
+        SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
         try { File.Delete(_dbPath); } catch { /* best effort */ }
+        try { if (Directory.Exists(ImagesPath)) Directory.Delete(ImagesPath, recursive: true); } catch { /* best effort */ }
     }
 }
 
-/// <summary>Gateway PayPal simulado: órdenes en memoria, capturas siempre completadas.</summary>
+/// <summary>
+/// Gateway PayPal simulado con el comportamiento de Orders v2: órdenes en memoria (aprobadas),
+/// una orden se captura una sola vez, recapturarla da ORDER_ALREADY_CAPTURED y GET la devuelve
+/// COMPLETED con su captura.
+/// </summary>
 public sealed class FakePayPalGateway : IPayPalGateway
 {
-    private readonly Dictionary<string, (decimal Amount, string Currency, string CustomId)> _orders = [];
+    /// <summary>PayPal:WebhookId de las pruebas.</summary>
+    public const string WebhookId = "WH-PRUEBA-0001";
+
+    /// <summary>PAYPAL-TRANSMISSION-SIG que el PayPal simulado da por válida.</summary>
+    public const string ValidSignature = "firma-valida-de-prueba";
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _refunds = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _verifiedEvents = new();
+
+    /// <summary>Eventos que llegaron a verify-webhook-signature, tal cual.</summary>
+    public IReadOnlyList<string> VerifiedEvents => _verifiedEvents.ToList();
+
+    /// <summary>Registra un reembolso de PayPal (GET /v2/payments/refunds/{id} → su captura).</summary>
+    public void AddRefund(string refundId, string captureId) => _refunds[refundId] = captureId;
+
+    /// <summary>La captura de una orden ya capturada.</summary>
+    public string? CaptureIdOf(string orderId)
+    {
+        lock (_orders)
+            return _orders.TryGetValue(orderId, out var o) ? o.CaptureId : null;
+    }
+
+    public Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct)
+    {
+        _verifiedEvents.Enqueue(rawEvent);
+        return Task.FromResult(signature.TransmissionSig == ValidSignature && webhookId == WebhookId);
+    }
+
+    public Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct) =>
+        Task.FromResult(_refunds.TryGetValue(refundId, out var captureId) ? captureId : null);
+
+    private sealed class FakeOrder(decimal amount, string currency, string customId)
+    {
+        public decimal Amount { get; } = amount;
+        public string Currency { get; } = currency;
+        public string CustomId { get; } = customId;
+        public string? CaptureId { get; set; }
+    }
+
+    private readonly Dictionary<string, FakeOrder> _orders = [];
     private int _seq;
+    private int _loseNextCaptureResponse;
+
+    /// <summary>La próxima captura se hace en PayPal pero su respuesta se pierde (excepción de red).</summary>
+    public void LoseNextCaptureResponse() => Interlocked.Exchange(ref _loseNextCaptureResponse, 1);
 
     public Task<string> CreateOrderAsync(decimal amount, string currency, string description, string customId, CancellationToken ct)
     {
         var id = $"PPORDER-{Interlocked.Increment(ref _seq)}";
-        lock (_orders) _orders[id] = (amount, currency, customId);
+        lock (_orders) _orders[id] = new FakeOrder(amount, currency, customId);
         return Task.FromResult(id);
     }
 
@@ -71,11 +141,70 @@ public sealed class FakePayPalGateway : IPayPalGateway
         lock (_orders)
         {
             if (!_orders.TryGetValue(orderId, out var o))
-                return Task.FromResult(new PayPalCaptureResult(false, "", null, 0, ""));
-            _orders.Remove(orderId); // una orden solo se captura una vez
-            return Task.FromResult(new PayPalCaptureResult(true, $"PPCAP-{Guid.NewGuid():N}", o.CustomId, o.Amount, o.Currency));
+                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null));
+            if (o.CaptureId is not null) // una orden solo se captura una vez
+                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null));
+
+            o.CaptureId = $"PPCAP-{Guid.NewGuid():N}";
+            if (Interlocked.Exchange(ref _loseNextCaptureResponse, 0) == 1)
+                throw new HttpRequestException("Respuesta de captura perdida (simulada)");
+            return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(o)));
         }
     }
+
+    public Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct)
+    {
+        lock (_orders)
+            return Task.FromResult(_orders.TryGetValue(orderId, out var o) ? ToOrder(o) : null);
+    }
+
+    private static PayPalOrder ToOrder(FakeOrder o) =>
+        new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.CaptureId, o.CustomId, o.Amount, o.Currency);
+}
+
+/// <summary>
+/// Sender de correo falso: guarda lo que la API "envía" (lo entrega EmailDispatcher en segundo
+/// plano, por eso las pruebas esperan con <see cref="WaitForAsync"/>).
+/// </summary>
+public sealed class FakeEmailSender : IEmailSender
+{
+    private readonly List<EmailMessage> _sent = [];
+
+    public bool IsConfigured => true;
+
+    public IReadOnlyList<EmailMessage> Sent
+    {
+        get { lock (_sent) return _sent.ToList(); }
+    }
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        lock (_sent) _sent.Add(message);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Espera (hasta 10 s) el correo número <paramref name="nth"/> enviado a <paramref name="to"/>.</summary>
+    public async Task<EmailMessage> WaitForAsync(string to, int nth = 1)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var mine = Sent.Where(m => m.To == to).ToList();
+            if (mine.Count >= nth) return mine[nth - 1];
+            if (DateTime.UtcNow > deadline) throw new TimeoutException($"No llegó el correo {nth} a {to}.");
+            await Task.Delay(20);
+        }
+    }
+
+    /// <summary>El código de 6 dígitos que trae el correo.</summary>
+    public static string CodeIn(EmailMessage message) =>
+        System.Text.RegularExpressions.Regex.Match(message.Body, @"\b\d{6}\b").Value;
+}
+
+/// <summary>Sin SMTP configurado: la recuperación por correo queda desactivada.</summary>
+public class NoEmailApiFactory : ApiFactory
+{
+    protected override bool UseFakeEmail => false;
 }
 
 /// <summary>Variante con solo 2 vidas máximas para probar el agotamiento rápido.</summary>

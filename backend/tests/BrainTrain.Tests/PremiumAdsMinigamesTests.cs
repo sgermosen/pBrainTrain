@@ -164,9 +164,12 @@ public class PremiumAdsMinigamesTests : IClassFixture<ApiFactory>
         Assert.Equal(300, captured.CoinsGranted);
         Assert.Equal(300, captured.Profile.Coins);
 
-        // La misma orden no se captura dos veces (el gateway la consume).
-        var again = await client.PostJson("/api/v1/paypal/capture", new PayPalCaptureRequest(order.OrderId));
-        Assert.Equal(HttpStatusCode.PaymentRequired, again.StatusCode);
+        // Repetir la captura es idempotente (C4): PayPal responde ORDER_ALREADY_CAPTURED, el
+        // servidor consulta la orden y devuelve lo ya acreditado sin volver a sumarlo.
+        var again = await (await client.PostJson("/api/v1/paypal/capture",
+            new PayPalCaptureRequest(order.OrderId))).ReadAs<PurchaseResponse>();
+        Assert.Equal(300, again.CoinsGranted);
+        Assert.Equal(300, again.Profile.Coins);
     }
 
     [Fact]

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BrainTrain — Borrar mi cuenta</title>
+<style>
+  :root { --primary:#6C4DF4; --amber:#FFB300; --bg:#F7F5FF; --card:#fff; --text:#241F45; --muted:#7A748F; --danger:#E53935; --success:#4CAF50; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  .wrap { max-width:520px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:28px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  h1 .tag { font-size:14px; color:var(--muted); font-weight:400; }
+  h3 { font-size:17px; }
+  .sub { color:var(--muted); margin:6px 0 20px; font-size:14px; line-height:1.45; }
+  .card { background:var(--card); border-radius:20px; padding:20px; box-shadow:0 4px 18px rgba(60,40,150,.08); margin-bottom:16px; }
+  .card ul { margin:10px 0 0; padding-left:20px; font-size:14px; line-height:1.5; }
+  .card li { margin-bottom:6px; }
+  .warn { color:var(--danger); font-weight:600; font-size:14px; margin-top:10px; }
+  label { font-size:13px; color:var(--muted); display:block; margin:10px 0 4px; }
+  input[type=email], input[type=password], input.code { width:100%; padding:12px 14px; border:1.5px solid #E2DDF7; border-radius:12px; font-size:15px; }
+  input:focus { outline:none; border-color:var(--primary); }
+  input.code { font-family:ui-monospace,Consolas,monospace; font-size:22px; letter-spacing:4px; text-transform:uppercase; text-align:center; }
+  button { width:100%; margin-top:14px; padding:14px; color:#fff; border:0; border-radius:14px; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; }
+  button.primary { background:var(--primary); }
+  button.danger { background:var(--danger); }
+  button:disabled { opacity:.5; cursor:default; }
+  .check { display:flex; gap:10px; align-items:flex-start; color:var(--text); font-size:14px; margin-top:14px; cursor:pointer; }
+  .check input { margin-top:3px; accent-color:var(--danger); }
+  .who { font-weight:600; margin-top:8px; overflow-wrap:anywhere; }
+  .or { text-align:center; color:var(--muted); font-size:13px; margin:4px 0 16px; }
+  .msg { padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:14px; display:none; }
+  .msg.error { background:#FDECEC; color:var(--danger); display:block; }
+  a.cancel { display:block; text-align:center; margin-top:12px; color:var(--muted); font-size:14px; cursor:pointer; }
+  .hidden { display:none !important; }
+  footer { text-align:center; margin-top:28px; font-size:13px; }
+  footer a { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧠 BrainTrain <span class="tag" data-t="tag">Borrar mi cuenta</span></h1>
+  <p class="sub" data-t="intro">Aquí puedes borrar tu cuenta de BrainTrain y todos tus datos del juego. También puedes hacerlo desde la app, en Ajustes.</p>
+
+  <div class="card">
+    <h3 data-t="whatTitle">Qué se borra</h3>
+    <ul>
+      <li data-t="what1">Tu perfil y tu progreso: nivel, XP, monedas, vidas, racha, logros, estadísticas, misiones y avatares.</li>
+      <li data-t="what2">Tu Premium y lo comprado que no hayas usado: no se reembolsa al borrar la cuenta.</li>
+      <li data-t="what3">En los duelos de otros jugadores aparecerás como «Jugador eliminado».</li>
+      <li data-t="what4">Los comprobantes de pago se conservan sin datos personales, por contabilidad y para evitar fraudes.</li>
+    </ul>
+    <p class="warn" data-t="irreversible">El borrado es inmediato y no se puede deshacer.</p>
+  </div>
+
+  <div id="msg" class="msg" role="alert"></div>
+
+  <!-- 1. Iniciar sesión: con contraseña o con el código de la app (invitados) -->
+  <div id="login-card" class="card">
+    <h3 data-t="loginTitle">1. Inicia sesión con tu cuenta</h3>
+    <label for="email" data-t="email">Correo electrónico</label>
+    <input id="email" type="email" autocomplete="email" placeholder="tu@correo.com">
+    <label for="password" data-t="password">Contraseña</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+    <button id="login-btn" class="primary" data-t="enter">Entrar</button>
+  </div>
+
+  <p id="or" class="or" data-t="or">— o —</p>
+
+  <div id="code-card" class="card">
+    <h3 data-t="codeTitle">Entrar con código de la app</h3>
+    <p class="sub" style="margin:6px 0 0" data-t="codeHelp">¿Juegas como invitado? En la app abre Tienda o Ajustes → «Comprar en la web» y escribe aquí el código de 8 caracteres (vale 10 minutos).</p>
+    <label for="code" data-t="codeLabel">Código de la app</label>
+    <input id="code" class="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters"
+           spellcheck="false" placeholder="ABCD2345">
+    <button id="code-btn" class="primary" data-t="enterCode">Entrar con código</button>
+  </div>
+
+  <!-- 2. Confirmar -->
+  <div id="confirm-card" class="card hidden">
+    <h3 data-t="confirmTitle">2. Confirma el borrado</h3>
+    <p id="who" class="who"></p>
+    <div id="pw-box" class="hidden">
+      <label for="confirm-password" data-t="confirmPassword">Escribe tu contraseña para confirmar</label>
+      <input id="confirm-password" type="password" autocomplete="current-password">
+    </div>
+    <label class="check"><input id="sure" type="checkbox"> <span data-t="sure">Entiendo que se borrará todo y que no se puede deshacer.</span></label>
+    <button id="delete-btn" class="danger" data-t="deleteBtn" disabled>Borrar mi cuenta para siempre</button>
+    <a id="cancel" class="cancel" data-t="cancel">Cancelar</a>
+  </div>
+
+  <!-- 3. Listo -->
+  <div id="done-card" class="card hidden">
+    <h3 data-t="doneTitle">Tu cuenta fue borrada</h3>
+    <p class="sub" style="margin-bottom:0" data-t="doneText">Borramos tu cuenta y tus datos del juego. Ya puedes desinstalar la app; si vuelves a jugar, empezarás de cero.</p>
+  </div>
+
+  <footer><a href="/portal" data-t="portal">Portal de recargas</a></footer>
+</div>
+
+<script>
+const T = {
+  es: {
+    tag: 'Borrar mi cuenta',
+    intro: 'Aquí puedes borrar tu cuenta de BrainTrain y todos tus datos del juego. También puedes hacerlo desde la app, en Ajustes.',
+    whatTitle: 'Qué se borra',
+    what1: 'Tu perfil y tu progreso: nivel, XP, monedas, vidas, racha, logros, estadísticas, misiones y avatares.',
+    what2: 'Tu Premium y lo comprado que no hayas usado: no se reembolsa al borrar la cuenta.',
+    what3: 'En los duelos de otros jugadores aparecerás como «Jugador eliminado».',
+    what4: 'Los comprobantes de pago se conservan sin datos personales, por contabilidad y para evitar fraudes.',
+    irreversible: 'El borrado es inmediato y no se puede deshacer.',
+    loginTitle: '1. Inicia sesión con tu cuenta', email: 'Correo electrónico', password: 'Contraseña', enter: 'Entrar',
+    or: '— o —',
+    codeTitle: 'Entrar con código de la app',
+    codeHelp: '¿Juegas como invitado? En la app abre Tienda o Ajustes → «Comprar en la web» y escribe aquí el código de 8 caracteres (vale 10 minutos).',
+    codeLabel: 'Código de la app', enterCode: 'Entrar con código',
+    confirmTitle: '2. Confirma el borrado', confirmPassword: 'Escribe tu contraseña para confirmar',
+    sure: 'Entiendo que se borrará todo y que no se puede deshacer.',
+    deleteBtn: 'Borrar mi cuenta para siempre', cancel: 'Cancelar',
+    doneTitle: 'Tu cuenta fue borrada',
+    doneText: 'Borramos tu cuenta y tus datos del juego. Ya puedes desinstalar la app; si vuelves a jugar, empezarás de cero.',
+    guest: 'invitado', portal: 'Portal de recargas',
+    errCredentials: 'Correo o contraseña incorrectos.',
+    errCode: 'Código inválido o vencido. Genera uno nuevo en la app.',
+    errPassword: 'La contraseña no es correcta.',
+    errRate: 'Demasiados intentos seguidos. Espera un momento y vuelve a intentarlo.',
+    errEmpty: 'Completa los datos para continuar.'
+  },
+  en: {
+    tag: 'Delete my account',
+    intro: 'Here you can delete your BrainTrain account and all your game data. You can also do it in the app, in Settings.',
+    whatTitle: 'What gets deleted',
+    what1: 'Your profile and progress: level, XP, coins, lives, streak, achievements, stats, quests and avatars.',
+    what2: 'Your Premium and anything you bought and have not used: it is not refunded when you delete the account.',
+    what3: 'In other players’ duels you will appear as a deleted player.',
+    what4: 'Payment receipts are kept without personal data, for accounting and to prevent fraud.',
+    irreversible: 'Deletion is immediate and cannot be undone.',
+    loginTitle: '1. Sign in to your account', email: 'Email', password: 'Password', enter: 'Sign in',
+    or: '— or —',
+    codeTitle: 'Sign in with a code from the app',
+    codeHelp: 'Playing as a guest? In the app open Store or Settings → “Buy on the web” and type the 8-character code here (valid for 10 minutes).',
+    codeLabel: 'App code', enterCode: 'Sign in with code',
+    confirmTitle: '2. Confirm the deletion', confirmPassword: 'Type your password to confirm',
+    sure: 'I understand that everything will be deleted and that this cannot be undone.',
+    deleteBtn: 'Delete my account forever', cancel: 'Cancel',
+    doneTitle: 'Your account was deleted',
+    doneText: 'We deleted your account and your game data. You can uninstall the app now; if you play again, you will start from scratch.',
+    guest: 'guest', portal: 'Top-up portal',
+    errCredentials: 'Wrong email or password.',
+    errCode: 'Invalid or expired code. Generate a new one in the app.',
+    errPassword: 'The password is not correct.',
+    errRate: 'Too many attempts in a row. Wait a moment and try again.',
+    errEmpty: 'Fill in the details to continue.'
+  },
+  pt: {
+    tag: 'Excluir minha conta',
+    intro: 'Aqui você pode excluir sua conta do BrainTrain e todos os seus dados do jogo. Também pode fazer isso no app, em Ajustes.',
+    whatTitle: 'O que é excluído',
+    what1: 'Seu perfil e seu progresso: nível, XP, moedas, vidas, sequência, conquistas, estatísticas, missões e avatares.',
+    what2: 'Seu Premium e o que você comprou e não usou: não é reembolsado ao excluir a conta.',
+    what3: 'Nos duelos de outros jogadores você aparecerá como jogador excluído.',
+    what4: 'Os comprovantes de pagamento são mantidos sem dados pessoais, por contabilidade e para evitar fraudes.',
+    irreversible: 'A exclusão é imediata e não pode ser desfeita.',
+    loginTitle: '1. Entre na sua conta', email: 'E-mail', password: 'Senha', enter: 'Entrar',
+    or: '— ou —',
+    codeTitle: 'Entrar com código do app',
+    codeHelp: 'Joga como convidado? No app abra Loja ou Ajustes → «Comprar na web» e digite aqui o código de 8 caracteres (vale 10 minutos).',
+    codeLabel: 'Código do app', enterCode: 'Entrar com código',
+    confirmTitle: '2. Confirme a exclusão', confirmPassword: 'Digite sua senha para confirmar',
+    sure: 'Entendo que tudo será excluído e que isso não pode ser desfeito.',
+    deleteBtn: 'Excluir minha conta para sempre', cancel: 'Cancelar',
+    doneTitle: 'Sua conta foi excluída',
+    doneText: 'Excluímos sua conta e seus dados do jogo. Você já pode desinstalar o app; se voltar a jogar, começará do zero.',
+    guest: 'convidado', portal: 'Portal de recargas',
+    errCredentials: 'E-mail ou senha incorretos.',
+    errCode: 'Código inválido ou vencido. Gere um novo no app.',
+    errPassword: 'A senha não está correta.',
+    errRate: 'Muitas tentativas seguidas. Espere um momento e tente de novo.',
+    errEmpty: 'Preencha os dados para continuar.'
+  }
+};
+const lang = (navigator.languages || [navigator.language || 'es'])
+  .map(l => String(l).slice(0, 2).toLowerCase()).find(l => T[l]) || 'es';
+const t = k => T[lang][k] ?? T.es[k] ?? k;
+document.documentElement.lang = lang;
+document.title = 'BrainTrain — ' + t('tag');
+document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+
+const $ = id => document.getElementById(id);
+const msg = text => { const el = $('msg'); el.textContent = text || ''; el.className = 'msg' + (text ? ' error' : ''); };
+const ERRORS = { bad_credentials: 'errCredentials', invalid_code: 'errCode', invalid_password: 'errPassword', rate_limited: 'errRate' };
+
+// La sesión vive solo en memoria de esta página: no se guarda nada en el navegador.
+let token = null, password = null, profile = null;
+
+const api = (path, body) => fetch(path, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+  body: JSON.stringify(body)
+}).then(async r => {
+  const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(ERRORS[data.title] ? t(ERRORS[data.title]) : (data.detail || data.title || ('Error ' + r.status)));
+  return data;
+});
+
+async function enter(path, body, btn, pw) {
+  if (Object.values(body).some(v => !v)) { msg(t('errEmpty')); return; }
+  btn.disabled = true; msg('');
+  try {
+    const auth = await api(path, body);
+    token = auth.accessToken; profile = auth.profile; password = pw;
+    showConfirm();
+  } catch (e) { msg(e.message); }
+  finally { btn.disabled = false; }
+}
+
+function showConfirm() {
+  ['login-card', 'or', 'code-card'].forEach(id => $(id).classList.add('hidden'));
+  $('confirm-card').classList.remove('hidden');
+  $('who').textContent = profile.displayName + ' · ' + (profile.email || t('guest'));
+  // Una cuenta con email confirma con su contraseña; si entró con el código, se la pide aquí.
+  $('pw-box').classList.toggle('hidden', !profile.email || !!password);
+}
+
+async function deleteAccount() {
+  const btn = $('delete-btn');
+  const pw = profile.email ? (password || $('confirm-password').value) : null;
+  if (profile.email && !pw) { msg(t('errEmpty')); return; }
+  btn.disabled = true; msg('');
+  try {
+    await api('/api/v1/me/delete', { password: pw });
+    token = null; password = null; profile = null;
+    $('confirm-card').classList.add('hidden');
+    $('done-card').classList.remove('hidden');
+  } catch (e) {
+    msg(e.message);
+    // Contraseña equivocada (entró con contraseña): se la vuelve a pedir.
+    if (password) { password = null; $('pw-box').classList.remove('hidden'); }
+    btn.disabled = !$('sure').checked;
+  }
+}
+
+$('login-btn').addEventListener('click', () => enter('/api/v1/auth/login',
+  { email: $('email').value.trim(), password: $('password').value }, $('login-btn'), $('password').value));
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+$('code-btn').addEventListener('click', () => enter('/api/v1/auth/portal-login',
+  { code: $('code').value.trim() }, $('code-btn'), null));
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('code-btn').click(); });
+$('sure').addEventListener('change', () => { $('delete-btn').disabled = !$('sure').checked; });
+$('delete-btn').addEventListener('click', deleteAccount);
+$('cancel').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

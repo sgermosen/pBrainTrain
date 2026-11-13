@@ -54,6 +54,29 @@ public sealed class GameOptions
     public int SessionExpiryMinutes { get; set; } = 60;
 }
 
+/// <summary>Anuncios recompensados de AdMob (C5).</summary>
+public sealed class AdsOptions
+{
+    public const string Section = "Ads";
+
+    /// <summary>
+    /// true (producción): POST /api/v1/ads/reward-life solo da la vida si AdMob le confirmó el
+    /// anuncio al servidor (SSV a /api/v1/ads/ssv). false: le cree a la app, como antes (desarrollo).
+    /// </summary>
+    public bool RequireSsv { get; set; } = true;
+
+    /// <summary>Claves públicas con que AdMob firma los avisos SSV (se cachean).</summary>
+    public string VerifierKeysUrl { get; set; } = "https://www.gstatic.com/admob/reward/verifier-keys.json";
+}
+
+public sealed class DuelOptions
+{
+    public const string Section = "Duels";
+
+    /// <summary>Horas que un duelo puede esperar rival antes de expirar (sin bono para nadie).</summary>
+    public int WaitingExpiryHours { get; set; } = 48;
+}
+
 public sealed class StoreOptions
 {
     public const string Section = "Store";
@@ -62,6 +85,63 @@ public sealed class StoreOptions
     public bool AllowTestReceipts { get; set; }
 
     public List<StoreProduct> Products { get; set; } = [];
+
+    /// <summary>Verificación de compras de Google Play y sus notificaciones de reembolso (RTDN).</summary>
+    public GooglePlayStoreOptions GooglePlay { get; set; } = new();
+
+    /// <summary>Verificación de compras del App Store y sus notificaciones de reembolso.</summary>
+    public AppStoreOptions AppStore { get; set; } = new();
+}
+
+/// <summary>
+/// Google Play Developer API. En producción SIEMPRE por variables de entorno
+/// (Store__GooglePlay__ServiceAccountJson, …). Sin cuenta de servicio y paquete, las compras de
+/// Google Play responden 503 store_googleplay_not_configured.
+/// </summary>
+public sealed class GooglePlayStoreOptions
+{
+    /// <summary>JSON completo de la cuenta de servicio con acceso a la app en Play Console (Usuarios y permisos).</summary>
+    public string ServiceAccountJson { get; set; } = string.Empty;
+
+    /// <summary>Nombre del paquete Android (com.sgrysoft.braintrain).</summary>
+    public string PackageName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Secreto que la suscripción push de Pub/Sub manda en ?token= a
+    /// /api/v1/store/notifications/google (notificaciones en tiempo real de Play). Vacío → desactivadas.
+    /// </summary>
+    public string RtdnToken { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// App Store Server API con una clave de App Store Connect (Usuarios y acceso → Integraciones →
+/// Compras dentro de la app). En producción SIEMPRE por variables de entorno
+/// (Store__AppStore__IssuerId, …). Incompleta → 503 store_appstore_not_configured.
+/// </summary>
+public sealed class AppStoreOptions
+{
+    public string IssuerId { get; set; } = string.Empty;
+    public string KeyId { get; set; } = string.Empty;
+
+    /// <summary>Contenido del .p8 (PEM). En una variable de entorno los saltos de línea pueden ir como \n.</summary>
+    public string PrivateKeyP8 { get; set; } = string.Empty;
+
+    /// <summary>Bundle id de la app iOS.</summary>
+    public string BundleId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// "Production" o "Sandbox". En Production, una transacción que Apple no encuentra se busca en
+    /// Sandbox, como indica Apple: así compran la revisión de la App Store y TestFlight.
+    /// </summary>
+    public string Environment { get; set; } = "Production";
+
+    /// <summary>true = Sandbox, false = Production, null = valor no válido (queda sin configurar).</summary>
+    public bool? UsesSandbox => Environment.Trim().ToLowerInvariant() switch
+    {
+        "sandbox" => true,
+        "production" => false,
+        _ => null
+    };
 }
 
 public sealed class StoreProduct
@@ -82,6 +162,47 @@ public sealed class StoreProduct
     public decimal PriceUsd { get; set; }
 }
 
+public sealed class EmailOptions
+{
+    public const string Section = "Email";
+
+    public SmtpOptions Smtp { get; set; } = new();
+}
+
+/// <summary>
+/// Servidor SMTP para los correos de la cuenta (código de recuperación). En producción SIEMPRE por
+/// variables de entorno (Email__Smtp__Host, …). Sin Host y From válidos, el envío queda desactivado.
+/// </summary>
+public sealed class SmtpOptions
+{
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 587;
+
+    /// <summary>Usuario y contraseña del SMTP; vacíos para un relay sin autenticación.</summary>
+    public string User { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+
+    /// <summary>Remitente: "no-reply@dominio" o "BrainTrain &lt;no-reply@dominio&gt;".</summary>
+    public string From { get; set; } = string.Empty;
+
+    /// <summary>STARTTLS (puerto 587). El TLS implícito del puerto 465 no está soportado.</summary>
+    public bool UseSsl { get; set; } = true;
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(Host) && Port is > 0 and <= 65535
+        && System.Net.Mail.MailAddress.TryCreate(From, out _);
+}
+
+/// <summary>Enlaces públicos de la app (página del duelo compartido /d/{code}).</summary>
+public sealed class AppOptions
+{
+    public const string Section = "App";
+
+    /// <summary>Fichas de Google Play y App Store (https). Vacías → no se muestran.</summary>
+    public string PlayStoreUrl { get; set; } = string.Empty;
+    public string AppStoreUrl { get; set; } = string.Empty;
+}
+
 public sealed class PayPalOptions
 {
     public const string Section = "PayPal";
@@ -92,6 +213,12 @@ public sealed class PayPalOptions
 
     /// <summary>"sandbox" o "live".</summary>
     public string Mode { get; set; } = "sandbox";
+
+    /// <summary>
+    /// Id del webhook registrado en la app REST de PayPal (eventos PAYMENT.CAPTURE.REFUNDED,
+    /// REVERSED y DENIED → /api/v1/paypal/webhook). Vacío → el webhook responde 503.
+    /// </summary>
+    public string WebhookId { get; set; } = string.Empty;
     public string Currency { get; set; } = "USD";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(Secret);

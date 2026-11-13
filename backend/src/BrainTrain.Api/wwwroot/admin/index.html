@@ -59,6 +59,20 @@
   .choice-row input[type=text] { flex:1; }
   .form-actions { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
   .empty { color:var(--muted); font-size:14px; padding:16px 4px; }
+  button.activate { background:#EAF6EB; color:var(--success); }
+  button.reset { background:#FFF4DB; color:#8A5A00; }
+  .qimg { font-size:13px; }
+  .imgbox { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:6px; }
+  .imgbox img { max-width:180px; max-height:140px; border-radius:12px; border:1.5px solid #E2DDF7; background:#fff; }
+  .imgbox .none { color:var(--muted); font-size:13px; }
+  .imgbox input[type=file] { width:auto; flex:1; min-width:200px; padding:8px; }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  .urow { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid #EFEBFB; }
+  .urow:last-child { border-bottom:0; }
+  .uname { flex:1; min-width:0; overflow-wrap:anywhere; font-size:14px; }
+  .uname small { display:block; color:var(--muted); font-size:12px; }
+  .flag { font-size:11px; font-weight:700; border-radius:8px; padding:3px 9px; background:#FDECEC; color:var(--danger); white-space:nowrap; }
+  @media (max-width:640px){ .urow { flex-wrap:wrap; } }
   footer { color:var(--muted); font-size:12px; text-align:center; margin-top:28px; }
 </style>
 </head>
@@ -66,7 +80,7 @@
 <div class="wrap">
   <h1>🧠 BrainTrain <span style="font-size:14px;color:var(--muted);font-weight:400">Panel de administración</span>
     <a class="logout hidden" id="logout">salir</a></h1>
-  <p class="sub">Métricas del juego y gestión del banco de preguntas.</p>
+  <p class="sub">Métricas del juego, banco de preguntas y moderación de nombres.</p>
 
   <div id="msg" class="msg"></div>
 
@@ -100,6 +114,21 @@
         <button id="prev-btn" class="ghost">← Anterior</button>
         <span id="page-label">Página 1</span>
         <button id="next-btn" class="ghost">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- Usuarios: búsqueda y moderación de nombres -->
+    <div class="card" id="users-card">
+      <div class="toolbar"><h2 style="margin:0">Usuarios</h2></div>
+      <div class="search">
+        <input id="user-search" type="text" placeholder="Buscar por nombre, correo o id…">
+        <button id="user-search-btn" class="primary">Buscar</button>
+      </div>
+      <div id="ulist"></div>
+      <div class="pager">
+        <button id="uprev-btn" class="ghost">← Anterior</button>
+        <span id="upage-label">Página 1</span>
+        <button id="unext-btn" class="ghost">Siguiente →</button>
       </div>
     </div>
 
@@ -148,6 +177,14 @@
           <textarea id="f-funfact"></textarea>
         </div>
       </div>
+      <label>Imagen (opcional)</label>
+      <div class="imgbox">
+        <img id="f-image-preview" class="hidden" alt="Imagen de la pregunta">
+        <span id="f-image-none" class="none">Sin imagen</span>
+        <input id="f-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+        <button id="f-image-remove" class="small deactivate hidden" type="button">Quitar imagen</button>
+      </div>
+      <p class="hint">PNG, JPG o WebP de hasta 1 MB. Se sube al elegirla y se aplica al guardar la pregunta.</p>
       <label>Opciones (marca la correcta)</label>
       <div id="choices"></div>
       <div class="form-actions">
@@ -157,25 +194,29 @@
     </div>
   </div>
 
-  <footer>Los cambios se reflejan en el juego en ≤15 min (caché) o al instante tras crear/editar (la API invalida el caché).</footer>
+  <footer>Los cambios se reflejan en el juego en ≤15 min (caché) o al instante tras crear, editar, desactivar o reactivar (la API invalida el caché).</footer>
 </div>
 
 <script>
 let adminKey = sessionStorage.getItem('bt.adminkey');
-let page = 0, search = '', lastCount = 0, editingId = null;
+let page = 0, search = '', lastCount = 0, editingId = null, imagePath = null;
+let userPage = 0, userSearch = '', userTotal = 0;
+const USERS_PAGE_SIZE = 20;
 
 const $ = id => document.getElementById(id);
 const msg = (text, cls) => { const el = $('msg'); el.textContent = text; el.className = 'msg ' + (cls || ''); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stars = d => '★'.repeat(d) + '☆'.repeat(Math.max(0, 5 - d));
 
+// FormData (subida de imágenes) va sin Content-Type: el navegador pone el boundary del multipart.
 const api = (path, opts = {}) => fetch(path, {
   ...opts,
-  headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey || '', ...(opts.headers || {}) }
+  headers: { ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+             'X-Admin-Key': adminKey || '', ...(opts.headers || {}) }
 }).then(async r => {
   const body = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (r.status === 503) throw new Error('Administración deshabilitada en el servidor.');
+    if (r.status === 503) throw new Error(body.detail || 'Administración deshabilitada en el servidor.');
     if (r.status === 401) throw Object.assign(new Error(body.detail || body.title || 'Clave de administración incorrecta.'), { status: 401 });
     throw new Error(body.detail || body.title || ('Error ' + r.status));
   }
@@ -213,10 +254,11 @@ function renderStats(s) {
     `<div class="stat ${cls}"><div class="num">${esc(s[k] ?? '—')}</div><div class="lbl">${lbl}</div></div>`).join('');
 }
 
-async function refreshStats() {
+// clearMsg: solo con el botón «Actualizar»; tras guardar, desactivar o reactivar se conserva el aviso.
+async function refreshStats(clearMsg) {
   const btn = $('refresh-btn');
   btn.disabled = true;
-  try { renderStats(await api('/api/admin/stats')); msg('', ''); }
+  try { renderStats(await api('/api/admin/stats')); if (clearMsg === true) msg('', ''); }
   catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
   finally { btn.disabled = false; }
 }
@@ -226,7 +268,23 @@ function showPanel(stats) {
   $('panel').classList.remove('hidden');
   $('logout').classList.remove('hidden');
   renderStats(stats);
+  loadCategories();
   loadQuestions();
+  loadUsers();
+}
+
+/* ---------- Categorías del editor (las activas del juego) ---------- */
+async function loadCategories() {
+  try {
+    // Endpoint público: sin la clave de administración.
+    const r = await fetch('/api/v1/categories');
+    const cats = r.ok ? await r.json() : [];
+    if (!cats.length) return;
+    const current = $('f-category').value;
+    $('f-category').innerHTML = cats.map(c =>
+      `<option value="${c.id}">${c.id} — ${esc(c.name)}</option>`).join('');
+    if (cats.some(c => String(c.id) === current)) $('f-category').value = current;
+  } catch (e) { /* se queda la lista fija */ }
 }
 
 /* ---------- Lista de preguntas ---------- */
@@ -242,17 +300,21 @@ async function loadQuestions() {
         <div class="qrow">
           <span class="qid">#${q.id}</span>
           <span class="qstars" title="Dificultad ${q.difficulty}">${stars(q.difficulty)}</span>
-          <span class="qtext ${q.isActive ? '' : 'inactive'}">${esc(q.text)}</span>
+          <span class="qtext ${q.isActive ? '' : 'inactive'}">${q.imagePath ? '<span class="qimg" title="Con imagen">🖼️ </span>' : ''}${esc(q.text)}</span>
           <span class="qstate ${q.isActive ? 'on' : 'off'}">${q.isActive ? 'Activa' : 'Inactiva'}</span>
           <span class="qbtns">
             <button class="small edit" data-edit="${q.id}">✏️ Editar</button>
-            ${q.isActive ? `<button class="small deactivate" data-del="${q.id}">🚫 Desactivar</button>` : ''}
+            ${q.isActive
+              ? `<button class="small deactivate" data-del="${q.id}">🚫 Desactivar</button>`
+              : `<button class="small activate" data-act="${q.id}">♻️ Reactivar</button>`}
           </span>
         </div>`).join('');
       box.querySelectorAll('[data-edit]').forEach(b =>
         b.addEventListener('click', () => openEditor(list.find(q => q.id == b.dataset.edit))));
       box.querySelectorAll('[data-del]').forEach(b =>
         b.addEventListener('click', () => deactivate(b.dataset.del)));
+      box.querySelectorAll('[data-act]').forEach(b =>
+        b.addEventListener('click', () => activate(b.dataset.act)));
     }
     $('page-label').textContent = 'Página ' + (page + 1);
     $('prev-btn').disabled = page === 0;
@@ -269,6 +331,79 @@ async function deactivate(id) {
     msg('Pregunta #' + id + ' desactivada.', 'ok');
     loadQuestions(); refreshStats();
   } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
+}
+
+async function activate(id) {
+  try {
+    await api('/api/admin/questions/' + id + '/activate', { method: 'POST' });
+    msg('Pregunta #' + id + ' reactivada: vuelve al juego.', 'ok');
+    loadQuestions(); refreshStats();
+  } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
+}
+
+/* ---------- Usuarios: búsqueda y reseteo de nombre ---------- */
+async function loadUsers() {
+  try {
+    const res = await api('/api/admin/users?page=' + userPage + '&search=' + encodeURIComponent(userSearch));
+    userTotal = res.total;
+    const box = $('ulist');
+    if (!res.users.length) {
+      box.innerHTML = '<p class="empty">' + (userPage > 0 ? 'No hay más usuarios.' : 'Sin resultados.') + '</p>';
+    } else {
+      box.innerHTML = res.users.map(u => `
+        <div class="urow">
+          <span class="qid">#${u.id}</span>
+          <span class="uname">${esc(u.displayName)}
+            <small>${u.email ? esc(u.email) : 'invitado'} · nivel ${u.level} · desde ${esc(String(u.createdAtUtc).slice(0, 10))}${u.isPremium ? ' · ⭐ Premium' : ''}</small></span>
+          ${u.nameFlagged ? '<span class="flag" title="El nombre no pasa la moderación">⚠️ Nombre no permitido</span>' : ''}
+          <span class="qbtns"><button class="small reset" data-reset="${u.id}">↺ Resetear nombre</button></span>
+        </div>`).join('');
+      box.querySelectorAll('[data-reset]').forEach(b =>
+        b.addEventListener('click', () => resetName(b.dataset.reset)));
+    }
+    const pages = Math.max(1, Math.ceil(userTotal / USERS_PAGE_SIZE));
+    $('upage-label').textContent = 'Página ' + (userPage + 1) + ' de ' + pages + ' · ' + userTotal + ' usuarios';
+    $('uprev-btn').disabled = userPage === 0;
+    $('unext-btn').disabled = userPage + 1 >= pages;
+  } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
+}
+
+function doUserSearch() { userSearch = $('user-search').value.trim(); userPage = 0; loadUsers(); }
+
+async function resetName(id) {
+  if (!confirm('¿Resetear el nombre del usuario #' + id + ' a uno neutro ("Jugador####")?')) return;
+  try {
+    const u = await api('/api/admin/users/' + id + '/reset-name', { method: 'POST' });
+    msg('Nombre del usuario #' + id + ' cambiado a «' + u.displayName + '».', 'ok');
+    loadUsers();
+  } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
+}
+
+/* ---------- Imagen de la pregunta ---------- */
+function setImage(path) {
+  imagePath = path || null;
+  const img = $('f-image-preview');
+  if (imagePath) img.src = '/' + imagePath.replace(/^\/+/, '');
+  else img.removeAttribute('src');
+  img.classList.toggle('hidden', !imagePath);
+  $('f-image-none').classList.toggle('hidden', !!imagePath);
+  $('f-image-remove').classList.toggle('hidden', !imagePath);
+}
+
+async function uploadImage() {
+  const input = $('f-image-file');
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) { msg('La imagen pesa más de 1 MB.', 'error'); input.value = ''; return; }
+  const form = new FormData();
+  form.append('file', file);
+  input.disabled = true;
+  try {
+    const res = await api('/api/admin/images', { method: 'POST', body: form });
+    setImage(res.path);
+    msg('Imagen subida. Guarda la pregunta para aplicarla.', 'ok');
+  } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
+  finally { input.disabled = false; input.value = ''; }
 }
 
 /* ---------- Formulario crear/editar ---------- */
@@ -295,6 +430,7 @@ function openEditor(q) {
   $('f-explanation').value = q ? (q.explanation || '') : '';
   $('f-funfact').value = q ? (q.funFact || '') : '';
   renderChoices(q ? q.choices : null);
+  setImage(q ? q.imagePath : null);
   $('editor').classList.remove('hidden');
   $('editor').scrollIntoView({ behavior: 'smooth' });
 }
@@ -312,6 +448,7 @@ async function save() {
     text: $('f-text').value.trim(),
     explanation: $('f-explanation').value.trim(),
     funFact: $('f-funfact').value.trim() || null,
+    imagePath: imagePath,
     choices: texts.map((t, i) => ({ text: t, isCorrect: i === correct }))
   };
   if (!body.text) { msg('Escribe el texto de la pregunta.', 'error'); return; }
@@ -330,7 +467,7 @@ async function save() {
 $('login-btn').addEventListener('click', login);
 $('admin-key').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('logout').addEventListener('click', logout);
-$('refresh-btn').addEventListener('click', refreshStats);
+$('refresh-btn').addEventListener('click', () => refreshStats(true));
 $('search-btn').addEventListener('click', doSearch);
 $('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 $('prev-btn').addEventListener('click', () => { if (page > 0) { page--; loadQuestions(); } });
@@ -339,6 +476,12 @@ $('new-btn').addEventListener('click', () => openEditor(null));
 $('cancel-btn').addEventListener('click', closeEditor);
 $('save-btn').addEventListener('click', save);
 $('f-type').addEventListener('change', () => renderChoices(null));
+$('f-image-file').addEventListener('change', uploadImage);
+$('f-image-remove').addEventListener('click', () => setImage(null));
+$('user-search-btn').addEventListener('click', doUserSearch);
+$('user-search').addEventListener('keydown', e => { if (e.key === 'Enter') doUserSearch(); });
+$('uprev-btn').addEventListener('click', () => { if (userPage > 0) { userPage--; loadUsers(); } });
+$('unext-btn').addEventListener('click', () => { userPage++; loadUsers(); });
 
 if (adminKey) {
   api('/api/admin/stats').then(showPanel)

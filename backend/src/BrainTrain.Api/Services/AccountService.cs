@@ -1,0 +1,62 @@
+using BrainTrain.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace BrainTrain.Api.Services;
+
+/// <summary>
+/// Borrado de cuenta a pedido del usuario (lo exigen Google Play y App Store). En una sola
+/// transacción borra al usuario y todo lo suyo: partidas, estadísticas por categoría, retos
+/// diarios, logros, refresh tokens, tokens de push, códigos (recuperar contraseña, portal) y
+/// recompensas de anuncios verificadas por AdMob. Las
+/// misiones del día, la racha, las vidas y los avatares comprados viven en la fila del usuario.
+///
+/// Decisiones:
+///  • Duelos: los que ya no tienen a nadie más (esperando rival, o cuyo rival también se borró)
+///    se borran. En los de otro jugador, el borrado queda en null y el otro lo ve como
+///    "Jugador eliminado"; si estaba en curso, <see cref="DuelRules"/> lo da por fuera de su
+///    ventana: el rival gana al enviar su partida (o expira si tampoco la envía).
+///  • Recibos de pago: se conservan anonimizados (UserId = null). No guardan datos personales
+///    (producto, id de transacción de la tienda, hash del recibo, fecha y lo otorgado) y hacen
+///    falta para que esa misma compra no se pueda canjear de nuevo en otra cuenta y para la
+///    contabilidad y los reembolsos de las ventas. La integridad referencial lo permite: la
+///    clave foránea es ON DELETE SET NULL.
+/// </summary>
+public sealed class AccountService(AppDbContext db, ILogger<AccountService> logger)
+{
+    public async Task DeleteAsync(long userId, string? password, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
+                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+        // Con email, la contraseña confirma que es el dueño (el teléfono pudo quedar con la
+        // sesión abierta). Un invitado no tiene contraseña: basta su sesión.
+        if (user.Email is not null && !AuthService.PasswordMatches(user, password))
+            throw new GameError(400, "invalid_password", "La contraseña no es correcta.");
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        await db.Duels
+            .Where(d => (d.ChallengerUserId == userId && d.OpponentUserId == null)
+                        || (d.OpponentUserId == userId && d.ChallengerUserId == null))
+            .ExecuteDeleteAsync(ct);
+        await db.Duels.Where(d => d.ChallengerUserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ChallengerUserId, (long?)null), ct);
+        await db.Duels.Where(d => d.OpponentUserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.OpponentUserId, (long?)null), ct);
+
+        await db.PurchaseReceipts.Where(r => r.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.UserId, (long?)null), ct);
+
+        await db.GameSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.UserCategoryStats.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.DailyChallengeEntries.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.UserAchievements.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.DeviceTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.AuthCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.AdRewardGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
+
+        await tx.CommitAsync(ct);
+        logger.LogInformation("Cuenta {UserId} borrada a pedido del usuario", userId);
+    }
+}

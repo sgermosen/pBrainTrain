@@ -6,6 +6,7 @@ using BrainTrain.Api.Services;
 using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -23,9 +24,13 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
 // ---------- Opciones ----------
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Section));
 builder.Services.Configure<GameOptions>(builder.Configuration.GetSection(GameOptions.Section));
+builder.Services.Configure<DuelOptions>(builder.Configuration.GetSection(DuelOptions.Section));
+builder.Services.Configure<AdsOptions>(builder.Configuration.GetSection(AdsOptions.Section));
 builder.Services.Configure<StoreOptions>(builder.Configuration.GetSection(StoreOptions.Section));
 builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.Section));
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.Section));
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 
 // ---------- Base de datos: SQLite (dev/pruebas) o PostgreSQL (producción) ----------
 var provider = builder.Configuration["Database:Provider"] ?? "sqlite";
@@ -79,14 +84,33 @@ builder.Services.AddOutputCache(o =>
 });
 
 // ---------- Rate limiting: protege el VPS de abuso y de picos ----------
-var globalPerMinute = builder.Configuration.GetValue("RateLimiting:GlobalPerMinute", 120);
-var authPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPerMinute", 15);
-builder.Services.AddRateLimiter(o =>
+// El límite global es POR USUARIO autenticado y, sin sesión, por IP. Para eso UseRateLimiter
+// va después de UseAuthentication (ver el pipeline): antes iba primero, ctx.User siempre
+// estaba vacío y todos los jugadores detrás de una misma IP (una escuela, una familia, CGNAT
+// de la operadora) compartían un único cupo.
+// Los cupos se leen de la configuración final (al resolver las opciones, no al armar el
+// builder), así también aplican los valores que agregan las pruebas de integración.
+builder.Services.AddRateLimiter(_ => { });
+builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
 {
+    var globalPerMinute = config.GetValue("RateLimiting:GlobalPerMinute", 120);
+    var authPerMinute = config.GetValue("RateLimiting:AuthPerMinute", 15);
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            ctx.HttpContext.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "rate_limited",
+            Detail = "Demasiadas solicitudes seguidas. Espera un momento y vuelve a intentarlo."
+        }, ct);
+    };
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
         RateLimitPartition.GetSlidingWindowLimiter(
-            ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            EndpointHelpers.RateLimitPartitionKey(ctx),
             _ => new SlidingWindowRateLimiterOptions
             {
                 PermitLimit = globalPerMinute,
@@ -94,7 +118,8 @@ builder.Services.AddRateLimiter(o =>
                 SegmentsPerWindow = 6,
                 QueueLimit = 0
             }));
-    // Los endpoints de credenciales llevan un límite mucho más estricto (fuerza bruta).
+    // Los endpoints de credenciales llevan un límite mucho más estricto (fuerza bruta), y
+    // siempre por IP: ahí casi nunca hay sesión y un atacante no debe repartirse entre cuentas.
     o.AddPolicy("auth", ctx =>
         RateLimitPartition.GetFixedWindowLimiter(
             ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
@@ -118,20 +143,58 @@ builder.Services.AddResponseCompression(o =>
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<QuestionCatalog>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
 builder.Services.AddScoped<StoreService>();
-builder.Services.AddSingleton<IPurchaseVerifier, DefaultPurchaseVerifier>();
+// Verificación de recibos con Google Play y el App Store (C2). Los verificadores guardan sus tokens
+// de acceso: se crean una vez, cada uno con su HttpClient, dentro del verificador único.
+builder.Services.AddSingleton(_ => AppleRootCertificates.AppleRootCaG3());
+builder.Services.AddSingleton<AppleSignedDataVerifier>();
+builder.Services.AddHttpClient<GooglePlayPurchaseVerifier>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<AppStorePurchaseVerifier>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IPurchaseVerifier>(sp => new PurchaseVerifier(
+    sp.GetRequiredService<GooglePlayPurchaseVerifier>(),
+    sp.GetRequiredService<AppStorePurchaseVerifier>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StoreOptions>>(),
+    sp.GetRequiredService<ILogger<PurchaseVerifier>>()));
 builder.Services.AddScoped<MinigameService>();
 builder.Services.AddScoped<QuestService>();
+builder.Services.AddScoped<LeagueService>();
 builder.Services.AddScoped<DuelService>();
 builder.Services.AddScoped<PayPalCheckoutService>();
-builder.Services.AddHttpClient<FcmPushSender>();
-builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<FcmPushSender>());
+// Reembolsos y anulaciones (C3): avisos de Google Play, del App Store y de PayPal.
+builder.Services.AddScoped<StoreNotificationService>();
+builder.Services.AddScoped<PayPalWebhookService>();
+// Anuncios recompensados verificados por AdMob (C5): claves públicas cacheadas y recompensas SSV.
+builder.Services.AddHttpClient<HttpAdMobKeySource>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IAdMobKeySource>(sp => sp.GetRequiredService<HttpAdMobKeySource>());
+builder.Services.AddSingleton<AdMobSsvVerifier>();
+builder.Services.AddScoped<AdRewardService>();
+// Push (C6): FCM para Android y APNs (HTTP/2) para iOS; PushService elige el canal por la
+// plataforma del dispositivo. Un canal sin configurar queda desactivado sin afectar al otro.
+builder.Services.AddHttpClient<FcmPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<ApnsPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IPushChannel>(sp => sp.GetRequiredService<FcmPushSender>());
+builder.Services.AddSingleton<IPushChannel>(sp => sp.GetRequiredService<ApnsPushSender>());
+builder.Services.AddSingleton<PushService>();
 builder.Services.AddHostedService<StreakReminderService>();
+// Correos de la cuenta (código de recuperación): se encolan y los envía EmailDispatcher.
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHostedService<EmailDispatcher>();
 builder.Services.AddHttpClient<HttpPayPalGateway>();
 builder.Services.AddSingleton<IPayPalGateway>(sp =>
     sp.GetRequiredService<HttpPayPalGateway>());
+
+// Imágenes de preguntas subidas desde el admin: Admin:ImagesPath o, por defecto, wwwroot/img/q.
+builder.Services.AddSingleton(sp =>
+{
+    var env = sp.GetRequiredService<IWebHostEnvironment>();
+    var seedImages = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "img", "q");
+    var custom = sp.GetRequiredService<IConfiguration>()["Admin:ImagesPath"];
+    return new QuestionImageStore(string.IsNullOrWhiteSpace(custom) ? seedImages : custom, seedImages);
+});
 
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("database");
 builder.Services.AddScoped<DbHealthCheck>();
@@ -160,13 +223,36 @@ if (app.Configuration.GetValue("Database:AutoMigrate", true))
             scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 }
 
+if (app.Configuration["Admin:Key"] is { Length: > 0 } adminKey && !AdminKeyPolicy.IsSecure(adminKey))
+    app.Logger.LogWarning(
+        "Admin__Key es insegura (menos de {Min} caracteres o el valor de ejemplo de la guía): el panel de administración queda desactivado",
+        AdminKeyPolicy.MinLength);
+
 app.UseForwardedHeaders();
 app.UseResponseCompression();
-// Portal web de pagos (wwwroot/portal): página estática con PayPal JS SDK.
-app.UseStaticFiles();
+// Portal web de pagos (wwwroot/portal), panel admin, borrado de cuenta e imágenes de preguntas.
+// nosniff: una imagen subida nunca se interpreta como HTML aunque sus bytes lo intenten.
+var staticHeaders = new Action<Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext>(c =>
+    c.Context.Response.Headers.XContentTypeOptions = "nosniff");
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = staticHeaders });
+// Imágenes subidas a otra carpeta (Admin:ImagesPath): también se sirven en /img/q.
+var questionImages = app.Services.GetRequiredService<QuestionImageStore>();
+if (questionImages.IsSeparateFromWebRoot)
+{
+    Directory.CreateDirectory(questionImages.UploadDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(questionImages.UploadDirectory),
+        RequestPath = QuestionImageStore.RequestPath,
+        OnPrepareResponse = staticHeaders
+    });
+}
 app.Use(EndpointHelpers.GameErrorMiddleware);
-app.UseRateLimiter();
 app.UseAuthentication();
+// Después de autenticar (para repartir el cupo por usuario) y antes de autorizar: así las
+// peticiones sin token a endpoints protegidos también consumen el cupo de su IP en vez de
+// colarse sin límite hasta el 401.
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseOutputCache();
 
@@ -184,6 +270,12 @@ app.MapSocial();
 app.MapAdmin();
 app.MapGet("/portal", () => Results.Redirect("/portal/index.html"));
 app.MapGet("/admin", () => Results.Redirect("/admin/index.html"));
+// Borrar la cuenta desde la web (B1): es la URL que piden Google Play y App Store, sin redirección.
+app.MapGet("/account/delete", (IWebHostEnvironment env) =>
+{
+    var page = env.WebRootFileProvider.GetFileInfo("account/delete.html");
+    return page.Exists ? Results.Stream(page.CreateReadStream(), "text/html; charset=utf-8") : Results.NotFound();
+});
 
 app.Run();
 

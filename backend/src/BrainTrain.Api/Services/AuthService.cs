@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using BrainTrain.Domain;
 using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -9,15 +11,29 @@ namespace BrainTrain.Api.Services;
 public sealed class AuthService(
     AppDbContext db,
     TokenService tokens,
-    IOptions<GameOptions> gameOptions)
+    IOptions<GameOptions> gameOptions,
+    IEmailSender emailSender,
+    EmailQueue emailQueue,
+    ILogger<AuthService> logger)
 {
     private static readonly PasswordHasher<User> Hasher = new();
     private readonly GameOptions _game = gameOptions.Value;
 
+    // ----- Recuperar contraseña: código de 6 dígitos por correo -----
+    internal static readonly TimeSpan ResetCodeLifetime = TimeSpan.FromMinutes(15);
+    internal const int ResetCodeMaxAttempts = 5;
+    /// <summary>Anti-spam y anti-fuerza bruta por cuenta: un correo por minuto y hasta 5 por hora.</summary>
+    internal static readonly TimeSpan ResetCodeCooldown = TimeSpan.FromMinutes(1);
+    internal const int ResetCodesPerHour = 5;
+
+    // ----- Entrar al portal web con un código de la app -----
+    internal static readonly TimeSpan PortalCodeLifetime = TimeSpan.FromMinutes(10);
+    internal const int PortalCodeLength = 8;
+
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
         ValidateCredentials(req.Email, req.Password);
-        var displayName = ValidateDisplayName(req.DisplayName);
+        var displayName = DisplayNames.Validate(req.DisplayName);
         var email = req.Email.Trim().ToLowerInvariant();
 
         if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, ct))
@@ -47,18 +63,26 @@ public sealed class AuthService(
     /// Entrada sin fricción: crea (o recupera) una cuenta de invitado ligada al
     /// dispositivo. Clave para que un niño o un adulto empiecen a jugar en
     /// segundos; la cuenta puede ascender a email+contraseña después.
+    /// Solo recupera INVITADOS: una cuenta con email se entra con su contraseña (antes,
+    /// "Jugar como invitado" en ese teléfono devolvía la cuenta registrada sin pedirla).
     /// </summary>
     public async Task<AuthResponse> GuestAsync(GuestRequest req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.DeviceId) || req.DeviceId.Length is < 8 or > 128)
             throw new GameError(400, "bad_device", "Identificador de dispositivo inválido.");
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId && u.IsGuest, ct);
         if (user is null)
         {
-            user = NewUser(string.IsNullOrWhiteSpace(req.DisplayName)
-                ? $"Jugador{Random.Shared.Next(1000, 9999)}"
-                : ValidateDisplayName(req.DisplayName!));
+            // UpgradeAsync suelta el DeviceId y la migración ErroresYSeedKeys limpió los datos
+            // previos; si aun así una cuenta registrada lo retuviera, se libera para no chocar
+            // con el índice único al crear el invitado nuevo.
+            await db.Users.Where(u => u.DeviceId == req.DeviceId && !u.IsGuest)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeviceId, (string?)null), ct);
+
+            user = NewUser(DisplayNames.Clean(req.DisplayName).Length == 0
+                ? DisplayNames.RandomPlayerName()
+                : DisplayNames.Validate(req.DisplayName));
             user.DeviceId = req.DeviceId;
             user.IsGuest = true;
             db.Users.Add(user);
@@ -77,14 +101,37 @@ public sealed class AuthService(
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
         if (!user.IsGuest)
             throw new GameError(409, "not_guest", "La cuenta ya está registrada.");
+        // La cuenta pasa a ser permanente con el nombre que ya tiene: también se modera (puede
+        // venir de antes de la moderación). Se corrige en el perfil y se vuelve a intentar.
+        DisplayNames.EnsureAllowed(user.DisplayName,
+            "Tu nombre actual no está permitido. Cámbialo en tu perfil y vuelve a crear la cuenta.");
         if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email && u.Id != userId, ct))
             throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
 
         user.Email = email;
         user.PasswordHash = Hasher.HashPassword(user, req.Password);
         user.IsGuest = false;
+        user.DeviceId = null; // ya no es "del dispositivo": el teléfono podrá crear un invitado nuevo
         await db.SaveChangesAsync(ct);
         return await IssueAsync(user, ct);
+    }
+
+    /// <summary>
+    /// Cierra la sesión: revoca ese refresh token (solo si es del usuario) o, con AllDevices,
+    /// todos los suyos. Idempotente y sin revelar nada: siempre termina bien. El access token
+    /// vigente caduca solo (dura AccessTokenMinutes).
+    /// </summary>
+    public async Task LogoutAsync(long userId, LogoutRequest req, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var tokens = db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAtUtc == null);
+        if (!req.AllDevices)
+        {
+            if (string.IsNullOrEmpty(req.RefreshToken)) return;
+            var hash = TokenService.Hash(req.RefreshToken);
+            tokens = tokens.Where(t => t.TokenHash == hash);
+        }
+        await tokens.ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
     }
 
     /// <summary>Rotación de refresh tokens: el usado se revoca y se emite uno nuevo.</summary>
@@ -100,6 +147,212 @@ public sealed class AuthService(
         stored.RevokedAtUtc = DateTime.UtcNow;
         return await IssueAsync(stored.User, ct);
     }
+
+    // ------------------------------------------------------------- recuperar contraseña
+
+    /// <summary>
+    /// Envía (en segundo plano) un código de 6 dígitos al correo, si es de una cuenta. Nunca
+    /// revela si el correo existe: el endpoint responde 202 en todos los casos. Un código nuevo
+    /// reemplaza al anterior; si se pidió hace menos de un minuto, o ya van 5 en la última hora,
+    /// no se envía otro (el vigente sigue sirviendo).
+    /// </summary>
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest req, string language, CancellationToken ct)
+    {
+        if (!emailSender.IsConfigured)
+            throw new GameError(503, "email_not_configured",
+                "La recuperación de contraseña por correo no está disponible por ahora.");
+        var email = NormalizeEmail(req.Email);
+
+        var user = await db.Users.AsNoTracking()
+            .Where(u => u.Email == email)
+            .Select(u => new { u.Id, u.DisplayName })
+            .FirstOrDefaultAsync(ct);
+        if (user is null)
+            return;
+
+        var now = DateTime.UtcNow;
+        var hourAgo = now.AddHours(-1);
+        var recent = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.UserId == user.Id && c.Purpose == AuthCodePurpose.PasswordReset && c.CreatedAtUtc > hourAgo)
+            .Select(c => c.CreatedAtUtc)
+            .ToListAsync(ct);
+        if (recent.Count >= ResetCodesPerHour || recent.Any(t => now - t < ResetCodeCooldown))
+        {
+            logger.LogInformation("Código de recuperación de la cuenta {UserId} no reenviado: límite de envíos", user.Id);
+            return;
+        }
+
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+        await ReplaceCodesAsync(user.Id, AuthCodePurpose.PasswordReset, now, ct);
+        db.AuthCodes.Add(new AuthCode
+        {
+            UserId = user.Id,
+            Purpose = AuthCodePurpose.PasswordReset,
+            CodeHash = tokens.HashAuthCode(ResetCodeInput(user.Id, code)),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now + ResetCodeLifetime
+        });
+        await db.SaveChangesAsync(ct);
+
+        var message = AccountEmails.PasswordReset(email, user.DisplayName, code, language,
+            (int)ResetCodeLifetime.TotalMinutes);
+        if (!emailQueue.TryEnqueue(message))
+            logger.LogWarning("Cola de correos llena: no se envió el código de recuperación de la cuenta {UserId}", user.Id);
+    }
+
+    /// <summary>
+    /// Cambia la contraseña con el código del correo e inicia sesión. 15 minutos y 5 intentos
+    /// por código (el quinto fallo ya responde too_many_attempts); al cambiarla se cierran todas
+    /// las sesiones abiertas (revoca todos los refresh tokens).
+    /// </summary>
+    public async Task<AuthResponse> ResetPasswordAsync(ResetPasswordRequest req, CancellationToken ct)
+    {
+        ValidatePassword(req.NewPassword);
+        var email = (req.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var code = (req.Code ?? string.Empty).Replace(" ", "", StringComparison.Ordinal).Trim();
+
+        var user = email.Length == 0 ? null : await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (user is null)
+            throw InvalidResetCode(); // mismo error que un código malo: no revela si el correo existe
+
+        var now = DateTime.UtcNow;
+        var row = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.UserId == user.Id && c.Purpose == AuthCodePurpose.PasswordReset && c.UsedAtUtc == null)
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+        if (row is null)
+            throw InvalidResetCode();
+        if (row.Attempts >= ResetCodeMaxAttempts)
+            throw TooManyAttempts();
+        if (row.ExpiresAtUtc <= now)
+            throw new GameError(400, "code_expired", "El código venció. Pide uno nuevo.");
+
+        // Reserva el intento de forma atómica: dos envíos simultáneos no pasan del máximo.
+        var reserved = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null && c.Attempts < ResetCodeMaxAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Attempts, c => c.Attempts + 1), ct);
+        if (reserved == 0)
+            throw TooManyAttempts();
+
+        if (!tokens.AuthCodeMatches(row.CodeHash, ResetCodeInput(user.Id, code)))
+            throw row.Attempts + 1 >= ResetCodeMaxAttempts ? TooManyAttempts() : InvalidResetCode();
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var consumed = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        if (consumed == 0)
+            throw InvalidResetCode(); // otra petición lo usó justo antes
+
+        user.PasswordHash = Hasher.HashPassword(user, req.NewPassword);
+        await db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
+        var response = await IssueAsync(user, ct);
+        await tx.CommitAsync(ct);
+        return response;
+    }
+
+    // ------------------------------------------------------------- código del portal web
+
+    /// <summary>
+    /// Código para entrar al portal web (/portal) desde la app sin contraseña: así un invitado
+    /// también puede comprar en la web. 8 caracteres del alfabeto de duelos (31^8 ≈ 8,5·10^11
+    /// combinaciones), 10 minutos, un solo uso; uno nuevo invalida el anterior.
+    /// </summary>
+    public async Task<PortalCodeResponse> CreatePortalCodeAsync(long userId, CancellationToken ct)
+    {
+        if (!await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId, ct))
+            throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+
+        var now = DateTime.UtcNow;
+        await ReplaceCodesAsync(userId, AuthCodePurpose.PortalLogin, now, ct);
+
+        // El canje busca por hash: se descarta (con probabilidad ínfima) un código que coincida
+        // con otro vigente de cualquier usuario.
+        string code, hash;
+        var tries = 0;
+        do
+        {
+            code = RandomNumberGenerator.GetString(DuelService.CodeAlphabet, PortalCodeLength);
+            hash = tokens.HashAuthCode(PortalCodeInput(code));
+        } while (++tries < 5 && await db.AuthCodes.AsNoTracking().AnyAsync(c =>
+                     c.Purpose == AuthCodePurpose.PortalLogin && c.CodeHash == hash && c.UsedAtUtc == null, ct));
+
+        db.AuthCodes.Add(new AuthCode
+        {
+            UserId = userId,
+            Purpose = AuthCodePurpose.PortalLogin,
+            CodeHash = hash,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now + PortalCodeLifetime
+        });
+        await db.SaveChangesAsync(ct);
+        return new PortalCodeResponse(code, (int)PortalCodeLifetime.TotalSeconds);
+    }
+
+    /// <summary>Canjea el código de la app por una sesión de ese jugador. Vencido, usado o inventado → 400 invalid_code.</summary>
+    public async Task<AuthResponse> PortalLoginAsync(PortalLoginRequest req, CancellationToken ct)
+    {
+        var code = NormalizePortalCode(req.Code) ?? throw InvalidPortalCode();
+        var hash = tokens.HashAuthCode(PortalCodeInput(code));
+        var now = DateTime.UtcNow;
+
+        var row = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.Purpose == AuthCodePurpose.PortalLogin && c.CodeHash == hash
+                        && c.UsedAtUtc == null && c.ExpiresAtUtc > now)
+            .FirstOrDefaultAsync(ct);
+        if (row is null)
+            throw InvalidPortalCode();
+
+        // Un solo uso, también si llegan dos canjes a la vez: solo uno lo marca como usado.
+        var consumed = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        if (consumed == 0)
+            throw InvalidPortalCode();
+
+        var user = await db.Users.FindAsync([row.UserId], ct) ?? throw InvalidPortalCode();
+        return await IssueAsync(user, ct);
+    }
+
+    /// <summary>Mayúsculas y sin espacios ni guiones ("abcd-efgh" vale); null si no tiene la forma de un código.</summary>
+    internal static string? NormalizePortalCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 32) return null;
+        var clean = new string(code.Where(c => c is not (' ' or '-')).Select(char.ToUpperInvariant).ToArray());
+        return clean.Length == PortalCodeLength && clean.All(c => DuelService.CodeAlphabet.Contains(c)) ? clean : null;
+    }
+
+    private static string PortalCodeInput(string code) => "portal|" + code;
+
+    private static GameError InvalidPortalCode() =>
+        new(400, "invalid_code", "Código inválido o vencido. Genera uno nuevo en la app.");
+
+    /// <summary>
+    /// Los códigos vigentes de ese propósito dejan de valer (uno nuevo los reemplaza) y se borran
+    /// los de más de un día del usuario (lo justo para los límites de envío).
+    /// </summary>
+    private async Task ReplaceCodesAsync(long userId, AuthCodePurpose purpose, DateTime now, CancellationToken ct)
+    {
+        await db.AuthCodes
+            .Where(c => c.UserId == userId && c.Purpose == purpose && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        var dayAgo = now.AddDays(-1);
+        await db.AuthCodes
+            .Where(c => c.UserId == userId && c.CreatedAtUtc < dayAgo)
+            .ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>El hash del código de recuperación incluye al usuario: el mismo código en dos cuentas no coincide.</summary>
+    private static string ResetCodeInput(long userId, string code) =>
+        string.Create(CultureInfo.InvariantCulture, $"reset|{userId}|{code}");
+
+    private static GameError InvalidResetCode() =>
+        new(400, "invalid_code", "El código no es correcto. Revísalo o pide uno nuevo.");
+
+    private static GameError TooManyAttempts() =>
+        new(429, "too_many_attempts", "Demasiados intentos con este código. Pide uno nuevo.");
 
     private async Task<AuthResponse> IssueAsync(User user, CancellationToken ct)
     {
@@ -135,17 +388,26 @@ public sealed class AuthService(
 
     private static void ValidateCredentials(string email, string password)
     {
+        NormalizeEmail(email);
+        ValidatePassword(password);
+    }
+
+    /// <summary>Correo en minúsculas y sin espacios (así se guarda). 400 bad_email si no parece un correo.</summary>
+    private static string NormalizeEmail(string? email)
+    {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@') || email.Length > 256)
             throw new GameError(400, "bad_email", "Correo inválido.");
+        return email.Trim().ToLowerInvariant();
+    }
+
+    private static void ValidatePassword(string? password)
+    {
         if (string.IsNullOrEmpty(password) || password.Length < 8)
             throw new GameError(400, "weak_password", "La contraseña debe tener al menos 8 caracteres.");
     }
 
-    private static string ValidateDisplayName(string name)
-    {
-        name = name.Trim();
-        if (name.Length is < 2 or > 40)
-            throw new GameError(400, "bad_name", "El nombre debe tener entre 2 y 40 caracteres.");
-        return name;
-    }
+    /// <summary>¿La contraseña es la de la cuenta? (false si la cuenta no tiene contraseña).</summary>
+    internal static bool PasswordMatches(User user, string? password) =>
+        user.PasswordHash is not null && !string.IsNullOrEmpty(password)
+        && Hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
 }
