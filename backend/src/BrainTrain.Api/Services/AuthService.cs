@@ -26,6 +26,10 @@ public sealed class AuthService(
     internal static readonly TimeSpan ResetCodeCooldown = TimeSpan.FromMinutes(1);
     internal const int ResetCodesPerHour = 5;
 
+    // ----- Entrar al portal web con un código de la app -----
+    internal static readonly TimeSpan PortalCodeLifetime = TimeSpan.FromMinutes(10);
+    internal const int PortalCodeLength = 8;
+
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
         ValidateCredentials(req.Email, req.Password);
@@ -248,6 +252,82 @@ public sealed class AuthService(
         await tx.CommitAsync(ct);
         return response;
     }
+
+    // ------------------------------------------------------------- código del portal web
+
+    /// <summary>
+    /// Código para entrar al portal web (/portal) desde la app sin contraseña: así un invitado
+    /// también puede comprar en la web. 8 caracteres del alfabeto de duelos (31^8 ≈ 8,5·10^11
+    /// combinaciones), 10 minutos, un solo uso; uno nuevo invalida el anterior.
+    /// </summary>
+    public async Task<PortalCodeResponse> CreatePortalCodeAsync(long userId, CancellationToken ct)
+    {
+        if (!await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId, ct))
+            throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+
+        var now = DateTime.UtcNow;
+        await ReplaceCodesAsync(userId, AuthCodePurpose.PortalLogin, now, ct);
+
+        // El canje busca por hash: se descarta (con probabilidad ínfima) un código que coincida
+        // con otro vigente de cualquier usuario.
+        string code, hash;
+        var tries = 0;
+        do
+        {
+            code = RandomNumberGenerator.GetString(DuelService.CodeAlphabet, PortalCodeLength);
+            hash = tokens.HashAuthCode(PortalCodeInput(code));
+        } while (++tries < 5 && await db.AuthCodes.AsNoTracking().AnyAsync(c =>
+                     c.Purpose == AuthCodePurpose.PortalLogin && c.CodeHash == hash && c.UsedAtUtc == null, ct));
+
+        db.AuthCodes.Add(new AuthCode
+        {
+            UserId = userId,
+            Purpose = AuthCodePurpose.PortalLogin,
+            CodeHash = hash,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now + PortalCodeLifetime
+        });
+        await db.SaveChangesAsync(ct);
+        return new PortalCodeResponse(code, (int)PortalCodeLifetime.TotalSeconds);
+    }
+
+    /// <summary>Canjea el código de la app por una sesión de ese jugador. Vencido, usado o inventado → 400 invalid_code.</summary>
+    public async Task<AuthResponse> PortalLoginAsync(PortalLoginRequest req, CancellationToken ct)
+    {
+        var code = NormalizePortalCode(req.Code) ?? throw InvalidPortalCode();
+        var hash = tokens.HashAuthCode(PortalCodeInput(code));
+        var now = DateTime.UtcNow;
+
+        var row = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.Purpose == AuthCodePurpose.PortalLogin && c.CodeHash == hash
+                        && c.UsedAtUtc == null && c.ExpiresAtUtc > now)
+            .FirstOrDefaultAsync(ct);
+        if (row is null)
+            throw InvalidPortalCode();
+
+        // Un solo uso, también si llegan dos canjes a la vez: solo uno lo marca como usado.
+        var consumed = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        if (consumed == 0)
+            throw InvalidPortalCode();
+
+        var user = await db.Users.FindAsync([row.UserId], ct) ?? throw InvalidPortalCode();
+        return await IssueAsync(user, ct);
+    }
+
+    /// <summary>Mayúsculas y sin espacios ni guiones ("abcd-efgh" vale); null si no tiene la forma de un código.</summary>
+    internal static string? NormalizePortalCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 32) return null;
+        var clean = new string(code.Where(c => c is not (' ' or '-')).Select(char.ToUpperInvariant).ToArray());
+        return clean.Length == PortalCodeLength && clean.All(c => DuelService.CodeAlphabet.Contains(c)) ? clean : null;
+    }
+
+    private static string PortalCodeInput(string code) => "portal|" + code;
+
+    private static GameError InvalidPortalCode() =>
+        new(400, "invalid_code", "Código inválido o vencido. Genera uno nuevo en la app.");
 
     /// <summary>
     /// Los códigos vigentes de ese propósito dejan de valer (uno nuevo los reemplaza) y se borran

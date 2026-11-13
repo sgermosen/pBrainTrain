@@ -29,7 +29,8 @@ public sealed class DuelService(
     IOptions<DuelOptions> duelOptions)
 {
     public const int WinnerBonusXp = 20;
-    private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    /// <summary>Sin 0/O ni 1/I/L, que se confunden al dictarlos o copiarlos (también el código del portal).</summary>
+    public const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private readonly GameOptions _opt = options.Value;
     private readonly TimeSpan _waitingExpiry = TimeSpan.FromHours(duelOptions.Value.WaitingExpiryHours);
 

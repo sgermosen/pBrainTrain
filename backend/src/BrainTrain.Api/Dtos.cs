@@ -16,6 +16,9 @@ public sealed record AuthResponse(string AccessToken, string RefreshToken, int E
 public sealed record ForgotPasswordRequest(string Email);
 /// <summary>Código de 6 dígitos del correo + contraseña nueva → AuthResponse (inicia sesión).</summary>
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
+/// <summary>Código de 8 caracteres para entrar al portal web desde la app (10 min, un solo uso).</summary>
+public sealed record PortalCodeResponse(string Code, int ExpiresInSeconds);
+public sealed record PortalLoginRequest(string Code);
 
 // ---------- Perfil ----------
 public sealed record LivesDto(int Current, int Max, int SecondsToNextLife);
@@ -152,6 +155,8 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(AuthResponse))]
 [JsonSerializable(typeof(ForgotPasswordRequest))]
 [JsonSerializable(typeof(ResetPasswordRequest))]
+[JsonSerializable(typeof(PortalCodeResponse))]
+[JsonSerializable(typeof(PortalLoginRequest))]
 [JsonSerializable(typeof(ProfileDto))]
 [JsonSerializable(typeof(UpdateProfileRequest))]
 [JsonSerializable(typeof(LivesDto))]

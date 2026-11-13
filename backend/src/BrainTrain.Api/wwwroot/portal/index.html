@@ -31,6 +31,10 @@
   .badge { background:var(--amber); color:#3A2B00; font-size:11px; font-weight:700; border-radius:8px; padding:2px 8px; }
   .hidden { display:none; }
   a.logout { color:var(--muted); font-size:13px; float:right; cursor:pointer; }
+  input.code { font-family:ui-monospace,Consolas,monospace; font-size:22px; letter-spacing:4px; text-transform:uppercase; text-align:center; }
+  .or { text-align:center; color:var(--muted); font-size:13px; margin:4px 0 16px; }
+  footer { text-align:center; margin-top:28px; font-size:13px; }
+  footer a { color:var(--muted); }
 </style>
 </head>
 <body>
@@ -48,8 +52,19 @@
     <label>Contraseña</label>
     <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
     <button id="login-btn" class="primary">Entrar</button>
-    <p class="sub" style="margin-top:10px">¿Juegas como invitado? Primero crea tu cuenta desde la app:
-      Ajustes → «Guardar mi progreso».</p>
+  </div>
+
+  <p id="or" class="or">— o —</p>
+
+  <!-- Paso 1 (alternativa): código de un solo uso que muestra la app; sirve también a invitados -->
+  <div id="code-card" class="card">
+    <h3>Entrar con código de la app</h3>
+    <p class="sub" style="margin:6px 0 0">¿Juegas como invitado o no recuerdas tu contraseña? En la app abre
+      Tienda o Ajustes → «Comprar en la web» y escribe aquí el código de 8 caracteres (vale 10 minutos).</p>
+    <label for="code">Código de la app</label>
+    <input id="code" class="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters"
+           spellcheck="false" placeholder="ABCD2345">
+    <button id="code-btn" class="primary">Entrar con código</button>
   </div>
 
   <!-- Paso 2: productos -->
@@ -78,13 +93,11 @@ const api = (path, opts = {}) => fetch(path, {
 let token = sessionStorage.getItem('bt.token');
 const msg = (text, cls) => { const el = document.getElementById('msg'); el.textContent = text; el.className = 'msg ' + (cls || ''); };
 
-async function login() {
-  const btn = document.getElementById('login-btn');
+// Inicia sesión (con contraseña o con el código de la app) y muestra la tienda.
+async function enter(path, body, btn) {
   btn.disabled = true; msg('', '');
   try {
-    const auth = await api('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({
-      email: document.getElementById('email').value.trim(),
-      password: document.getElementById('password').value }) });
+    const auth = await api(path, { method: 'POST', body: JSON.stringify(body) });
     token = auth.accessToken;
     sessionStorage.setItem('bt.token', token);
     await showShop(auth.profile);
@@ -92,9 +105,18 @@ async function login() {
   finally { btn.disabled = false; }
 }
 
+const login = () => enter('/api/v1/auth/login', {
+  email: document.getElementById('email').value.trim(),
+  password: document.getElementById('password').value }, document.getElementById('login-btn'));
+
+const loginWithCode = () => enter('/api/v1/auth/portal-login',
+  { code: document.getElementById('code').value.trim() }, document.getElementById('code-btn'));
+
 async function showShop(profile) {
   profile = profile || await api('/api/v1/me');
   document.getElementById('login-card').classList.add('hidden');
+  document.getElementById('code-card').classList.add('hidden');
+  document.getElementById('or').classList.add('hidden');
   document.getElementById('shop').classList.remove('hidden');
   document.getElementById('chip-user').textContent = '👤 ' + profile.displayName;
   document.getElementById('chip-coins').textContent = '🪙 ' + profile.coins;
@@ -147,6 +169,8 @@ async function showShop(profile) {
 
 document.getElementById('login-btn').addEventListener('click', login);
 document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+document.getElementById('code-btn').addEventListener('click', loginWithCode);
+document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') loginWithCode(); });
 document.getElementById('logout').addEventListener('click', () => { sessionStorage.removeItem('bt.token'); location.reload(); });
 if (token) showShop().catch(() => { sessionStorage.removeItem('bt.token'); token = null; });
 </script>
