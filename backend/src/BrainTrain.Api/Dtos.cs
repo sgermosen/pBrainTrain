@@ -121,6 +121,13 @@ public sealed record AdminQuestionRequest(
 public sealed record AdminQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text,
     string Explanation, string? FunFact, bool IsActive, List<AdminChoiceDto> Choices);
+/// <summary>Usuario para moderación. NameFlagged = su nombre actual no pasa la moderación (p. ej. de antes de existir).</summary>
+public sealed record AdminUserDto(
+    long Id, string DisplayName, string? Email, bool IsGuest, string AvatarCode,
+    int Level, int Xp, int Coins, bool IsPremium, DateTime CreatedAtUtc, DateOnly? LastActivityDateUtc,
+    bool NameFlagged);
+/// <summary>Página (base 0) de la búsqueda de usuarios del admin; Total = coincidencias de la búsqueda.</summary>
+public sealed record AdminUsersPageDto(IReadOnlyList<AdminUserDto> Users, int Page, int PageSize, int Total);
 
 // ---------- Salud ----------
 public sealed record ApiInfoDto(string Name, string Version, string Environment);
@@ -175,6 +182,8 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(AdminQuestionRequest))]
 [JsonSerializable(typeof(AdminQuestionDto))]
 [JsonSerializable(typeof(List<AdminQuestionDto>))]
+[JsonSerializable(typeof(AdminUserDto))]
+[JsonSerializable(typeof(AdminUsersPageDto))]
 [JsonSerializable(typeof(ApiInfoDto))]
 [JsonSerializable(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails))]
 public partial class ApiJsonContext : JsonSerializerContext;

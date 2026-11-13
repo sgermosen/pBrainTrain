@@ -111,7 +111,58 @@ public static class AdminEndpoints
             catalog.Invalidate();
             return Results.NoContent();
         });
+
+        // ---------- Usuarios: moderación de nombres ----------
+        // Búsqueda por nombre, email o id; página base 0 de 20, del más nuevo al más viejo.
+        g.MapGet("/users", async (AppDbContext db, string? search, int? page, CancellationToken ct) =>
+        {
+            const int pageSize = 20;
+            var pageIndex = Math.Max(0, page ?? 0);
+            var query = db.Users.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLowerInvariant();
+                var id = long.TryParse(term, out var parsed) ? parsed : -1;
+                // lower() en SQL: búsqueda sin distinguir mayúsculas en PostgreSQL y SQLite (los
+                // emails ya se guardan en minúsculas).
+                query = query.Where(u => u.Id == id
+                                         || u.DisplayName.ToLower().Contains(term)
+                                         || (u.Email != null && u.Email.Contains(term)));
+            }
+
+            var total = await query.CountAsync(ct);
+            var rows = await query.OrderByDescending(u => u.Id)
+                .Skip(pageIndex * pageSize).Take(pageSize)
+                .Select(u => new UserRow(u.Id, u.DisplayName, u.Email, u.IsGuest, u.AvatarCode, u.Level, u.Xp,
+                    u.Coins, u.PremiumUntilUtc, u.CreatedAtUtc, u.LastActivityDateUtc))
+                .ToListAsync(ct);
+            var now = DateTime.UtcNow;
+            return Results.Ok(new AdminUsersPageDto(rows.Select(r => ToUserDto(r, now)).ToList(), pageIndex, pageSize, total));
+        });
+
+        // Cambia el nombre por uno neutro ("Jugador1234"); el usuario lo puede volver a editar.
+        g.MapPost("/users/{id:long}/reset-name", async (long id, AppDbContext db, CancellationToken ct) =>
+        {
+            var user = await db.Users.FindAsync([id], ct);
+            if (user is null)
+                return Results.Problem(statusCode: 404, title: "user_not_found", detail: "Usuario no encontrado.");
+            user.DisplayName = DisplayNames.RandomPlayerName();
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(ToUserDto(new UserRow(user.Id, user.DisplayName, user.Email, user.IsGuest, user.AvatarCode,
+                user.Level, user.Xp, user.Coins, user.PremiumUntilUtc, user.CreatedAtUtc, user.LastActivityDateUtc),
+                DateTime.UtcNow));
+        });
     }
+
+    /// <summary>Proyección liviana de User para el listado (la fila completa es ancha).</summary>
+    private sealed record UserRow(
+        long Id, string DisplayName, string? Email, bool IsGuest, string AvatarCode, int Level, int Xp, int Coins,
+        DateTime? PremiumUntilUtc, DateTime CreatedAtUtc, DateOnly? LastActivityDateUtc);
+
+    private static AdminUserDto ToUserDto(UserRow u, DateTime now) => new(
+        u.Id, u.DisplayName, u.Email, u.IsGuest, u.AvatarCode, u.Level, u.Xp, u.Coins,
+        IsPremium: u.PremiumUntilUtc > now, u.CreatedAtUtc, u.LastActivityDateUtc,
+        NameFlagged: !NameModeration.IsAllowed(u.DisplayName));
 
     private static IResult? Validate(AdminQuestionRequest req)
     {

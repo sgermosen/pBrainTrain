@@ -17,7 +17,7 @@ public sealed class AuthService(
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
         ValidateCredentials(req.Email, req.Password);
-        var displayName = ValidateDisplayName(req.DisplayName);
+        var displayName = DisplayNames.Validate(req.DisplayName);
         var email = req.Email.Trim().ToLowerInvariant();
 
         if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, ct))
@@ -56,9 +56,9 @@ public sealed class AuthService(
         var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId, ct);
         if (user is null)
         {
-            user = NewUser(string.IsNullOrWhiteSpace(req.DisplayName)
-                ? $"Jugador{Random.Shared.Next(1000, 9999)}"
-                : ValidateDisplayName(req.DisplayName!));
+            user = NewUser(DisplayNames.Clean(req.DisplayName).Length == 0
+                ? DisplayNames.RandomPlayerName()
+                : DisplayNames.Validate(req.DisplayName));
             user.DeviceId = req.DeviceId;
             user.IsGuest = true;
             db.Users.Add(user);
@@ -77,6 +77,10 @@ public sealed class AuthService(
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
         if (!user.IsGuest)
             throw new GameError(409, "not_guest", "La cuenta ya está registrada.");
+        // La cuenta pasa a ser permanente con el nombre que ya tiene: también se modera (puede
+        // venir de antes de la moderación). Se corrige en el perfil y se vuelve a intentar.
+        DisplayNames.EnsureAllowed(user.DisplayName,
+            "Tu nombre actual no está permitido. Cámbialo en tu perfil y vuelve a crear la cuenta.");
         if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email && u.Id != userId, ct))
             throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
 
@@ -139,13 +143,5 @@ public sealed class AuthService(
             throw new GameError(400, "bad_email", "Correo inválido.");
         if (string.IsNullOrEmpty(password) || password.Length < 8)
             throw new GameError(400, "weak_password", "La contraseña debe tener al menos 8 caracteres.");
-    }
-
-    private static string ValidateDisplayName(string name)
-    {
-        name = name.Trim();
-        if (name.Length is < 2 or > 40)
-            throw new GameError(400, "bad_name", "El nombre debe tener entre 2 y 40 caracteres.");
-        return name;
     }
 }

@@ -27,12 +27,7 @@ public static class MeEndpoints
             if (user is null) return Results.Problem(statusCode: 401, title: "user_not_found");
 
             if (req.DisplayName is not null)
-            {
-                var name = req.DisplayName.Trim();
-                if (name.Length is < 2 or > 40)
-                    return Results.Problem(statusCode: 400, title: "bad_name", detail: "El nombre debe tener entre 2 y 40 caracteres.");
-                user.DisplayName = name;
-            }
+                user.DisplayName = DisplayNames.Validate(req.DisplayName); // 400 bad_name / name_not_allowed
             if (req.AvatarCode is not null)
             {
                 if (!AvatarCatalog.Owns(user, req.AvatarCode))
