@@ -30,11 +30,12 @@ public sealed record CategoryDto(int Id, string Slug, string Name, string Emoji,
 public sealed record ChoiceDto(int Id, string Text);
 public sealed record QuestionDto(int Id, int CategoryId, QuestionType Type, int Difficulty, string Text, string? ImageUrl, IReadOnlyList<ChoiceDto> Choices);
 
-// ---------- Práctica offline (con respuestas: no otorga XP) ----------
+// ---------- Práctica offline = repaso (con respuestas: no otorga XP) ----------
 public sealed record PracticeQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text, string? ImageUrl,
     IReadOnlyList<ChoiceDto> Choices, int CorrectChoiceId, string Explanation, string? FunFact);
-public sealed record PracticePackDto(DateTime GeneratedAtUtc, IReadOnlyList<PracticeQuestionDto> Questions);
+/// <summary>Solo preguntas de partidas ya completadas por el usuario. AvailableCount = cuántas vistas hay en total.</summary>
+public sealed record PracticePackDto(DateTime GeneratedAtUtc, IReadOnlyList<PracticeQuestionDto> Questions, int AvailableCount);
 
 // ---------- Juego ----------
 public sealed record StartGameRequest(GameMode Mode, int? CategoryId);
