@@ -254,10 +254,11 @@ function renderStats(s) {
     `<div class="stat ${cls}"><div class="num">${esc(s[k] ?? '—')}</div><div class="lbl">${lbl}</div></div>`).join('');
 }
 
-async function refreshStats() {
+// clearMsg: solo con el botón «Actualizar»; tras guardar, desactivar o reactivar se conserva el aviso.
+async function refreshStats(clearMsg) {
   const btn = $('refresh-btn');
   btn.disabled = true;
-  try { renderStats(await api('/api/admin/stats')); msg('', ''); }
+  try { renderStats(await api('/api/admin/stats')); if (clearMsg === true) msg('', ''); }
   catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
   finally { btn.disabled = false; }
 }
@@ -466,7 +467,7 @@ async function save() {
 $('login-btn').addEventListener('click', login);
 $('admin-key').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('logout').addEventListener('click', logout);
-$('refresh-btn').addEventListener('click', refreshStats);
+$('refresh-btn').addEventListener('click', () => refreshStats(true));
 $('search-btn').addEventListener('click', doSearch);
 $('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 $('prev-btn').addEventListener('click', () => { if (page > 0) { page--; loadQuestions(); } });
