@@ -121,6 +121,16 @@ public sealed class SmtpOptions
         && System.Net.Mail.MailAddress.TryCreate(From, out _);
 }
 
+/// <summary>Enlaces públicos de la app (página del duelo compartido /d/{code}).</summary>
+public sealed class AppOptions
+{
+    public const string Section = "App";
+
+    /// <summary>Fichas de Google Play y App Store (https). Vacías → no se muestran.</summary>
+    public string PlayStoreUrl { get; set; } = string.Empty;
+    public string AppStoreUrl { get; set; } = string.Empty;
+}
+
 public sealed class PayPalOptions
 {
     public const string Section = "PayPal";

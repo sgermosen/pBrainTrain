@@ -25,6 +25,20 @@ public static class SocialEndpoints
         duels.MapGet("/mine", async (HttpContext http, DuelService svc, CancellationToken ct) =>
             Results.Ok(await svc.MineAsync(http.User.UserId(), ct)));
 
+        // Enlace para compartir un duelo (B6): página liviana que abre la app con el código o
+        // lleva a las tiendas. Pública, sin scripts y sin consultar la base.
+        app.MapGet("/d/{code}", (string code, HttpContext http, IOptions<AppOptions> appOptions) =>
+        {
+            var language = http.Request.PreferredLanguage();
+            http.Response.Headers.ContentSecurityPolicy = DuelLinkPage.ContentSecurityPolicy;
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            http.Response.Headers["X-Robots-Tag"] = "noindex";
+            var normalized = DuelLinkPage.NormalizeCode(code);
+            return normalized is null
+                ? Results.Content(DuelLinkPage.RenderInvalid(language), "text/html; charset=utf-8", statusCode: 404)
+                : Results.Content(DuelLinkPage.Render(normalized, appOptions.Value, language), "text/html; charset=utf-8");
+        });
+
         // ---------------- Misiones diarias ----------------
         var quests = app.MapGroup("/api/v1/quests").RequireAuthorization();
 

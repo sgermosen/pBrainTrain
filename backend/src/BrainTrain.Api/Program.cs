@@ -29,6 +29,7 @@ builder.Services.Configure<StoreOptions>(builder.Configuration.GetSection(StoreO
 builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.Section));
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.Section));
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 
 // ---------- Base de datos: SQLite (dev/pruebas) o PostgreSQL (producción) ----------
 var provider = builder.Configuration["Database:Provider"] ?? "sqlite";
