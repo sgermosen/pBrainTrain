@@ -139,6 +139,38 @@ public static class L
         "⭐ You're Premium: no ads needed.",
         "⭐ Você é Premium: não precisa de anúncios.");
 
+    // ---------- Compartir (con enlace) ----------
+    public static string Results_ShareTitle => T("Mi resultado en BrainTrain", "My BrainTrain result", "Meu resultado no BrainTrain");
+
+    /// <summary>Resultado estilo Wordle (cuadrícula sin spoilers); <paramref name="storeUrl"/> va en su propia línea.</summary>
+    public static string Results_ShareText(int correct, int total, bool daily, string grid, Uri? storeUrl)
+    {
+        var text = string.Format(Culture, daily
+                ? T("🧠 BrainTrain — saqué {0}/{1} en el reto diario\n{2}\n¿Me ganas?",
+                    "🧠 BrainTrain — I scored {0}/{1} in the daily challenge\n{2}\nCan you beat me?",
+                    "🧠 BrainTrain — fiz {0}/{1} no desafio diário\n{2}\nConsegue me vencer?")
+                : T("🧠 BrainTrain — saqué {0}/{1} en una partida\n{2}\n¿Me ganas?",
+                    "🧠 BrainTrain — I scored {0}/{1} in a game\n{2}\nCan you beat me?",
+                    "🧠 BrainTrain — fiz {0}/{1} em uma partida\n{2}\nConsegue me vencer?"),
+            correct, total, grid);
+        return storeUrl is null ? text : $"{text}\n{storeUrl.AbsoluteUri}";
+    }
+
+    public static string Duels_ShareTitle => T("Duelo BrainTrain", "BrainTrain duel", "Duelo BrainTrain");
+
+    /// <summary>Invitación a un duelo: el código y, en su propia línea, la página del duelo (abre la app o la tienda).</summary>
+    public static string Duels_ShareText(string code, Uri duelPage) => string.Format(Culture, T(
+        "🧠⚔️ ¡Te reto a un duelo en BrainTrain! Entra con el código {0} y demuestra tu ingenio:\n{1}",
+        "🧠⚔️ I challenge you to a BrainTrain duel! Join with the code {0} and show your wits:\n{1}",
+        "🧠⚔️ Te desafio para um duelo no BrainTrain! Entre com o código {0} e mostre sua esperteza:\n{1}"),
+        code, duelPage.AbsoluteUri);
+
+    /// <summary>Se abrió la app con un enlace de duelo: el código ya está en la casilla.</summary>
+    public static string Duels_InviteLoaded(string code) => string.Format(Culture, T(
+        "🎯 ¡Te retaron a un duelo! El código {0} ya está cargado: únete cuando quieras.",
+        "🎯 You've been challenged to a duel! The code {0} is ready: join whenever you want.",
+        "🎯 Você foi desafiado para um duelo! O código {0} já está carregado: entre quando quiser."), code);
+
     // ---------- Notificaciones (canales de Android) ----------
     public static string Notif_DailyChannel => T("Reto diario", "Daily challenge", "Desafio diário");
     public static string Notif_DailyChannelDesc => T(

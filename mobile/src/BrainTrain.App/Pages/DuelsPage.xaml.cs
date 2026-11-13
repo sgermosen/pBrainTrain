@@ -17,4 +17,7 @@ public partial class DuelsPage : ContentPage
         base.OnAppearing();
         await _vm.LoadAsync();
     }
+
+    /// <summary>Llegó un enlace de duelo con esta pantalla a la vista: carga su código en la casilla.</summary>
+    public void ShowPendingInvite() => _vm.ApplyPendingInvite();
 }

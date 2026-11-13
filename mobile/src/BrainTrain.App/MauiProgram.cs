@@ -50,7 +50,9 @@ public static class MauiProgram
                     {
                         AppleNotifications.ShowWhileInForeground();
                         return true;
-                    }));
+                    })
+                    // braintrain://duel/{CODE} (CFBundleURLTypes del Info.plist). En Android: MainActivity.
+                    .OpenUrl((_, url, _) => DeepLinkRouter.Open(url.AbsoluteString)));
 #endif
             });
 
@@ -84,6 +86,9 @@ public static class MauiProgram
         services.AddSingleton<IPushService, NoPushService>();
 #endif
         services.AddSingleton<PushRegistration>();
+        // Enlaces: braintrain://duel/{CODE} que abre Duelos y los enlaces que acompañan lo compartido.
+        services.AddSingleton<DuelInviteInbox>();
+        services.AddSingleton(new ShareLinks(ApiBaseUrl, BuildConfig.StoreUrl));
         // Compras: Google Play Billing / StoreKit 2. En Debug, el sandbox del backend
         // (Store:AllowTestReceipts) salvo que se compile con -p:UseStoreBilling=true.
 #if DEBUG && !STORE_BILLING

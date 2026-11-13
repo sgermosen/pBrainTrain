@@ -18,7 +18,7 @@ public sealed record ReviewItem(
 /// </summary>
 public partial class ResultsViewModel(
     GameFlow flow, INavigationService nav, IShareService? share = null, ISfxPlayer? sfx = null,
-    IAdService? ads = null) : ObservableObject
+    IAdService? ads = null, ShareLinks? links = null) : ObservableObject
 {
     private bool _transitionAdHandled;
 
@@ -98,15 +98,17 @@ public partial class ResultsViewModel(
         await ads.ShowInterstitialIfDueAsync(result.Profile.ShowAds);
     }
 
-    /// <summary>Comparte el resultado estilo Wordle: cuadrícula de emojis sin spoilers.</summary>
+    /// <summary>
+    /// Comparte el resultado estilo Wordle (cuadrícula de emojis sin spoilers) con el enlace a la tienda
+    /// si la app se compiló con StoreUrl.
+    /// </summary>
     [RelayCommand]
     private Task ShareAsync()
     {
         if (share is null || flow.LastResult is null) return Task.CompletedTask;
         var r = flow.LastResult;
         var grid = string.Join("", r.Results.Select(x => x.WasCorrect ? "🟩" : "🟥"));
-        var modo = flow.Mode == GameModes.Daily ? "el reto diario" : "una partida";
-        var text = $"🧠 BrainTrain — saqué {r.Correct}/{r.Total} en {modo}\n{grid}\n¿Me ganas?";
-        return share.ShareTextAsync("Mi resultado en BrainTrain", text);
+        var text = L.Results_ShareText(r.Correct, r.Total, flow.Mode == GameModes.Daily, grid, links?.StoreUrl);
+        return share.ShareTextAsync(L.Results_ShareTitle, text);
     }
 }

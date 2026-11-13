@@ -25,6 +25,11 @@
                 <Button Grid.Column="1" Text="🎲 Rival al azar" Style="{StaticResource AmberButton}" Command="{Binding RandomCommand}" />
             </Grid>
 
+            <!-- Un enlace braintrain://duel/{CODE} dejó su código en la casilla. -->
+            <Label Text="{Binding InviteMessage}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold"
+                   TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center"
+                   IsVisible="{Binding InviteMessage, Converter={StaticResource NotNull}}" />
+
             <Border Style="{StaticResource Card}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                     <Entry Text="{Binding JoinCode}" Placeholder="Código del duelo (ej. K3PXQ7)" MaxLength="6" />

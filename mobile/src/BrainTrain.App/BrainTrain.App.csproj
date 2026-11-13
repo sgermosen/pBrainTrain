@@ -48,6 +48,9 @@
 	    AdMobInterstitialId  Unidad intersticial (cada N partidas).
 	    AdMobLicense         Opcional: licencia de Plugin.MauiMTAdmob. Activa el formulario de consentimiento UMP.
 	    UseStoreBilling      Debug: true para probar la tienda real (Play/StoreKit) en vez del sandbox del backend.
+	    StoreUrl             Ficha de la app en la tienda de la plataforma que se compila (p. ej.
+	                         https://play.google.com/store/apps/details?id=com.sgrysoft.braintrain). Va al final
+	                         del resultado compartido; vacía → se comparte sin enlace.
 	    GoogleServicesJsonPath  Android: google-services.json de Firebase (push FCM). Por defecto
 	                         Platforms/Android/google-services.json. NO se versiona; sin el archivo la app se
 	                         compila SIN Firebase: arranca normal y no registra push.
@@ -60,6 +63,7 @@
 	  arranca normal y no muestra anuncios. Ejemplo de publicación Android:
 	    dotnet publish -f net10.0-android -c Release -p:ApiBaseUrl=https://api.midominio.com/
 	      -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ ...
+	      -p:StoreUrl=https://play.google.com/store/apps/details?id=com.sgrysoft.braintrain
 	      -p:GoogleServicesJsonPath=/ruta/segura/google-services.json
 	-->
 	<PropertyGroup>
@@ -216,6 +220,8 @@
 		       Text="AdMobInterstitialId inválido: '$(AdMobInterstitialId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
 		<Error Condition="'$(AdMobLicense)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobLicense)', '^[A-Za-z0-9+/=]+$'))"
 		       Text="AdMobLicense inválida: debe ser la clave base64 que entrega Plugin.MauiMTAdmob." />
+		<Error Condition="'$(StoreUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(StoreUrl)', '^https?://[^\s&quot;\\]+$'))"
+		       Text="StoreUrl inválida: '$(StoreUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:StoreUrl=https://play.google.com/store/apps/details?id=$(ApplicationId)" />
 		<Error Condition="'$(BtPlatform)' == 'ios' and '$(ApnsEnvironment)' != 'development' and '$(ApnsEnvironment)' != 'production' and '$(ApnsEnvironment)' != 'disabled'"
 		       Text="ApnsEnvironment inválido: '$(ApnsEnvironment)'. Valores: development, production o disabled." />
 		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"
@@ -241,6 +247,7 @@
 			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobBannerId = &quot;&quot;%3B" />
 			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobInterstitialId = &quot;&quot;%3B" />
 			<_BtBuildConfigLine Include="%20%20%20%20public const string AdMobLicense = &quot;$([MSBuild]::Escape('$(AdMobLicense)'))&quot;%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const string StoreUrl = &quot;$([MSBuild]::Escape('$(StoreUrl)'))&quot;%3B" />
 			<_BtBuildConfigLine Include="}" />
 		</ItemGroup>
 		<MakeDir Directories="$(IntermediateOutputPath)" />
