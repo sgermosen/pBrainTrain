@@ -56,8 +56,8 @@ public sealed class AccountSession(
 }
 
 /// <summary>
-/// Páginas web de BrainTrain que la app abre o muestra: el portal de compras (B2) y el borrado de cuenta
-/// (B1) en el servidor, y la política de privacidad (propiedad MSBuild PrivacyUrl; vacía → se oculta).
+/// Páginas web de BrainTrain que la app abre o muestra: el portal de compras en el servidor (B2) y la
+/// política de privacidad (propiedad MSBuild PrivacyUrl; vacía → se oculta).
 /// </summary>
 public sealed class AppLinks
 {
@@ -76,9 +76,6 @@ public sealed class AppLinks
 
     /// <summary>Portal web de compras: <c>{ApiBaseUrl}portal</c>, donde se entra con el código de la app.</summary>
     public Uri PortalUrl => new(ApiBaseUrl, "portal");
-
-    /// <summary>Página para borrar la cuenta desde la web (la URL que piden Google Play y App Store).</summary>
-    public Uri AccountDeletionUrl => new(ApiBaseUrl, "account/delete");
 
     /// <summary>Política de privacidad; null si la app se compiló sin PrivacyUrl (el enlace se oculta).</summary>
     public Uri? PrivacyUrl { get; }
