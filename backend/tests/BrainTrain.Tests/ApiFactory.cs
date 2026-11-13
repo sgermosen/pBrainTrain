@@ -57,16 +57,32 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 }
 
-/// <summary>Gateway PayPal simulado: órdenes en memoria, capturas siempre completadas.</summary>
+/// <summary>
+/// Gateway PayPal simulado con el comportamiento de Orders v2: órdenes en memoria (aprobadas),
+/// una orden se captura una sola vez, recapturarla da ORDER_ALREADY_CAPTURED y GET la devuelve
+/// COMPLETED con su captura.
+/// </summary>
 public sealed class FakePayPalGateway : IPayPalGateway
 {
-    private readonly Dictionary<string, (decimal Amount, string Currency, string CustomId)> _orders = [];
+    private sealed class FakeOrder(decimal amount, string currency, string customId)
+    {
+        public decimal Amount { get; } = amount;
+        public string Currency { get; } = currency;
+        public string CustomId { get; } = customId;
+        public string? CaptureId { get; set; }
+    }
+
+    private readonly Dictionary<string, FakeOrder> _orders = [];
     private int _seq;
+    private int _loseNextCaptureResponse;
+
+    /// <summary>La próxima captura se hace en PayPal pero su respuesta se pierde (excepción de red).</summary>
+    public void LoseNextCaptureResponse() => Interlocked.Exchange(ref _loseNextCaptureResponse, 1);
 
     public Task<string> CreateOrderAsync(decimal amount, string currency, string description, string customId, CancellationToken ct)
     {
         var id = $"PPORDER-{Interlocked.Increment(ref _seq)}";
-        lock (_orders) _orders[id] = (amount, currency, customId);
+        lock (_orders) _orders[id] = new FakeOrder(amount, currency, customId);
         return Task.FromResult(id);
     }
 
@@ -75,11 +91,25 @@ public sealed class FakePayPalGateway : IPayPalGateway
         lock (_orders)
         {
             if (!_orders.TryGetValue(orderId, out var o))
-                return Task.FromResult(new PayPalCaptureResult(false, "", null, 0, ""));
-            _orders.Remove(orderId); // una orden solo se captura una vez
-            return Task.FromResult(new PayPalCaptureResult(true, $"PPCAP-{Guid.NewGuid():N}", o.CustomId, o.Amount, o.Currency));
+                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null));
+            if (o.CaptureId is not null) // una orden solo se captura una vez
+                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null));
+
+            o.CaptureId = $"PPCAP-{Guid.NewGuid():N}";
+            if (Interlocked.Exchange(ref _loseNextCaptureResponse, 0) == 1)
+                throw new HttpRequestException("Respuesta de captura perdida (simulada)");
+            return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(o)));
         }
     }
+
+    public Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct)
+    {
+        lock (_orders)
+            return Task.FromResult(_orders.TryGetValue(orderId, out var o) ? ToOrder(o) : null);
+    }
+
+    private static PayPalOrder ToOrder(FakeOrder o) =>
+        new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.CaptureId, o.CustomId, o.Amount, o.Currency);
 }
 
 /// <summary>Variante con solo 2 vidas máximas para probar el agotamiento rápido.</summary>

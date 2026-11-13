@@ -118,6 +118,48 @@ public sealed class StoreService(
         return new PurchaseResponse(product.Lives, product.Coins, ProfileMapper.ToDto(user, _game, now));
     }
 
+    /// <summary>
+    /// Acredita un producto ya verificado como máximo UNA vez por (plataforma, transacción): si
+    /// ya se acreditó a este usuario, devuelve lo que se otorgó entonces sin volver a sumarlo
+    /// (reintentos, respuestas perdidas, peticiones simultáneas). Si la transacción la canjeó
+    /// otra cuenta → 409 duplicate_receipt.
+    /// </summary>
+    public async Task<PurchaseResponse> GrantOnceAsync(
+        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct)
+    {
+        if (await AlreadyGrantedAsync(userId, platform, transactionId, ct) is { } previous)
+            return previous;
+        try
+        {
+            return await GrantProductAsync(userId, product, platform, transactionId, receipt, ct);
+        }
+        catch (GameError e) when (e.Code == "duplicate_receipt")
+        {
+            // Carrera: otra petición acreditó esta misma transacción justo antes. Se descarta lo
+            // que quedó a medias en el contexto y se responde con lo ya acreditado.
+            db.ChangeTracker.Clear();
+            var granted = await AlreadyGrantedAsync(userId, platform, transactionId, ct);
+            if (granted is null) throw;
+            return granted;
+        }
+    }
+
+    private async Task<PurchaseResponse?> AlreadyGrantedAsync(
+        long userId, StorePlatform platform, string transactionId, CancellationToken ct)
+    {
+        var receipt = await db.PurchaseReceipts.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Platform == platform && r.TransactionId == transactionId, ct);
+        if (receipt is null)
+            return null;
+        if (receipt.UserId != userId)
+            throw new GameError(409, "duplicate_receipt", "Esta compra ya fue canjeada por otra cuenta.");
+
+        var user = await db.Users.FindAsync([userId], ct)
+                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+        return new PurchaseResponse(receipt.LivesGranted, receipt.CoinsGranted,
+            ProfileMapper.ToDto(user, _game, DateTime.UtcNow));
+    }
+
     public StoreProduct? FindProduct(string productId) =>
         _store.Products.FirstOrDefault(p => p.ProductId == productId);
 
