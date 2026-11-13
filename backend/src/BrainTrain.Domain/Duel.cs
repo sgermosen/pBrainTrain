@@ -28,6 +28,13 @@ public class Duel
     public bool IsOpenToPublic { get; set; }
 
     public DuelStatus Status { get; set; }
+
+    /// <summary>Creación del duelo = inicio de la partida del retador (misma marca de tiempo).</summary>
     public DateTime CreatedAtUtc { get; set; }
+
+    /// <summary>Momento en que el rival se unió = inicio de su partida; marca su ventana para enviarla.</summary>
+    public DateTime? OpponentJoinedAtUtc { get; set; }
+
+    /// <summary>Momento del cierre: completo (también por abandono) o expirado.</summary>
     public DateTime? CompletedAtUtc { get; set; }
 }

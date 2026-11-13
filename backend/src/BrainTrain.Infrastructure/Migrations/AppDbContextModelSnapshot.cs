@@ -17,7 +17,7 @@ namespace BrainTrain.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -234,6 +234,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<bool>("IsOpenToPublic")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("OpponentJoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("OpponentScore")
                         .HasColumnType("integer");
 
@@ -260,7 +263,7 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     b.HasIndex("OpponentUserId");
 
-                    b.HasIndex("IsOpenToPublic", "Status");
+                    b.HasIndex("IsOpenToPublic", "Status", "CreatedAtUtc");
 
                     b.ToTable("Duels");
                 });
@@ -393,6 +396,10 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SeedKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(600)
@@ -402,6 +409,9 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SeedKey")
+                        .IsUnique();
 
                     b.HasIndex("CategoryId", "IsActive", "Difficulty");
 
@@ -541,6 +551,9 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     b.Property<int>("PerfectsToday")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PracticePackAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("PremiumUntilUtc")
                         .HasColumnType("timestamp with time zone");

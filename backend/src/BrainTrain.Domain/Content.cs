@@ -36,6 +36,13 @@ public class Question
     /// <summary>Ruta relativa de la imagen (servida desde wwwroot), ej. "img/q/p1.png".</summary>
     public string? ImagePath { get; set; }
 
+    /// <summary>
+    /// Clave estable del contenido sembrado desde Data/Seed (la explícita del JSON o un hash
+    /// corto de categoría + texto normalizado + imagen). Null en las preguntas creadas desde el
+    /// admin. Permite agregar contenido nuevo a bases existentes sin duplicar ni pisar ediciones.
+    /// </summary>
+    public string? SeedKey { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public ICollection<Choice> Choices { get; set; } = [];

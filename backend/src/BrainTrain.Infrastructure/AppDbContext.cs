@@ -67,6 +67,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Explanation).HasMaxLength(800);
             e.Property(x => x.FunFact).HasMaxLength(500);
             e.Property(x => x.ImagePath).HasMaxLength(200);
+            e.Property(x => x.SeedKey).HasMaxLength(64);
+            // Única entre las sembradas; las del admin quedan en NULL (PostgreSQL y SQLite admiten varios NULL).
+            e.HasIndex(x => x.SeedKey).IsUnique();
             // Cubre la selección de preguntas por categoría/dificultad activas
             e.HasIndex(x => new { x.CategoryId, x.IsActive, x.Difficulty });
             e.HasOne(x => x.Category).WithMany(c => c.Questions)
@@ -123,8 +126,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Code).HasMaxLength(8);
             e.Property(x => x.QuestionIdsCsv).HasMaxLength(400);
             e.HasIndex(x => x.Code).IsUnique();
-            // Cubre el matchmaking aleatorio: duelos públicos esperando rival.
-            e.HasIndex(x => new { x.IsOpenToPublic, x.Status });
+            // Cubre el matchmaking aleatorio: duelos públicos esperando rival, del más antiguo al
+            // más nuevo, y la expiración perezosa de los que ya no se pueden jugar.
+            e.HasIndex(x => new { x.IsOpenToPublic, x.Status, x.CreatedAtUtc });
             e.HasIndex(x => x.ChallengerUserId);
             e.HasIndex(x => x.OpponentUserId);
             e.HasOne(x => x.Challenger).WithMany().HasForeignKey(x => x.ChallengerUserId).OnDelete(DeleteBehavior.Cascade);
