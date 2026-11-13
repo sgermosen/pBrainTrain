@@ -33,7 +33,13 @@ public class UserAchievement
 public class PurchaseReceipt
 {
     public long Id { get; set; }
-    public long UserId { get; set; }
+
+    /// <summary>
+    /// Null si el comprador borró su cuenta: el recibo se conserva anonimizado (sin datos
+    /// personales) para que esa transacción no se pueda volver a canjear en otra cuenta y para
+    /// la contabilidad de las ventas.
+    /// </summary>
+    public long? UserId { get; set; }
     public User? User { get; set; }
     public StorePlatform Platform { get; set; }
     public string ProductId { get; set; } = string.Empty;
