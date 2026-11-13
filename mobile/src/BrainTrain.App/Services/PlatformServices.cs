@@ -84,14 +84,6 @@ public sealed class MauiHaptics : IHaptics
     }
 }
 
-/// <summary>Plataformas sin recordatorios locales implementados.</summary>
-public sealed class NoopReminderScheduler : IReminderScheduler
-{
-    public Task ScheduleDailyAsync(TimeSpan localTime, string title, string message) => Task.CompletedTask;
-    public Task CancelAllAsync() => Task.CompletedTask;
-    public Task<bool> RequestPermissionAsync() => Task.FromResult(false);
-}
-
 #if DEBUG
 /// <summary>
 /// Anuncios simulados (solo Debug, cuando la app se compila sin AdMob): el recompensado "dura"

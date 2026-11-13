@@ -15,17 +15,7 @@ public sealed class AndroidReminderScheduler : IReminderScheduler
 {
     internal const int RequestCode = 4801;
 
-    public async Task<bool> RequestPermissionAsync()
-    {
-        if (OperatingSystem.IsAndroidVersionAtLeast(33))
-        {
-            var status = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
-            if (status != PermissionStatus.Granted)
-                status = await Permissions.RequestAsync<Permissions.PostNotifications>();
-            return status == PermissionStatus.Granted;
-        }
-        return true;
-    }
+    public Task<bool> RequestPermissionAsync() => AndroidNotifications.RequestPermissionAsync();
 
     public Task ScheduleDailyAsync(TimeSpan localTime, string title, string message)
     {
@@ -68,41 +58,15 @@ public sealed class AndroidReminderScheduler : IReminderScheduler
 [BroadcastReceiver(Enabled = true, Exported = false)]
 public sealed class ReminderReceiver : BroadcastReceiver
 {
-    private const string ChannelId = "braintrain.daily";
-
     public override void OnReceive(Context? context, Intent? intent)
     {
-        if (context is null) return;
-        var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
-        if (manager is null) return;
+        if (context?.GetSystemService(Context.NotificationService) is not NotificationManager manager) return;
 
-        if (OperatingSystem.IsAndroidVersionAtLeast(26))
-        {
-            var channel = new NotificationChannel(ChannelId, "Reto diario", NotificationImportance.Default)
-            {
-                Description = "Recordatorio del reto diario de BrainTrain"
-            };
-            manager.CreateNotificationChannel(channel);
-        }
-
-        var launch = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName ?? "");
-        var contentIntent = launch is null ? null : PendingIntent.GetActivity(
-            context, 0, launch, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-
-        var builder = (OperatingSystem.IsAndroidVersionAtLeast(26)
-                ? new Notification.Builder(context, ChannelId)
-#pragma warning disable CA1422 // ruta legacy para API < 26
-                : new Notification.Builder(context))
-#pragma warning restore CA1422
-            .SetSmallIcon(Resource.Drawable.ic_stat_braintrain) // ícono propio monocromo (drawable vectorial)
-            .SetColor(global::Android.Graphics.Color.ParseColor("#6C4DF4").ToArgb())
-            .SetContentTitle(intent?.GetStringExtra("title") ?? "🧠 Tu reto diario te espera")
-            .SetContentText(intent?.GetStringExtra("message") ?? "5 minutos de ingenio mantienen tu racha viva.")
-            .SetAutoCancel(true);
-        if (contentIntent is not null)
-            builder.SetContentIntent(contentIntent);
-
-        manager.Notify(AndroidReminderScheduler.RequestCode, builder.Build()!);
+        manager.Notify(AndroidReminderScheduler.RequestCode, AndroidNotifications.Build(
+            context,
+            AndroidNotifications.DailyChannelId,
+            intent?.GetStringExtra("title") ?? "🧠 Tu reto diario te espera",
+            intent?.GetStringExtra("message") ?? "5 minutos de ingenio mantienen tu racha viva."));
     }
 }
 

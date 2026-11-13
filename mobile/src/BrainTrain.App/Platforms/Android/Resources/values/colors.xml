@@ -4,4 +4,9 @@
     <color name="colorPrimary">#6C4DF4</color>
     <color name="colorPrimaryDark">#3B21A8</color>
     <color name="colorAccent">#3B21A8</color>
+    <!--
+      Color de las notificaciones que FCM muestra solo (FcmManifest.xml). En minúsculas: .NET para Android
+      pasa a minúsculas las referencias a recursos del manifiesto (@color/colorPrimary no se encontraría).
+    -->
+    <color name="bt_notification">#6C4DF4</color>
 </resources>

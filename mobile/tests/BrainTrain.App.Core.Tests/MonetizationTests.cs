@@ -604,6 +604,17 @@ public sealed class FakeApiServer : HttpMessageHandler
 
     public int RewardCalls { get; private set; }
 
+    /// <summary>Código con el que responde POST /api/v1/me/devices (204 = token guardado).</summary>
+    public HttpStatusCode DevicesStatus { get; set; } = HttpStatusCode.NoContent;
+
+    private readonly List<DeviceTokenRequest> _deviceRegistrations = [];
+
+    /// <summary>Tokens push que la app mandó a POST /api/v1/me/devices, en orden.</summary>
+    public IReadOnlyList<DeviceTokenRequest> DeviceRegistrations
+    {
+        get { lock (_deviceRegistrations) return _deviceRegistrations.ToList(); }
+    }
+
     public static ProfileDto Profile { get; } = new(
         42, "Ana", "fox", true, null, 120, 2, 20, 100, 50,
         new LivesDto(4, 5, 900), new StreakDto(1, 1, true), 120, new TotalsDto(14, 9, 2, 0, 1),
@@ -612,6 +623,25 @@ public sealed class FakeApiServer : HttpMessageHandler
     public ApiClient Client() =>
         new(new HttpClient(this) { BaseAddress = new Uri("http://api.test/") }, new InMemoryTokenStore());
 
+    /// <summary>Cliente con sesión iniciada (tokens guardados, como al reabrir la app).</summary>
+    public async Task<ApiClient> LoggedClientAsync()
+    {
+        var tokens = new InMemoryTokenStore();
+        await tokens.SaveAsync("access-de-prueba", "refresh-de-prueba");
+        var api = new ApiClient(new HttpClient(this) { BaseAddress = new Uri("http://api.test/") }, tokens);
+        await api.InitializeAsync();
+        return api;
+    }
+
+    /// <summary>Espera (hasta 5 s) a que la app haya registrado <paramref name="count"/> tokens push.</summary>
+    public async Task<IReadOnlyList<DeviceTokenRequest>> WaitForDeviceRegistrationsAsync(int count)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DeviceRegistrations.Count < count && DateTime.UtcNow < deadline)
+            await Task.Delay(20);
+        return DeviceRegistrations;
+    }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath;
@@ -619,6 +649,13 @@ public sealed class FakeApiServer : HttpMessageHandler
         {
             case "/api/v1/me":
                 return Respond(HttpStatusCode.OK, Profile);
+            case "/api/v1/me/devices":
+                if (DevicesStatus != HttpStatusCode.NoContent)
+                    return Respond(DevicesStatus, new { title = "error", detail = "No se pudo guardar el token." });
+                var device = request.Content!.ReadFromJsonAsync<DeviceTokenRequest>(ApiClient.Json, cancellationToken)
+                    .GetAwaiter().GetResult()!;
+                lock (_deviceRegistrations) _deviceRegistrations.Add(device);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
             case "/api/v1/ads/reward-life":
                 RewardCalls++;
                 if (RewardOffline)

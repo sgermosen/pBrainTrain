@@ -409,3 +409,7 @@ appsettings.Production.json
 appsettings.*.local.json
 secrets.json
 !.env.example
+
+# Configuración de Firebase (push FCM de Android): cada entorno pone la suya; nunca se versiona.
+google-services.json
+GoogleService-Info.plist

@@ -48,12 +48,19 @@
 	    AdMobInterstitialId  Unidad intersticial (cada N partidas).
 	    AdMobLicense         Opcional: licencia de Plugin.MauiMTAdmob. Activa el formulario de consentimiento UMP.
 	    UseStoreBilling      Debug: true para probar la tienda real (Play/StoreKit) en vez del sandbox del backend.
+	    GoogleServicesJsonPath  Android: google-services.json de Firebase (push FCM). Por defecto
+	                         Platforms/Android/google-services.json. NO se versiona; sin el archivo la app se
+	                         compila SIN Firebase: arranca normal y no registra push.
+	    ApnsEnvironment      iOS: development | production | disabled. Entitlement aps-environment del push APNs
+	                         (por defecto development en Debug y production en Release). El App ID necesita la
+	                         capacidad Push Notifications; disabled compila sin push.
 
 	  En Debug, las unidades vacías toman los IDs de prueba públicos de Google.
 	  Sin App ID de AdMob para la plataforma (Release por defecto) la app se compila SIN el SDK de anuncios:
 	  arranca normal y no muestra anuncios. Ejemplo de publicación Android:
 	    dotnet publish -f net10.0-android -c Release -p:ApiBaseUrl=https://api.midominio.com/
 	      -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ ...
+	      -p:GoogleServicesJsonPath=/ruta/segura/google-services.json
 	-->
 	<PropertyGroup>
 		<BtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</BtPlatform>
@@ -90,6 +97,24 @@
 
 		<!-- Android: el App ID entra al manifiesto por placeholder (ver Platforms/Android/AdMobManifest.xml). -->
 		<AndroidManifestPlaceholders Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">admobAppId=$(AdMobAppIdAndroid)</AndroidManifestPlaceholders>
+	</PropertyGroup>
+
+	<!--
+	  Push. Android: FCM solo si existe google-services.json (constante FCM). iOS: APNs nativo, sin Firebase
+	  (constante APNS). Mac Catalyst: sin push (sí tiene el recordatorio diario local).
+	-->
+	<PropertyGroup Condition="'$(BtPlatform)' == 'android'">
+		<GoogleServicesJsonPath Condition="'$(GoogleServicesJsonPath)' == ''">Platforms\Android\google-services.json</GoogleServicesJsonPath>
+		<BtFcmEnabled>false</BtFcmEnabled>
+		<BtFcmEnabled Condition="Exists('$(GoogleServicesJsonPath)')">true</BtFcmEnabled>
+		<DefineConstants Condition="'$(BtFcmEnabled)' == 'true'">$(DefineConstants);FCM</DefineConstants>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(BtPlatform)' == 'ios'">
+		<ApnsEnvironment Condition="'$(ApnsEnvironment)' == '' and '$(Configuration)' == 'Release'">production</ApnsEnvironment>
+		<ApnsEnvironment Condition="'$(ApnsEnvironment)' == ''">development</ApnsEnvironment>
+		<BtApnsEnabled>false</BtApnsEnabled>
+		<BtApnsEnabled Condition="'$(ApnsEnvironment)' == 'development' or '$(ApnsEnvironment)' == 'production'">true</BtApnsEnabled>
+		<DefineConstants Condition="'$(BtApnsEnabled)' == 'true'">$(DefineConstants);APNS</DefineConstants>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -159,6 +184,22 @@
 	</ItemGroup>
 
 	<!--
+	  Push en Android: binding oficial de Firebase Messaging para net10.0-android. Solo entra con
+	  google-services.json, que el paquete convierte en recursos (google_app_id, gcm_defaultSenderId...)
+	  para que Firebase arranque solo. FcmManifest.xml: ícono, color y canal de las notificaciones.
+	-->
+	<ItemGroup Condition="'$(BtFcmEnabled)' == 'true'">
+		<PackageReference Include="Xamarin.Firebase.Messaging" Version="125.1.3" />
+		<GoogleServicesJson Include="$(GoogleServicesJsonPath)" />
+		<AndroidManifestOverlay Include="Platforms\Android\FcmManifest.xml" />
+	</ItemGroup>
+
+	<!-- Push en iOS (APNs): entitlement aps-environment; el App ID debe tener la capacidad Push Notifications. -->
+	<ItemGroup Condition="'$(BtApnsEnabled)' == 'true'">
+		<CustomEntitlements Include="aps-environment" Type="String" Value="$(ApnsEnvironment)" />
+	</ItemGroup>
+
+	<!--
 	  Genera BuildConfig.g.cs con los valores de arriba como constantes (sin reflexión: resiste el trimming
 	  de Release). Valida el formato para fallar al compilar y no en el teléfono del usuario.
 	-->
@@ -175,6 +216,8 @@
 		       Text="AdMobInterstitialId inválido: '$(AdMobInterstitialId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
 		<Error Condition="'$(AdMobLicense)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobLicense)', '^[A-Za-z0-9+/=]+$'))"
 		       Text="AdMobLicense inválida: debe ser la clave base64 que entrega Plugin.MauiMTAdmob." />
+		<Error Condition="'$(BtPlatform)' == 'ios' and '$(ApnsEnvironment)' != 'development' and '$(ApnsEnvironment)' != 'production' and '$(ApnsEnvironment)' != 'disabled'"
+		       Text="ApnsEnvironment inválido: '$(ApnsEnvironment)'. Valores: development, production o disabled." />
 		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"
 		         Text="Se pasaron unidades de AdMob sin el App ID de la plataforma ($(BtPlatform)): la app se compila sin anuncios." />
 

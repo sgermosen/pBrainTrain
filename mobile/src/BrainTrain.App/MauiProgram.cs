@@ -3,6 +3,7 @@ using BrainTrain.App.Core.ViewModels;
 using BrainTrain.App.Pages;
 using BrainTrain.App.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 #if ADMOB
 using Plugin.MauiMtAdmob;
 #endif
@@ -39,6 +40,18 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            })
+            .ConfigureLifecycleEvents(events =>
+            {
+#if IOS || MACCATALYST
+                events.AddiOS(ios => ios
+                    // Avisos visibles también con la app abierta (recordatorio diario y push).
+                    .FinishedLaunching((_, _) =>
+                    {
+                        AppleNotifications.ShowWhileInForeground();
+                        return true;
+                    }));
+#endif
             });
 
 #if DEBUG
@@ -56,11 +69,21 @@ public static class MauiProgram
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IAppPreferences, MauiPreferences>();
         services.AddSingleton<IDeviceIdentity, DeviceIdentity>();
+        // Recordatorio diario local: AlarmManager en Android, UNUserNotificationCenter en iOS / Mac.
 #if ANDROID
         services.AddSingleton<IReminderScheduler, BrainTrain.App.Platforms.Android.AndroidReminderScheduler>();
 #else
-        services.AddSingleton<IReminderScheduler, NoopReminderScheduler>();
+        services.AddSingleton<IReminderScheduler, AppleReminderScheduler>();
 #endif
+        // Push: FCM en Android (solo compilado con google-services.json), APNs nativo en iOS.
+#if ANDROID && FCM
+        services.AddSingleton<IPushService, BrainTrain.App.Platforms.Android.FcmPushService>();
+#elif IOS && APNS
+        services.AddSingleton<IPushService, ApnsPushService>();
+#else
+        services.AddSingleton<IPushService, NoPushService>();
+#endif
+        services.AddSingleton<PushRegistration>();
         // Compras: Google Play Billing / StoreKit 2. En Debug, el sandbox del backend
         // (Store:AllowTestReceipts) salvo que se compile con -p:UseStoreBilling=true.
 #if DEBUG && !STORE_BILLING

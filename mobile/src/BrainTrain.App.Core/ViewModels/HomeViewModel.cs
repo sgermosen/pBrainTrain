@@ -9,8 +9,12 @@ namespace BrainTrain.App.Core.ViewModels;
 /// destacado, juego rápido y categorías.
 /// </summary>
 public partial class HomeViewModel(
-    ApiClient api, GameFlow flow, INavigationService nav, ISfxPlayer? sfx = null, IAdService? ads = null) : ObservableObject
+    ApiClient api, GameFlow flow, INavigationService nav, ISfxPlayer? sfx = null, IAdService? ads = null,
+    PushRegistration? push = null) : ObservableObject
 {
+    /// <summary>Último registro del token push lanzado al cargar (no bloquea la pantalla).</summary>
+    internal Task<bool> PushRegistrationTask { get; private set; } = Task.FromResult(false);
+
     /// <summary>Banner de AdMob al pie de Home: solo con unidad configurada y para quien ve anuncios (no Premium).</summary>
     public bool ShowBanner => ads?.BannerEnabled == true && Profile?.ShowAds == true;
 
@@ -44,6 +48,10 @@ public partial class HomeViewModel(
         try
         {
             Profile = await api.GetProfileAsync();
+            // Push: el servidor recibe el token de este dispositivo para esta cuenta (la primera vez se
+            // pide el permiso de notificaciones). En segundo plano: Home no espera a la plataforma.
+            if (push is not null)
+                PushRegistrationTask = push.EnsureRegisteredAsync(Profile.Id);
             Daily = await api.GetDailyStatusAsync();
             if (Categories.Count == 0)
             {

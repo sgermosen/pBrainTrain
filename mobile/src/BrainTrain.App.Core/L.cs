@@ -139,6 +139,18 @@ public static class L
         "⭐ You're Premium: no ads needed.",
         "⭐ Você é Premium: não precisa de anúncios.");
 
+    // ---------- Notificaciones (canales de Android) ----------
+    public static string Notif_DailyChannel => T("Reto diario", "Daily challenge", "Desafio diário");
+    public static string Notif_DailyChannelDesc => T(
+        "Recordatorio del reto diario de BrainTrain",
+        "BrainTrain daily challenge reminder",
+        "Lembrete do desafio diário do BrainTrain");
+    public static string Notif_PushChannel => T("Avisos de BrainTrain", "BrainTrain alerts", "Avisos do BrainTrain");
+    public static string Notif_PushChannelDesc => T(
+        "Avisos de tu racha y de tus duelos",
+        "Alerts about your streak and your duels",
+        "Avisos da sua sequência e dos seus duelos");
+
     // ---------- Comunes ----------
     public static string Common_Offline => T("Sin conexión. Revisa tu internet.", "No connection. Check your internet.", "Sem conexão. Verifique sua internet.");
 
