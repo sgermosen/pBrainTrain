@@ -235,6 +235,13 @@ public sealed class GooglePlayVerifierTests : IDisposable
         Assert.False(await Create().VerifyAsync(Product, "GPA.7", "no-existe", default));
 
     [Fact]
+    public async Task TokenDesmedido_EsInvalidoSinLlamarAGoogle()
+    {
+        Assert.False(await Create().VerifyAsync(Product, "GPA.7", new string('a', 2000), default));
+        Assert.Empty(_api.Calls);
+    }
+
+    [Fact]
     public async Task ErrorDeGoogle_502StoreUnavailable()
     {
         _api.Add("token-8", Product, "GPA.8");

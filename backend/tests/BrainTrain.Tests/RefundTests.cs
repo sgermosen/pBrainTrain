@@ -311,6 +311,20 @@ public class StoreRefundNotificationTests : IClassFixture<StoreApiFactory>
         Assert.Null((await ReceiptAsync(StorePlatform.GooglePlay, order))!.RefundedAtUtc);
     }
 
+    [Fact]
+    public async Task Google_SuscripcionAnulada_SeIgnora()
+    {
+        // BrainTrain no vende suscripciones: una anulación de productType 1 no deja nada registrado.
+        var order = $"GPA.{Guid.NewGuid():N}..0";
+        var subscription = JsonSerializer.Serialize(new
+        {
+            version = "1.0", packageName = StoreApiFactory.AppId, eventTimeMillis = "1",
+            voidedPurchaseNotification = new { purchaseToken = "tok-sub", orderId = order, productType = 1, refundType = 1 }
+        });
+        Assert.Equal(HttpStatusCode.NoContent, (await PostRtdnAsync(subscription)).StatusCode);
+        Assert.Null(await ReceiptAsync(StorePlatform.GooglePlay, order));
+    }
+
     // -------------------------------------------------------------- App Store
     [Theory]
     [InlineData("REFUND")]

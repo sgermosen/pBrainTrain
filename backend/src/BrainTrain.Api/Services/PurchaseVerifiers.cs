@@ -53,12 +53,6 @@ internal static class StoreErrors
 
     public static bool IsTransient(Exception e, CancellationToken ct) =>
         e is HttpRequestException or JsonException || (e is TaskCanceledException && !ct.IsCancellationRequested);
-
-    public static string? Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-    public static int? Int(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;
 }
 
 /// <summary>
@@ -100,6 +94,10 @@ public sealed class GooglePlayPurchaseVerifier
             throw new GameError(503, "store_googleplay_not_configured",
                 "Las compras de Google Play no están configuradas en el servidor (Store__GooglePlay__ServiceAccountJson y Store__GooglePlay__PackageName).");
 
+        // Los purchaseToken de Play rondan los 200 caracteres.
+        if (purchaseToken.Length > 1024)
+            return false;
+
         var url = $"{ApiBase}/{Uri.EscapeDataString(_opt.PackageName)}/purchases/products/{Uri.EscapeDataString(productId)}"
                   + $"/tokens/{Uri.EscapeDataString(purchaseToken)}";
         try
@@ -123,7 +121,7 @@ public sealed class GooglePlayPurchaseVerifier
 
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
             var purchase = doc.RootElement;
-            var state = StoreErrors.Int(purchase, "purchaseState");
+            var state = JsonFields.Int(purchase, "purchaseState");
             if (state == 2)
                 throw new GameError(402, "purchase_pending",
                     "El pago todavía está pendiente en Google Play: se acreditará cuando se complete.");
@@ -132,16 +130,16 @@ public sealed class GooglePlayPurchaseVerifier
                 _logger.LogInformation("Compra {OrderId} de Google Play no pagada (purchaseState {State})", orderId, state);
                 return false;
             }
-            if (StoreErrors.Str(purchase, "orderId") != orderId
-                || StoreErrors.Str(purchase, "productId") is { } pid && pid != productId)
+            if (JsonFields.Str(purchase, "orderId") != orderId
+                || JsonFields.Str(purchase, "productId") is { } pid && pid != productId)
             {
                 _logger.LogWarning("La compra de Google Play no coincide con el recibo enviado ({OrderId}, {ProductId})", orderId, productId);
                 return false;
             }
-            if (StoreErrors.Int(purchase, "quantity") is > 1)
+            if (JsonFields.Int(purchase, "quantity") is > 1)
                 _logger.LogWarning("Compra {OrderId} de {Quantity} unidades: se acredita una (desactiva la compra múltiple en Play Console)",
-                    orderId, StoreErrors.Int(purchase, "quantity"));
-            if (StoreErrors.Int(purchase, "acknowledgementState") == 0)
+                    orderId, JsonFields.Int(purchase, "quantity"));
+            if (JsonFields.Int(purchase, "acknowledgementState") == 0)
                 await AcknowledgeAsync(url, orderId, ct);
             return true;
         }
@@ -304,7 +302,7 @@ public sealed class AppStorePurchaseVerifier
         if (resp.StatusCode != HttpStatusCode.OK)
             return (resp.StatusCode, null);
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-        return (resp.StatusCode, StoreErrors.Str(doc.RootElement, "signedTransactionInfo"));
+        return (resp.StatusCode, JsonFields.Str(doc.RootElement, "signedTransactionInfo"));
     }
 
     /// <summary>JWT ES256 de la App Store Server API (20 minutos; Apple admite hasta 60).</summary>

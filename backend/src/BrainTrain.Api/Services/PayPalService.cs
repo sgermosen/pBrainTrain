@@ -471,7 +471,7 @@ public sealed class PayPalWebhookService(
                 return false;
             }
 
-            var type = AppleSignedDataVerifier.Str(root, "event_type");
+            var type = JsonFields.Str(root, "event_type");
             if (type is null || !RevokingEvents.Contains(type))
             {
                 logger.LogDebug("Evento {Type} de PayPal sin acción", type);
@@ -483,7 +483,7 @@ public sealed class PayPalWebhookService(
                 return true;
             }
 
-            var captureId = await CaptureIdAsync(type, AppleSignedDataVerifier.Str(root, "resource_type"), resource, ct);
+            var captureId = await CaptureIdAsync(type, JsonFields.Str(root, "resource_type"), resource, ct);
             if (string.IsNullOrEmpty(captureId) || captureId.Length > 256)
             {
                 logger.LogWarning("Evento {Type} de PayPal: no se pudo saber a qué captura corresponde", type);
@@ -499,10 +499,10 @@ public sealed class PayPalWebhookService(
     private async Task<string?> CaptureIdAsync(string type, string? resourceType, JsonElement resource, CancellationToken ct)
     {
         if (type == "PAYMENT.CAPTURE.DENIED" || resourceType == "capture")
-            return AppleSignedDataVerifier.Str(resource, "id");
+            return JsonFields.Str(resource, "id");
         if (HttpPayPalGateway.UpCaptureId(resource) is { } fromLink)
             return fromLink;
-        return AppleSignedDataVerifier.Str(resource, "id") is { Length: > 0 } refundId
+        return JsonFields.Str(resource, "id") is { Length: > 0 } refundId
             ? await CallPayPalAsync(() => gateway.GetRefundCaptureIdAsync(refundId, ct), ct)
             : null;
     }
