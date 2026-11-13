@@ -21,6 +21,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuthCode> AuthCodes => Set<AuthCode>();
     public DbSet<AdRewardGrant> AdRewardGrants => Set<AdRewardGrant>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        TruncateTimestampsToMicroseconds();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        TruncateTimestampsToMicroseconds();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// PostgreSQL guarda las fechas con precisión de microsegundos y .NET las lleva en décimas de
+    /// microsegundo. Sin esto, la fecha que la API devuelve justo después de guardar (la que quedó en
+    /// memoria) no coincidía con la misma fecha releída de la base: p. ej. el PremiumUntilUtc de una
+    /// compra y el de su reintento idempotente diferían en menos de 1 µs. Por eso, antes de guardar,
+    /// las fechas nuevas o modificadas se truncan a microsegundos en la entidad misma: memoria y base
+    /// quedan idénticas, en PostgreSQL (producción) y en SQLite (dev/pruebas).
+    /// </summary>
+    private void TruncateTimestampsToMicroseconds()
+    {
+        foreach (var entry in ChangeTracker.Entries()) // incluye DetectChanges
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+                continue;
+            foreach (var property in entry.Properties)
+            {
+                if (entry.State == EntityState.Modified && !property.IsModified)
+                    continue;
+                if (property.CurrentValue is DateTime value && value.Ticks % TimeSpan.TicksPerMicrosecond != 0)
+                    property.CurrentValue = new DateTime(value.Ticks - value.Ticks % TimeSpan.TicksPerMicrosecond, value.Kind);
+            }
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
