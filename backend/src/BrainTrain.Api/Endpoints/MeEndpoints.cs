@@ -101,6 +101,13 @@ public static class MeEndpoints
         {
             if (string.IsNullOrWhiteSpace(req.Token) || req.Token.Length > 512)
                 return Results.Problem(statusCode: 400, title: "bad_token");
+            // El push sale por el canal de la plataforma (C6): GooglePlay → FCM, AppStore → APNs.
+            if (req.Platform is not (StorePlatform.GooglePlay or StorePlatform.AppStore))
+                return Results.Problem(statusCode: 400, title: "bad_platform",
+                    detail: "Plataforma de push no soportada: GooglePlay (FCM) o AppStore (APNs).");
+            if (req.Platform == StorePlatform.AppStore && !PushTokens.IsApnsToken(req.Token))
+                return Results.Problem(statusCode: 400, title: "bad_token",
+                    detail: "El token de APNs va en hexadecimal, tal como lo entrega iOS.");
 
             var userId = http.User.UserId();
             var existing = await db.DeviceTokens.FirstOrDefaultAsync(d => d.Token == req.Token, ct);

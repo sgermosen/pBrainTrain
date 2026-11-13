@@ -171,8 +171,13 @@ builder.Services.AddHttpClient<HttpAdMobKeySource>(c => c.Timeout = TimeSpan.Fro
 builder.Services.AddSingleton<IAdMobKeySource>(sp => sp.GetRequiredService<HttpAdMobKeySource>());
 builder.Services.AddSingleton<AdMobSsvVerifier>();
 builder.Services.AddScoped<AdRewardService>();
-builder.Services.AddHttpClient<FcmPushSender>();
-builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<FcmPushSender>());
+// Push (C6): FCM para Android y APNs (HTTP/2) para iOS; PushService elige el canal por la
+// plataforma del dispositivo. Un canal sin configurar queda desactivado sin afectar al otro.
+builder.Services.AddHttpClient<FcmPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<ApnsPushSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<IPushChannel>(sp => sp.GetRequiredService<FcmPushSender>());
+builder.Services.AddSingleton<IPushChannel>(sp => sp.GetRequiredService<ApnsPushSender>());
+builder.Services.AddSingleton<PushService>();
 builder.Services.AddHostedService<StreakReminderService>();
 // Correos de la cuenta (código de recuperación): se encolan y los envía EmailDispatcher.
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
