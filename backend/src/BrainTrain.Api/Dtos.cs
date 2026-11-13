@@ -9,6 +9,8 @@ public sealed record LoginRequest(string Email, string Password);
 public sealed record GuestRequest(string DeviceId, string? DisplayName);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record UpgradeRequest(string Email, string Password);
+/// <summary>AllDevices = true revoca todos los refresh tokens del usuario (RefreshToken se ignora).</summary>
+public sealed record LogoutRequest(string RefreshToken, bool AllDevices);
 public sealed record AuthResponse(string AccessToken, string RefreshToken, int ExpiresInSeconds, ProfileDto Profile);
 
 // ---------- Perfil ----------
@@ -141,6 +143,7 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(GuestRequest))]
 [JsonSerializable(typeof(RefreshRequest))]
 [JsonSerializable(typeof(UpgradeRequest))]
+[JsonSerializable(typeof(LogoutRequest))]
 [JsonSerializable(typeof(AuthResponse))]
 [JsonSerializable(typeof(ProfileDto))]
 [JsonSerializable(typeof(UpdateProfileRequest))]

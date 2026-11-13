@@ -23,5 +23,13 @@ public static class AuthEndpoints
         g.MapPost("/upgrade", async (UpgradeRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
                 Results.Ok(await auth.UpgradeAsync(http.User.UserId(), req, ct)))
             .RequireAuthorization();
+
+        // Cerrar sesión: revoca el refresh token indicado (o todos con AllDevices) → 204.
+        g.MapPost("/logout", async (LogoutRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
+            {
+                await auth.LogoutAsync(http.User.UserId(), req, ct);
+                return Results.NoContent();
+            })
+            .RequireAuthorization();
     }
 }

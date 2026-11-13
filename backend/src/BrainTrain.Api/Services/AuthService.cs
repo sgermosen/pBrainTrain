@@ -47,15 +47,23 @@ public sealed class AuthService(
     /// Entrada sin fricción: crea (o recupera) una cuenta de invitado ligada al
     /// dispositivo. Clave para que un niño o un adulto empiecen a jugar en
     /// segundos; la cuenta puede ascender a email+contraseña después.
+    /// Solo recupera INVITADOS: una cuenta con email se entra con su contraseña (antes,
+    /// "Jugar como invitado" en ese teléfono devolvía la cuenta registrada sin pedirla).
     /// </summary>
     public async Task<AuthResponse> GuestAsync(GuestRequest req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.DeviceId) || req.DeviceId.Length is < 8 or > 128)
             throw new GameError(400, "bad_device", "Identificador de dispositivo inválido.");
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId && u.IsGuest, ct);
         if (user is null)
         {
+            // UpgradeAsync suelta el DeviceId y la migración ErroresYSeedKeys limpió los datos
+            // previos; si aun así una cuenta registrada lo retuviera, se libera para no chocar
+            // con el índice único al crear el invitado nuevo.
+            await db.Users.Where(u => u.DeviceId == req.DeviceId && !u.IsGuest)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeviceId, (string?)null), ct);
+
             user = NewUser(DisplayNames.Clean(req.DisplayName).Length == 0
                 ? DisplayNames.RandomPlayerName()
                 : DisplayNames.Validate(req.DisplayName));
@@ -87,8 +95,27 @@ public sealed class AuthService(
         user.Email = email;
         user.PasswordHash = Hasher.HashPassword(user, req.Password);
         user.IsGuest = false;
+        user.DeviceId = null; // ya no es "del dispositivo": el teléfono podrá crear un invitado nuevo
         await db.SaveChangesAsync(ct);
         return await IssueAsync(user, ct);
+    }
+
+    /// <summary>
+    /// Cierra la sesión: revoca ese refresh token (solo si es del usuario) o, con AllDevices,
+    /// todos los suyos. Idempotente y sin revelar nada: siempre termina bien. El access token
+    /// vigente caduca solo (dura AccessTokenMinutes).
+    /// </summary>
+    public async Task LogoutAsync(long userId, LogoutRequest req, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var tokens = db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAtUtc == null);
+        if (!req.AllDevices)
+        {
+            if (string.IsNullOrEmpty(req.RefreshToken)) return;
+            var hash = TokenService.Hash(req.RefreshToken);
+            tokens = tokens.Where(t => t.TokenHash == hash);
+        }
+        await tokens.ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
     }
 
     /// <summary>Rotación de refresh tokens: el usado se revoca y se emite uno nuevo.</summary>
