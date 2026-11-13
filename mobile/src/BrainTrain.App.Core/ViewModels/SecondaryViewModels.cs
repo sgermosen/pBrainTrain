@@ -13,6 +13,10 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _message;
 
+    /// <summary>Editando el nombre visible (PATCH /me, moderado en el servidor).</summary>
+    [ObservableProperty] private bool _isEditingName;
+    [ObservableProperty] private string _newName = string.Empty;
+
     public ObservableCollection<SkillDto> Skills { get; } = [];
     public ObservableCollection<AvatarShopItemDto> AvatarShop { get; } = [];
 
@@ -41,6 +45,41 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
         catch (ApiException e) { Error = e.Message; }
         catch (HttpRequestException) { Error = "Sin conexión."; }
         finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private void EditName()
+    {
+        NewName = Profile?.DisplayName ?? string.Empty;
+        Error = null;
+        Message = null;
+        IsEditingName = true;
+    }
+
+    [RelayCommand]
+    private void CancelEditName() => IsEditingName = false;
+
+    /// <summary>Guarda el nombre visible. El servidor lo modera (app para niños): 400 name_not_allowed.</summary>
+    [RelayCommand]
+    private async Task SaveNameAsync()
+    {
+        var name = NewName.Trim();
+        if (name.Length == 0 || name == Profile?.DisplayName)
+        {
+            IsEditingName = false;
+            return;
+        }
+        Error = null;
+        Message = null;
+        try
+        {
+            Profile = await api.UpdateProfileAsync(new UpdateProfileRequest(name, null));
+            IsEditingName = false;
+            Message = L.Profile_NameSaved;
+        }
+        catch (ApiException e) { Error = ApiErrors.Message(e); }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
     }
 
     /// <summary>Compra un avatar premium con monedas (queda equipado al instante).</summary>
@@ -137,11 +176,18 @@ public partial class LeaderboardViewModel(ApiClient api) : ObservableObject
 /// </summary>
 public partial class StoreViewModel(
     ApiClient api, IPlatformPurchaser purchaser, IAdService ads,
-    AdRewardRetry? adRewardRetry = null, PurchaseRedeemer? redeemer = null) : ObservableObject
+    AdRewardRetry? adRewardRetry = null, PurchaseRedeemer? redeemer = null,
+    INavigationService? nav = null, AppLinks? links = null) : ObservableObject
 {
     // En la app es el mismo PurchaseRedeemer (singleton) que usa la recuperación al arrancar.
     private readonly PurchaseRedeemer _redeemer = redeemer ?? new PurchaseRedeemer(api, purchaser);
     private readonly AdRewardRetry _retry = adRewardRetry ?? AdRewardRetry.Default;
+
+    /// <summary>«Comprar en la web» (portal con PayPal y el código de la app), si esta compilación lo ofrece.</summary>
+    public bool ShowWebStore => nav is not null && links?.WebStoreEnabled == true;
+
+    [RelayCommand]
+    private Task GoWebStoreAsync() => nav?.GoToAsync("webstore") ?? Task.CompletedTask;
 
     public ObservableCollection<StoreProductDto> Products { get; } = [];
     [ObservableProperty] private ProfileDto? _profile;
@@ -393,17 +439,50 @@ public partial class StoreViewModel(
 }
 
 // ---------------------------------------------------------------- Ajustes
+/// <summary>
+/// Ajustes: recordatorio diario, idioma y la cuenta (guardar el progreso, comprar en la web, política de
+/// privacidad, cerrar sesión y borrar la cuenta).
+/// </summary>
 public partial class SettingsViewModel(
-    ApiClient api, IReminderScheduler reminders, IAppPreferences prefs, INavigationService nav) : ObservableObject
+    ApiClient api, IReminderScheduler reminders, IAppPreferences prefs, INavigationService nav,
+    AccountSession? session = null, AppLinks? links = null, ILinkOpener? opener = null) : ObservableObject
 {
     public const string ReminderEnabledKey = "reminder.enabled";
     public const string ReminderHourKey = "reminder.hour";
+
+    // En la app viene de DI (con la caché de imágenes y el recordatorio); en pruebas, uno básico.
+    private AccountSession Session => session ??= new AccountSession(api, prefs);
 
     [ObservableProperty] private bool _remindersEnabled;
     [ObservableProperty] private TimeSpan _reminderTime = new(19, 0, 0);
     [ObservableProperty] private ProfileDto? _profile;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _message;
+    [ObservableProperty] private bool _isBusy;
+
+    /// <summary>Se mostró la confirmación de «Borrar mi cuenta» (con contraseña si la cuenta tiene email).</summary>
+    [ObservableProperty] private bool _isConfirmingDelete;
+    [ObservableProperty] private string _deletePassword = string.Empty;
+
+    /// <summary>Correo de la cuenta, o «Jugando como invitado».</summary>
+    public string AccountLabel => Profile?.Email ?? L.Settings_Guest;
+    public bool IsGuest => Profile?.IsGuest == true;
+
+    /// <summary>Con email, borrar la cuenta exige su contraseña; un invitado solo confirma.</summary>
+    public bool DeleteNeedsPassword => Profile?.Email is not null;
+
+    /// <summary>Enlace a la política de privacidad: solo si la app se compiló con PrivacyUrl.</summary>
+    public bool HasPrivacyPolicy => links?.PrivacyUrl is not null;
+
+    /// <summary>«Comprar en la web» (código de la app para el portal), si esta compilación lo ofrece.</summary>
+    public bool ShowWebStore => links?.WebStoreEnabled == true;
+
+    partial void OnProfileChanged(ProfileDto? value)
+    {
+        OnPropertyChanged(nameof(AccountLabel));
+        OnPropertyChanged(nameof(IsGuest));
+        OnPropertyChanged(nameof(DeleteNeedsPassword));
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -416,6 +495,7 @@ public partial class SettingsViewModel(
         try { Profile = await api.GetProfileAsync(); }
         catch (ApiException e) { Error = e.Message; }
         catch (HttpRequestException) { Error = "Sin conexión."; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
     }
 
     [RelayCommand]
@@ -462,33 +542,150 @@ public partial class SettingsViewModel(
     [RelayCommand]
     private Task GoUpgradeAsync() => nav.GoToAsync("auth?mode=upgrade");
 
+    /// <summary>Comprar en la web: la pantalla con el código de la app y la dirección del portal (B2).</summary>
+    [RelayCommand]
+    private Task GoWebStoreAsync() => nav.GoToAsync("webstore");
+
+    [RelayCommand]
+    private async Task OpenPrivacyAsync()
+    {
+        if (links?.PrivacyUrl is not { } url || opener is null)
+            return;
+        if (!await opener.OpenAsync(url))
+            Error = L.WebStore_OpenFailed;
+    }
+
+    /// <summary>
+    /// Cierra la sesión en el servidor y en el teléfono. Si la cuenta tenía email, el identificador del
+    /// dispositivo rota para que «Jugar como invitado» cree un invitado nuevo (A4).
+    /// </summary>
     [RelayCommand]
     private async Task LogoutAsync()
     {
-        await api.LogoutAsync();
-        await nav.GoToAsync("//onboarding");
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            var profile = Profile;
+            if (profile is null)
+            {
+                try { profile = await api.GetProfileAsync(); }
+                catch (Exception e) when (e is ApiException or HttpRequestException or TaskCanceledException)
+                {
+                    // Sin saber si la cuenta tenía email se conserva el identificador: así un invitado
+                    // nunca pierde su cuenta (una cuenta con email ya soltó el dispositivo al ascender).
+                }
+            }
+            await Session.LogoutAsync(accountHadEmail: profile?.Email is not null);
+            IsConfirmingDelete = false;
+            await nav.GoToAsync("//onboarding");
+        }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private void AskDeleteAccount()
+    {
+        Error = null;
+        Message = null;
+        DeletePassword = string.Empty;
+        IsConfirmingDelete = true;
+    }
+
+    [RelayCommand]
+    private void CancelDeleteAccount()
+    {
+        IsConfirmingDelete = false;
+        DeletePassword = string.Empty;
+        Error = null;
+    }
+
+    /// <summary>Borra la cuenta y todo lo suyo (B1). Con email pide la contraseña; si es incorrecta, no se borra nada.</summary>
+    [RelayCommand]
+    private async Task ConfirmDeleteAccountAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        Error = null;
+        try
+        {
+            // Ajustes pudo abrirse sin red: sin el perfil no se sabe si la cuenta tiene email (y contraseña).
+            Profile ??= await api.GetProfileAsync();
+            if (DeleteNeedsPassword && string.IsNullOrEmpty(DeletePassword))
+            {
+                Error = L.Settings_DeletePasswordRequired;
+                return;
+            }
+            await Session.DeleteAccountAsync(DeleteNeedsPassword ? DeletePassword : null);
+            IsConfirmingDelete = false;
+            DeletePassword = string.Empty;
+            await nav.GoToAsync("//onboarding");
+        }
+        catch (ApiException e) { Error = ApiErrors.Message(e); }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
+        finally { IsBusy = false; }
     }
 }
 
-// ---------------------------------------------------------------- Auth (login/registro/ascenso)
+// ---------------------------------------------------------------- Auth (login/registro/ascenso/recuperar)
+/// <summary>
+/// Iniciar sesión, crear cuenta, ascender un invitado y recuperar la contraseña (A6): pedir el código
+/// por correo ("forgot") y después el código con la contraseña nueva ("reset"), que inicia sesión.
+/// </summary>
 public partial class AuthViewModel(ApiClient api, INavigationService nav) : ObservableObject
 {
-    /// <summary>"login", "register" o "upgrade" (invitado → cuenta completa).</summary>
-    [ObservableProperty] private string _mode = "login";
+    public const string LoginMode = "login";
+    public const string RegisterMode = "register";
+    public const string UpgradeMode = "upgrade";
+    public const string ForgotMode = "forgot";
+    public const string ResetMode = "reset";
+
+    /// <summary>login, register, upgrade (invitado → cuenta completa), forgot o reset.</summary>
+    [ObservableProperty] private string _mode = LoginMode;
     [ObservableProperty] private string _email = string.Empty;
     [ObservableProperty] private string _password = string.Empty;
     [ObservableProperty] private string _displayName = string.Empty;
+    /// <summary>Código de 6 dígitos del correo de recuperación.</summary>
+    [ObservableProperty] private string _code = string.Empty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
+    [ObservableProperty] private string? _message;
 
-    public bool IsLogin => Mode == "login";
-    public bool IsRegister => Mode == "register";
-    public bool IsUpgrade => Mode == "upgrade";
+    public bool IsLogin => Mode == LoginMode;
+    public bool IsRegister => Mode == RegisterMode;
+    public bool IsUpgrade => Mode == UpgradeMode;
+    public bool IsForgot => Mode == ForgotMode;
+    public bool IsReset => Mode == ResetMode;
+
+    /// <summary>La contraseña se pide en todos los modos menos al pedir el código (en reset es la nueva).</summary>
+    public bool ShowPassword => !IsForgot;
+    /// <summary>Volver a iniciar sesión desde la recuperación.</summary>
+    public bool ShowBackToLogin => IsForgot || IsReset;
+
     public string Title => Mode switch
     {
-        "register" => "Crear cuenta",
-        "upgrade" => "Guarda tu progreso",
-        _ => "Iniciar sesión"
+        RegisterMode => L.Auth_TitleRegister,
+        UpgradeMode => L.Auth_TitleUpgrade,
+        ForgotMode => L.Auth_TitleForgot,
+        ResetMode => L.Auth_TitleReset,
+        _ => L.Auth_TitleLogin
+    };
+
+    public string? Description => Mode switch
+    {
+        UpgradeMode => L.Auth_UpgradeDesc,
+        ForgotMode => L.Auth_ForgotDesc,
+        _ => null
+    };
+
+    public string PasswordPlaceholder => IsReset ? L.Auth_NewPasswordPlaceholder : L.Auth_PasswordPlaceholder;
+
+    public string SubmitText => Mode switch
+    {
+        ForgotMode => L.Auth_SendCode,
+        ResetMode => L.Auth_ChangePassword,
+        _ => L.Auth_Continue
     };
 
     partial void OnModeChanged(string value)
@@ -496,11 +693,25 @@ public partial class AuthViewModel(ApiClient api, INavigationService nav) : Obse
         OnPropertyChanged(nameof(IsLogin));
         OnPropertyChanged(nameof(IsRegister));
         OnPropertyChanged(nameof(IsUpgrade));
+        OnPropertyChanged(nameof(IsForgot));
+        OnPropertyChanged(nameof(IsReset));
+        OnPropertyChanged(nameof(ShowPassword));
+        OnPropertyChanged(nameof(ShowBackToLogin));
         OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(PasswordPlaceholder));
+        OnPropertyChanged(nameof(SubmitText));
+        Error = null;
     }
 
     [RelayCommand]
-    private void SwitchMode(string mode) => Mode = mode;
+    private void SwitchMode(string mode)
+    {
+        if (mode is ForgotMode or ResetMode)
+            Password = string.Empty; // nunca se manda la contraseña vieja como "nueva"
+        Message = null;
+        Mode = mode;
+    }
 
     [RelayCommand]
     private async Task SubmitAsync()
@@ -510,17 +721,58 @@ public partial class AuthViewModel(ApiClient api, INavigationService nav) : Obse
         Error = null;
         try
         {
-            _ = Mode switch
+            switch (Mode)
             {
-                "register" => await api.RegisterAsync(Email.Trim(), Password, DisplayName.Trim()),
-                "upgrade" => await api.UpgradeAsync(Email.Trim(), Password),
-                _ => await api.LoginAsync(Email.Trim(), Password)
-            };
+                case ForgotMode:
+                    await RequestCodeAsync();
+                    return; // sigue en la misma pantalla, ahora para escribir el código
+                case ResetMode:
+                    await api.ResetPasswordAsync(Email.Trim(), Code.Trim(), Password);
+                    break;
+                case RegisterMode:
+                    await api.RegisterAsync(Email.Trim(), Password, DisplayName.Trim());
+                    break;
+                case UpgradeMode:
+                    await api.UpgradeAsync(Email.Trim(), Password);
+                    break;
+                default:
+                    await api.LoginAsync(Email.Trim(), Password);
+                    break;
+            }
             await nav.GoToAsync("//home");
         }
-        catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión. Revisa tu internet."; }
+        catch (ApiException e)
+        {
+            // Al ascender, el servidor modera el nombre que ya tenía el invitado.
+            Error = IsUpgrade && e.Code == "name_not_allowed" ? L.Auth_UpgradeNameNotAllowed : ApiErrors.Message(e);
+        }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
         finally { IsBusy = false; }
+    }
+
+    /// <summary>Pide otro código (el anterior deja de valer; el servidor envía como mucho uno por minuto).</summary>
+    [RelayCommand]
+    private async Task ResendCodeAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        Error = null;
+        try { await RequestCodeAsync(); }
+        catch (ApiException e) { Error = ApiErrors.Message(e); }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
+        finally { IsBusy = false; }
+    }
+
+    private async Task RequestCodeAsync()
+    {
+        var email = Email.Trim();
+        await api.ForgotPasswordAsync(email); // 202 siempre: no revela si el correo es de una cuenta
+        Code = string.Empty;
+        Password = string.Empty;
+        Mode = ResetMode;
+        Message = L.Auth_CodeSent(email);
     }
 
     [RelayCommand]

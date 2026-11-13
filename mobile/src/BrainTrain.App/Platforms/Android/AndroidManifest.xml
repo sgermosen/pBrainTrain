@@ -8,4 +8,14 @@
 	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 	<!-- Compras dentro de la app (Google Play Billing) -->
 	<uses-permission android:name="com.android.vending.BILLING" />
+	<!-- Android 11+: navegador para el portal de compras y la política de privacidad (Browser.OpenAsync) -->
+	<queries>
+		<intent>
+			<action android:name="android.support.customtabs.action.CustomTabsService" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="https" />
+		</intent>
+	</queries>
 </manifest>

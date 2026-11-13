@@ -42,10 +42,36 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{x:Static core:L.Settings_Account}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" />
-                    <Label Text="{Binding Profile.Email, FallbackValue='Jugando como invitado'}" Style="{StaticResource SubtitleText}" />
+                    <Label Text="{Binding AccountLabel}" Style="{StaticResource SubtitleText}" />
                     <Button Text="{x:Static core:L.Settings_SaveProgress}" Style="{StaticResource PrimaryButton}"
-                            Command="{Binding GoUpgradeCommand}" IsVisible="{Binding Profile.IsGuest, FallbackValue=false}" />
-                    <Button Text="{x:Static core:L.Settings_Logout}" Style="{StaticResource SecondaryButton}" Command="{Binding LogoutCommand}" />
+                            Command="{Binding GoUpgradeCommand}" IsVisible="{Binding IsGuest}" />
+                    <!-- Comprar en la web: código de la app para el portal (B2). -->
+                    <Button Text="{x:Static core:L.WebStore_Button}" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding GoWebStoreCommand}" IsVisible="{Binding ShowWebStore}" />
+                    <Button Text="{x:Static core:L.Settings_Logout}" Style="{StaticResource SecondaryButton}" Command="{Binding LogoutCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource Invert}}" />
+                    <Label Text="{x:Static core:L.Settings_GuestLogoutHint}" Style="{StaticResource SubtitleText}" FontSize="12"
+                           IsVisible="{Binding IsGuest}" />
+
+                    <!-- Borrar la cuenta (B1): pide confirmación y, si la cuenta tiene email, su contraseña. -->
+                    <Button Text="{x:Static core:L.Settings_DeleteAccount}" Style="{StaticResource DangerOutlineButton}"
+                            Command="{Binding AskDeleteAccountCommand}"
+                            IsVisible="{Binding IsConfirmingDelete, Converter={StaticResource Invert}}" />
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding IsConfirmingDelete}">
+                        <Label Text="{x:Static core:L.Settings_DeleteWarning}" TextColor="{StaticResource Danger}"
+                               FontFamily="OpenSansSemibold" FontSize="14" />
+                        <Label Text="{x:Static core:L.Settings_DeletePasswordHint}" Style="{StaticResource SubtitleText}" FontSize="13"
+                               IsVisible="{Binding DeleteNeedsPassword}" />
+                        <Entry Text="{Binding DeletePassword}" IsPassword="True"
+                               Placeholder="{x:Static core:L.Settings_DeletePasswordPlaceholder}"
+                               IsVisible="{Binding DeleteNeedsPassword}" />
+                        <Button Text="{x:Static core:L.Settings_DeleteConfirm}" Style="{StaticResource DangerButton}"
+                                Command="{Binding ConfirmDeleteAccountCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource Invert}}" />
+                        <Button Text="{x:Static core:L.Common_Cancel}" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding CancelDeleteAccountCommand}" />
+                    </VerticalStackLayout>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -53,6 +79,10 @@
                    IsVisible="{Binding Message, Converter={StaticResource NotNull}}" HorizontalTextAlignment="Center" />
             <Label Text="{Binding Error}" TextColor="{StaticResource Danger}"
                    IsVisible="{Binding Error, Converter={StaticResource NotNull}}" HorizontalTextAlignment="Center" />
+
+            <!-- Política de privacidad: solo si la app se compiló con -p:PrivacyUrl=... -->
+            <Button Text="{x:Static core:L.Settings_Privacy}" Style="{StaticResource LinkButton}"
+                    Command="{Binding OpenPrivacyCommand}" IsVisible="{Binding HasPrivacyPolicy}" HorizontalOptions="Center" />
 
             <Label Text="BrainTrain v1.0.0 — hecho con 🧠" Style="{StaticResource SubtitleText}" FontSize="12" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>

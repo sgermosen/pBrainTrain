@@ -86,6 +86,15 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
+            <!-- Comprar en la web (B2): PayPal en el portal, con el código de la app (también para invitados). -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding ShowWebStore}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{x:Static core:L.WebStore_Button}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold" FontSize="16" />
+                    <Label Text="{x:Static core:L.WebStore_ButtonDesc}" Style="{StaticResource SubtitleText}" FontSize="13" />
+                    <Button Text="{x:Static core:L.WebStore_GetCode}" Style="{StaticResource SecondaryButton}" Command="{Binding GoWebStoreCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
             <Label Text="Las compras se procesan por la tienda de tu plataforma. Las vidas también se regeneran gratis con el tiempo: 1 cada 30 minutos."
                    Style="{StaticResource SubtitleText}" FontSize="12" HorizontalTextAlignment="Center" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />

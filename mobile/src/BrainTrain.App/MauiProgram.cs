@@ -70,7 +70,16 @@ public static class MauiProgram
         services.AddSingleton<GameFlow>();
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IAppPreferences, MauiPreferences>();
-        services.AddSingleton<IDeviceIdentity, DeviceIdentity>();
+        // Identificador del invitado en las preferencias; rota al salir de una cuenta con email (A4).
+        services.AddSingleton<IDeviceIdentity>(sp => new DeviceIdentity(sp.GetRequiredService<IAppPreferences>()));
+        // Imágenes del repaso en disco para verlas sin conexión (D3).
+        services.AddSingleton(_ => new PracticeImageCache(Path.Combine(FileSystem.CacheDirectory, "practice-images")));
+        // Cerrar sesión y borrar la cuenta (D1): API + limpieza de lo que la cuenta dejó en el teléfono.
+        services.AddSingleton<AccountSession>();
+        // Páginas web: portal de compras con el código de la app y política de privacidad (-p:PrivacyUrl=...).
+        services.AddSingleton(new AppLinks(ApiBaseUrl, BuildConfig.PrivacyUrl, BuildConfig.WebStoreLink));
+        services.AddSingleton<ILinkOpener, MauiLinkOpener>();
+        services.AddSingleton<IClipboardService, MauiClipboard>();
         // Recordatorio diario local: AlarmManager en Android, UNUserNotificationCenter en iOS / Mac.
 #if ANDROID
         services.AddSingleton<IReminderScheduler, BrainTrain.App.Platforms.Android.AndroidReminderScheduler>();
@@ -124,6 +133,7 @@ public static class MauiProgram
         services.AddTransient<AchievementsViewModel>();
         services.AddTransient<LeaderboardViewModel>();
         services.AddTransient<StoreViewModel>();
+        services.AddTransient<WebStoreViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<TrainingViewModel>();
         services.AddTransient<Game2048ViewModel>();
@@ -152,6 +162,7 @@ public static class MauiProgram
         services.AddTransient<AchievementsPage>();
         services.AddTransient<LeaderboardPage>();
         services.AddTransient<StorePage>();
+        services.AddTransient<WebStorePage>();
         services.AddTransient<SettingsPage>();
         services.AddTransient<TrainingPage>();
         services.AddTransient<Game2048Page>();

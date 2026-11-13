@@ -33,8 +33,10 @@ public partial class OnboardingViewModel(
                 await api.UpdateProfileAsync(new UpdateProfileRequest(null, SelectedAvatar));
             await nav.GoToAsync("//home");
         }
-        catch (ApiException e) { Error = e.Message; }
-        catch (HttpRequestException) { Error = "Sin conexión. Revisa tu internet."; }
+        // El servidor modera el nombre (app para niños): name_not_allowed / bad_name con mensaje propio.
+        catch (ApiException e) { Error = ApiErrors.Message(e); }
+        catch (HttpRequestException) { Error = L.Common_Offline; }
+        catch (TaskCanceledException) { Error = L.Common_Offline; }
         finally { IsBusy = false; }
     }
 

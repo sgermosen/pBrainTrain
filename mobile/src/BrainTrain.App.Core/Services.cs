@@ -186,6 +186,47 @@ public sealed class NoopHaptics : IHaptics
 public interface IDeviceIdentity
 {
     Task<string> GetDeviceIdAsync();
+
+    /// <summary>
+    /// Cambia el identificador por uno nuevo: el próximo «Jugar como invitado» crea un invitado nuevo en
+    /// vez de recuperar el anterior de este teléfono. Devuelve el identificador nuevo.
+    /// </summary>
+    Task<string> RotateAsync();
+}
+
+/// <summary>
+/// Identificador por instalación guardado en las preferencias ("maui-{GUID}"). Se rota al cerrar la sesión
+/// de una cuenta con email y al borrar la cuenta.
+/// </summary>
+public sealed class DeviceIdentity(IAppPreferences prefs) : IDeviceIdentity
+{
+    public const string Key = "bt.deviceid";
+
+    public Task<string> GetDeviceIdAsync()
+    {
+        var id = prefs.Get(Key);
+        return string.IsNullOrEmpty(id) ? RotateAsync() : Task.FromResult(id);
+    }
+
+    public Task<string> RotateAsync()
+    {
+        var id = $"maui-{Guid.NewGuid():N}";
+        prefs.Set(Key, id);
+        return Task.FromResult(id);
+    }
+}
+
+/// <summary>Abre una página web en el navegador del sistema (portal de compras, política de privacidad).</summary>
+public interface ILinkOpener
+{
+    /// <summary>false si no se pudo abrir (sin navegador o la plataforma lo impidió). Nunca lanza.</summary>
+    Task<bool> OpenAsync(Uri url);
+}
+
+/// <summary>Portapapeles del sistema (copiar el código del portal).</summary>
+public interface IClipboardService
+{
+    Task SetTextAsync(string text);
 }
 
 /// <summary>

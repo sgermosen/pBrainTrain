@@ -1,7 +1,11 @@
 using BrainTrain.App.Core;
+using EmailMessage = BrainTrain.Api.Services.EmailMessage;
+using IEmailSender = BrainTrain.Api.Services.IEmailSender;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BrainTrain.App.Core.Tests;
 
@@ -9,6 +13,9 @@ namespace BrainTrain.App.Core.Tests;
 public class BackendFixture : WebApplicationFactory<Program>
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"braintrain-m-{Guid.NewGuid():N}.db");
+
+    /// <summary>Correos que "envía" el backend (sender falso): de aquí salen los códigos de recuperación.</summary>
+    public CapturingEmailSender Emails { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,6 +29,8 @@ public class BackendFixture : WebApplicationFactory<Program>
             ["RateLimiting:AuthPerMinute"] = "100000",
             ["Store:AllowTestReceipts"] = "true"
         }));
+        // Sin SMTP en las pruebas: el sender falso guarda los correos (recuperar la contraseña, A6).
+        builder.ConfigureServices(s => s.AddSingleton<IEmailSender>(Emails));
     }
 
     /// <summary>ApiClient de la app apuntando al backend en memoria.</summary>
@@ -34,7 +43,46 @@ public class BackendFixture : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
+        // El pool de Microsoft.Data.Sqlite deja el archivo abierto: sin esto no se borra en Windows.
+        SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
         try { File.Delete(_dbPath); } catch { /* best effort */ }
+    }
+}
+
+/// <summary>
+/// Sender de correo falso del backend de pruebas: guarda lo que la API "envía" (lo entrega EmailDispatcher
+/// en segundo plano, por eso se espera con <see cref="WaitForCodeAsync"/>).
+/// </summary>
+public sealed class CapturingEmailSender : IEmailSender
+{
+    private readonly List<EmailMessage> _sent = [];
+
+    public bool IsConfigured => true;
+
+    public IReadOnlyList<EmailMessage> Sent
+    {
+        get { lock (_sent) return _sent.ToList(); }
+    }
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        lock (_sent) _sent.Add(message);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Espera (hasta 10 s) el correo número <paramref name="nth"/> a <paramref name="to"/> y devuelve su código de 6 dígitos.</summary>
+    public async Task<string> WaitForCodeAsync(string to, int nth = 1)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var mine = Sent.Where(m => m.To == to).ToList();
+            if (mine.Count >= nth)
+                return System.Text.RegularExpressions.Regex.Match(mine[nth - 1].Body, @"\b\d{6}\b").Value;
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"No llegó el correo {nth} a {to}.");
+            await Task.Delay(20);
+        }
     }
 }
 
@@ -49,8 +97,44 @@ public sealed class FakeNav : INavigationService
 
 public sealed class FakeDevice : IDeviceIdentity
 {
-    private readonly string _id = $"test-device-{Guid.NewGuid():N}";
+    private string _id = $"test-device-{Guid.NewGuid():N}";
+
+    /// <summary>Cuántas veces se rotó el identificador.</summary>
+    public int Rotations { get; private set; }
+
     public Task<string> GetDeviceIdAsync() => Task.FromResult(_id);
+
+    public Task<string> RotateAsync()
+    {
+        Rotations++;
+        _id = $"test-device-{Guid.NewGuid():N}";
+        return Task.FromResult(_id);
+    }
+}
+
+/// <summary>Navegador simulado: registra las páginas que la app pidió abrir.</summary>
+public sealed class FakeLinkOpener : ILinkOpener
+{
+    public List<Uri> Opened { get; } = [];
+    public bool Succeeds { get; set; } = true;
+
+    public Task<bool> OpenAsync(Uri url)
+    {
+        Opened.Add(url);
+        return Task.FromResult(Succeeds);
+    }
+}
+
+/// <summary>Portapapeles simulado.</summary>
+public sealed class FakeClipboard : IClipboardService
+{
+    public string? Text { get; private set; }
+
+    public Task SetTextAsync(string text)
+    {
+        Text = text;
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class FakeReminders : IReminderScheduler

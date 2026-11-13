@@ -11,6 +11,9 @@ public partial class AppShell : Shell
     /// <summary>Ya terminó la navegación de arranque (sesión guardada → Home).</summary>
     private bool _started;
 
+    /// <summary>Se está mostrando el aviso de sesión vencida.</summary>
+    private bool _sessionExpiredShown;
+
     public AppShell(ApiClient api, PurchaseRedeemer purchases, DuelInviteInbox invites)
     {
         InitializeComponent();
@@ -24,6 +27,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("achievements", typeof(AchievementsPage));
         Routing.RegisterRoute("leaderboard", typeof(LeaderboardPage));
         Routing.RegisterRoute("store", typeof(StorePage));
+        Routing.RegisterRoute("webstore", typeof(WebStorePage));
         Routing.RegisterRoute("settings", typeof(SettingsPage));
         Routing.RegisterRoute("training", typeof(TrainingPage));
         Routing.RegisterRoute("game2048", typeof(Game2048Page));
@@ -59,6 +63,30 @@ public partial class AppShell : Shell
             _started = true;
         });
     }
+
+    /// <summary>
+    /// El servidor ya no acepta la sesión (contraseña cambiada, sesiones cerradas en otro dispositivo o
+    /// cuenta borrada desde la web): de vuelta a la entrada, con un aviso, en vez de quedarse con errores.
+    /// </summary>
+    internal void OnSessionExpired() => Dispatcher.Dispatch(async () =>
+    {
+        if (_sessionExpiredShown)
+            return; // varias peticiones pueden descubrirlo a la vez: un solo aviso
+        _sessionExpiredShown = true;
+        try
+        {
+            await GoToAsync("//onboarding");
+            await DisplayAlertAsync(L.Auth_TitleLogin, L.Session_Expired, L.Common_GotIt);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Sesión] No se pudo volver a la entrada: {e.Message}");
+        }
+        finally
+        {
+            _sessionExpiredShown = false;
+        }
+    });
 
     /// <summary>
     /// Llegó un enlace braintrain://duel/{CODE} con la app abierta (<see cref="Services.DeepLinkRouter"/>).

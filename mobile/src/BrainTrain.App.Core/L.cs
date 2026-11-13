@@ -185,18 +185,185 @@ public static class L
 
     // ---------- Comunes ----------
     public static string Common_Offline => T("Sin conexión. Revisa tu internet.", "No connection. Check your internet.", "Sem conexão. Verifique sua internet.");
+    public static string Common_Cancel => T("Cancelar", "Cancel", "Cancelar");
+    public static string Common_GotIt => T("Entendido", "Got it", "Entendi");
 
-    // ---------- Práctica offline ----------
-    public static string Practice_Title => T("📴 Práctica", "📴 Practice", "📴 Prática");
+    // ---------- Errores del servidor con mensaje propio de la app ----------
+    public static string Error_NameNotAllowed => T(
+        "Ese nombre no está permitido. Elige otro sin groserías, insultos, enlaces ni datos de contacto.",
+        "That name isn't allowed. Pick one without swear words, insults, links or contact details.",
+        "Esse nome não é permitido. Escolha outro sem palavrões, insultos, links ou dados de contato.");
+    public static string Error_BadName => T(
+        "El nombre debe tener entre 2 y 40 caracteres.",
+        "Your name must be 2 to 40 characters long.",
+        "O nome deve ter entre 2 e 40 caracteres.");
+    public static string Error_RateLimited => T(
+        "Demasiados intentos seguidos. Espera un momento y vuelve a probar.",
+        "Too many attempts in a row. Wait a moment and try again.",
+        "Muitas tentativas seguidas. Espere um pouco e tente de novo.");
+    public static string Session_Expired => T(
+        "Tu sesión se cerró (cambiaste la contraseña o se cerró en otro dispositivo). Vuelve a entrar.",
+        "Your session ended (your password changed or you logged out on another device). Please log in again.",
+        "Sua sessão foi encerrada (a senha mudou ou você saiu em outro dispositivo). Entre de novo.");
+
+    // ---------- Práctica offline = repaso ----------
+    public static string Practice_Title => T("📴 Repaso", "📴 Review", "📴 Revisão");
     public static string Practice_Desc => T(
-        "Sin internet, sin vidas y sin XP: solo tú, las preguntas y sus explicaciones. Feedback al instante.",
-        "No internet, no lives, no XP: just you, the questions and their explanations. Instant feedback.",
-        "Sem internet, sem vidas e sem XP: só você, as perguntas e suas explicações. Feedback na hora.");
-    public static string Practice_Offline => T("Modo sin conexión (pack guardado)", "Offline mode (cached pack)", "Modo offline (pacote salvo)");
+        "Repasa las preguntas de tus partidas terminadas: sin internet, sin vidas y sin XP, con su explicación al instante.",
+        "Review the questions from your finished games: no internet, no lives, no XP, with instant explanations.",
+        "Revise as perguntas das suas partidas terminadas: sem internet, sem vidas e sem XP, com a explicação na hora.");
+    public static string Practice_Offline => T("Modo sin conexión (repaso guardado)", "Offline mode (saved review)", "Modo offline (revisão salva)");
     public static string Practice_Next => T("Siguiente ➡️", "Next ➡️", "Próxima ➡️");
     public static string Practice_Correct => T("¡Correcto! 🎉", "Correct! 🎉", "Correto! 🎉");
     public static string Practice_Wrong => T("Casi… mira por qué 👇", "Almost… here's why 👇", "Quase… veja o porquê 👇");
-    public static string Home_Practice => T("📴 Práctica (sin conexión)", "📴 Practice (offline)", "📴 Prática (offline)");
+    public static string Home_Practice => T("📴 Repaso (sin conexión)", "📴 Review (offline)", "📴 Revisão (offline)");
+    public static string Practice_EmptyTitle => T(
+        "Juega partidas para desbloquear el repaso",
+        "Play games to unlock your review",
+        "Jogue partidas para desbloquear a revisão");
+    public static string Practice_EmptyDesc => T(
+        "Cada partida que terminas suma aquí sus preguntas, con la respuesta y su explicación, para repasarlas cuando quieras, incluso sin internet.",
+        "Every game you finish adds its questions here, with the answer and its explanation, so you can review them anytime, even offline.",
+        "Cada partida que você termina adiciona aqui as perguntas, com a resposta e a explicação, para revisar quando quiser, mesmo sem internet.");
+    public static string Practice_NeedConnection => T(
+        "Necesitas conexión la primera vez para descargar tu repaso.",
+        "You need a connection the first time to download your review.",
+        "Você precisa de conexão na primeira vez para baixar sua revisão.");
+    public static string Practice_RateLimited => T(
+        "Ya descargaste un repaso hace poco. Inténtalo de nuevo en un par de minutos.",
+        "You downloaded a review a moment ago. Try again in a couple of minutes.",
+        "Você baixou uma revisão há pouco. Tente de novo em alguns minutos.");
+    public static string Practice_Available(int count) => string.Format(Culture, T(
+        "{0} preguntas para repasar",
+        "{0} questions to review",
+        "{0} perguntas para revisar"), count);
+
+    // ---------- Iniciar sesión, crear cuenta y recuperar la contraseña ----------
+    public static string Auth_TitleLogin => T("Iniciar sesión", "Log in", "Entrar");
+    public static string Auth_TitleRegister => T("Crear cuenta", "Create account", "Criar conta");
+    public static string Auth_TitleUpgrade => T("Guarda tu progreso", "Save your progress", "Salve seu progresso");
+    public static string Auth_TitleForgot => T("Recuperar contraseña", "Reset your password", "Recuperar senha");
+    public static string Auth_TitleReset => T("Nueva contraseña", "New password", "Nova senha");
+    public static string Auth_UpgradeDesc => T(
+        "Tu progreso se guarda en la nube y podrás entrar desde cualquier dispositivo.",
+        "Your progress is saved in the cloud and you can log in from any device.",
+        "Seu progresso fica salvo na nuvem e você pode entrar de qualquer dispositivo.");
+    public static string Auth_ForgotDesc => T(
+        "Escribe el correo de tu cuenta y te enviaremos un código de 6 dígitos.",
+        "Enter your account's email and we'll send you a 6-digit code.",
+        "Digite o e-mail da sua conta e enviaremos um código de 6 dígitos.");
+    public static string Auth_CodeSent(string email) => string.Format(Culture, T(
+        "Si {0} es de una cuenta de BrainTrain, te llegó un código de 6 dígitos (vale 15 minutos). Revisa también el correo no deseado.",
+        "If {0} belongs to a BrainTrain account, a 6-digit code is on its way (valid for 15 minutes). Check your spam folder too.",
+        "Se {0} for de uma conta do BrainTrain, você recebeu um código de 6 dígitos (vale 15 minutos). Confira também a caixa de spam."), email);
+    public static string Auth_NamePlaceholder => T("Nombre", "Name", "Nome");
+    public static string Auth_EmailPlaceholder => T("Correo electrónico", "Email", "E-mail");
+    public static string Auth_PasswordPlaceholder => T("Contraseña (mínimo 8 caracteres)", "Password (at least 8 characters)", "Senha (mínimo de 8 caracteres)");
+    public static string Auth_CodePlaceholder => T("Código de 6 dígitos", "6-digit code", "Código de 6 dígitos");
+    public static string Auth_NewPasswordPlaceholder => T("Contraseña nueva (mínimo 8 caracteres)", "New password (at least 8 characters)", "Nova senha (mínimo de 8 caracteres)");
+    public static string Auth_Continue => T("Continuar", "Continue", "Continuar");
+    public static string Auth_SendCode => T("Enviarme el código", "Send me the code", "Enviar o código");
+    public static string Auth_ResendCode => T("Enviar otro código", "Send another code", "Enviar outro código");
+    public static string Auth_ChangePassword => T("Cambiar contraseña y entrar", "Change password and log in", "Trocar a senha e entrar");
+    public static string Auth_ForgotLink => T("¿Olvidaste tu contraseña?", "Forgot your password?", "Esqueceu sua senha?");
+    public static string Auth_CreateAccount => T("Crear cuenta nueva", "Create a new account", "Criar uma conta nova");
+    public static string Auth_BackToLogin => T("Volver a iniciar sesión", "Back to log in", "Voltar para entrar");
+    public static string Auth_Back => T("Volver", "Back", "Voltar");
+    public static string Auth_InvalidCode => T(
+        "El código no es correcto. Revísalo o pide uno nuevo.",
+        "That code isn't right. Check it or ask for a new one.",
+        "O código não está correto. Confira ou peça um novo.");
+    public static string Auth_CodeExpired => T("El código venció. Pide uno nuevo.", "The code has expired. Ask for a new one.", "O código venceu. Peça um novo.");
+    public static string Auth_TooManyAttempts => T(
+        "Demasiados intentos con este código. Pide uno nuevo.",
+        "Too many attempts with this code. Ask for a new one.",
+        "Muitas tentativas com este código. Peça um novo.");
+    public static string Auth_EmailNotConfigured => T(
+        "La recuperación de contraseña por correo no está disponible por ahora. Inténtalo más tarde.",
+        "Password recovery by email isn't available right now. Please try again later.",
+        "A recuperação de senha por e-mail não está disponível agora. Tente mais tarde.");
+    public static string Auth_WeakPassword => T(
+        "La contraseña debe tener al menos 8 caracteres.",
+        "Your password must be at least 8 characters long.",
+        "A senha deve ter pelo menos 8 caracteres.");
+    public static string Auth_BadEmail => T("Revisa el correo: no parece válido.", "Check your email: it doesn't look valid.", "Confira o e-mail: ele não parece válido.");
+    public static string Auth_BadCredentials => T("Correo o contraseña incorrectos.", "Wrong email or password.", "E-mail ou senha incorretos.");
+    public static string Auth_EmailTaken => T(
+        "Ese correo ya está registrado. Inicia sesión o recupera tu contraseña.",
+        "That email is already registered. Log in or reset your password.",
+        "Esse e-mail já está cadastrado. Entre ou recupere sua senha.");
+    public static string Auth_UpgradeNameNotAllowed => T(
+        "Tu nombre actual no está permitido. Cámbialo en tu perfil y vuelve a intentarlo.",
+        "Your current name isn't allowed. Change it in your profile and try again.",
+        "Seu nome atual não é permitido. Troque-o no seu perfil e tente de novo.");
+
+    // ---------- Cuenta (Ajustes) ----------
+    public static string Settings_Guest => T("Jugando como invitado", "Playing as a guest", "Jogando como convidado");
+    public static string Settings_GuestLogoutHint => T(
+        "Como invitado, tu progreso queda en este teléfono: vuelve a él con «¡Jugar ya!». Crea una cuenta para no perderlo nunca.",
+        "As a guest, your progress stays on this phone: get it back with “Play now!”. Create an account so you never lose it.",
+        "Como convidado, seu progresso fica neste celular: volte a ele com “Jogar agora!”. Crie uma conta para nunca perdê-lo.");
+    public static string Settings_Privacy => T("🔒 Política de privacidad", "🔒 Privacy policy", "🔒 Política de privacidade");
+    public static string Settings_DeleteAccount => T("Borrar mi cuenta", "Delete my account", "Excluir minha conta");
+    public static string Settings_DeleteWarning => T(
+        "Se borrarán para siempre tu progreso, nivel, racha, monedas, vidas, logros y lo que hayas comprado. No se puede deshacer.",
+        "Your progress, level, streak, coins, lives, achievements and anything you bought will be deleted forever. This can't be undone.",
+        "Seu progresso, nível, sequência, moedas, vidas, conquistas e tudo o que você comprou serão excluídos para sempre. Não dá para desfazer.");
+    public static string Settings_DeletePasswordHint => T("Escribe tu contraseña para confirmar.", "Enter your password to confirm.", "Digite sua senha para confirmar.");
+    public static string Settings_DeletePasswordPlaceholder => T("Contraseña", "Password", "Senha");
+    public static string Settings_DeleteConfirm => T("Sí, borrar mi cuenta para siempre", "Yes, delete my account forever", "Sim, excluir minha conta para sempre");
+    public static string Settings_DeletePasswordRequired => T(
+        "Escribe tu contraseña para borrar la cuenta.",
+        "Enter your password to delete the account.",
+        "Digite sua senha para excluir a conta.");
+    public static string Account_InvalidPassword => T("La contraseña no es correcta.", "That password isn't right.", "A senha não está correta.");
+
+    // ---------- Comprar en la web (portal con código de la app) ----------
+    public static string WebStore_Button => T("🌐 Comprar en la web", "🌐 Buy on the web", "🌐 Comprar na web");
+    public static string WebStore_ButtonDesc => T(
+        "¿Prefieres PayPal? Compra desde el navegador con un código de la app, también como invitado.",
+        "Prefer PayPal? Buy in your browser with an app code, even as a guest.",
+        "Prefere PayPal? Compre pelo navegador com um código do app, mesmo como convidado.");
+    public static string WebStore_GetCode => T("Obtener mi código", "Get my code", "Obter meu código");
+    public static string WebStore_Title => T("🌐 Comprar en la web", "🌐 Buy on the web", "🌐 Comprar na web");
+    public static string WebStore_Desc => T(
+        "Paga con PayPal desde el navegador. Lo que compres llega a esta cuenta.",
+        "Pay with PayPal in your browser. Whatever you buy goes to this account.",
+        "Pague com PayPal pelo navegador. O que você comprar chega a esta conta.");
+    public static string WebStore_Step1 => T(
+        "1. Abre el portal en el navegador (aquí o en una computadora):",
+        "1. Open the portal in a browser (here or on a computer):",
+        "1. Abra o portal no navegador (aqui ou em um computador):");
+    public static string WebStore_Step2 => T("2. Entra con este código de la app:", "2. Log in with this app code:", "2. Entre com este código do app:");
+    public static string WebStore_OpenPortal => T("Abrir el portal", "Open the portal", "Abrir o portal");
+    public static string WebStore_Copy => T("📋 Copiar código", "📋 Copy code", "📋 Copiar código");
+    public static string WebStore_Copied => T("📋 Código copiado.", "📋 Code copied.", "📋 Código copiado.");
+    public static string WebStore_NewCode => T("🔄 Otro código", "🔄 New code", "🔄 Outro código");
+    public static string WebStore_ExpiresAt(string time) => string.Format(Culture, T(
+        "Vence a las {0} y sirve una sola vez.",
+        "Expires at {0} and works only once.",
+        "Vence às {0} e só pode ser usado uma vez."), time);
+    public static string WebStore_Expired => T(
+        "Este código ya venció. Toca «Otro código».",
+        "This code has expired. Tap “New code”.",
+        "Este código já venceu. Toque em “Outro código”.");
+    public static string WebStore_Warning => T(
+        "No compartas el código: da acceso a tu cuenta durante unos minutos.",
+        "Don't share this code: it gives access to your account for a few minutes.",
+        "Não compartilhe o código: ele dá acesso à sua conta por alguns minutos.");
+    public static string WebStore_OpenFailed => T(
+        "No se pudo abrir el navegador. Escribe la dirección a mano.",
+        "Couldn't open the browser. Type the address yourself.",
+        "Não foi possível abrir o navegador. Digite o endereço.");
+
+    // ---------- Duelos ----------
+    public static string Duel_Expired => T("Ese duelo ya expiró. ¡Crea uno nuevo!", "That duel has expired. Create a new one!", "Esse duelo já expirou. Crie um novo!");
+
+    // ---------- Perfil: nombre visible ----------
+    public static string Profile_EditName => T("✏️ Cambiar nombre", "✏️ Change name", "✏️ Mudar nome");
+    public static string Profile_SaveName => T("Guardar", "Save", "Salvar");
+    public static string Profile_NameSaved => T("✅ Nombre actualizado.", "✅ Name updated.", "✅ Nome atualizado.");
+    public static string Profile_NamePlaceholder => T("Tu nombre o apodo", "Your name or nickname", "Seu nome ou apelido");
 
     // ---------- Ajustes ----------
     public static string Settings_Title => T("⚙️ Ajustes", "⚙️ Settings", "⚙️ Configurações");

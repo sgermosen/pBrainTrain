@@ -44,21 +44,30 @@ public sealed class MauiPreferences : IAppPreferences
     }
 }
 
-/// <summary>Identificador estable por instalación para la cuenta de invitado.</summary>
-public sealed class DeviceIdentity : IDeviceIdentity
+/// <summary>Navegador del sistema (pestaña personalizada en Android, Safari en iOS).</summary>
+public sealed class MauiLinkOpener : ILinkOpener
 {
-    private const string Key = "bt.deviceid";
-
-    public Task<string> GetDeviceIdAsync()
+    public async Task<bool> OpenAsync(Uri url)
     {
-        var id = Preferences.Get(Key, null);
-        if (string.IsNullOrEmpty(id))
+        try
         {
-            id = $"maui-{Guid.NewGuid():N}";
-            Preferences.Set(Key, id);
+            return await MainThread.InvokeOnMainThreadAsync(() =>
+                Browser.Default.OpenAsync(url, BrowserLaunchMode.SystemPreferred));
         }
-        return Task.FromResult(id);
+        catch (Exception e) when (e is FeatureNotSupportedException or InvalidOperationException
+                                      or PermissionException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Enlaces] No se pudo abrir {url}: {e.Message}");
+            return false;
+        }
     }
+}
+
+/// <summary>Portapapeles del sistema.</summary>
+public sealed class MauiClipboard : IClipboardService
+{
+    public Task SetTextAsync(string text) =>
+        MainThread.InvokeOnMainThreadAsync(() => Clipboard.Default.SetTextAsync(text));
 }
 
 /// <summary>Hoja de compartir nativa del sistema.</summary>

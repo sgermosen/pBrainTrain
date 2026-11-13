@@ -25,12 +25,25 @@
             </Grid>
 
             <Label Text="{x:Static core:L.Practice_Desc}" Style="{StaticResource SubtitleText}" FontSize="12" HorizontalTextAlignment="Center" />
+            <Label Text="{Binding AvailableText}" Style="{StaticResource SubtitleText}" FontSize="12" FontFamily="OpenSansSemibold"
+                   HorizontalOptions="Center" IsVisible="{Binding AvailableText, Converter={StaticResource NotNull}}" />
             <Label Text="{x:Static core:L.Practice_Offline}" TextColor="{StaticResource Amber}" FontSize="12"
                    FontFamily="OpenSansSemibold" HorizontalOptions="Center" IsVisible="{Binding IsOffline}" />
             <Label Text="{Binding Error}" TextColor="{StaticResource Danger}"
                    IsVisible="{Binding Error, Converter={StaticResource NotNull}}" HorizontalTextAlignment="Center" />
 
-            <Border Style="{StaticResource Card}">
+            <!-- Repaso vacío (A3): solo se repasan las preguntas de partidas ya terminadas. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="🔒" FontSize="40" HorizontalOptions="Center" />
+                    <Label Text="{x:Static core:L.Practice_EmptyTitle}" Style="{StaticResource BodyText}" FontFamily="OpenSansSemibold"
+                           FontSize="17" HorizontalTextAlignment="Center" />
+                    <Label Text="{x:Static core:L.Practice_EmptyDesc}" Style="{StaticResource SubtitleText}" FontSize="13"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasQuestion}">
                 <VerticalStackLayout Spacing="8">
                     <Image Source="{Binding ImageUrl}" HeightRequest="180" Aspect="AspectFit"
                            IsVisible="{Binding ImageUrl, Converter={StaticResource NotNull}}" />
@@ -39,7 +52,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Choices}" Spacing="10">
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Choices}" Spacing="10" IsVisible="{Binding HasQuestion}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:PracticeChoice">
                         <Border StrokeShape="RoundRectangle 16" StrokeThickness="0" Padding="16,14"

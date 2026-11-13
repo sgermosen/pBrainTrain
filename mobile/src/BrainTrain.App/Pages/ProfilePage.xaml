@@ -10,7 +10,22 @@
     <ScrollView>
         <VerticalStackLayout Padding="20,36,20,24" Spacing="16">
             <Label x:Name="AvatarLabel" Text="🦊" FontSize="64" HorizontalOptions="Center" />
-            <Label Text="{Binding Profile.DisplayName}" Style="{StaticResource TitleText}" HorizontalOptions="Center" />
+            <Label Text="{Binding Profile.DisplayName}" Style="{StaticResource TitleText}" HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center" />
+            <!-- Nombre visible: lo modera el servidor (app para niños; error name_not_allowed). -->
+            <Button Text="{x:Static core:L.Profile_EditName}" Style="{StaticResource LinkButton}" HorizontalOptions="Center"
+                    Command="{Binding EditNameCommand}" IsVisible="{Binding IsEditingName, Converter={StaticResource Invert}}" />
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsEditingName}">
+                <VerticalStackLayout Spacing="10">
+                    <Entry Text="{Binding NewName}" Placeholder="{x:Static core:L.Profile_NamePlaceholder}" MaxLength="40" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="{x:Static core:L.Profile_SaveName}" Style="{StaticResource PrimaryButton}" HeightRequest="46"
+                                Command="{Binding SaveNameCommand}" />
+                        <Button Grid.Column="1" Text="{x:Static core:L.Common_Cancel}" Style="{StaticResource SecondaryButton}"
+                                HeightRequest="46" Command="{Binding CancelEditNameCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
             <Label Text="{Binding Profile.Level, StringFormat='Nivel {0}'}" Style="{StaticResource SubtitleText}" HorizontalOptions="Center" />
             <ProgressBar Progress="{Binding LevelProgress}" ProgressColor="{StaticResource Primary}" />
 
