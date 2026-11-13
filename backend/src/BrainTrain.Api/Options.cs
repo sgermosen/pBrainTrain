@@ -54,6 +54,21 @@ public sealed class GameOptions
     public int SessionExpiryMinutes { get; set; } = 60;
 }
 
+/// <summary>Anuncios recompensados de AdMob (C5).</summary>
+public sealed class AdsOptions
+{
+    public const string Section = "Ads";
+
+    /// <summary>
+    /// true (producción): POST /api/v1/ads/reward-life solo da la vida si AdMob le confirmó el
+    /// anuncio al servidor (SSV a /api/v1/ads/ssv). false: le cree a la app, como antes (desarrollo).
+    /// </summary>
+    public bool RequireSsv { get; set; } = true;
+
+    /// <summary>Claves públicas con que AdMob firma los avisos SSV (se cachean).</summary>
+    public string VerifierKeysUrl { get; set; } = "https://www.gstatic.com/admob/reward/verifier-keys.json";
+}
+
 public sealed class DuelOptions
 {
     public const string Section = "Duels";

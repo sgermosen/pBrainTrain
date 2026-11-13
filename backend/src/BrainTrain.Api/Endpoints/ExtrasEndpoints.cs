@@ -18,7 +18,7 @@ public static class ExtrasEndpoints
     {
         // ---------- Anuncio recompensado: ver un anuncio → +1 vida (tope diario) ----------
         app.MapPost("/api/v1/ads/reward-life", async (HttpContext http, AppDbContext db,
-            IOptions<GameOptions> options, CancellationToken ct) =>
+            IOptions<GameOptions> options, IOptions<AdsOptions> ads, AdRewardService rewards, CancellationToken ct) =>
         {
             var opt = options.Value;
             var user = await db.Users.FindAsync([http.User.UserId()], ct);
@@ -41,10 +41,21 @@ public static class ExtrasEndpoints
             if (lives >= maxLives)
                 return Results.Problem(statusCode: 409, title: "lives_full", detail: "Ya tienes las vidas completas.");
 
+            // Con Ads:RequireSsv (producción) la vida sale de una recompensa que AdMob le confirmó al
+            // servidor (SSV), no de la palabra de la app: se consume junto con la vida, en una sola
+            // transacción. Si el aviso de AdMob aún no llegó → 409 ad_not_verified_yet y la app
+            // reintenta; la recompensa no se pierde si las vidas están llenas o se llegó al tope.
+            await using var tx = ads.Value.RequireSsv ? await db.Database.BeginTransactionAsync(ct) : null;
+            if (ads.Value.RequireSsv && !await rewards.TryConsumeAsync(user.Id, now, ct))
+                return Results.Problem(statusCode: 409, title: "ad_not_verified_yet",
+                    detail: "Todavía no llega la confirmación del anuncio. Inténtalo de nuevo en unos segundos.");
+
             user.Lives = lives + 1;
             user.LivesUpdatedAtUtc = user.Lives >= maxLives ? now : anchor;
             user.AdRewardsToday++;
             await db.SaveChangesAsync(ct);
+            if (tx is not null)
+                await tx.CommitAsync(ct);
 
             var (livesNow, _, secs) = ProgressionLogic.ComputeLives(
                 user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
@@ -53,6 +64,31 @@ public static class ExtrasEndpoints
                 opt.AdRewardLivesPerDay - user.AdRewardsToday,
                 ProfileMapper.ToDto(user, opt, now)));
         }).RequireAuthorization();
+
+        // ---------- SSV de AdMob: AdMob avisa, firmado, que el usuario vio el anuncio recompensado ----------
+        // Sin sesión y sin el límite global: AdMob llama desde pocas IPs que comparten todos los
+        // jugadores, y la firma se verifica con las claves cacheadas antes de tocar la base.
+        // 200 = recibido (también un aviso repetido o sin usuario); firma inválida → 400; sin claves
+        // de AdMob → 503, para que AdMob lo reintente.
+        app.MapGet("/api/v1/ads/ssv", async (HttpContext http, AdMobSsvVerifier ssv, AdRewardService rewards,
+            CancellationToken ct) =>
+        {
+            SsvCallback? callback;
+            try
+            {
+                callback = await ssv.VerifyAsync(http.Request.QueryString.Value ?? "", ct);
+            }
+            catch (AdMobKeysUnavailableException)
+            {
+                return Results.Problem(statusCode: 503, title: "ads_ssv_unavailable",
+                    detail: "No se pudieron obtener las claves de verificación de AdMob.");
+            }
+            if (callback is null)
+                return Results.Problem(statusCode: 400, title: "invalid_signature", detail: "El aviso no viene firmado por AdMob.");
+            return await rewards.RecordAsync(callback, ct) == SsvOutcome.Malformed
+                ? Results.Problem(statusCode: 400, title: "bad_callback", detail: "El aviso no trae transaction_id.")
+                : Results.Ok();
+        }).DisableRateLimiting();
 
         // ---------- Minijuegos ----------
         app.MapGet("/api/v1/minigames", () => Results.Ok(

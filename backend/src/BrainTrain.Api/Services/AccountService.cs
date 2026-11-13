@@ -6,7 +6,8 @@ namespace BrainTrain.Api.Services;
 /// <summary>
 /// Borrado de cuenta a pedido del usuario (lo exigen Google Play y App Store). En una sola
 /// transacción borra al usuario y todo lo suyo: partidas, estadísticas por categoría, retos
-/// diarios, logros, refresh tokens, tokens de push y códigos (recuperar contraseña, portal). Las
+/// diarios, logros, refresh tokens, tokens de push, códigos (recuperar contraseña, portal) y
+/// recompensas de anuncios verificadas por AdMob. Las
 /// misiones del día, la racha, las vidas y los avatares comprados viven en la fila del usuario.
 ///
 /// Decisiones:
@@ -52,6 +53,7 @@ public sealed class AccountService(AppDbContext db, ILogger<AccountService> logg
         await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DeviceTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
         await db.AuthCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.AdRewardGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(ct);
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
 
         await tx.CommitAsync(ct);

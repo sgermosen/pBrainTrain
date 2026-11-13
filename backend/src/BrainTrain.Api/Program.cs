@@ -25,6 +25,7 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Section));
 builder.Services.Configure<GameOptions>(builder.Configuration.GetSection(GameOptions.Section));
 builder.Services.Configure<DuelOptions>(builder.Configuration.GetSection(DuelOptions.Section));
+builder.Services.Configure<AdsOptions>(builder.Configuration.GetSection(AdsOptions.Section));
 builder.Services.Configure<StoreOptions>(builder.Configuration.GetSection(StoreOptions.Section));
 builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.Section));
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
@@ -165,6 +166,11 @@ builder.Services.AddScoped<PayPalCheckoutService>();
 // Reembolsos y anulaciones (C3): avisos de Google Play, del App Store y de PayPal.
 builder.Services.AddScoped<StoreNotificationService>();
 builder.Services.AddScoped<PayPalWebhookService>();
+// Anuncios recompensados verificados por AdMob (C5): claves públicas cacheadas y recompensas SSV.
+builder.Services.AddHttpClient<HttpAdMobKeySource>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IAdMobKeySource>(sp => sp.GetRequiredService<HttpAdMobKeySource>());
+builder.Services.AddSingleton<AdMobSsvVerifier>();
+builder.Services.AddScoped<AdRewardService>();
 builder.Services.AddHttpClient<FcmPushSender>();
 builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<FcmPushSender>());
 builder.Services.AddHostedService<StreakReminderService>();
