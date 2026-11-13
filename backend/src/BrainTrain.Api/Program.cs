@@ -162,6 +162,9 @@ builder.Services.AddScoped<QuestService>();
 builder.Services.AddScoped<LeagueService>();
 builder.Services.AddScoped<DuelService>();
 builder.Services.AddScoped<PayPalCheckoutService>();
+// Reembolsos y anulaciones (C3): avisos de Google Play, del App Store y de PayPal.
+builder.Services.AddScoped<StoreNotificationService>();
+builder.Services.AddScoped<PayPalWebhookService>();
 builder.Services.AddHttpClient<FcmPushSender>();
 builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<FcmPushSender>());
 builder.Services.AddHostedService<StreakReminderService>();

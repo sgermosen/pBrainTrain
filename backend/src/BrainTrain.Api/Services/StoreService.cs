@@ -100,6 +100,7 @@ public sealed class StoreService(
             ReceiptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(receipt))),
             LivesGranted = product.Lives,
             CoinsGranted = product.Coins,
+            PremiumDaysGranted = product.PremiumDays,
             PurchasedAtUtc = now
         });
 
@@ -149,6 +150,8 @@ public sealed class StoreService(
             .FirstOrDefaultAsync(r => r.Platform == platform && r.TransactionId == transactionId, ct);
         if (receipt is null)
             return null;
+        if (receipt.RefundedAtUtc is not null)
+            throw new GameError(409, "duplicate_receipt", "Esta compra fue reembolsada o anulada.");
         if (receipt.UserId != userId)
             throw new GameError(409, "duplicate_receipt", "Esta compra ya fue canjeada por otra cuenta.");
 
@@ -156,6 +159,101 @@ public sealed class StoreService(
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
         return new PurchaseResponse(receipt.LivesGranted, receipt.CoinsGranted,
             ProfileMapper.ToDto(user, _game, DateTime.UtcNow));
+    }
+
+    /// <summary>
+    /// Revoca una compra reembolsada o anulada (C3): marca el recibo (RefundedAtUtc) y retira lo
+    /// otorgado que el usuario todavía tenga: monedas y vidas sin bajar de 0, y los días de Premium
+    /// que queden por delante. Idempotente: un aviso repetido, o varios simultáneos, retiran una sola
+    /// vez. Con <paramref name="recordIfUnknown"/>, un reembolso que llega antes de que la compra se
+    /// canjee deja la transacción registrada como anulada: ya no se podrá canjear.
+    /// </summary>
+    public async Task<RevokeOutcome> RevokeAsync(
+        StorePlatform platform, string transactionId, string? productId, bool recordIfUnknown, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var receipt = await db.PurchaseReceipts.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Platform == platform && r.TransactionId == transactionId, ct);
+            if (receipt is not null)
+                return await RevokeReceiptAsync(receipt, ct);
+            if (!recordIfUnknown)
+                return RevokeOutcome.Unknown;
+
+            var now = DateTime.UtcNow;
+            var product = productId ?? "";
+            db.PurchaseReceipts.Add(new PurchaseReceipt
+            {
+                UserId = null,
+                Platform = platform,
+                ProductId = product.Length > 120 ? product[..120] : product,
+                TransactionId = transactionId,
+                ReceiptHash = "",
+                PurchasedAtUtc = now,
+                RefundedAtUtc = now
+            });
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return RevokeOutcome.RecordedBeforeRedemption;
+            }
+            catch (DbUpdateException) when (attempt == 0)
+            {
+                // Carrera: justo ahora se canjeó (o se registró) esa transacción. Se relee y se revoca eso.
+                db.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    private async Task<RevokeOutcome> RevokeReceiptAsync(PurchaseReceipt receipt, CancellationToken ct)
+    {
+        if (receipt.RefundedAtUtc is not null)
+            return RevokeOutcome.AlreadyRevoked;
+
+        var now = DateTime.UtcNow;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Marca condicionada: entre avisos simultáneos de la misma compra, solo uno retira lo otorgado.
+        var marked = await db.PurchaseReceipts
+            .Where(r => r.Id == receipt.Id && r.RefundedAtUtc == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.RefundedAtUtc, now), ct);
+        if (marked == 0)
+            return RevokeOutcome.AlreadyRevoked;
+
+        // Sin usuario (cuenta borrada) solo queda el recibo marcado.
+        if (receipt.UserId is { } userId && await db.Users.FindAsync([userId], ct) is { } user)
+        {
+            Retract(user, receipt, now);
+            await db.SaveChangesAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+        return RevokeOutcome.Revoked;
+    }
+
+    /// <summary>Quita lo que la compra otorgó y el usuario todavía tiene (lo ya gastado no se cobra).</summary>
+    private void Retract(User user, PurchaseReceipt receipt, DateTime now)
+    {
+        if (receipt.CoinsGranted > 0)
+        {
+            user.Coins = Math.Max(0, user.Coins - receipt.CoinsGranted);
+            user.CoinsEarnedTotal = Math.Max(0, user.CoinsEarnedTotal - receipt.CoinsGranted);
+        }
+
+        if (receipt.LivesGranted > 0)
+        {
+            // Se materializa la regeneración pendiente y se quitan las vidas compradas que queden.
+            var (maxLives, regen) = ProgressionLogic.LivesParams(user, _game, now);
+            var (lives, anchor, _) = ProgressionLogic.ComputeLives(
+                user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
+            user.Lives = Math.Max(0, lives - receipt.LivesGranted);
+            user.LivesUpdatedAtUtc = anchor;
+        }
+
+        // Premium: se descuentan los días otorgados de lo que falta por vencer, nunca hacia atrás.
+        if (receipt.PremiumDaysGranted > 0 && user.PremiumUntilUtc is { } until && until > now)
+        {
+            var reduced = until.AddDays(-receipt.PremiumDaysGranted);
+            user.PremiumUntilUtc = reduced > now ? reduced : now;
+        }
     }
 
     public StoreProduct? FindProduct(string productId) =>
@@ -184,4 +282,20 @@ public sealed class StoreService(
 
         return ProfileMapper.ToDto(user, _game, now);
     }
+}
+
+/// <summary>Qué hizo <see cref="StoreService.RevokeAsync"/>.</summary>
+public enum RevokeOutcome
+{
+    /// <summary>Recibo marcado y lo otorgado retirado.</summary>
+    Revoked,
+
+    /// <summary>Ya estaba revocada (aviso repetido): no se hizo nada.</summary>
+    AlreadyRevoked,
+
+    /// <summary>La compra aún no se había canjeado: quedó registrada como anulada y ya no se podrá canjear.</summary>
+    RecordedBeforeRedemption,
+
+    /// <summary>No es una compra conocida (y no se pidió registrarla).</summary>
+    Unknown
 }

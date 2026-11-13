@@ -89,6 +89,13 @@ public sealed record StoreCatalogDto(IReadOnlyList<StoreProductDto> Products, in
 public sealed record PurchaseRequest(StorePlatform Platform, string ProductId, string TransactionId, string Receipt);
 public sealed record PurchaseResponse(int LivesGranted, int CoinsGranted, ProfileDto Profile);
 
+// ---------- Avisos de reembolso de las tiendas ----------
+/// <summary>Push de Pub/Sub (notificaciones en tiempo real de Google Play): message.data = DeveloperNotification en base64.</summary>
+public sealed record PubSubPushRequest(PubSubMessage? Message, string? Subscription);
+public sealed record PubSubMessage(string? Data, string? MessageId);
+/// <summary>App Store Server Notifications V2: el JWS que firma Apple.</summary>
+public sealed record AppleNotificationRequest(string? SignedPayload);
+
 // ---------- Dispositivos ----------
 public sealed record DeviceTokenRequest(StorePlatform Platform, string Token);
 
@@ -190,6 +197,8 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(StoreCatalogDto))]
 [JsonSerializable(typeof(PurchaseRequest))]
 [JsonSerializable(typeof(PurchaseResponse))]
+[JsonSerializable(typeof(PubSubPushRequest))]
+[JsonSerializable(typeof(AppleNotificationRequest))]
 [JsonSerializable(typeof(DeviceTokenRequest))]
 [JsonSerializable(typeof(AdRewardResponse))]
 [JsonSerializable(typeof(List<MinigameDto>))]

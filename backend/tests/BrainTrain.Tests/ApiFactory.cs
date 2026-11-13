@@ -49,6 +49,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             // sustituye por FakePayPalGateway más abajo.
             ["PayPal:ClientId"] = "test-client-id",
             ["PayPal:Secret"] = "test-secret",
+            ["PayPal:WebhookId"] = FakePayPalGateway.WebhookId,
             ["Admin:Key"] = AdminKey,
             ["Admin:ImagesPath"] = ImagesPath
         };
@@ -82,6 +83,37 @@ public class ApiFactory : WebApplicationFactory<Program>
 /// </summary>
 public sealed class FakePayPalGateway : IPayPalGateway
 {
+    /// <summary>PayPal:WebhookId de las pruebas.</summary>
+    public const string WebhookId = "WH-PRUEBA-0001";
+
+    /// <summary>PAYPAL-TRANSMISSION-SIG que el PayPal simulado da por válida.</summary>
+    public const string ValidSignature = "firma-valida-de-prueba";
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _refunds = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _verifiedEvents = new();
+
+    /// <summary>Eventos que llegaron a verify-webhook-signature, tal cual.</summary>
+    public IReadOnlyList<string> VerifiedEvents => _verifiedEvents.ToList();
+
+    /// <summary>Registra un reembolso de PayPal (GET /v2/payments/refunds/{id} → su captura).</summary>
+    public void AddRefund(string refundId, string captureId) => _refunds[refundId] = captureId;
+
+    /// <summary>La captura de una orden ya capturada.</summary>
+    public string? CaptureIdOf(string orderId)
+    {
+        lock (_orders)
+            return _orders.TryGetValue(orderId, out var o) ? o.CaptureId : null;
+    }
+
+    public Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct)
+    {
+        _verifiedEvents.Enqueue(rawEvent);
+        return Task.FromResult(signature.TransmissionSig == ValidSignature && webhookId == WebhookId);
+    }
+
+    public Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct) =>
+        Task.FromResult(_refunds.TryGetValue(refundId, out var captureId) ? captureId : null);
+
     private sealed class FakeOrder(decimal amount, string currency, string customId)
     {
         public decimal Amount { get; } = amount;

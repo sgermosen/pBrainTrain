@@ -29,6 +29,22 @@ public sealed record PayPalOrder(string Status, string? CaptureId, string? Custo
 
 public sealed record PayPalCaptureResult(PayPalCaptureOutcome Outcome, PayPalOrder? Order);
 
+/// <summary>Encabezados con que PayPal firma la entrega de un webhook.</summary>
+public sealed record PayPalWebhookSignature(
+    string AuthAlgo, string CertUrl, string TransmissionId, string TransmissionSig, string TransmissionTime)
+{
+    /// <summary>Los cinco encabezados PAYPAL-*; null si falta alguno.</summary>
+    public static PayPalWebhookSignature? From(IHeaderDictionary headers)
+    {
+        string? Read(string name) => headers.TryGetValue(name, out var v) && v.ToString() is { Length: > 0 } s ? s : null;
+        return Read("PAYPAL-AUTH-ALGO") is { } algo && Read("PAYPAL-CERT-URL") is { } cert
+               && Read("PAYPAL-TRANSMISSION-ID") is { } id && Read("PAYPAL-TRANSMISSION-SIG") is { } sig
+               && Read("PAYPAL-TRANSMISSION-TIME") is { } time
+            ? new PayPalWebhookSignature(algo, cert, id, sig, time)
+            : null;
+    }
+}
+
 /// <summary>
 /// Puerta a la API REST de PayPal (Orders v2). Abstraída para poder simularla
 /// en pruebas sin tocar la red.
@@ -42,6 +58,15 @@ public interface IPayPalGateway
 
     /// <summary>GET /v2/checkout/orders/{id}; null si la orden no existe.</summary>
     Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct);
+
+    /// <summary>
+    /// POST /v1/notifications/verify-webhook-signature: ¿PayPal firmó este evento (tal cual llegó)
+    /// para el webhook <paramref name="webhookId"/>? Un corte de red llega como excepción.
+    /// </summary>
+    Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct);
+
+    /// <summary>GET /v2/payments/refunds/{id}: la captura a la que pertenece un reembolso; null si no existe.</summary>
+    Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct);
 }
 
 /// <summary>Implementación real contra api-m(.sandbox).paypal.com con OAuth client-credentials.</summary>
@@ -149,6 +174,75 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         return ParseOrder(await resp.Content.ReadAsStringAsync(ct));
     }
 
+    public async Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(ct);
+        // El evento va tal cual llegó, sin volver a serializarlo: PayPal verifica la firma sobre él.
+        var body = Jose.Json(w =>
+        {
+            w.WriteString("auth_algo", signature.AuthAlgo);
+            w.WriteString("cert_url", signature.CertUrl);
+            w.WriteString("transmission_id", signature.TransmissionId);
+            w.WriteString("transmission_sig", signature.TransmissionSig);
+            w.WriteString("transmission_time", signature.TransmissionTime);
+            w.WriteString("webhook_id", webhookId);
+            w.WritePropertyName("webhook_event");
+            w.WriteRawValue(rawEvent);
+        });
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"{_opt.BaseUrl}/v1/notifications/verify-webhook-signature")
+        {
+            Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var resp = await http.SendAsync(req, ct);
+        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            _token = null; // credenciales vencidas o revocadas: el próximo intento pide otro token
+            throw new HttpRequestException($"PayPal rechazó las credenciales: HTTP {(int)resp.StatusCode}", null, resp.StatusCode);
+        }
+        if ((int)resp.StatusCode is >= 400 and < 500)
+            return false; // encabezados o firma mal formados
+        resp.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+        return doc.RootElement.TryGetProperty("verification_status", out var status) && status.GetString() == "SUCCESS";
+    }
+
+    public async Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(ct);
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"{_opt.BaseUrl}/v2/payments/refunds/{Uri.EscapeDataString(refundId)}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var resp = await http.SendAsync(req, ct);
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+            return null;
+        resp.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+        return UpCaptureId(doc.RootElement);
+    }
+
+    /// <summary>
+    /// La captura de un reembolso: su enlace rel "up" apunta a /v2/payments/captures/{id}. Null si
+    /// el recurso no lo trae.
+    /// </summary>
+    internal static string? UpCaptureId(JsonElement resource)
+    {
+        if (!resource.TryGetProperty("links", out var links) || links.ValueKind != JsonValueKind.Array)
+            return null;
+        foreach (var link in links.EnumerateArray())
+        {
+            if (!link.TryGetProperty("rel", out var rel) || rel.GetString() != "up"
+                || !link.TryGetProperty("href", out var href)
+                || !Uri.TryCreate(href.GetString(), UriKind.Absolute, out var uri))
+                continue;
+            var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length >= 2 && segments[^2] == "captures")
+                return Uri.UnescapeDataString(segments[^1]);
+        }
+        return null;
+    }
+
     /// <summary>
     /// Lee estado, custom_id, captura y monto de una orden. La respuesta de la captura y la del
     /// GET tienen la misma forma, pero el custom_id puede venir en la unidad de compra (GET) o
@@ -176,15 +270,19 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
             if (unit.TryGetProperty("payments", out var payments)
                 && payments.TryGetProperty("captures", out var captures) && captures.ValueKind == JsonValueKind.Array)
             {
+                // Se acredita una captura COMPLETED o, si no hay, una PENDING (si PayPal después la niega
+                // llega PAYMENT.CAPTURE.DENIED y se revoca). Una reembolsada o rechazada no cuenta.
                 JsonElement? chosen = null;
                 foreach (var capture in captures.EnumerateArray())
                 {
-                    chosen ??= capture;
-                    if (capture.TryGetProperty("status", out var cs) && cs.GetString() == "COMPLETED")
+                    var captureStatus = capture.TryGetProperty("status", out var cs) ? cs.GetString() : null;
+                    if (captureStatus == "COMPLETED")
                     {
                         chosen = capture;
                         break;
                     }
+                    if (captureStatus == "PENDING")
+                        chosen ??= capture;
                 }
                 if (chosen is { } c)
                 {
@@ -316,5 +414,109 @@ public sealed class PayPalCheckoutService(
         if (!_opt.IsConfigured)
             throw new GameError(503, "paypal_not_configured",
                 "PayPal no está configurado en el servidor (PayPal__ClientId / PayPal__Secret).");
+    }
+}
+
+/// <summary>
+/// Webhook de PayPal (C3): verifica cada evento con verify-webhook-signature (PayPal:WebhookId) y
+/// revoca la captura en PAYMENT.CAPTURE.REFUNDED o REVERSED (reembolso, contracargo) y en
+/// PAYMENT.CAPTURE.DENIED (una captura pendiente que PayPal terminó negando). Cualquier reembolso,
+/// también uno parcial, retira el producto entero: BrainTrain no hace reembolsos parciales.
+/// Solo se revocan capturas que BrainTrain acreditó: la cuenta de PayPal puede cobrar otras cosas.
+/// </summary>
+public sealed class PayPalWebhookService(
+    IPayPalGateway gateway,
+    StoreService store,
+    IOptions<PayPalOptions> options,
+    ILogger<PayPalWebhookService> logger)
+{
+    internal static readonly string[] RevokingEvents =
+        ["PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED", "PAYMENT.CAPTURE.DENIED"];
+
+    private readonly PayPalOptions _opt = options.Value;
+
+    public bool IsConfigured => _opt.IsConfigured && !string.IsNullOrWhiteSpace(_opt.WebhookId);
+
+    /// <summary>
+    /// true = evento auténtico, procesado o ignorado a propósito (200); false = no viene firmado por
+    /// PayPal (400). Si PayPal no responde → 502 paypal_unavailable y PayPal lo reintenta.
+    /// </summary>
+    public async Task<bool> HandleAsync(IHeaderDictionary headers, string rawBody, CancellationToken ct)
+    {
+        if (!IsConfigured)
+            throw new GameError(503, "paypal_webhook_not_configured",
+                "El webhook de PayPal no está configurado (PayPal__ClientId, PayPal__Secret y PayPal__WebhookId).");
+        if (PayPalWebhookSignature.From(headers) is not { } signature)
+            return false;
+
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(rawBody);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return false;
+
+            var verified = await CallPayPalAsync(() => gateway.VerifyWebhookSignatureAsync(signature, _opt.WebhookId, rawBody, ct), ct);
+            if (!verified)
+            {
+                logger.LogWarning("Webhook de PayPal con firma inválida (transmisión {TransmissionId})", signature.TransmissionId);
+                return false;
+            }
+
+            var type = AppleSignedDataVerifier.Str(root, "event_type");
+            if (type is null || !RevokingEvents.Contains(type))
+            {
+                logger.LogDebug("Evento {Type} de PayPal sin acción", type);
+                return true;
+            }
+            if (!root.TryGetProperty("resource", out var resource) || resource.ValueKind != JsonValueKind.Object)
+            {
+                logger.LogWarning("Evento {Type} de PayPal sin recurso", type);
+                return true;
+            }
+
+            var captureId = await CaptureIdAsync(type, AppleSignedDataVerifier.Str(root, "resource_type"), resource, ct);
+            if (string.IsNullOrEmpty(captureId) || captureId.Length > 256)
+            {
+                logger.LogWarning("Evento {Type} de PayPal: no se pudo saber a qué captura corresponde", type);
+                return true;
+            }
+            var outcome = await store.RevokeAsync(StorePlatform.PayPal, captureId, productId: null, recordIfUnknown: false, ct);
+            logger.LogInformation("PayPal {Type} de la captura {CaptureId}: {Outcome}", type, captureId, outcome);
+            return true;
+        }
+    }
+
+    /// <summary>DENIED trae la captura; REFUNDED y REVERSED, el reembolso (la captura va en su enlace "up").</summary>
+    private async Task<string?> CaptureIdAsync(string type, string? resourceType, JsonElement resource, CancellationToken ct)
+    {
+        if (type == "PAYMENT.CAPTURE.DENIED" || resourceType == "capture")
+            return AppleSignedDataVerifier.Str(resource, "id");
+        if (HttpPayPalGateway.UpCaptureId(resource) is { } fromLink)
+            return fromLink;
+        return AppleSignedDataVerifier.Str(resource, "id") is { Length: > 0 } refundId
+            ? await CallPayPalAsync(() => gateway.GetRefundCaptureIdAsync(refundId, ct), ct)
+            : null;
+    }
+
+    private async Task<T> CallPayPalAsync<T>(Func<Task<T>> call, CancellationToken ct)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning(e, "PayPal no respondió al procesar un webhook");
+            throw new GameError(502, "paypal_unavailable", "No se pudo confirmar el evento con PayPal.");
+        }
     }
 }

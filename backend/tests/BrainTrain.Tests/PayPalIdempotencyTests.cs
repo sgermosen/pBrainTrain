@@ -255,4 +255,92 @@ public class HttpPayPalGatewayTests
         var (gateway, _) = Create(_ => Json(HttpStatusCode.NotFound, """{ "name": "RESOURCE_NOT_FOUND" }"""));
         Assert.Null(await gateway.GetOrderAsync("X", default));
     }
+
+    // ------------------------------------------------------- C3: webhooks y reembolsos
+    private static readonly PayPalWebhookSignature Signature = new(
+        "SHA256withRSA", "https://api.paypal.com/v1/notifications/certs/CERT-360caa42", "b2d5f3a0-1", "c2lnbmF0dXJh", "2026-11-13T05:00:00Z");
+
+    [Fact]
+    public async Task VerificacionDeWebhook_MandaElEventoTalCual_YLeeSuccess()
+    {
+        // Espacios y orden propios: PayPal verifica la firma sobre el evento tal cual llegó.
+        const string rawEvent = """{"id":"WH-1",  "event_type":"PAYMENT.CAPTURE.REFUNDED","resource":{"id":"RF-1"}}""";
+        string? sent = null;
+        var (gateway, handler) = Create(req =>
+        {
+            sent = req.Content!.ReadAsStringAsync().Result;
+            return Json(HttpStatusCode.OK, """{ "verification_status": "SUCCESS" }""");
+        });
+
+        Assert.True(await gateway.VerifyWebhookSignatureAsync(Signature, "WH-ID-1", rawEvent, default));
+        Assert.Contains("POST /v1/notifications/verify-webhook-signature", handler.Calls);
+        Assert.Contains("\"webhook_event\":" + rawEvent, sent);
+        using var doc = System.Text.Json.JsonDocument.Parse(sent!);
+        Assert.Equal("WH-ID-1", doc.RootElement.GetProperty("webhook_id").GetString());
+        Assert.Equal("SHA256withRSA", doc.RootElement.GetProperty("auth_algo").GetString());
+        Assert.Equal(Signature.CertUrl, doc.RootElement.GetProperty("cert_url").GetString());
+        Assert.Equal("b2d5f3a0-1", doc.RootElement.GetProperty("transmission_id").GetString());
+        Assert.Equal("c2lnbmF0dXJh", doc.RootElement.GetProperty("transmission_sig").GetString());
+        Assert.Equal("2026-11-13T05:00:00Z", doc.RootElement.GetProperty("transmission_time").GetString());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{ "verification_status": "FAILURE" }""")]
+    [InlineData(HttpStatusCode.BadRequest, """{ "name": "VALIDATION_ERROR" }""")]
+    public async Task VerificacionDeWebhook_FallidaOMalFormada_EsFalse(HttpStatusCode status, string body)
+    {
+        var (gateway, _) = Create(_ => Json(status, body));
+        Assert.False(await gateway.VerifyWebhookSignatureAsync(Signature, "WH-ID-1", "{}", default));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task VerificacionDeWebhook_CredencialesRechazadasOPayPalCaido_Lanza(HttpStatusCode status)
+    {
+        // Así el webhook responde 502 y PayPal lo reintenta, en vez de darlo por falso.
+        var (gateway, _) = Create(_ => Json(status, "{}"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => gateway.VerifyWebhookSignatureAsync(Signature, "WH-ID-1", "{}", default));
+    }
+
+    [Fact]
+    public async Task Reembolso_DevuelveLaCapturaDeSuEnlaceUp()
+    {
+        var (gateway, handler) = Create(_ => Json(HttpStatusCode.OK, """
+            { "id": "1Y107995YT783435V", "status": "COMPLETED",
+              "links": [
+                { "href": "https://api.paypal.com/v2/payments/refunds/1Y107995YT783435V", "rel": "self", "method": "GET" },
+                { "href": "https://api.paypal.com/v2/payments/captures/0JF852973C016714D", "rel": "up", "method": "GET" } ] }
+            """));
+        Assert.Equal("0JF852973C016714D", await gateway.GetRefundCaptureIdAsync("1Y107995YT783435V", default));
+        Assert.Contains("GET /v2/payments/refunds/1Y107995YT783435V", handler.Calls);
+    }
+
+    [Fact]
+    public async Task ReembolsoInexistente_DevuelveNull()
+    {
+        var (gateway, _) = Create(_ => Json(HttpStatusCode.NotFound, """{ "name": "RESOURCE_NOT_FOUND" }"""));
+        Assert.Null(await gateway.GetRefundCaptureIdAsync("X", default));
+    }
+
+    [Theory]
+    [InlineData("REFUNDED", false)]
+    [InlineData("PARTIALLY_REFUNDED", false)]
+    [InlineData("DECLINED", false)]
+    [InlineData("PENDING", true)]
+    public async Task OrdenSegunElEstadoDeSuCaptura(string captureStatus, bool creditable)
+    {
+        // Una captura reembolsada o rechazada no se acredita al reintentar; una pendiente sí (si
+        // PayPal después la niega, PAYMENT.CAPTURE.DENIED la revoca).
+        var (gateway, _) = Create(_ => Json(HttpStatusCode.OK, $$"""
+            { "id": "X", "status": "COMPLETED", "purchase_units": [ { "custom_id": "braintrain.coins.pack300|42",
+              "amount": { "currency_code": "USD", "value": "1.99" },
+              "payments": { "captures": [ { "id": "CAP-1", "status": "{{captureStatus}}",
+                "amount": { "currency_code": "USD", "value": "1.99" } } ] } } ] }
+            """));
+        var order = await gateway.GetOrderAsync("X", default);
+        Assert.NotNull(order);
+        Assert.Equal(creditable, order.IsCompleted);
+        Assert.Equal(creditable ? "CAP-1" : null, order.CaptureId);
+    }
 }
