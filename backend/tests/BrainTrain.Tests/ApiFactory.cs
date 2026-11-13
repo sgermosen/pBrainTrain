@@ -5,6 +5,7 @@ using BrainTrain.Api;
 using BrainTrain.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,6 +50,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
+        // El pool de Microsoft.Data.Sqlite deja el archivo abierto y en Windows no se puede
+        // borrar: sin esto cada corrida dejaba sus bases de prueba en %TEMP%.
+        SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
         try { File.Delete(_dbPath); } catch { /* best effort */ }
     }
 }
