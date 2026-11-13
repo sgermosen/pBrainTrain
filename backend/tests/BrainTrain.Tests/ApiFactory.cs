@@ -21,6 +21,12 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Overrides adicionales de configuración (subclases de fixture).</summary>
     protected virtual Dictionary<string, string?> ExtraSettings => [];
 
+    /// <summary>Correos "enviados" por la API (sender falso): de aquí sacan las pruebas los códigos.</summary>
+    public FakeEmailSender Emails { get; } = new();
+
+    /// <summary>false = sin sender falso: queda el SMTP real sin configurar (email_not_configured).</summary>
+    protected virtual bool UseFakeEmail => true;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -44,7 +50,11 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, cfg) =>
             cfg.AddInMemoryCollection(settings));
         builder.ConfigureServices(s =>
-            s.AddSingleton<IPayPalGateway>(new FakePayPalGateway()));
+        {
+            s.AddSingleton<IPayPalGateway>(new FakePayPalGateway());
+            if (UseFakeEmail)
+                s.AddSingleton<IEmailSender>(Emails);
+        });
     }
 
     protected override void Dispose(bool disposing)
@@ -110,6 +120,51 @@ public sealed class FakePayPalGateway : IPayPalGateway
 
     private static PayPalOrder ToOrder(FakeOrder o) =>
         new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.CaptureId, o.CustomId, o.Amount, o.Currency);
+}
+
+/// <summary>
+/// Sender de correo falso: guarda lo que la API "envía" (lo entrega EmailDispatcher en segundo
+/// plano, por eso las pruebas esperan con <see cref="WaitForAsync"/>).
+/// </summary>
+public sealed class FakeEmailSender : IEmailSender
+{
+    private readonly List<EmailMessage> _sent = [];
+
+    public bool IsConfigured => true;
+
+    public IReadOnlyList<EmailMessage> Sent
+    {
+        get { lock (_sent) return _sent.ToList(); }
+    }
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        lock (_sent) _sent.Add(message);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Espera (hasta 10 s) el correo número <paramref name="nth"/> enviado a <paramref name="to"/>.</summary>
+    public async Task<EmailMessage> WaitForAsync(string to, int nth = 1)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var mine = Sent.Where(m => m.To == to).ToList();
+            if (mine.Count >= nth) return mine[nth - 1];
+            if (DateTime.UtcNow > deadline) throw new TimeoutException($"No llegó el correo {nth} a {to}.");
+            await Task.Delay(20);
+        }
+    }
+
+    /// <summary>El código de 6 dígitos que trae el correo.</summary>
+    public static string CodeIn(EmailMessage message) =>
+        System.Text.RegularExpressions.Regex.Match(message.Body, @"\b\d{6}\b").Value;
+}
+
+/// <summary>Sin SMTP configurado: la recuperación por correo queda desactivada.</summary>
+public class NoEmailApiFactory : ApiFactory
+{
+    protected override bool UseFakeEmail => false;
 }
 
 /// <summary>Variante con solo 2 vidas máximas para probar el agotamiento rápido.</summary>

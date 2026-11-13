@@ -28,6 +28,7 @@ builder.Services.Configure<DuelOptions>(builder.Configuration.GetSection(DuelOpt
 builder.Services.Configure<StoreOptions>(builder.Configuration.GetSection(StoreOptions.Section));
 builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.Section));
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.Section));
 
 // ---------- Base de datos: SQLite (dev/pruebas) o PostgreSQL (producción) ----------
 var provider = builder.Configuration["Database:Provider"] ?? "sqlite";
@@ -151,6 +152,10 @@ builder.Services.AddScoped<PayPalCheckoutService>();
 builder.Services.AddHttpClient<FcmPushSender>();
 builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<FcmPushSender>());
 builder.Services.AddHostedService<StreakReminderService>();
+// Correos de la cuenta (código de recuperación): se encolan y los envía EmailDispatcher.
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHostedService<EmailDispatcher>();
 builder.Services.AddHttpClient<HttpPayPalGateway>();
 builder.Services.AddSingleton<IPayPalGateway>(sp =>
     sp.GetRequiredService<HttpPayPalGateway>());

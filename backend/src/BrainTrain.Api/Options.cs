@@ -90,6 +90,37 @@ public sealed class StoreProduct
     public decimal PriceUsd { get; set; }
 }
 
+public sealed class EmailOptions
+{
+    public const string Section = "Email";
+
+    public SmtpOptions Smtp { get; set; } = new();
+}
+
+/// <summary>
+/// Servidor SMTP para los correos de la cuenta (código de recuperación). En producción SIEMPRE por
+/// variables de entorno (Email__Smtp__Host, …). Sin Host y From válidos, el envío queda desactivado.
+/// </summary>
+public sealed class SmtpOptions
+{
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 587;
+
+    /// <summary>Usuario y contraseña del SMTP; vacíos para un relay sin autenticación.</summary>
+    public string User { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+
+    /// <summary>Remitente: "no-reply@dominio" o "BrainTrain &lt;no-reply@dominio&gt;".</summary>
+    public string From { get; set; } = string.Empty;
+
+    /// <summary>STARTTLS (puerto 587). El TLS implícito del puerto 465 no está soportado.</summary>
+    public bool UseSsl { get; set; } = true;
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(Host) && Port is > 0 and <= 65535
+        && System.Net.Mail.MailAddress.TryCreate(From, out _);
+}
+
 public sealed class PayPalOptions
 {
     public const string Section = "PayPal";

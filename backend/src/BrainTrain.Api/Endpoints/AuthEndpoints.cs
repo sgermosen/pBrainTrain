@@ -24,6 +24,18 @@ public static class AuthEndpoints
                 Results.Ok(await auth.UpgradeAsync(http.User.UserId(), req, ct)))
             .RequireAuthorization();
 
+        // Recuperar contraseña (A6): código de 6 dígitos por correo → 202 siempre, exista o no el
+        // correo (503 email_not_configured sin SMTP). Luego código + contraseña nueva → sesión.
+        g.MapPost("/forgot-password", async (ForgotPasswordRequest req, HttpContext http, AuthService auth,
+            CancellationToken ct) =>
+        {
+            await auth.ForgotPasswordAsync(req, http.Request.PreferredLanguage(), ct);
+            return Results.Accepted();
+        });
+
+        g.MapPost("/reset-password", async (ResetPasswordRequest req, AuthService auth, CancellationToken ct) =>
+            Results.Ok(await auth.ResetPasswordAsync(req, ct)));
+
         // Cerrar sesión: revoca el refresh token indicado (o todos con AllDevices) → 204.
         g.MapPost("/logout", async (LogoutRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
             {

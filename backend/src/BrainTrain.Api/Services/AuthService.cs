@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using BrainTrain.Domain;
 using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -9,10 +11,20 @@ namespace BrainTrain.Api.Services;
 public sealed class AuthService(
     AppDbContext db,
     TokenService tokens,
-    IOptions<GameOptions> gameOptions)
+    IOptions<GameOptions> gameOptions,
+    IEmailSender emailSender,
+    EmailQueue emailQueue,
+    ILogger<AuthService> logger)
 {
     private static readonly PasswordHasher<User> Hasher = new();
     private readonly GameOptions _game = gameOptions.Value;
+
+    // ----- Recuperar contraseña: código de 6 dígitos por correo -----
+    internal static readonly TimeSpan ResetCodeLifetime = TimeSpan.FromMinutes(15);
+    internal const int ResetCodeMaxAttempts = 5;
+    /// <summary>Anti-spam y anti-fuerza bruta por cuenta: un correo por minuto y hasta 5 por hora.</summary>
+    internal static readonly TimeSpan ResetCodeCooldown = TimeSpan.FromMinutes(1);
+    internal const int ResetCodesPerHour = 5;
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
@@ -132,6 +144,136 @@ public sealed class AuthService(
         return await IssueAsync(stored.User, ct);
     }
 
+    // ------------------------------------------------------------- recuperar contraseña
+
+    /// <summary>
+    /// Envía (en segundo plano) un código de 6 dígitos al correo, si es de una cuenta. Nunca
+    /// revela si el correo existe: el endpoint responde 202 en todos los casos. Un código nuevo
+    /// reemplaza al anterior; si se pidió hace menos de un minuto, o ya van 5 en la última hora,
+    /// no se envía otro (el vigente sigue sirviendo).
+    /// </summary>
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest req, string language, CancellationToken ct)
+    {
+        if (!emailSender.IsConfigured)
+            throw new GameError(503, "email_not_configured",
+                "La recuperación de contraseña por correo no está disponible por ahora.");
+        var email = NormalizeEmail(req.Email);
+
+        var user = await db.Users.AsNoTracking()
+            .Where(u => u.Email == email)
+            .Select(u => new { u.Id, u.DisplayName })
+            .FirstOrDefaultAsync(ct);
+        if (user is null)
+            return;
+
+        var now = DateTime.UtcNow;
+        var hourAgo = now.AddHours(-1);
+        var recent = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.UserId == user.Id && c.Purpose == AuthCodePurpose.PasswordReset && c.CreatedAtUtc > hourAgo)
+            .Select(c => c.CreatedAtUtc)
+            .ToListAsync(ct);
+        if (recent.Count >= ResetCodesPerHour || recent.Any(t => now - t < ResetCodeCooldown))
+        {
+            logger.LogInformation("Código de recuperación de la cuenta {UserId} no reenviado: límite de envíos", user.Id);
+            return;
+        }
+
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+        await ReplaceCodesAsync(user.Id, AuthCodePurpose.PasswordReset, now, ct);
+        db.AuthCodes.Add(new AuthCode
+        {
+            UserId = user.Id,
+            Purpose = AuthCodePurpose.PasswordReset,
+            CodeHash = tokens.HashAuthCode(ResetCodeInput(user.Id, code)),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now + ResetCodeLifetime
+        });
+        await db.SaveChangesAsync(ct);
+
+        var message = AccountEmails.PasswordReset(email, user.DisplayName, code, language,
+            (int)ResetCodeLifetime.TotalMinutes);
+        if (!emailQueue.TryEnqueue(message))
+            logger.LogWarning("Cola de correos llena: no se envió el código de recuperación de la cuenta {UserId}", user.Id);
+    }
+
+    /// <summary>
+    /// Cambia la contraseña con el código del correo e inicia sesión. 15 minutos y 5 intentos
+    /// por código (el quinto fallo ya responde too_many_attempts); al cambiarla se cierran todas
+    /// las sesiones abiertas (revoca todos los refresh tokens).
+    /// </summary>
+    public async Task<AuthResponse> ResetPasswordAsync(ResetPasswordRequest req, CancellationToken ct)
+    {
+        ValidatePassword(req.NewPassword);
+        var email = (req.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var code = (req.Code ?? string.Empty).Replace(" ", "", StringComparison.Ordinal).Trim();
+
+        var user = email.Length == 0 ? null : await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (user is null)
+            throw InvalidResetCode(); // mismo error que un código malo: no revela si el correo existe
+
+        var now = DateTime.UtcNow;
+        var row = await db.AuthCodes.AsNoTracking()
+            .Where(c => c.UserId == user.Id && c.Purpose == AuthCodePurpose.PasswordReset && c.UsedAtUtc == null)
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+        if (row is null)
+            throw InvalidResetCode();
+        if (row.Attempts >= ResetCodeMaxAttempts)
+            throw TooManyAttempts();
+        if (row.ExpiresAtUtc <= now)
+            throw new GameError(400, "code_expired", "El código venció. Pide uno nuevo.");
+
+        // Reserva el intento de forma atómica: dos envíos simultáneos no pasan del máximo.
+        var reserved = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null && c.Attempts < ResetCodeMaxAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Attempts, c => c.Attempts + 1), ct);
+        if (reserved == 0)
+            throw TooManyAttempts();
+
+        if (!tokens.AuthCodeMatches(row.CodeHash, ResetCodeInput(user.Id, code)))
+            throw row.Attempts + 1 >= ResetCodeMaxAttempts ? TooManyAttempts() : InvalidResetCode();
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var consumed = await db.AuthCodes
+            .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        if (consumed == 0)
+            throw InvalidResetCode(); // otra petición lo usó justo antes
+
+        user.PasswordHash = Hasher.HashPassword(user, req.NewPassword);
+        await db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
+        var response = await IssueAsync(user, ct);
+        await tx.CommitAsync(ct);
+        return response;
+    }
+
+    /// <summary>
+    /// Los códigos vigentes de ese propósito dejan de valer (uno nuevo los reemplaza) y se borran
+    /// los de más de un día del usuario (lo justo para los límites de envío).
+    /// </summary>
+    private async Task ReplaceCodesAsync(long userId, AuthCodePurpose purpose, DateTime now, CancellationToken ct)
+    {
+        await db.AuthCodes
+            .Where(c => c.UserId == userId && c.Purpose == purpose && c.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+        var dayAgo = now.AddDays(-1);
+        await db.AuthCodes
+            .Where(c => c.UserId == userId && c.CreatedAtUtc < dayAgo)
+            .ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>El hash del código de recuperación incluye al usuario: el mismo código en dos cuentas no coincide.</summary>
+    private static string ResetCodeInput(long userId, string code) =>
+        string.Create(CultureInfo.InvariantCulture, $"reset|{userId}|{code}");
+
+    private static GameError InvalidResetCode() =>
+        new(400, "invalid_code", "El código no es correcto. Revísalo o pide uno nuevo.");
+
+    private static GameError TooManyAttempts() =>
+        new(429, "too_many_attempts", "Demasiados intentos con este código. Pide uno nuevo.");
+
     private async Task<AuthResponse> IssueAsync(User user, CancellationToken ct)
     {
         var (plain, entity) = tokens.CreateRefreshToken(user.Id);
@@ -166,9 +308,26 @@ public sealed class AuthService(
 
     private static void ValidateCredentials(string email, string password)
     {
+        NormalizeEmail(email);
+        ValidatePassword(password);
+    }
+
+    /// <summary>Correo en minúsculas y sin espacios (así se guarda). 400 bad_email si no parece un correo.</summary>
+    private static string NormalizeEmail(string? email)
+    {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@') || email.Length > 256)
             throw new GameError(400, "bad_email", "Correo inválido.");
+        return email.Trim().ToLowerInvariant();
+    }
+
+    private static void ValidatePassword(string? password)
+    {
         if (string.IsNullOrEmpty(password) || password.Length < 8)
             throw new GameError(400, "weak_password", "La contraseña debe tener al menos 8 caracteres.");
     }
+
+    /// <summary>¿La contraseña es la de la cuenta? (false si la cuenta no tiene contraseña).</summary>
+    internal static bool PasswordMatches(User user, string? password) =>
+        user.PasswordHash is not null && !string.IsNullOrEmpty(password)
+        && Hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
 }

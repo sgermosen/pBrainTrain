@@ -12,6 +12,10 @@ public sealed record UpgradeRequest(string Email, string Password);
 /// <summary>AllDevices = true revoca todos los refresh tokens del usuario (RefreshToken se ignora).</summary>
 public sealed record LogoutRequest(string RefreshToken, bool AllDevices);
 public sealed record AuthResponse(string AccessToken, string RefreshToken, int ExpiresInSeconds, ProfileDto Profile);
+/// <summary>Pide el código de recuperación por correo → 202 siempre (no revela si el correo existe).</summary>
+public sealed record ForgotPasswordRequest(string Email);
+/// <summary>Código de 6 dígitos del correo + contraseña nueva → AuthResponse (inicia sesión).</summary>
+public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
 
 // ---------- Perfil ----------
 public sealed record LivesDto(int Current, int Max, int SecondsToNextLife);
@@ -146,6 +150,8 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(UpgradeRequest))]
 [JsonSerializable(typeof(LogoutRequest))]
 [JsonSerializable(typeof(AuthResponse))]
+[JsonSerializable(typeof(ForgotPasswordRequest))]
+[JsonSerializable(typeof(ResetPasswordRequest))]
 [JsonSerializable(typeof(ProfileDto))]
 [JsonSerializable(typeof(UpdateProfileRequest))]
 [JsonSerializable(typeof(LivesDto))]
