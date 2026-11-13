@@ -54,6 +54,14 @@ public sealed class GameOptions
     public int SessionExpiryMinutes { get; set; } = 60;
 }
 
+public sealed class DuelOptions
+{
+    public const string Section = "Duels";
+
+    /// <summary>Horas que un duelo puede esperar rival antes de expirar (sin bono para nadie).</summary>
+    public int WaitingExpiryHours { get; set; } = 48;
+}
+
 public sealed class StoreOptions
 {
     public const string Section = "Store";

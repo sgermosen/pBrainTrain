@@ -15,6 +15,7 @@ public sealed class GameService(
     AppDbContext db,
     QuestionCatalog catalog,
     AchievementService achievements,
+    DuelService duels,
     IOptions<GameOptions> options)
 {
     private readonly GameOptions _opt = options.Value;
@@ -287,8 +288,10 @@ public sealed class GameService(
         session.CoinsEarned = coins;
         session.IsPerfect = isPerfect;
 
+        // Duelo: registra mi puntaje y lo cierra si ya está decidido (ambos enviaron, o el otro
+        // abandonó). Si el bono es para mí, se suma a este mismo `user` rastreado.
         if (session.DuelId is { } duelId)
-            await CompleteDuelSideAsync(duelId, user, correct, now, ct);
+            await duels.RecordScoreAsync(duelId, user.Id, correct, now, ct);
 
         var unlocked = await achievements.EvaluateAsync(user, ct);
 
@@ -299,35 +302,6 @@ public sealed class GameService(
             user.Level > levelBefore, user.Level,
             new StreakDto(user.StreakDays, user.BestStreakDays, user.LastActivityDateUtc == today),
             unlocked, results, ProfileMapper.ToDto(user, _opt, now));
-    }
-
-    /// <summary>Escribe mi puntaje en el duelo; si ambos terminaron, cierra y premia al ganador.</summary>
-    private async Task CompleteDuelSideAsync(Guid duelId, User me, int myScore, DateTime now, CancellationToken ct)
-    {
-        var duel = await db.Duels.FirstOrDefaultAsync(d => d.Id == duelId, ct);
-        if (duel is null) return;
-
-        if (duel.ChallengerUserId == me.Id) duel.ChallengerScore = myScore;
-        else if (duel.OpponentUserId == me.Id) duel.OpponentScore = myScore;
-
-        if (duel.ChallengerScore is { } cs && duel.OpponentScore is { } os)
-        {
-            duel.Status = DuelStatus.Complete;
-            duel.CompletedAtUtc = now;
-            if (cs != os)
-            {
-                var winnerId = cs > os ? duel.ChallengerUserId : duel.OpponentUserId!.Value;
-                var winner = winnerId == me.Id
-                    ? me
-                    : await db.Users.FindAsync([winnerId], ct);
-                if (winner is not null)
-                {
-                    winner.Xp += DuelService.WinnerBonusXp;
-                    winner.WeeklyXp += DuelService.WinnerBonusXp;
-                    winner.Level = ProgressionLogic.LevelForXp(winner.Xp);
-                }
-            }
-        }
     }
 
     // -------------------------------------------------------------- helpers

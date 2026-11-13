@@ -24,6 +24,7 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
 // ---------- Opciones ----------
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Section));
 builder.Services.Configure<GameOptions>(builder.Configuration.GetSection(GameOptions.Section));
+builder.Services.Configure<DuelOptions>(builder.Configuration.GetSection(DuelOptions.Section));
 builder.Services.Configure<StoreOptions>(builder.Configuration.GetSection(StoreOptions.Section));
 builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.Section));
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
