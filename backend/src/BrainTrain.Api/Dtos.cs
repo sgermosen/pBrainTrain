@@ -73,6 +73,16 @@ public sealed record AchievementDto(
 public sealed record LeaderboardEntryDto(int Rank, string DisplayName, string AvatarCode, int WeeklyXp, int Level);
 public sealed record LeaderboardDto(IReadOnlyList<LeaderboardEntryDto> Top, int? MyRank, int MyWeeklyXp);
 
+// ---------- Ligas ----------
+/// <summary>
+/// Liga de la semana. PromoteAtXp = XP semanal total para subir a NextTierName (null en Leyenda);
+/// StayXp = XP semanal mínimo para no bajar (0 en Bronce). La liga se evalúa al cerrar la semana
+/// (WeekEndsUtc). RankInDivision/DivisionPlayers: puesto y jugadores de la división esta semana.
+/// </summary>
+public sealed record LeagueStatusDto(
+    int Tier, string Name, int WeeklyXp, int? PromoteAtXp, string? NextTierName, int StayXp,
+    DateTime WeekEndsUtc, int RankInDivision, int DivisionPlayers);
+
 // ---------- Tienda ----------
 public sealed record StoreProductDto(string ProductId, string Name, string Description, int Lives, int Coins, string PriceHint);
 public sealed record StoreCatalogDto(IReadOnlyList<StoreProductDto> Products, int RefillCoinCost);
@@ -172,6 +182,7 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 [JsonSerializable(typeof(PracticePackDto))]
 [JsonSerializable(typeof(List<AchievementDto>))]
 [JsonSerializable(typeof(LeaderboardDto))]
+[JsonSerializable(typeof(LeagueStatusDto))]
 [JsonSerializable(typeof(StoreCatalogDto))]
 [JsonSerializable(typeof(PurchaseRequest))]
 [JsonSerializable(typeof(PurchaseResponse))]

@@ -148,6 +148,7 @@ builder.Services.AddScoped<StoreService>();
 builder.Services.AddSingleton<IPurchaseVerifier, DefaultPurchaseVerifier>();
 builder.Services.AddScoped<MinigameService>();
 builder.Services.AddScoped<QuestService>();
+builder.Services.AddScoped<LeagueService>();
 builder.Services.AddScoped<DuelService>();
 builder.Services.AddScoped<PayPalCheckoutService>();
 builder.Services.AddHttpClient<FcmPushSender>();

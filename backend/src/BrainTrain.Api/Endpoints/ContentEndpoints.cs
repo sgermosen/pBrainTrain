@@ -1,8 +1,4 @@
 using BrainTrain.Api.Services;
-using BrainTrain.Domain;
-using BrainTrain.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Endpoints;
 
@@ -15,40 +11,31 @@ public static class ContentEndpoints
                 Results.Ok((await catalog.GetAsync(ct)).Categories))
             .CacheOutput("content");
 
-        app.MapGet("/api/v1/leaderboard/weekly", async (HttpContext http, AppDbContext db,
-            IOptions<GameOptions> opt, CancellationToken ct) =>
+        // Top 50 de la semana. Sin scope (o scope=global): de todos, como siempre (sin sesión
+        // también). scope=division: solo la liga del jugador esta semana (exige sesión).
+        app.MapGet("/api/v1/leaderboard/weekly", async (HttpContext http, LeagueService leagues, string? scope,
+            CancellationToken ct) =>
         {
-            var week = ProgressionLogic.WeekStart(DateOnly.FromDateTime(DateTime.UtcNow));
-
-            // Top 50 de la semana. La consulta usa el índice (WeekStartUtc, WeeklyXp DESC).
-            var top = await db.Users.AsNoTracking()
-                .Where(u => u.WeekStartUtc == week && u.WeeklyXp > 0)
-                .OrderByDescending(u => u.WeeklyXp).ThenBy(u => u.Id)
-                .Take(50)
-                .Select(u => new { u.DisplayName, u.AvatarCode, u.WeeklyXp, u.Level })
-                .ToListAsync(ct);
-
-            var entries = top.Select((u, i) =>
-                new LeaderboardEntryDto(i + 1, u.DisplayName, u.AvatarCode, u.WeeklyXp, u.Level)).ToList();
-
-            int? myRank = null;
-            var myWeekly = 0;
-            if (http.User.Identity?.IsAuthenticated == true)
+            var division = scope?.Trim().ToLowerInvariant() switch
             {
-                var userId = http.User.UserId();
-                var me = await db.Users.AsNoTracking()
-                    .Where(u => u.Id == userId)
-                    .Select(u => new { u.WeeklyXp, u.WeekStartUtc })
-                    .FirstOrDefaultAsync(ct);
-                if (me is not null && me.WeekStartUtc == week && me.WeeklyXp > 0)
-                {
-                    myWeekly = me.WeeklyXp;
-                    myRank = 1 + await db.Users.AsNoTracking()
-                        .CountAsync(u => u.WeekStartUtc == week && u.WeeklyXp > me.WeeklyXp, ct);
-                }
-            }
+                null or "" or "global" => false,
+                "division" => true,
+                _ => (bool?)null
+            };
+            if (division is null)
+                return Results.Problem(statusCode: 400, title: "bad_scope",
+                    detail: "scope admite \"global\" o \"division\".");
 
-            return Results.Ok(new LeaderboardDto(entries, myRank, myWeekly));
+            long? viewerId = http.User.Identity?.IsAuthenticated == true ? http.User.UserId() : null;
+            if (division.Value && viewerId is null)
+                return Results.Problem(statusCode: 401, title: "no_token", detail: "Inicia sesión para ver tu división.");
+
+            return Results.Ok(await leagues.WeeklyAsync(viewerId, division.Value, ct));
         });
+
+        // Liga del jugador: meta para subir, mínimo para no bajar, cierre de la semana y puesto en su división.
+        app.MapGet("/api/v1/leagues/me", async (HttpContext http, LeagueService leagues, CancellationToken ct) =>
+                Results.Ok(await leagues.StatusAsync(http.User.UserId(), ct)))
+            .RequireAuthorization();
     }
 }
