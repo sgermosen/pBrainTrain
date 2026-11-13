@@ -1,3 +1,4 @@
+using System.Globalization;
 using BrainTrain.Domain;
 using BrainTrain.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -24,13 +25,25 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
         new("q_focus1", "Haz una sesión de enfoque", "🧘", 1, 15, 20),
     ];
 
-    /// <summary>Las 3 misiones de hoy para un usuario (mismo set todo el día).</summary>
-    public static IReadOnlyList<QuestDef> TodayQuests(long userId, DateOnly todayUtc)
-    {
-        var seed = HashCode.Combine(userId, todayUtc.DayNumber, 4801);
-        var rng = new Random(seed);
-        return Catalog.OrderBy(_ => rng.Next()).Take(3).ToList();
-    }
+    /// <summary>Sal del sorteo de misiones (cambiarla re-sortea las de todos los usuarios).</summary>
+    private const string QuestSalt = "quests-v1";
+
+    /// <summary>
+    /// Las 3 misiones de hoy para un usuario: el mismo set y en el mismo orden todo el día, en
+    /// cualquier proceso y tras cualquier reinicio (el índice de cada misión es su bit en
+    /// QuestClaimedMask, así que el orden también importa). Antes se sembraba con
+    /// HashCode.Combine, que cambia en cada arranque: tras un reinicio las misiones cambiaban y
+    /// los bits reclamados apuntaban a otras. Cada misión recibe una clave hash estable de
+    /// (usuario, día, sal, código) y se toman las 3 menores; no depende de System.Random.
+    /// </summary>
+    public static IReadOnlyList<QuestDef> TodayQuests(long userId, DateOnly todayUtc) =>
+        Catalog
+            .Select((quest, index) => (Quest: quest, Index: index, Key: StableHash.Of(string.Create(
+                CultureInfo.InvariantCulture, $"{userId}|{todayUtc.DayNumber}|{QuestSalt}|{quest.Code}"))))
+            .OrderBy(x => x.Key).ThenBy(x => x.Index)
+            .Take(3)
+            .Select(x => x.Quest)
+            .ToList();
 
     private static int ProgressFor(QuestDef def, User user, bool dailyDone, DateOnly todayUtc) => def.Code switch
     {
