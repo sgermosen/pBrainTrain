@@ -33,13 +33,16 @@ builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailO
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 
 // ---------- Base de datos: SQLite (dev/pruebas) o PostgreSQL (producción) ----------
-var provider = builder.Configuration["Database:Provider"] ?? "sqlite";
-builder.Services.AddDbContextPool<AppDbContext>(opt =>
+// El proveedor y la cadena se leen de la configuración final (al crear el primer contexto, no al
+// armar el builder): así también valen los que eligen las pruebas de integración, que agregan su
+// configuración al construir el host (con BT_TEST_POSTGRES corren contra PostgreSQL).
+builder.Services.AddDbContextPool<AppDbContext>((sp, opt) =>
 {
-    if (provider.Equals("postgres", StringComparison.OrdinalIgnoreCase))
-        opt.UseNpgsql(builder.Configuration.GetConnectionString("Postgres"));
+    var config = sp.GetRequiredService<IConfiguration>();
+    if (UsesPostgres(config))
+        opt.UseNpgsql(config.GetConnectionString("Postgres"));
     else
-        opt.UseSqlite(builder.Configuration.GetConnectionString("Sqlite") ?? "Data Source=braintrain.db");
+        opt.UseSqlite(config.GetConnectionString("Sqlite") ?? "Data Source=braintrain.db");
 });
 
 // ---------- Autenticación JWT ----------
@@ -213,7 +216,8 @@ if (app.Configuration.GetValue("Database:AutoMigrate", true))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (provider.Equals("postgres", StringComparison.OrdinalIgnoreCase))
+    // PostgreSQL (producción) aplica las migraciones; SQLite (dev/pruebas) crea el esquema del modelo.
+    if (UsesPostgres(app.Configuration))
         await db.Database.MigrateAsync();
     else
         await db.Database.EnsureCreatedAsync();
@@ -278,6 +282,10 @@ app.MapGet("/account/delete", (IWebHostEnvironment env) =>
 });
 
 app.Run();
+
+// Database:Provider = "postgres" → PostgreSQL; cualquier otro valor (o ninguno) → SQLite.
+static bool UsesPostgres(IConfiguration config) =>
+    string.Equals(config["Database:Provider"], "postgres", StringComparison.OrdinalIgnoreCase);
 
 /// <summary>Health check ligero: una consulta mínima a la base.</summary>
 public sealed class DbHealthCheck(AppDbContext db) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
