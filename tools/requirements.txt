@@ -1,0 +1,9 @@
+# Dependencias de los generadores de tools/:  python -m pip install -r tools/requirements.txt
+# (en macOS/Linux sirve igual con python3).
+numpy>=1.24    # generate_focus_audio.py y generate_sfx.py
+pillow>=9.0    # generate_image_questions.py y generate_spotdiff.py (recorte de las capturas)
+
+# Los generadores con imágenes necesitan además un Chromium. Si no hay Chrome ni Edge en el
+# sistema, se puede usar el de Playwright:
+#   python -m pip install playwright
+#   python -m playwright install chromium

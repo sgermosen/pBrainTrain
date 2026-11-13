@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Efectos de sonido procedurales de BrainTrain (cero copyright).
 
-Uso:  python3 tools/generate_sfx.py
+Requisitos: numpy (python -m pip install -r tools/requirements.txt).
+Uso:  python tools/generate_sfx.py   (o python3; en Windows también py)
 Salida: mobile/src/BrainTrain.App/Resources/Raw/sfx/*.wav (mono 22.05 kHz)
 """
 import os

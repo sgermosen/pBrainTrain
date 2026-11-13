@@ -5,11 +5,11 @@ Todos los sonidos son sintéticos (cero copyright) y están diseñados como
 loops perfectos: los ruidos se cierran con crossfade y los binaurales usan
 frecuencias con ciclos enteros dentro de la duración del loop.
 
-Uso:  python3 tools/generate_focus_audio.py
+Requisitos: numpy (python -m pip install -r tools/requirements.txt).
+Uso:  python tools/generate_focus_audio.py   (o python3; en Windows también py)
 Salida: mobile/src/BrainTrain.App/Resources/Raw/focus/*.wav
 """
 import os
-import struct
 import wave
 
 import numpy as np
