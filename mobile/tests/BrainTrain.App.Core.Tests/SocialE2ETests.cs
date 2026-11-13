@@ -164,7 +164,11 @@ public class SocialE2ETests : IClassFixture<BackendFixture>
     [Fact]
     public async Task Practica_DescargaPack_YFuncionaOfflineConCache()
     {
-        var (api, _) = await LoggedGuestAsync();
+        // A3: el repaso solo trae preguntas de partidas ya completadas, así que primero se juega una.
+        var (api, nav) = await LoggedGuestAsync();
+        var flow = new GameFlow();
+        await new HomeViewModel(api, flow, nav).PlayQuickCommand.ExecuteAsync(null);
+        await PlayCurrentGameAsync(api, flow, nav);
         var prefs = new InMemoryPreferences();
 
         // Con conexión: descarga el pack y responde con feedback instantáneo.
@@ -191,19 +195,26 @@ public class SocialE2ETests : IClassFixture<BackendFixture>
     }
 
     [Fact]
-    public async Task PackDePractica_IncluyeRespuestasYExplicaciones()
+    public async Task PackDePractica_SonLasPreguntasDeLaPartida_ConRespuestasYExplicaciones()
     {
-        var (api, _) = await LoggedGuestAsync();
+        // A3: antes el pack traía 20 preguntas cualesquiera del banco; ahora son exactamente las que el
+        // jugador vio en sus partidas completadas (con la respuesta que ya se le reveló).
+        var (api, nav) = await LoggedGuestAsync();
+        var flow = new GameFlow();
+        await new HomeViewModel(api, flow, nav).PlayQuickCommand.ExecuteAsync(null);
+        var served = flow.CurrentGame!.Questions.Select(q => q.Id).ToHashSet();
+        await PlayCurrentGameAsync(api, flow, nav);
+
         var pack = await api.GetPracticePackAsync(20);
-        Assert.Equal(20, pack.Questions.Count);
+        Assert.Equal(served.Count, pack.AvailableCount);
+        Assert.Equal(served, pack.Questions.Select(q => q.Id).ToHashSet());
         Assert.All(pack.Questions, q =>
         {
             Assert.Contains(q.Choices, c => c.Id == q.CorrectChoiceId);
             Assert.False(string.IsNullOrEmpty(q.Explanation));
+            // Si trae imagen, viaja con su URL relativa a la API (como en el quiz).
+            Assert.True(q.ImageUrl is null || ApiClient.IsRelativeApiPath(q.ImageUrl));
         });
-        // Las preguntas con imagen del seed viajan con su URL relativa.
-        var all = await api.GetPracticePackAsync(80);
-        Assert.Contains(all.Questions, q => q.ImageUrl is not null);
     }
 
     [Fact]

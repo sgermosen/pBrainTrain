@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -40,8 +41,16 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
     };
 
     private string? _accessToken;
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
 
     public bool HasSession { get; private set; }
+
+    /// <summary>
+    /// El servidor ya no acepta la sesión guardada: el refresh token fue revocado (se cambió la contraseña,
+    /// se cerró la sesión en todos los dispositivos o se borró la cuenta). La sesión local ya se olvidó;
+    /// la app vuelve a la pantalla de entrada.
+    /// </summary>
+    public event EventHandler? SessionExpired;
 
     /// <summary>Base absoluta para componer URLs de imágenes servidas por la API.</summary>
     public string BaseUrl => http.BaseAddress?.ToString() ?? "";
@@ -63,14 +72,91 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
     public Task<AuthResponse> LoginAsync(string email, string password, CancellationToken ct = default) =>
         AuthCallAsync("api/v1/auth/login", new LoginRequest(email, password), ct);
 
-    public Task<AuthResponse> UpgradeAsync(string email, string password, CancellationToken ct = default) =>
-        AuthCallAsync("api/v1/auth/upgrade", new UpgradeRequest(email, password), ct, authorized: true);
+    public async Task<AuthResponse> UpgradeAsync(string email, string password, CancellationToken ct = default)
+    {
+        var body = new UpgradeRequest(email, password);
+        var usedToken = _accessToken;
+        try
+        {
+            return await AuthCallAsync("api/v1/auth/upgrade", body, ct, authorized: true);
+        }
+        catch (ApiException e) when (e.Status == 401 && e.Code != "user_not_found")
+        {
+            // Access token vencido (la pantalla quedó abierta un rato): refresca una vez y reintenta.
+            if (!await TryRefreshAsync(ct, usedToken))
+                throw;
+            return await AuthCallAsync("api/v1/auth/upgrade", body, ct, authorized: true);
+        }
+    }
 
-    public async Task LogoutAsync()
+    /// <summary>
+    /// Cierra la sesión: pide al servidor que revoque el refresh token de este teléfono (o todos los de la
+    /// cuenta con <paramref name="allDevices"/>) y después borra los tokens locales. Los errores de red o
+    /// del servidor se ignoran: la sesión local se cierra siempre (el access token vence solo).
+    /// </summary>
+    public async Task LogoutAsync(bool allDevices = false, CancellationToken ct = default)
+    {
+        try
+        {
+            if (_accessToken is not null)
+            {
+                var (resp, usedToken) = await SendLogoutAsync(allDevices, ct);
+                // Access token vencido: refresca y revoca el refresh token NUEVO (el viejo ya quedó revocado).
+                if (resp.StatusCode == HttpStatusCode.Unauthorized && await TryRefreshAsync(ct, usedToken, notifyExpired: false))
+                {
+                    resp.Dispose();
+                    (resp, _) = await SendLogoutAsync(allDevices, ct);
+                }
+                resp.Dispose();
+            }
+        }
+        catch (HttpRequestException) { /* sin red: igual se cierra la sesión local */ }
+        catch (OperationCanceledException) { /* tiempo agotado o cancelado: ídem */ }
+        finally
+        {
+            await ForgetSessionAsync();
+        }
+    }
+
+    private async Task<(HttpResponseMessage Response, string? AccessToken)> SendLogoutAsync(bool allDevices, CancellationToken ct)
+    {
+        var (_, refresh) = await tokens.LoadAsync();
+        return await SendAuthorizedAsync(HttpMethod.Post, "api/v1/auth/logout",
+            new LogoutRequest(refresh ?? string.Empty, allDevices), ct);
+    }
+
+    /// <summary>Olvida la sesión en este teléfono (sin avisar al servidor).</summary>
+    internal async Task ForgetSessionAsync()
     {
         _accessToken = null;
         HasSession = false;
         await tokens.ClearAsync();
+    }
+
+    /// <summary>Pide el código de recuperación por correo. El servidor responde 202 exista o no la cuenta.</summary>
+    public Task ForgotPasswordAsync(string email, CancellationToken ct = default) =>
+        PostAnonymousAsync("api/v1/auth/forgot-password", new ForgotPasswordRequest(email), ct);
+
+    /// <summary>Cambia la contraseña con el código del correo e inicia sesión (las demás sesiones se cierran).</summary>
+    public Task<AuthResponse> ResetPasswordAsync(string email, string code, string newPassword, CancellationToken ct = default) =>
+        AuthCallAsync("api/v1/auth/reset-password", new ResetPasswordRequest(email, code, newPassword), ct);
+
+    /// <summary>Código de un solo uso (10 min) para entrar al portal web con esta cuenta, también como invitado.</summary>
+    public Task<PortalCodeResponse> CreatePortalCodeAsync(CancellationToken ct = default) =>
+        SendAsync<PortalCodeResponse>(HttpMethod.Post, "api/v1/auth/portal-code", new { }, ct);
+
+    /// <summary>Canje del código de la app por una sesión: lo hace el portal web (aquí, para pruebas y herramientas).</summary>
+    public Task<AuthResponse> PortalLoginAsync(string code, CancellationToken ct = default) =>
+        AuthCallAsync("api/v1/auth/portal-login", new PortalLoginRequest(code), ct);
+
+    /// <summary>
+    /// Borra la cuenta y todo lo suyo en el servidor (con email exige la contraseña: 400 invalid_password).
+    /// Si se borró, la sesión local también se olvida.
+    /// </summary>
+    public async Task DeleteAccountAsync(string? password, CancellationToken ct = default)
+    {
+        await SendAsync<object?>(HttpMethod.Post, "api/v1/me/delete", new DeleteAccountRequest(password), ct, allowEmpty: true);
+        await ForgetSessionAsync();
     }
 
     private async Task<AuthResponse> AuthCallAsync<TReq>(string url, TReq body, CancellationToken ct, bool authorized = false)
@@ -88,6 +174,13 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
         HasSession = true;
         await tokens.SaveAsync(auth.AccessToken, auth.RefreshToken);
         return auth;
+    }
+
+    private async Task PostAnonymousAsync<TReq>(string url, TReq body, CancellationToken ct)
+    {
+        using var resp = await http.PostAsync(url, JsonContent.Create(body, options: Json), ct);
+        if (!resp.IsSuccessStatusCode)
+            await ReadAsync<object?>(resp, ct); // lanza ApiException con el problema del servidor
     }
 
     // ---------------- Juego ----------------
@@ -112,8 +205,15 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
     public Task<List<AchievementDto>> GetAchievementsAsync(CancellationToken ct = default) =>
         GetAsync<List<AchievementDto>>("api/v1/me/achievements", ct);
 
-    public Task<LeaderboardDto> GetLeaderboardAsync(CancellationToken ct = default) =>
-        GetAsync<LeaderboardDto>("api/v1/leaderboard/weekly", ct);
+    /// <summary>Top 50 de la semana: global, o solo la división del jugador (<see cref="LeaderboardScopes.Division"/>).</summary>
+    public Task<LeaderboardDto> GetLeaderboardAsync(string scope = LeaderboardScopes.Global, CancellationToken ct = default) =>
+        GetAsync<LeaderboardDto>(scope == LeaderboardScopes.Division
+            ? "api/v1/leaderboard/weekly?scope=division"
+            : "api/v1/leaderboard/weekly", ct);
+
+    /// <summary>Liga del jugador: meta para subir, mínimo para no bajar, cierre de la semana y puesto en su división.</summary>
+    public Task<LeagueStatusDto> GetLeagueStatusAsync(CancellationToken ct = default) =>
+        GetAsync<LeagueStatusDto>("api/v1/leagues/me", ct);
 
     public Task<StoreCatalogDto> GetStoreCatalogAsync(CancellationToken ct = default) =>
         GetAsync<StoreCatalogDto>("api/v1/store/catalog", ct);
@@ -161,8 +261,40 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
     public Task<SkillsDto> GetSkillsAsync(CancellationToken ct = default) =>
         GetAsync<SkillsDto>("api/v1/me/skills", ct);
 
+    /// <summary>
+    /// Repaso: preguntas (con respuesta) de las partidas que el jugador ya completó; vacío si aún no hay.
+    /// Exige sesión y admite un pack cada 2 minutos (429 practice_rate_limited).
+    /// </summary>
     public Task<PracticePackDto> GetPracticePackAsync(int count = 40, CancellationToken ct = default) =>
-        GetAsync<PracticePackDto>($"api/v1/practice/pack?count={count}", ct);
+        GetAsync<PracticePackDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/practice/pack?count={count}"), ct);
+
+    /// <summary>Tope de tamaño de una imagen de pregunta descargada (las del admin pesan 1 MB como máximo).</summary>
+    internal const int MaxImageBytes = 2 * 1024 * 1024;
+
+    /// <summary>
+    /// Descarga una imagen de pregunta servida por la API (<paramref name="relativeUrl"/> como "img/q/p1.png").
+    /// null si no es una ruta relativa, no existe, no es una imagen o pesa demasiado.
+    /// </summary>
+    internal async Task<byte[]?> GetImageBytesAsync(string relativeUrl, CancellationToken ct = default)
+    {
+        if (!IsRelativeApiPath(relativeUrl))
+            return null;
+        using var resp = await http.GetAsync(relativeUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!resp.IsSuccessStatusCode
+            || resp.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true
+            || resp.Content.Headers.ContentLength > MaxImageBytes)
+            return null;
+        var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
+        return bytes.Length is > 0 and <= MaxImageBytes ? bytes : null;
+    }
+
+    /// <summary>Ruta relativa a la API ("img/q/p1.png"): sin esquema, sin "//" inicial y sin "..".</summary>
+    internal static bool IsRelativeApiPath(string? path) =>
+        !string.IsNullOrWhiteSpace(path)
+        && !path.StartsWith('/') && !path.StartsWith('\\')
+        && !path.Contains("..", StringComparison.Ordinal)
+        && !path.Contains(':', StringComparison.Ordinal)
+        && Uri.TryCreate(path, UriKind.Relative, out _);
 
     public Task<FocusResultDto> CompleteFocusAsync(string kind, int seconds, CancellationToken ct = default) =>
         SendAsync<FocusResultDto>(HttpMethod.Post, "api/v1/focus/complete",
@@ -177,13 +309,13 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
 
     private async Task<T> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken ct, bool allowEmpty = false)
     {
-        var resp = await SendAuthorizedAsync(method, url, body, ct);
+        var (resp, usedToken) = await SendAuthorizedAsync(method, url, body, ct);
 
         // Access token expirado: refresca una vez y reintenta.
-        if (resp.StatusCode == HttpStatusCode.Unauthorized && await TryRefreshAsync(ct))
+        if (resp.StatusCode == HttpStatusCode.Unauthorized && await TryRefreshAsync(ct, usedToken))
         {
             resp.Dispose();
-            resp = await SendAuthorizedAsync(method, url, body, ct);
+            (resp, _) = await SendAuthorizedAsync(method, url, body, ct);
         }
 
         using (resp)
@@ -194,24 +326,46 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
         }
     }
 
-    private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string url, object? body, CancellationToken ct)
+    /// <summary>Envía con el access token actual; devuelve también el token con el que salió el pedido.</summary>
+    private async Task<(HttpResponseMessage Response, string? AccessToken)> SendAuthorizedAsync(
+        HttpMethod method, string url, object? body, CancellationToken ct)
     {
+        var token = _accessToken;
         using var req = new HttpRequestMessage(method, url);
         if (body is not null)
             req.Content = JsonContent.Create(body, options: Json);
-        if (_accessToken is not null)
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
-        return await http.SendAsync(req, ct);
+        if (token is not null)
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return (await http.SendAsync(req, ct), token);
     }
 
-    private async Task<bool> TryRefreshAsync(CancellationToken ct)
+    /// <summary>
+    /// Renueva el access token con el refresh token guardado. Un refresco a la vez: el servidor rota el refresh
+    /// token en cada uso, así que si dos pedidos encuentran vencido el mismo access token, el segundo espera y
+    /// usa el token que obtuvo el primero (con el refresh viejo el servidor respondería 401 y la sesión se
+    /// perdería sin motivo). Un 401 del propio refresco sí significa que la sesión ya no sirve.
+    /// </summary>
+    /// <param name="failedAccessToken">Token con el que falló el pedido; si ya no es el actual, otro pedido refrescó.</param>
+    private async Task<bool> TryRefreshAsync(CancellationToken ct, string? failedAccessToken, bool notifyExpired = true)
     {
-        var (_, refresh) = await tokens.LoadAsync();
-        if (refresh is null) return false;
+        await _refreshGate.WaitAsync(ct);
         try
         {
+            if (_accessToken is not null && _accessToken != failedAccessToken)
+                return true; // otro pedido ya lo renovó mientras este esperaba
+
+            var (_, refresh) = await tokens.LoadAsync();
+            if (refresh is null) return false;
             using var resp = await http.PostAsync("api/v1/auth/refresh",
                 JsonContent.Create(new RefreshRequest(refresh), options: Json), ct);
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // Refresh revocado o vencido: esta sesión ya no sirve en ningún caso.
+                await ForgetSessionAsync();
+                if (notifyExpired)
+                    SessionExpired?.Invoke(this, EventArgs.Empty);
+                return false;
+            }
             if (!resp.IsSuccessStatusCode) return false;
             var auth = (await resp.Content.ReadFromJsonAsync<AuthResponse>(Json, ct))!;
             _accessToken = auth.AccessToken;
@@ -221,6 +375,10 @@ public sealed class ApiClient(HttpClient http, ITokenStore tokens)
         catch (HttpRequestException)
         {
             return false;
+        }
+        finally
+        {
+            _refreshGate.Release();
         }
     }
 
