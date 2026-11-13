@@ -39,6 +39,9 @@ public class NameModerationTests
     [InlineData("a$$")]
     [InlineData("cu1o")]          // el 1 también como "l"
     [InlineData("Puta123")]       // dígitos pegados al final
+    [InlineData("Puta1")]
+    [InlineData("a55hole")]       // dos dígitos seguidos sí son leetspeak
+    [InlineData("1d10ta")]
     // Separadores y adornos
     [InlineData("p u t a")]
     [InlineData("p.u.t.a")]
@@ -156,11 +159,15 @@ public class NameModerationTests
     [InlineData("Nigeria")]
     [InlineData("Año Nuevo")]
     [InlineData("Mapu Tadeo")]
-    // Números y puntos normales
+    // Números y puntos normales (3+ dígitos son un número, no leetspeak)
     [InlineData("Dr.House")]
     [InlineData("Agente 007")]
     [InlineData("Leo 2015")]
     [InlineData("Sofía_2012")]
+    [InlineData("Jugador2455")]
+    [InlineData("Lucas 717")]
+    [InlineData("Ana455")]
+    [InlineData("Mia 5318")]
     public void Permite_NombresNormales(string name)
     {
         Assert.Equal(NameRejection.None, NameModeration.Check(name));
@@ -194,13 +201,18 @@ public class NameModerationTests
     }
 
     [Fact]
-    public void NombreNeutro_TieneElFormatoJugadorYPasaLaModeracion()
+    public void NombreNeutro_TieneElFormatoJugador()
     {
         for (var i = 0; i < 50; i++)
-        {
-            var name = DisplayNames.RandomPlayerName();
-            Assert.Matches(@"^Jugador\d{4}$", name);
-            Assert.True(NameModeration.IsAllowed(name));
-        }
+            Assert.Matches(@"^Jugador\d{4}$", DisplayNames.RandomPlayerName());
+    }
+
+    [Fact]
+    public void TodosLosNombresNeutros_PasanLaModeracion()
+    {
+        // Los 9000 posibles: los usan los invitados sin nombre y el reseteo del admin.
+        var rejected = Enumerable.Range(1000, 9000).Select(n => $"Jugador{n}")
+            .Where(name => !NameModeration.IsAllowed(name)).ToList();
+        Assert.Empty(rejected);
     }
 }

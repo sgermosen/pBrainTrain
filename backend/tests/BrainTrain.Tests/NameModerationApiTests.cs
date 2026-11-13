@@ -95,10 +95,22 @@ public class NameModerationApiTests : IClassFixture<ApiFactory>
         Assert.Equal("Explorador", upgraded.Profile.DisplayName);
     }
 
+    /// <summary>
+    /// Sufijo único solo de letras: con dígitos hex al azar, 7+ dígitos (≈13 % de las veces) se
+    /// leerían como un teléfono y el registro se rechazaría con razón.
+    /// </summary>
+    private static string LetterTag()
+    {
+        string tag;
+        do tag = new string(Guid.NewGuid().ToString("N")[..8].Select(c => (char)('a' + Convert.ToInt32(c.ToString(), 16))).ToArray());
+        while (!BrainTrain.Api.Services.NameModeration.IsAllowed($"Lupita {tag}"));
+        return tag;
+    }
+
     [Fact]
     public async Task Admin_BuscaUsuariosPorNombreEmailEId_Paginado()
     {
-        var tag = Guid.NewGuid().ToString("N")[..8];
+        var tag = LetterTag();
         var client = _factory.CreateClient();
         var email = $"busca{tag}@test.com";
         var reg = await (await client.PostJson("/api/v1/auth/register",

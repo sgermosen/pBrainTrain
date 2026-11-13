@@ -20,9 +20,10 @@ public enum NameRejection
 /// (ES/EN/PT) y cualquier dato de contacto (URLs, emails y teléfonos de 7 o más dígitos).
 ///
 /// Normalización: minúsculas, sin acentos (NFKD), sin invisibles, homóglifos cirílicos/griegos
-/// a latinos y leetspeak (0→o 1→i 3→e 4→a 5→s 7→t @→a $→s !→i); lo que no es letra separa.
+/// a latinos y leetspeak (0→o 1→i 3→e 4→a 5→s 7→t @→a $→s !→i) en dígitos sueltos (1–2
+/// seguidos; 3 o más son un número: "Jugador2455" no es "ass"); lo que no es letra separa.
 /// Se revisan tres lecturas: con el 1 como "i", con el 1 como "l" ("cu1o") y con los dígitos
-/// como separadores ("Puta123"). Luego:
+/// como separadores ("Puta1"). Luego:
 ///  • palabras inequívocas (<see cref="Anywhere"/>): en cualquier parte del texto sin
 ///    separadores, uniendo las palabras a través de trocitos de 1–2 letras ("f u c k",
 ///    "mier da", "hijo de puta") pero sin pegar palabras largas entre sí ("Heidi Otazu" no se
@@ -162,16 +163,29 @@ public static partial class NameModeration
             decomposed = text; // surrogados sueltos (texto inválido): se revisa tal cual
         }
 
-        var sb = new StringBuilder(decomposed.Length);
-        foreach (var raw in decomposed)
+        // El leetspeak cambia dígitos sueltos dentro de una palabra ("p0rn", "m13rda", "a55hole");
+        // 3 o más dígitos seguidos son un número y no se leen como letras: si no, "Jugador2455"
+        // o "Lucas 717" se leerían "ass" y "tit".
+        var inNumber = new bool[decomposed.Length];
+        for (var i = 0; i < decomposed.Length;)
         {
+            var end = i;
+            while (end < decomposed.Length && char.IsAsciiDigit(decomposed[end])) end++;
+            if (end - i >= 3) Array.Fill(inNumber, true, i, end - i);
+            i = Math.Max(end, i + 1);
+        }
+
+        var sb = new StringBuilder(decomposed.Length);
+        for (var i = 0; i < decomposed.Length; i++)
+        {
+            var raw = decomposed[i];
             var category = CharUnicodeInfo.GetUnicodeCategory(raw);
             if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark
                 or UnicodeCategory.EnclosingMark or UnicodeCategory.Format)
                 continue; // acentos (á→a, ñ→n, ç→c) e invisibles (zero-width): no separan
 
             var c = char.ToLowerInvariant(raw);
-            if (reading == Reading.DigitsApart && char.IsAsciiDigit(c))
+            if ((reading == Reading.DigitsApart || inNumber[i]) && char.IsAsciiDigit(c))
                 c = ' ';
             c = c switch
             {
