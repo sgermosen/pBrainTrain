@@ -119,7 +119,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .car { position: absolute; z-index: 1; left: 0; bottom: 18px; transform-origin: 0 100%; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); pointer-events: none; }
 .plate { position: absolute; z-index: 1; top: 0; bottom: 22px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; line-height: 1.12; }
 .plate b { font: min(1.5rem, 8vw)/1 var(--display); }
-.plate small { font-size: .8125rem; font-weight: 800; }
+.plate small { font-size: min(.8125rem, 4.6vw); font-weight: 800; }
 .plate small.gold { background: var(--sun); color: #4B2400; border-radius: 9px; padding: 2px 8px; margin-left: -2px; }
 .plate small.hot { background: var(--ink); color: #fff; border-radius: 9px; padding: 2px 8px; margin-left: -2px; }
 .away { position: absolute; z-index: 2; right: 10px; top: calc(-9px + var(--n) * 26px); display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px 0 4px; border-radius: 14px; background: var(--ink); color: #fff; font-size: .8125rem; font-weight: 800; }
@@ -129,7 +129,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px calc(12px + var(--bottom)); }
 .foot-face { flex: none; width: 54px; height: 52px; }
-.tip { position: relative; flex: 1; padding: 9px 13px; border-radius: 18px; background: #fff; font-size: .9375rem; line-height: 1.25; box-shadow: 0 4px 0 rgba(43, 22, 80, .13); }
+.tip { position: relative; flex: 1; padding: 9px 13px; border-radius: 18px; background: #fff; font-size: min(.9375rem, 5vw); line-height: 1.25; box-shadow: 0 4px 0 rgba(43, 22, 80, .13); }
 .tip::before { content: ''; position: absolute; left: -6px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: inherit; transform: rotate(45deg); }
 .tip:empty { visibility: hidden; }
 
@@ -143,10 +143,10 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .count span { width: 16px; height: 16px; }
 .tool:disabled { opacity: .45; }
 .tool.armed { opacity: 1; background: #FFE1E7; }
-.tool-shunt { flex: none; flex-direction: column; justify-content: center; gap: 0; width: 82px; min-height: 58px; background: #fff; box-shadow: 0 4px 0 rgba(43, 22, 80, .13); text-align: center; }
+.tool-shunt { flex: none; flex-direction: column; justify-content: center; gap: 0; min-width: 82px; min-height: 58px; background: #fff; box-shadow: 0 4px 0 rgba(43, 22, 80, .13); text-align: center; }
 .tool-shunt.down { transform: translateY(3px); box-shadow: 0 1px 0 rgba(43, 22, 80, .13); }
 .tool-shunt small { display: none; }
-.tool-shunt b { font-size: .9375rem; }
+.tool-shunt b { font-size: min(.9375rem, 5vw); }
 .shunting .tool-shunt { background: var(--ink); color: #fff; }
 
 /* ---------- Cards ---------- */
@@ -404,7 +404,7 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .stars { position: absolute; top: 52px; display: flex; }
 .stars svg { width: 24px; height: 24px; }
 .stars svg:nth-child(2) { margin: 5px -2px 0; }
-.sign { position: absolute; top: 80px; white-space: nowrap; font-size: 0.8125rem; font-weight: 900; line-height: 1; padding: 5px 10px; border-radius: 10px; background: #fff; box-shadow: 0 3px 0 rgba(43, 22, 80, .16); }
+.sign { position: absolute; top: 80px; white-space: nowrap; font-size: min(0.8125rem, 17px); font-weight: 900; line-height: 1; padding: 5px 10px; border-radius: 10px; background: #fff; box-shadow: 0 3px 0 rgba(43, 22, 80, .16); }
 .node.locked .sign { display: none; }
 .token { position: absolute; left: 0; top: 0; width: 122px; height: 88px; transform-origin: 0 0; pointer-events: none; z-index: 2; }
 .token svg { animation: idle 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -509,7 +509,7 @@ button.today .ring { width: 40px; height: 40px; } button.today .ring b { font-si
   .cheer { top: calc(58px + var(--top)); font-size: 1.875rem; } .cheer[data-heat='2'] b, .cheer[data-heat='3'] b { font-size: 2.125rem; }
   .big-word { font-size: 2.75rem; }
   .card, .card-roll { gap: 8px; } .tool { min-height: 42px; } .tool .art { height: 26px; }
-  .sidings { gap: 11px; padding-top: 10px; } .plate b { font-size: min(1.3125rem, 8vw); } .foot { padding-top: 2px; padding-bottom: calc(9px + var(--bottom)); } .tip { font-size: .875rem; padding: 7px 11px; }
+  .sidings { gap: 11px; padding-top: 10px; } .plate b { font-size: min(1.3125rem, 8vw); } .foot { padding-top: 2px; padding-bottom: calc(9px + var(--bottom)); } .tip { font-size: min(.875rem, 5vw); padding: 7px 11px; }
   .logo { top: 5%; }
   .paint > span { width: 52px; height: 38px; } .train-art { height: 84px; }
   .inspector-art { width: 104px; height: 104px; }
