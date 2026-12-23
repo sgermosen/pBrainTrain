@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
@@ -143,6 +144,8 @@ builder.Services.AddResponseCompression(o =>
 });
 
 // ---------- Servicios de la aplicación ----------
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<GameClock>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<QuestionCatalog>();
 builder.Services.AddScoped<AuthService>();

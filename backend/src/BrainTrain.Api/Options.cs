@@ -52,6 +52,12 @@ public sealed class GameOptions
 
     /// <summary>Tiempo máximo de vida de una sesión abierta.</summary>
     public int SessionExpiryMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// UTC offset of the midnight at which the day of the game changes, for every player: -4 is Santo
+    /// Domingo. Deploy a change of this value while both offsets are on the same date.
+    /// </summary>
+    public int DayOffsetHours { get; set; } = -4;
 }
 
 /// <summary>Anuncios recompensados de AdMob (C5).</summary>

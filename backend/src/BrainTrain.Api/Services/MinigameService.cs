@@ -17,7 +17,8 @@ public sealed record MinigameDef(
         Math.Min(MaxXpPerSession, Math.Clamp(score, 0, MaxScore) * XpNum / XpDen);
 }
 
-public sealed class MinigameService(AppDbContext db, AchievementService achievements, IOptions<GameOptions> options)
+public sealed class MinigameService(
+    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
 {
     private readonly GameOptions _opt = options.Value;
 
@@ -72,11 +73,10 @@ public sealed class MinigameService(AppDbContext db, AchievementService achievem
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(now);
+        var now = clock.UtcNow;
+        var today = clock.DayOf(now);
 
-        // Tope diario de XP por minijuegos (reinicio perezoso por fecha).
-        if (user.MinigameDateUtc != today)
+        if (ProgressionLogic.IsNewDay(user.MinigameDateUtc, today))
         {
             user.MinigameDateUtc = today;
             user.MinigameXpToday = 0;
@@ -105,13 +105,11 @@ public sealed class MinigameService(AppDbContext db, AchievementService achievem
             coins += reward;
         }
 
-        await achievements.EvaluateAsync(user, ct);
+        await achievements.EvaluateAsync(user, now, ct);
         await db.SaveChangesAsync(ct);
 
+        var profile = ProfileMapper.ToDto(user, _opt, now, today);
         return new MinigameResultDto(
-            xp, coins,
-            Math.Max(0, _opt.MinigameDailyXpCap - user.MinigameXpToday),
-            new StreakDto(user.StreakDays, user.BestStreakDays, user.LastActivityDateUtc == today),
-            ProfileMapper.ToDto(user, _opt, now));
+            xp, coins, Math.Max(0, _opt.MinigameDailyXpCap - user.MinigameXpToday), profile.Streak, profile);
     }
 }

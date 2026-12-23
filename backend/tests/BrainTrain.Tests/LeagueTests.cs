@@ -6,6 +6,7 @@ using BrainTrain.Domain;
 using BrainTrain.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Tests;
 
@@ -32,12 +33,13 @@ public class LeagueLogicTests
     }
 
     [Fact]
-    public void LaSemanaCierraElLunesSiguienteALas0Utc()
+    public void TheWeekEnds_WhenTheNextMondayStartsInSantoDomingo()
     {
-        var end = ProgressionLogic.WeekEndsUtc(Thursday);
-        Assert.Equal(new DateTime(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc), end);
+        var clock = new GameClock(TimeProvider.System, Options.Create(new GameOptions()));
+        var end = clock.WeekEndsUtc(Thursday);
+        Assert.Equal(new DateTime(2026, 11, 16, 4, 0, 0, DateTimeKind.Utc), end);
         Assert.Equal(DateTimeKind.Utc, end.Kind);
-        Assert.Equal(new DateTime(2026, 11, 23, 0, 0, 0, DateTimeKind.Utc), ProgressionLogic.WeekEndsUtc(new DateOnly(2026, 11, 16)));
+        Assert.Equal(new DateTime(2026, 11, 23, 4, 0, 0, DateTimeKind.Utc), clock.WeekEndsUtc(new DateOnly(2026, 11, 16)));
     }
 
     [Fact]
@@ -55,7 +57,9 @@ public class LeagueTests : IClassFixture<ApiFactory>
 
     public LeagueTests(ApiFactory factory) => _factory = factory;
 
-    private static DateOnly ThisWeek => ProgressionLogic.WeekStart(DateOnly.FromDateTime(DateTime.UtcNow));
+    private GameClock Clock => _factory.Services.GetRequiredService<GameClock>();
+
+    private DateOnly ThisWeek => ProgressionLogic.WeekStart(Clock.Today);
 
     private async Task<(HttpClient Client, long Id)> PlayerAsync(string name, int tier, int weeklyXp, DateOnly? weekStart = null)
     {
@@ -91,7 +95,7 @@ public class LeagueTests : IClassFixture<ApiFactory>
         Assert.Equal(ProgressionLogic.LeaguePromoteXp[0], status.PromoteAtXp);
         Assert.Equal("Plata", status.NextTierName);
         Assert.Equal(0, status.StayXp);
-        Assert.Equal(ProgressionLogic.WeekEndsUtc(DateOnly.FromDateTime(DateTime.UtcNow)), status.WeekEndsUtc);
+        Assert.Equal(Clock.DayStartUtc(ThisWeek.AddDays(7)), status.WeekEndsUtc);
         Assert.Equal(DateTimeKind.Utc, status.WeekEndsUtc.Kind);
         Assert.True(status.RankInDivision >= 1);
         Assert.Equal(status.DivisionPlayers, status.RankInDivision); // sin XP: último de su división

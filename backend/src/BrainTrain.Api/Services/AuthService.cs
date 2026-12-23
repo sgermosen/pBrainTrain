@@ -11,6 +11,7 @@ namespace BrainTrain.Api.Services;
 public sealed class AuthService(
     AppDbContext db,
     TokenService tokens,
+    GameClock clock,
     IOptions<GameOptions> gameOptions,
     IEmailSender emailSender,
     EmailQueue emailQueue,
@@ -385,14 +386,15 @@ public sealed class AuthService(
 
         await db.SaveChangesAsync(ct);
 
+        var now = clock.UtcNow;
         return new AuthResponse(
             tokens.CreateAccessToken(user), plain, tokens.AccessTokenSeconds,
-            ProfileMapper.ToDto(user, _game, DateTime.UtcNow));
+            ProfileMapper.ToDto(user, _game, now, clock.DayOf(now)));
     }
 
     private User NewUser(string displayName)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         return new User
         {
             DisplayName = displayName,
@@ -400,7 +402,7 @@ public sealed class AuthService(
             Lives = _game.MaxLives,
             LivesUpdatedAtUtc = now,
             Level = 1,
-            WeekStartUtc = ProgressionLogic.WeekStart(DateOnly.FromDateTime(now))
+            WeekStartUtc = ProgressionLogic.WeekStart(clock.DayOf(now))
         };
     }
 

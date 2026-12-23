@@ -25,6 +25,7 @@ namespace BrainTrain.Api.Services;
 public sealed class DuelService(
     AppDbContext db,
     QuestionCatalog catalog,
+    GameClock clock,
     IOptions<GameOptions> options,
     IOptions<DuelOptions> duelOptions)
 {
@@ -42,7 +43,7 @@ public sealed class DuelService(
 
     private async Task<DuelStartResponse> CreateOnceAsync(long userId, bool openToPublic, CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var user = await SpendLifeAsync(userId, now, ct);
         var snap = await catalog.GetAsync(ct);
         var ids = GameService.PickQuestions(snap, snap.AllQuestionIds, _opt.QuestionsPerSession, 2.5, Random.Shared);
@@ -76,7 +77,7 @@ public sealed class DuelService(
         var duel = await db.Duels.FirstOrDefaultAsync(d => d.Code == code, ct)
                    ?? throw new GameError(404, "duel_not_found", "No existe un duelo con ese código.");
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         if (await SettleAsync(duel, now, ct))
             await db.SaveChangesAsync(ct); // keeps the closing even if joining is then rejected
         return await JoinAsync(userId, duel, now, ct);
@@ -91,7 +92,7 @@ public sealed class DuelService(
 
     private async Task<DuelStartResponse> JoinRandomOnceAsync(long userId, CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var waitingCutoff = now - _waitingExpiry;
         var sessionCutoff = now - SessionWindow;
 
@@ -156,7 +157,7 @@ public sealed class DuelService(
             .ToListAsync(ct);
 
         // Perezoso: cierra los vencidos y los abandonados antes de mostrarlos.
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var changed = false;
         foreach (var duel in duels)
             changed |= await SettleAsync(duel, now, ct);
@@ -229,7 +230,7 @@ public sealed class DuelService(
         var winner = await db.Users.FindAsync([id], ct);
         if (winner is null)
             return;
-        ProgressionLogic.EnsureCurrentWeek(winner, DateOnly.FromDateTime(now));
+        ProgressionLogic.EnsureCurrentWeek(winner, clock.DayOf(now));
         winner.Xp += WinnerBonusXp;
         winner.WeeklyXp += WinnerBonusXp;
         winner.Level = ProgressionLogic.LevelForXp(winner.Xp);
@@ -284,7 +285,7 @@ public sealed class DuelService(
             .Include(d => d.Challenger).Include(d => d.Opponent)
             .FirstAsync(d => d.Id == duel.Id, ct);
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _opt, now);
         var (lives, _, secs) = ProgressionLogic.ComputeLives(user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
 

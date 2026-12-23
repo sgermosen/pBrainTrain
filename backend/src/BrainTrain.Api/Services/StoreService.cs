@@ -10,6 +10,7 @@ namespace BrainTrain.Api.Services;
 public sealed class StoreService(
     AppDbContext db,
     IPurchaseVerifier verifier,
+    GameClock clock,
     IOptions<StoreOptions> storeOptions,
     IOptions<GameOptions> gameOptions)
 {
@@ -78,7 +79,7 @@ public sealed class StoreService(
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
 
         // The lives regenerated so far count before adding the ones bought, which may go over the maximum.
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _game, now);
@@ -110,7 +111,7 @@ public sealed class StoreService(
         });
         await db.SaveChangesAsync(ct);
 
-        return new PurchaseResponse(product.Lives, product.Coins, ProfileMapper.ToDto(user, _game, now));
+        return new PurchaseResponse(product.Lives, product.Coins, ToDto(user, now));
     }
 
     /// <summary>
@@ -138,8 +139,7 @@ public sealed class StoreService(
 
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        return new PurchaseResponse(receipt.LivesGranted, receipt.CoinsGranted,
-            ProfileMapper.ToDto(user, _game, DateTime.UtcNow));
+        return new PurchaseResponse(receipt.LivesGranted, receipt.CoinsGranted, ToDto(user, clock.UtcNow));
     }
 
     /// <summary>
@@ -161,7 +161,7 @@ public sealed class StoreService(
             if (!recordIfUnknown)
                 return RevokeOutcome.Unknown;
 
-            var now = DateTime.UtcNow;
+            var now = clock.UtcNow;
             var product = productId ?? "";
             db.PurchaseReceipts.Add(new PurchaseReceipt
             {
@@ -182,7 +182,7 @@ public sealed class StoreService(
         if (receipt.RefundedAtUtc is not null)
             return RevokeOutcome.AlreadyRevoked;
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Conditional: of several notices of the same purchase at once, only one takes it back.
         var marked = await db.PurchaseReceipts
@@ -237,7 +237,7 @@ public sealed class StoreService(
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _game, now);
         var (lives, _, _) = ProgressionLogic.ComputeLives(
             user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
@@ -252,7 +252,7 @@ public sealed class StoreService(
         user.LivesUpdatedAtUtc = now;
         await db.SaveChangesAsync(ct);
 
-        return ProfileMapper.ToDto(user, _game, now);
+        return ToDto(user, now);
     }, ct);
 
     /// <summary>Buys an avatar with coins and puts it on right away.</summary>
@@ -273,8 +273,10 @@ public sealed class StoreService(
         user.AvatarCode = avatar.Code;
         await db.SaveChangesAsync(ct);
 
-        return ProfileMapper.ToDto(user, _game, DateTime.UtcNow);
+        return ToDto(user, clock.UtcNow);
     }, ct);
+
+    private ProfileDto ToDto(User user, DateTime now) => ProfileMapper.ToDto(user, _game, now, clock.DayOf(now));
 }
 
 /// <summary>What <see cref="StoreService.RevokeAsync"/> did.</summary>

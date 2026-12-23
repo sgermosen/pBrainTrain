@@ -201,6 +201,7 @@ public enum SsvOutcome
 /// <summary>Rewarded ads: the SSV notice of AdMob stores a reward and the player redeems it for a life.</summary>
 public sealed class AdRewardService(
     AppDbContext db,
+    GameClock clock,
     IOptions<GameOptions> gameOptions,
     IOptions<AdsOptions> adsOptions,
     ILogger<AdRewardService> logger)
@@ -222,7 +223,7 @@ public sealed class AdRewardService(
         if (await db.AdRewardGrants.AnyAsync(g => g.TransactionId == transactionId, ct))
             return SsvOutcome.Duplicate;
 
-        db.AdRewardGrants.Add(new AdRewardGrant { TransactionId = transactionId, UserId = userId, CreatedAtUtc = DateTime.UtcNow });
+        db.AdRewardGrants.Add(new AdRewardGrant { TransactionId = transactionId, UserId = userId, CreatedAtUtc = clock.UtcNow });
         try
         {
             await db.SaveChangesAsync(ct);
@@ -249,9 +250,9 @@ public sealed class AdRewardService(
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(now);
-        if (user.AdRewardDateUtc != today)
+        var now = clock.UtcNow;
+        var today = clock.DayOf(now);
+        if (ProgressionLogic.IsNewDay(user.AdRewardDateUtc, today))
         {
             user.AdRewardDateUtc = today;
             user.AdRewardsToday = 0;
@@ -283,7 +284,7 @@ public sealed class AdRewardService(
         return new AdRewardResponse(
             new LivesDto(livesNow, maxLives, secs),
             _game.AdRewardLivesPerDay - user.AdRewardsToday,
-            ProfileMapper.ToDto(user, _game, now));
+            ProfileMapper.ToDto(user, _game, now, today));
     }, ct);
 
     /// <summary>Uses up the player's oldest pending reward; false if there is none.</summary>

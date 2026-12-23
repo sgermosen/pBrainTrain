@@ -297,7 +297,8 @@ public class PushRoutingTests : IClassFixture<ApiFactory>
             Assert.Equal(HttpStatusCode.NoContent, (await client.PostJson("/api/v1/me/devices", request)).StatusCode);
 
         // Los dos jugaron ayer y hoy todavía no: su racha está en riesgo.
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var clock = _factory.Services.GetRequiredService<GameClock>();
+        var today = clock.Today;
         using (var scope = _factory.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
                 .Where(u => u.Id == androidUser || u.Id == iosUser)
@@ -306,7 +307,7 @@ public class PushRoutingTests : IClassFixture<ApiFactory>
         var fcm = new FakeChannel(StorePlatform.GooglePlay, t => t == dead ? PushResult.InvalidToken : PushResult.Sent);
         var apns = new FakeChannel(StorePlatform.AppStore, _ => PushResult.Sent);
         var sweeper = new StreakReminderService(_factory.Services.GetRequiredService<IServiceScopeFactory>(),
-            new PushService([fcm, apns]), Options.Create(new PushOptions()), NullLogger<StreakReminderService>.Instance);
+            new PushService([fcm, apns]), clock, Options.Create(new PushOptions()), NullLogger<StreakReminderService>.Instance);
         await sweeper.SweepAsync(today, default);
 
         Assert.Contains(alive, fcm.Sent);

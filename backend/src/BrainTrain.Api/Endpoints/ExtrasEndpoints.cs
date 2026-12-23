@@ -57,8 +57,8 @@ public static class ExtrasEndpoints
 
         // ---------- Offline practice: a review of what the player has already seen ----------
         app.MapGet("/api/v1/practice/pack", (HttpContext http, AppDbContext db, QuestionCatalog catalog,
-                int? count, CancellationToken ct) =>
-            ConcurrencyRetry.RunAsync(db, () => PracticePackAsync(http, db, catalog, count, ct), ct))
+                GameClock clock, int? count, CancellationToken ct) =>
+            ConcurrencyRetry.RunAsync(db, () => PracticePackAsync(http, db, catalog, clock, count, ct), ct))
             .RequireAuthorization();
 
         // ---------- Focus sessions (flow, breathing, NSDR) ----------
@@ -98,13 +98,13 @@ public static class ExtrasEndpoints
     /// shortcut to download the whole bank and cheat in games, duels and the daily challenge.
     /// </summary>
     private static async Task<IResult> PracticePackAsync(
-        HttpContext http, AppDbContext db, QuestionCatalog catalog, int? count, CancellationToken ct)
+        HttpContext http, AppDbContext db, QuestionCatalog catalog, GameClock clock, int? count, CancellationToken ct)
     {
         var userId = http.User.UserId();
         var user = await db.Users.FindAsync([userId], ct);
         if (user is null) return Results.Problem(statusCode: 401, title: "user_not_found");
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         if (user.PracticePackAtUtc is { } last && now - last < PracticePackCooldown)
         {
             var wait = (int)Math.Ceiling((PracticePackCooldown - (now - last)).TotalSeconds);

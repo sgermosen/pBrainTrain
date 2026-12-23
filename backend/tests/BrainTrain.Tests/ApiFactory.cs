@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Tests;
 
@@ -36,6 +37,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Hooks on the database calls of the API: forced races, failed saves, interleaved reads.</summary>
     public DatabaseProbe Probe { get; } = new();
+
+    /// <summary>Moves the time of the game.</summary>
+    public TestClock Clock { get; } = new();
 
     /// <summary>false = sin sender falso: queda el SMTP real sin configurar (email_not_configured).</summary>
     protected virtual bool UseFakeEmail => true;
@@ -65,6 +69,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(s =>
         {
             s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(Probe.Interceptors));
+            s.AddSingleton(sp => new GameClock(Clock, sp.GetRequiredService<IOptions<GameOptions>>()));
             s.AddSingleton<IPayPalGateway>(new FakePayPalGateway());
             if (UseFakeEmail)
                 s.AddSingleton<IEmailSender>(Emails);

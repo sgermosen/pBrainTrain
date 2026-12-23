@@ -313,14 +313,14 @@ public static class PushTokens
 }
 
 /// <summary>
-/// Barrido diario de rachas en riesgo: usuarios con racha activa que ayer no
-/// jugaron reciben UN empujón por push, por el canal de su plataforma. Corre una vez al día a la
-/// hora configurada; deshabilitado salvo que Push esté configurado y activado. Los tokens que la
-/// plataforma da por muertos se borran.
+/// Daily sweep of the streaks at risk: whoever played yesterday and not yet today (days of the game) gets ONE
+/// push, through the channel of their platform. It runs once a day at the configured hour (UTC), only if Push
+/// is configured and enabled, and deletes the tokens that the platform reports as dead.
 /// </summary>
 public sealed class StreakReminderService(
     IServiceScopeFactory scopeFactory,
     PushService push,
+    GameClock clock,
     IOptions<PushOptions> options,
     ILogger<StreakReminderService> logger) : BackgroundService
 {
@@ -333,8 +333,8 @@ public sealed class StreakReminderService(
 
         while (!ct.IsCancellationRequested)
         {
-            var now = DateTime.UtcNow;
-            var today = DateOnly.FromDateTime(now);
+            var now = clock.UtcNow;
+            var today = clock.DayOf(now);
             if (now.Hour == options.Value.StreakReminderHourUtc && _lastRun != today)
             {
                 _lastRun = today;
@@ -345,7 +345,7 @@ public sealed class StreakReminderService(
         }
     }
 
-    /// <summary>Un recordatorio por dispositivo de cada racha en riesgo; devuelve cuántos se enviaron.</summary>
+    /// <summary>One reminder per device for each streak at risk; returns how many were sent.</summary>
     internal async Task<int> SweepAsync(DateOnly today, CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();

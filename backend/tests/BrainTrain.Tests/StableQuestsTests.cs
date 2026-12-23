@@ -1,5 +1,6 @@
 using BrainTrain.Api;
 using BrainTrain.Api.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BrainTrain.Tests;
 
@@ -61,7 +62,7 @@ public class StableQuestsTests : IClassFixture<ApiFactory>
         var auth = await client.NewGuestAsync();
 
         var quests = await (await client.GetAsync("/api/v1/quests")).ReadAs<List<QuestDto>>();
-        var expected = QuestService.TodayQuests(auth.Profile.Id, DateOnly.FromDateTime(DateTime.UtcNow));
+        var expected = QuestService.TodayQuests(auth.Profile.Id, _factory.Services.GetRequiredService<GameClock>().Today);
         Assert.Equal(expected.Select(q => q.Code), quests.Select(q => q.Code));
     }
 }

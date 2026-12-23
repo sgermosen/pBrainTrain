@@ -18,11 +18,11 @@ public static class GameEndpoints
                 GameService game, CancellationToken ct) =>
             Results.Ok(await game.SubmitAsync(http.User.UserId(), sessionId, req, ct)));
 
-        // Estado del reto diario: si ya se jugó hoy devuelve el resultado; si no, nada más el estado.
-        app.MapGet("/api/v1/daily", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
+        // The daily challenge of today: with its result if the player has already done it.
+        app.MapGet("/api/v1/daily", async (HttpContext http, AppDbContext db, GameClock clock, CancellationToken ct) =>
         {
             var userId = http.User.UserId();
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = clock.Today;
             var entry = await db.DailyChallengeEntries.AsNoTracking()
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.DateUtc == today, ct);
 

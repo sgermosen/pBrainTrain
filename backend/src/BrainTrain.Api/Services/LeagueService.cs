@@ -12,7 +12,7 @@ namespace BrainTrain.Api.Services;
 /// sin escribir en cada lectura. Las filas de la semana actual ya están evaluadas: cualquier
 /// suma de XP pasa antes por EnsureCurrentWeek.
 /// </summary>
-public sealed class LeagueService(AppDbContext db)
+public sealed class LeagueService(AppDbContext db, GameClock clock)
 {
     private const int TopSize = 50;
 
@@ -21,7 +21,7 @@ public sealed class LeagueService(AppDbContext db)
     /// <summary>Estado de la liga del jugador: umbrales para subir/no bajar, cierre y puesto en su división.</summary>
     public async Task<LeagueStatusDto> StatusAsync(long userId, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = clock.Today;
         var week = ProgressionLogic.WeekStart(today);
         var me = await ViewerAsync(userId, today, ct)
                  ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
@@ -38,7 +38,7 @@ public sealed class LeagueService(AppDbContext db)
             PromoteAtXp: me.Tier < topTier ? ProgressionLogic.LeaguePromoteXp[me.Tier] : null,
             NextTierName: me.Tier < topTier ? ProgressionLogic.LeagueNames[me.Tier + 1] : null,
             StayXp: ProgressionLogic.LeagueStayXp[me.Tier],
-            WeekEndsUtc: ProgressionLogic.WeekEndsUtc(today),
+            WeekEndsUtc: clock.WeekEndsUtc(today),
             // Empates comparten puesto (1 + los que tienen más XP), como MyRank del leaderboard.
             RankInDivision: ahead + 1,
             // Con 0 XP esta semana aún no figura entre los activos, pero cuenta como jugador de la división.
@@ -51,7 +51,7 @@ public sealed class LeagueService(AppDbContext db)
     /// </summary>
     public async Task<LeaderboardDto> WeeklyAsync(long? viewerId, bool divisionOnly, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = clock.Today;
         var week = ProgressionLogic.WeekStart(today);
         var me = viewerId is { } id ? await ViewerAsync(id, today, ct) : null;
 

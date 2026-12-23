@@ -32,16 +32,17 @@ public static class AdminEndpoints
             return await next(ctx);
         });
 
-        g.MapGet("/stats", async (AppDbContext db, CancellationToken ct) =>
+        g.MapGet("/stats", async (AppDbContext db, GameClock clock, CancellationToken ct) =>
         {
-            var todayStart = DateTime.UtcNow.Date;
+            var now = clock.UtcNow;
+            var todayStart = clock.DayStartUtc(clock.DayOf(now));
             return Results.Ok(new AdminStatsDto(
                 TotalUsers: await db.Users.CountAsync(ct),
                 NewUsersToday: await db.Users.CountAsync(u => u.CreatedAtUtc >= todayStart, ct),
                 DauToday: await db.GameSessions.Where(s => s.StartedAtUtc >= todayStart)
                     .Select(s => s.UserId).Distinct().CountAsync(ct),
                 SessionsToday: await db.GameSessions.CountAsync(s => s.StartedAtUtc >= todayStart, ct),
-                PremiumActive: await db.Users.CountAsync(u => u.PremiumUntilUtc > DateTime.UtcNow, ct),
+                PremiumActive: await db.Users.CountAsync(u => u.PremiumUntilUtc > now, ct),
                 ReceiptsTotal: await db.PurchaseReceipts.CountAsync(ct),
                 QuestionsActive: await db.Questions.CountAsync(q => q.IsActive, ct)));
         });
@@ -179,7 +180,7 @@ public static class AdminEndpoints
 
         // ---------- Usuarios: moderación de nombres ----------
         // Búsqueda por nombre, email o id; página base 0 de 20, del más nuevo al más viejo.
-        g.MapGet("/users", async (AppDbContext db, string? search, int? page, CancellationToken ct) =>
+        g.MapGet("/users", async (AppDbContext db, GameClock clock, string? search, int? page, CancellationToken ct) =>
         {
             const int pageSize = 20;
             var pageIndex = Math.Max(0, page ?? 0);
@@ -201,12 +202,12 @@ public static class AdminEndpoints
                 .Select(u => new UserRow(u.Id, u.DisplayName, u.Email, u.IsGuest, u.AvatarCode, u.Level, u.Xp,
                     u.Coins, u.PremiumUntilUtc, u.CreatedAtUtc, u.LastActivityDateUtc))
                 .ToListAsync(ct);
-            var now = DateTime.UtcNow;
+            var now = clock.UtcNow;
             return Results.Ok(new AdminUsersPageDto(rows.Select(r => ToUserDto(r, now)).ToList(), pageIndex, pageSize, total));
         });
 
         // Replaces the name with a neutral one ("Jugador1234"); the player can edit it again.
-        g.MapPost("/users/{id:long}/reset-name", (long id, AppDbContext db, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
+        g.MapPost("/users/{id:long}/reset-name", (long id, AppDbContext db, GameClock clock, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user is null)
@@ -215,7 +216,7 @@ public static class AdminEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(ToUserDto(new UserRow(user.Id, user.DisplayName, user.Email, user.IsGuest, user.AvatarCode,
                 user.Level, user.Xp, user.Coins, user.PremiumUntilUtc, user.CreatedAtUtc, user.LastActivityDateUtc),
-                DateTime.UtcNow));
+                clock.UtcNow));
         }, ct));
     }
 

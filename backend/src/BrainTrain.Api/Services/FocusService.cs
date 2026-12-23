@@ -7,7 +7,8 @@ namespace BrainTrain.Api.Services;
 /// Focus sessions (flow, breathing, NSDR). The XP is symbolic and capped per day: they are there for the
 /// habit, not to climb the weekly table.
 /// </summary>
-public sealed class FocusService(AppDbContext db, AchievementService achievements, IOptions<GameOptions> options)
+public sealed class FocusService(
+    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
 {
     private const int MaxSeconds = 4 * 3600;
 
@@ -26,9 +27,9 @@ public sealed class FocusService(AppDbContext db, AchievementService achievement
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(now);
-        if (user.FocusDateUtc != today)
+        var now = clock.UtcNow;
+        var today = clock.DayOf(now);
+        if (ProgressionLogic.IsNewDay(user.FocusDateUtc, today))
         {
             user.FocusDateUtc = today;
             user.FocusXpToday = 0;
@@ -41,12 +42,10 @@ public sealed class FocusService(AppDbContext db, AchievementService achievement
         user.Xp += xp;
         user.WeeklyXp += xp;
         user.Level = ProgressionLogic.LevelForXp(user.Xp);
-        await achievements.EvaluateAsync(user, ct);
+        await achievements.EvaluateAsync(user, now, ct);
         await db.SaveChangesAsync(ct);
 
-        return new FocusResultDto(
-            xp, Math.Max(0, _opt.FocusDailyXpCap - user.FocusXpToday),
-            new StreakDto(user.StreakDays, user.BestStreakDays, user.LastActivityDateUtc == today),
-            ProfileMapper.ToDto(user, _opt, now));
+        var profile = ProfileMapper.ToDto(user, _opt, now, today);
+        return new FocusResultDto(xp, Math.Max(0, _opt.FocusDailyXpCap - user.FocusXpToday), profile.Streak, profile);
     }
 }

@@ -12,15 +12,17 @@ public static class MeEndpoints
     {
         var g = app.MapGroup("/api/v1/me").RequireAuthorization();
 
-        g.MapGet("/", async (HttpContext http, AppDbContext db, IOptions<GameOptions> opt, CancellationToken ct) =>
+        g.MapGet("/", async (HttpContext http, AppDbContext db, GameClock clock, IOptions<GameOptions> opt,
+            CancellationToken ct) =>
         {
             var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == http.User.UserId(), ct);
+            var now = clock.UtcNow;
             return user is null
                 ? Results.Problem(statusCode: 401, title: "user_not_found")
-                : Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
+                : Results.Ok(ProfileMapper.ToDto(user, opt.Value, now, clock.DayOf(now)));
         });
 
-        g.MapPatch("/", (UpdateProfileRequest req, HttpContext http, AppDbContext db,
+        g.MapPatch("/", (UpdateProfileRequest req, HttpContext http, AppDbContext db, GameClock clock,
             IOptions<GameOptions> opt, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
             var user = await db.Users.FindAsync([http.User.UserId()], ct);
@@ -37,7 +39,8 @@ public static class MeEndpoints
             }
 
             await db.SaveChangesAsync(ct);
-            return Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
+            var now = clock.UtcNow;
+            return Results.Ok(ProfileMapper.ToDto(user, opt.Value, now, clock.DayOf(now)));
         }, ct));
 
         // Borrar la cuenta y todo lo suyo (B1) → 204. Con email exige la contraseña (400
@@ -51,7 +54,8 @@ public static class MeEndpoints
             })
             .RequireRateLimiting("auth");
 
-        g.MapGet("/lives", async (HttpContext http, AppDbContext db, IOptions<GameOptions> opt, CancellationToken ct) =>
+        g.MapGet("/lives", async (HttpContext http, AppDbContext db, GameClock clock, IOptions<GameOptions> opt,
+            CancellationToken ct) =>
         {
             var userId = http.User.UserId();
             var row = await db.Users.AsNoTracking()
@@ -60,7 +64,7 @@ public static class MeEndpoints
                 .FirstOrDefaultAsync(ct);
             if (row is null) return Results.Problem(statusCode: 401, title: "user_not_found");
 
-            var now = DateTime.UtcNow;
+            var now = clock.UtcNow;
             var premium = row.PremiumUntilUtc is { } until && until > now;
             var maxLives = premium ? opt.Value.PremiumMaxLives : opt.Value.MaxLives;
             var regen = premium ? opt.Value.PremiumLifeRegenMinutes : opt.Value.LifeRegenMinutes;

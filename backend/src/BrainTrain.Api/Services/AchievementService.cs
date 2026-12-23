@@ -27,7 +27,7 @@ public sealed class AchievementService(AppDbContext db, IMemoryCache cache, IOpt
     /// Itera porque las recompensas de XP pueden subir de nivel y desbloquear
     /// a su vez logros de nivel.
     /// </summary>
-    public async Task<IReadOnlyList<UnlockedAchievementDto>> EvaluateAsync(User user, CancellationToken ct)
+    public async Task<IReadOnlyList<UnlockedAchievementDto>> EvaluateAsync(User user, DateTime now, CancellationToken ct)
     {
         var all = await GetCatalogAsync(ct);
         var unlockedIds = (await db.UserAchievements.AsNoTracking()
@@ -45,7 +45,6 @@ public sealed class AchievementService(AppDbContext db, IMemoryCache cache, IOpt
         }
 
         var newlyUnlocked = new List<UnlockedAchievementDto>();
-        var now = DateTime.UtcNow;
 
         for (var pass = 0; pass < 3; pass++)
         {

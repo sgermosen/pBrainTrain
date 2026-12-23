@@ -47,6 +47,8 @@ public class UserCategoryStat
 public class DailyChallengeEntry
 {
     public long UserId { get; set; }
+
+    /// <summary>Day of the game (GameClock, not the UTC day) of the challenge, although it may be finished after midnight.</summary>
     public DateOnly DateUtc { get; set; }
     public int TotalCount { get; set; }
     public int CorrectCount { get; set; }

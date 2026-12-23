@@ -13,7 +13,8 @@ public sealed record QuestDef(string Code, string Name, string Emoji, int Target
 /// El progreso sale de contadores diarios en la fila del usuario (reinicio
 /// perezoso): cero tablas nuevas, cero jobs.
 /// </summary>
-public sealed class QuestService(AppDbContext db, AchievementService achievements, IOptions<GameOptions> options)
+public sealed class QuestService(
+    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
 {
     public static readonly IReadOnlyList<QuestDef> Catalog =
     [
@@ -36,23 +37,23 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
     /// los bits reclamados apuntaban a otras. Cada misión recibe una clave hash estable de
     /// (usuario, día, sal, código) y se toman las 3 menores; no depende de System.Random.
     /// </summary>
-    public static IReadOnlyList<QuestDef> TodayQuests(long userId, DateOnly todayUtc) =>
+    public static IReadOnlyList<QuestDef> TodayQuests(long userId, DateOnly today) =>
         Catalog
             .Select((quest, index) => (Quest: quest, Index: index, Key: StableHash.Of(string.Create(
-                CultureInfo.InvariantCulture, $"{userId}|{todayUtc.DayNumber}|{QuestSalt}|{quest.Code}"))))
+                CultureInfo.InvariantCulture, $"{userId}|{today.DayNumber}|{QuestSalt}|{quest.Code}"))))
             .OrderBy(x => x.Key).ThenBy(x => x.Index)
             .Take(3)
             .Select(x => x.Quest)
             .ToList();
 
-    private static int ProgressFor(QuestDef def, User user, bool dailyDone, DateOnly todayUtc) => def.Code switch
+    private static int ProgressFor(QuestDef def, User user, bool dailyDone, DateOnly today) => def.Code switch
     {
         "q_sessions3" => user.SessionsToday,
         "q_perfect1" => user.PerfectsToday,
         "q_correct20" => user.CorrectToday,
         "q_minigames2" => user.MinigamesToday,
         "q_daily1" => dailyDone ? 1 : 0,
-        "q_focus1" => user.FocusDateUtc == todayUtc ? 1 : 0, // se marca al completar cualquier sesión de enfoque
+        "q_focus1" => ProgressionLogic.IsNewDay(user.FocusDateUtc, today) ? 0 : 1, // any session counts, also without XP
         _ => 0
     };
 
@@ -60,7 +61,7 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = clock.Today;
         ProgressionLogic.EnsureQuestDay(user, today); // only to show it: the next activity of the day stores the reset
 
         var dailyDone = await db.DailyChallengeEntries.AsNoTracking()
@@ -83,8 +84,8 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
     {
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(now);
+        var now = clock.UtcNow;
+        var today = clock.DayOf(now);
         ProgressionLogic.EnsureQuestDay(user, today);
 
         var todays = TodayQuests(userId, today);
@@ -108,10 +109,10 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
         user.WeeklyXp += def.XpReward;
         user.Level = ProgressionLogic.LevelForXp(user.Xp);
 
-        await achievements.EvaluateAsync(user, ct);
+        await achievements.EvaluateAsync(user, now, ct);
         await db.SaveChangesAsync(ct);
 
         return new QuestClaimResponse(def.CoinReward, def.XpReward,
-            ProfileMapper.ToDto(user, options.Value, now));
+            ProfileMapper.ToDto(user, options.Value, now, today));
     }
 }

@@ -42,7 +42,8 @@ public class User
     public int Lives { get; set; }
     public DateTime LivesUpdatedAtUtc { get; set; }
 
-    // ----- Racha diaria -----
+    // ----- Daily streak. The dates of this row are days of the game, which start at midnight in Santo
+    // Domingo (GameClock); the "Utc" in their names is from when they were UTC days. -----
     public int StreakDays { get; set; }
     public int BestStreakDays { get; set; }
     public DateOnly? LastActivityDateUtc { get; set; }

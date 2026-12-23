@@ -16,6 +16,7 @@ public sealed class GameService(
     QuestionCatalog catalog,
     AchievementService achievements,
     DuelService duels,
+    GameClock clock,
     IOptions<GameOptions> options)
 {
     private readonly GameOptions _opt = options.Value;
@@ -29,7 +30,7 @@ public sealed class GameService(
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         var snap = await catalog.GetAsync(ct);
 
         if (req.Mode == GameMode.Daily)
@@ -87,14 +88,14 @@ public sealed class GameService(
 
     private async Task<StartGameResponse> StartDailyAsync(User user, CatalogSnapshot snap, DateTime now, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(now);
+        var today = clock.DayOf(now);
         var alreadyDone = await db.DailyChallengeEntries.AsNoTracking()
             .AnyAsync(d => d.UserId == user.Id && d.DateUtc == today, ct);
         if (alreadyDone)
             throw new GameError(409, "daily_done", "Ya completaste el reto de hoy. ¡Vuelve mañana!");
 
-        // Reutiliza la sesión abierta de hoy si existe (evita farmear reinicios).
-        var startOfDay = now.Date;
+        // The game of today that is still open, if there is one: starting again does not give another chance.
+        var startOfDay = clock.DayStartUtc(today);
         var open = await db.GameSessions
             .Where(s => s.UserId == user.Id && s.Mode == GameMode.Daily
                         && s.CompletedAtUtc == null && s.StartedAtUtc >= startOfDay)
@@ -178,7 +179,7 @@ public sealed class GameService(
 
     private async Task<GameResultDto> SubmitOnceAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         // Before the game: with the game first, another submit of it that started and ended between the two
         // reads was paid again, because the player's version was already the new one.
         var user = await db.Users.FindAsync([userId], ct)
@@ -240,18 +241,20 @@ public sealed class GameService(
         if (isPerfect) { xp += _opt.PerfectBonusXp; coins += _opt.PerfectBonusCoins; }
         if (isDaily) { xp += _opt.DailyBonusXp; coins += _opt.DailyBonusCoins; }
 
-        var today = DateOnly.FromDateTime(now);
+        var today = clock.DayOf(now);
+        // A daily challenge is of the day it was served, also when it is finished after midnight.
+        var playedOn = isDaily ? clock.DayOf(session.StartedAtUtc) : today;
         if (isDaily)
         {
             var duplicate = await db.DailyChallengeEntries.AsNoTracking()
-                .AnyAsync(d => d.UserId == userId && d.DateUtc == today, ct);
+                .AnyAsync(d => d.UserId == userId && d.DateUtc == playedOn, ct);
             if (duplicate)
                 throw new GameError(409, "daily_done", "Ya completaste el reto de hoy.");
 
             db.DailyChallengeEntries.Add(new DailyChallengeEntry
             {
                 UserId = userId,
-                DateUtc = today,
+                DateUtc = playedOn,
                 TotalCount = total,
                 CorrectCount = correct,
                 XpEarned = xp,
@@ -263,7 +266,7 @@ public sealed class GameService(
         // ------ Progresión del usuario (todo en una sola transacción/SaveChanges) ------
         var levelBefore = user.Level;
         ProgressionLogic.EnsureCurrentWeek(user, today);
-        ProgressionLogic.UpdateStreak(user, today);
+        ProgressionLogic.UpdateStreak(user, playedOn);
         ProgressionLogic.EnsureQuestDay(user, today);
         user.SessionsToday++;
         if (isPerfect) user.PerfectsToday++;
@@ -301,15 +304,15 @@ public sealed class GameService(
         if (session.DuelId is { } duelId)
             await duels.RecordScoreAsync(duelId, user.Id, correct, now, ct);
 
-        var unlocked = await achievements.EvaluateAsync(user, ct);
+        var unlocked = await achievements.EvaluateAsync(user, now, ct);
 
         await db.SaveChangesAsync(ct);
 
+        var profile = ProfileMapper.ToDto(user, _opt, now, today);
         return new GameResultDto(
             correct, total, xp, coins, isPerfect,
-            user.Level > levelBefore, user.Level,
-            new StreakDto(user.StreakDays, user.BestStreakDays, user.LastActivityDateUtc == today),
-            unlocked, results, ProfileMapper.ToDto(user, _opt, now));
+            user.Level > levelBefore, user.Level, profile.Streak,
+            unlocked, results, profile);
     }
 
     // -------------------------------------------------------------- helpers

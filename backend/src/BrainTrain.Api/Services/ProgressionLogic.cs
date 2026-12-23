@@ -56,27 +56,33 @@ public static class ProgressionLogic
             ? (opt.PremiumMaxLives, opt.PremiumLifeRegenMinutes)
             : (opt.MaxLives, opt.LifeRegenMinutes);
 
-    /// <summary>Lunes (UTC) de la semana a la que pertenece <paramref name="dateUtc"/>.</summary>
-    public static DateOnly WeekStart(DateOnly dateUtc)
-    {
-        var diff = ((int)dateUtc.DayOfWeek + 6) % 7; // lunes=0 … domingo=6
-        return dateUtc.AddDays(-diff);
-    }
+    // The days below are days of the game (GameClock), whatever the "Utc" in the names of the columns says.
 
     /// <summary>
-    /// Actualiza la racha del usuario por actividad completada hoy.
-    /// Devuelve true si la racha creció (para celebración en la app).
+    /// Is <paramref name="today"/> a later day than the stored one, so that what is counted per day starts
+    /// again? A stored day can be ahead of today (rows from when days were UTC, a change of
+    /// Game:DayOffsetHours): it has already been counted, so everything waits for it to arrive.
     /// </summary>
-    public static bool UpdateStreak(User user, DateOnly todayUtc)
+    public static bool IsNewDay(DateOnly? stored, DateOnly today) => stored is null || stored < today;
+
+    /// <summary>The Monday of the week of <paramref name="date"/>.</summary>
+    public static DateOnly WeekStart(DateOnly date)
     {
-        if (user.LastActivityDateUtc == todayUtc)
+        var diff = ((int)date.DayOfWeek + 6) % 7; // Monday = 0 … Sunday = 6
+        return date.AddDays(-diff);
+    }
+
+    /// <summary>Counts an activity of <paramref name="day"/> for the streak; true if it grew.</summary>
+    public static bool UpdateStreak(User user, DateOnly day)
+    {
+        if (!IsNewDay(user.LastActivityDateUtc, day))
             return false;
 
-        user.StreakDays = user.LastActivityDateUtc == todayUtc.AddDays(-1)
+        user.StreakDays = user.LastActivityDateUtc == day.AddDays(-1)
             ? user.StreakDays + 1
             : 1;
         user.BestStreakDays = Math.Max(user.BestStreakDays, user.StreakDays);
-        user.LastActivityDateUtc = todayUtc;
+        user.LastActivityDateUtc = day;
         return true;
     }
 
@@ -88,29 +94,27 @@ public static class ProgressionLogic
     public static readonly int[] LeagueStayXp = [0, 50, 100, 150, 200];
 
     /// <summary>
-    /// Reinicio perezoso del contador semanal. Al cerrar una semana se evalúa
-    /// la liga con el XP logrado: sin cohortes ni jobs — reglas claras tipo
-    /// "gana 300 XP esta semana para subir a Oro".
+    /// Lazy start of a new week. Closing the old one decides the league with the XP earned in it: no cohorts
+    /// and no jobs, just rules like "300 XP this week to reach Oro".
     /// </summary>
-    public static void EnsureCurrentWeek(User user, DateOnly todayUtc)
+    public static void EnsureCurrentWeek(User user, DateOnly today)
     {
-        var week = WeekStart(todayUtc);
-        if (user.WeekStartUtc == week) return;
+        var week = WeekStart(today);
+        if (user.WeekStartUtc >= week) return;
 
-        (user.LeagueTier, user.WeeklyXp) = EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, todayUtc);
+        (user.LeagueTier, user.WeeklyXp) = EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, today);
         user.WeekStartUtc = week;
     }
 
     /// <summary>
-    /// Liga y XP semanal VIGENTES sin modificar nada: lo que dejaría <see cref="EnsureCurrentWeek"/>.
-    /// Si la fila es de una semana ya cerrada (el jugador no sumó XP esta semana), se aplica la
-    /// evaluación pendiente (subir/bajar) y el XP de esta semana es 0. Para mostrar la liga y la
-    /// división sin escribir en cada lectura.
+    /// The league and weekly XP that count TODAY, without changing anything: what
+    /// <see cref="EnsureCurrentWeek"/> would leave. The row of a player without XP this week is still the one
+    /// of the last week they played, so its pending promotion or demotion applies and this week's XP is 0.
     /// </summary>
-    public static (int Tier, int WeeklyXp) EffectiveLeague(int storedTier, int storedWeeklyXp, DateOnly storedWeekStart, DateOnly todayUtc)
+    public static (int Tier, int WeeklyXp) EffectiveLeague(int storedTier, int storedWeeklyXp, DateOnly storedWeekStart, DateOnly today)
     {
         var tier = Math.Clamp(storedTier, 0, LeagueNames.Length - 1);
-        if (storedWeekStart == WeekStart(todayUtc))
+        if (storedWeekStart >= WeekStart(today))
             return (tier, storedWeeklyXp);
 
         if (tier < LeaguePromoteXp.Length && storedWeeklyXp >= LeaguePromoteXp[tier])
@@ -121,18 +125,14 @@ public static class ProgressionLogic
     }
 
     /// <inheritdoc cref="EffectiveLeague(int, int, DateOnly, DateOnly)"/>
-    public static (int Tier, int WeeklyXp) EffectiveLeague(User user, DateOnly todayUtc) =>
-        EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, todayUtc);
+    public static (int Tier, int WeeklyXp) EffectiveLeague(User user, DateOnly today) =>
+        EffectiveLeague(user.LeagueTier, user.WeeklyXp, user.WeekStartUtc, today);
 
-    /// <summary>Primer instante (UTC) de la semana siguiente: cuándo se cierra la liga de esta semana.</summary>
-    public static DateTime WeekEndsUtc(DateOnly todayUtc) =>
-        WeekStart(todayUtc).AddDays(7).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-
-    /// <summary>Reinicio perezoso de los contadores de misiones diarias.</summary>
-    public static void EnsureQuestDay(User user, DateOnly todayUtc)
+    /// <summary>Lazy reset of the counters of the daily quests.</summary>
+    public static void EnsureQuestDay(User user, DateOnly today)
     {
-        if (user.QuestDateUtc == todayUtc) return;
-        user.QuestDateUtc = todayUtc;
+        if (!IsNewDay(user.QuestDateUtc, today)) return;
+        user.QuestDateUtc = today;
         user.SessionsToday = 0;
         user.PerfectsToday = 0;
         user.CorrectToday = 0;
