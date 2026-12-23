@@ -106,10 +106,10 @@ async function playRocks({ page, shot }, miss) {
 }
 
 async function playBoss({ page, shot }, miss) {
-  await page.until('document.querySelector(".boss-answers .btn")', 30000);
+  await page.until('document.querySelector(".boss-foot .btn")', 30000);
   await page.pause(500);
   await shot('1-hello');
-  await page.tap('.boss-answers .btn');
+  await page.tap('.boss-foot .btn');
   for (let step = 0; step < 12; step++) {
     await page.until(`${arrived} || (!game.screen.locked && game.screen.state.step === ${step} && document.querySelector(".verdict, .boss-answers .option"))`, 30000);
     if (await page.evaluate(`Boolean(${arrived})`)) return;
@@ -119,10 +119,10 @@ async function playBoss({ page, shot }, miss) {
     const answer = await page.evaluate(`(() => { const { said } = ${RUN}; return said.length > 1 ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1; })()`);
     const wrong = miss(step);
     await page.tap(`.boss-answers > :nth-child(${(wrong ? (answer + 1) % (big ? 4 : 2) : answer) + 1})`);
-    await page.until('document.querySelector(".boss-answers .btn")', 20000);
+    await page.until('document.querySelector(".boss-foot .btn")', 20000);
     await page.pause(350);
     await shot(wrong ? '3-fooled' : big ? '3-four-right' : '3-caught');
-    await page.tap('.boss-answers .btn');
+    await page.tap('.boss-foot .btn');
   }
 }
 

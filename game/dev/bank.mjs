@@ -8,6 +8,10 @@ const files = readdirSync(new URL('questions/', root)).filter((f) => f.endsWith(
 const questions = files.flatMap((file) => read(new URL(`questions/${file}`, root)).map((q) => ({ topic: file.split('.')[0], ...q })));
 for (const extra of process.argv.slice(2)) questions.push(...read(extra));
 
+/** The final boss needs plenty to say about what anybody may have met. */
+const said = questions.filter((q) => q.claim && q.difficulty < 4).length;
+if (said < 160) throw new Error(`Only ${said} easy questions have a claim: Don Embuste needs 160.`);
+
 const slim = ({ key, topic, difficulty, text, options, why, back, trap, claim }) => ({ key, topic, difficulty, text, options, why, back, ...(trap && { trap }), ...(claim && { claim }) });
 const line = (value) => JSON.stringify(value);
 const list = (name, items) => `export const ${name} = [\n${items.map((item) => `  ${line(item)},`).join('\n')}\n];\n`;

@@ -5,7 +5,7 @@ import { figure, nameOf } from '../art/cast.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispaHead, FLAVORS, icon, soleno, star, svg } from '../art/sprites.js';
 import { cargo, cargoBox, goldWagon, lump, slotArt, TOOLS, wagonArt } from '../art/yard.js';
-import { chain, missing } from '../core/yard.js';
+import { chain, coalAtBest, missing } from '../core/yard.js';
 import { announce, fly, h, pulse, reducedMotion, wait } from './dom.js';
 import { Card, QuestionCard } from './question-card.js';
 import { gives, RIVALS, takes } from './rivals.js';
@@ -201,9 +201,10 @@ export class YardScreen extends Stage {
     const { state } = this;
     const lesson = LESSONS[this.run.level.number]?.[state.step];
     const left = missing(state);
+    const tight = !this.line && state.coal <= left && coalAtBest(state) === 0;
     this.tip.textContent = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : lesson
-      ?? (state.coal < left ? `Te faltan ${left} y te queda carbón para ${state.coal}.${this.run.level.hints ? ' ¡Busca el vagón de oro!' : ''}`
-        : state.coal === left ? `Carbón justo para ${plural(left, 'vagón', 'vagones')}. ¡Ni un fallo más!`
+      ?? (tight ? 'Carbón justo. ¡Ni un fallo más!'
+        : state.coal < left ? `Te faltan ${left} y te queda carbón para ${state.coal}.${this.run.level.hints ? ' ¡Busca el vagón de oro!' : ''}`
           : `Te ${left === 1 ? 'falta 1 vagón' : `faltan ${left} vagones`} y te queda carbón para ${state.coal}.`);
     if (this.shuntTool) this.drawTool(this.shuntTool, 'shunt');
   }
