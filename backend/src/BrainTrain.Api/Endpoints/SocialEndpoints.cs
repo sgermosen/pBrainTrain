@@ -58,29 +58,10 @@ public static class SocialEndpoints
                 .ToList());
         }).RequireAuthorization();
 
-        app.MapPost("/api/v1/avatars/buy", async (AvatarBuyRequest req, HttpContext http, AppDbContext db,
-            IOptions<GameOptions> opt, CancellationToken ct) =>
-        {
-            var def = AvatarCatalog.Find(req.Code);
-            if (def is null || def.PriceCoins == 0)
-                return Results.Problem(statusCode: 400, title: "bad_avatar", detail: "Ese avatar no está a la venta.");
-
-            var user = await db.Users.FindAsync([http.User.UserId()], ct);
-            if (user is null) return Results.Problem(statusCode: 401, title: "user_not_found");
-            if (AvatarCatalog.Owns(user, req.Code))
-                return Results.Problem(statusCode: 409, title: "already_owned", detail: "Ya tienes ese avatar.");
-            if (user.Coins < def.PriceCoins)
-                return Results.Problem(statusCode: 402, title: "not_enough_coins",
-                    detail: $"Necesitas {def.PriceCoins} monedas.");
-
-            user.Coins -= def.PriceCoins;
-            user.OwnedAvatarsCsv = user.OwnedAvatarsCsv.Length == 0
-                ? req.Code
-                : $"{user.OwnedAvatarsCsv},{req.Code}";
-            user.AvatarCode = req.Code; // se lo pone de una vez: gratificación inmediata
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
-        }).RequireAuthorization();
+        app.MapPost("/api/v1/avatars/buy", async (AvatarBuyRequest req, HttpContext http, StoreService store,
+                CancellationToken ct) =>
+            Results.Ok(await store.BuyAvatarAsync(http.User.UserId(), req.Code, ct)))
+            .RequireAuthorization();
 
         // ---------------- Radar de habilidades ----------------
         app.MapGet("/api/v1/me/skills", async (HttpContext http, AppDbContext db, QuestionCatalog catalog,

@@ -20,14 +20,15 @@ public sealed class StoreService(
         _store.Products.Select(p => new StoreProductDto(p.ProductId, p.Name, p.Description, p.Lives, p.Coins, p.PriceHint)).ToList(),
         _game.RefillCoinCost);
 
-    /// <summary>Tope de un recibo (el JWS de StoreKit ronda los 4 KB; el purchaseToken de Play, 200 caracteres).</summary>
+    /// <summary>Largest receipt accepted (a StoreKit JWS is about 4 KB; a Play purchaseToken, 200 characters).</summary>
     internal const int MaxReceiptLength = 16 * 1024;
 
     /// <summary>
-    /// Canjea una compra de la tienda de la app (C1/C2). Recibo según la plataforma: Google Play,
-    /// TransactionId = orderId y Receipt = purchaseToken; App Store, TransactionId = transactionId
-    /// de StoreKit y Receipt = su JWS o "" (el servidor le pregunta la transacción a Apple). Una
-    /// transacción ya canjeada o reembolsada → 409 duplicate_receipt: la app la da por cerrada.
+    /// Redeems a purchase of the app's store (C1/C2). What the receipt is depends on the platform:
+    /// Google Play, TransactionId = orderId and Receipt = purchaseToken; App Store, TransactionId =
+    /// StoreKit's transactionId and Receipt = its JWS or "" (the server asks Apple about the transaction).
+    /// A transaction already redeemed or refunded → 409 duplicate_receipt. On that code the app closes the
+    /// purchase and never sends it again, so no other failure may answer it.
     /// </summary>
     public async Task<PurchaseResponse> PurchaseAsync(long userId, PurchaseRequest req, CancellationToken ct)
     {
@@ -40,15 +41,19 @@ public sealed class StoreService(
             || (string.IsNullOrWhiteSpace(receipt) && req.Platform != StorePlatform.AppStore))
             throw new GameError(400, "bad_receipt", "Recibo incompleto.");
 
-        // Anti-replay antes de preguntarle a la tienda: un reintento de la app no gasta otra
-        // consulta. El índice único (plataforma, transacción) cierra la carrera al acreditar.
+        // Before asking the store, so that a retry of the app does not cost another query there.
         await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
 
         var valid = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, receipt, ct);
         if (!valid)
             throw new GameError(402, "invalid_receipt", "No se pudo verificar la compra.");
 
-        return await GrantProductAsync(userId, product, req.Platform, req.TransactionId, receipt, ct);
+        return await ConcurrencyRetry.RunAsync(db, async () =>
+        {
+            // And again: another request may have redeemed it meanwhile (the unique index brings us back here).
+            await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
+            return await GrantAsync(userId, product, req.Platform, req.TransactionId, receipt, ct);
+        }, ct);
     }
 
     private async Task ThrowIfRedeemedAsync(StorePlatform platform, string transactionId, CancellationToken ct)
@@ -64,10 +69,10 @@ public sealed class StoreService(
     }
 
     /// <summary>
-    /// Acredita un producto ya verificado (compra de tienda o captura PayPal)
-    /// registrando el recibo con protección anti-replay.
+    /// Credits a verified product (store purchase or PayPal capture) and stores its receipt in the same
+    /// save: the unique index on (platform, transaction) makes a second credit fail as a conflict.
     /// </summary>
-    public async Task<PurchaseResponse> GrantProductAsync(
+    private async Task<PurchaseResponse> GrantAsync(
         long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([userId], ct)
@@ -75,16 +80,16 @@ public sealed class StoreService(
 
         var now = DateTime.UtcNow;
 
-        // Materializa la regeneración pendiente antes de sumar vidas compradas.
+        // The lives regenerated so far count before adding the ones bought, which may go over the maximum.
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _game, now);
         var (lives, anchor, _) = ProgressionLogic.ComputeLives(
             user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
-        user.Lives = lives + product.Lives; // las compradas pueden superar el tope
+        user.Lives = lives + product.Lives;
         user.LivesUpdatedAtUtc = user.Lives >= maxLives ? now : anchor;
         user.Coins += product.Coins;
         if (product.Coins > 0) user.CoinsEarnedTotal += product.Coins;
 
-        // Membresía: extiende desde ahora o desde el vencimiento futuro actual.
+        // Premium starts now or when the current membership ends.
         if (product.PremiumDays > 0)
         {
             var from = user.PremiumUntilUtc is { } until && until > now ? until : now;
@@ -103,48 +108,21 @@ public sealed class StoreService(
             PremiumDaysGranted = product.PremiumDays,
             PurchasedAtUtc = now
         });
-
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            // Only a stored receipt is a duplicate: on that answer the app closes the purchase in the
-            // store and never sends it again. With any other error the purchase must stay open.
-            db.ChangeTracker.Clear();
-            await ThrowIfRedeemedAsync(platform, transactionId, ct);
-            throw;
-        }
+        await db.SaveChangesAsync(ct);
 
         return new PurchaseResponse(product.Lives, product.Coins, ProfileMapper.ToDto(user, _game, now));
     }
 
     /// <summary>
-    /// Acredita un producto ya verificado como máximo UNA vez por (plataforma, transacción): si
-    /// ya se acreditó a este usuario, devuelve lo que se otorgó entonces sin volver a sumarlo
-    /// (reintentos, respuestas perdidas, peticiones simultáneas). Si la transacción la canjeó
-    /// otra cuenta → 409 duplicate_receipt.
+    /// Credits a verified product at most ONCE per (platform, transaction): if this player already got it,
+    /// answers what was granted then without adding it again (retries, lost answers, requests at the same
+    /// time). A transaction redeemed by another account → 409 duplicate_receipt.
     /// </summary>
-    public async Task<PurchaseResponse> GrantOnceAsync(
-        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct)
-    {
-        if (await AlreadyGrantedAsync(userId, platform, transactionId, ct) is { } previous)
-            return previous;
-        try
-        {
-            return await GrantProductAsync(userId, product, platform, transactionId, receipt, ct);
-        }
-        catch (GameError e) when (e.Code == "duplicate_receipt")
-        {
-            // Carrera: otra petición acreditó esta misma transacción justo antes. Se descarta lo
-            // que quedó a medias en el contexto y se responde con lo ya acreditado.
-            db.ChangeTracker.Clear();
-            var granted = await AlreadyGrantedAsync(userId, platform, transactionId, ct);
-            if (granted is null) throw;
-            return granted;
-        }
-    }
+    public Task<PurchaseResponse> GrantOnceAsync(
+        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, async () =>
+            await AlreadyGrantedAsync(userId, platform, transactionId, ct)
+            ?? await GrantAsync(userId, product, platform, transactionId, receipt, ct), ct);
 
     private async Task<PurchaseResponse?> AlreadyGrantedAsync(
         long userId, StorePlatform platform, string transactionId, CancellationToken ct)
@@ -165,16 +143,16 @@ public sealed class StoreService(
     }
 
     /// <summary>
-    /// Revoca una compra reembolsada o anulada (C3): marca el recibo (RefundedAtUtc) y retira lo
-    /// otorgado que el usuario todavía tenga: monedas y vidas sin bajar de 0, y los días de Premium
-    /// que queden por delante. Idempotente: un aviso repetido, o varios simultáneos, retiran una sola
-    /// vez. Con <paramref name="recordIfUnknown"/>, un reembolso que llega antes de que la compra se
-    /// canjee deja la transacción registrada como anulada: ya no se podrá canjear.
+    /// Revokes a refunded or voided purchase (C3): marks the receipt (RefundedAtUtc) and takes back what
+    /// the player still has of it: coins and lives, never below 0, and the Premium days still ahead.
+    /// Idempotent: a repeated notice, or several at once, take it back once. With
+    /// <paramref name="recordIfUnknown"/>, a refund that arrives before the purchase is redeemed leaves the
+    /// transaction stored as voided, so it can no longer be redeemed; if it is redeemed at that very moment,
+    /// the unique index makes this run again and revoke it.
     /// </summary>
-    public async Task<RevokeOutcome> RevokeAsync(
-        StorePlatform platform, string transactionId, string? productId, bool recordIfUnknown, CancellationToken ct)
-    {
-        for (var attempt = 0; ; attempt++)
+    public Task<RevokeOutcome> RevokeAsync(
+        StorePlatform platform, string transactionId, string? productId, bool recordIfUnknown, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, async () =>
         {
             var receipt = await db.PurchaseReceipts.AsNoTracking()
                 .FirstOrDefaultAsync(r => r.Platform == platform && r.TransactionId == transactionId, ct);
@@ -195,18 +173,9 @@ public sealed class StoreService(
                 PurchasedAtUtc = now,
                 RefundedAtUtc = now
             });
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                return RevokeOutcome.RecordedBeforeRedemption;
-            }
-            catch (DbUpdateException) when (attempt == 0)
-            {
-                // Carrera: justo ahora se canjeó (o se registró) esa transacción. Se relee y se revoca eso.
-                db.ChangeTracker.Clear();
-            }
-        }
-    }
+            await db.SaveChangesAsync(ct);
+            return RevokeOutcome.RecordedBeforeRedemption;
+        }, ct);
 
     private async Task<RevokeOutcome> RevokeReceiptAsync(PurchaseReceipt receipt, CancellationToken ct)
     {
@@ -215,14 +184,14 @@ public sealed class StoreService(
 
         var now = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // Marca condicionada: entre avisos simultáneos de la misma compra, solo uno retira lo otorgado.
+        // Conditional: of several notices of the same purchase at once, only one takes it back.
         var marked = await db.PurchaseReceipts
             .Where(r => r.Id == receipt.Id && r.RefundedAtUtc == null)
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.RefundedAtUtc, now), ct);
         if (marked == 0)
             return RevokeOutcome.AlreadyRevoked;
 
-        // Sin usuario (cuenta borrada) solo queda el recibo marcado.
+        // Without a player (deleted account) only the marked receipt remains.
         if (receipt.UserId is { } userId && await db.Users.FindAsync([userId], ct) is { } user)
         {
             Retract(user, receipt, now);
@@ -262,8 +231,8 @@ public sealed class StoreService(
     public StoreProduct? FindProduct(string productId) =>
         _store.Products.FirstOrDefault(p => p.ProductId == productId);
 
-    /// <summary>Canjea monedas ganadas jugando por una recarga completa de vidas.</summary>
-    public async Task<ProfileDto> RefillWithCoinsAsync(long userId, CancellationToken ct)
+    /// <summary>A full refill of lives, paid with coins.</summary>
+    public Task<ProfileDto> RefillWithCoinsAsync(long userId, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
     {
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
@@ -284,21 +253,42 @@ public sealed class StoreService(
         await db.SaveChangesAsync(ct);
 
         return ProfileMapper.ToDto(user, _game, now);
-    }
+    }, ct);
+
+    /// <summary>Buys an avatar with coins and puts it on right away.</summary>
+    public Task<ProfileDto> BuyAvatarAsync(long userId, string code, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
+    {
+        if (AvatarCatalog.Find(code) is not { PriceCoins: > 0 } avatar)
+            throw new GameError(400, "bad_avatar", "Ese avatar no está a la venta.");
+
+        var user = await db.Users.FindAsync([userId], ct)
+                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+        if (AvatarCatalog.Owns(user, avatar.Code))
+            throw new GameError(409, "already_owned", "Ya tienes ese avatar.");
+        if (user.Coins < avatar.PriceCoins)
+            throw new GameError(402, "not_enough_coins", $"Necesitas {avatar.PriceCoins} monedas.");
+
+        user.Coins -= avatar.PriceCoins;
+        user.OwnedAvatarsCsv = user.OwnedAvatarsCsv.Length == 0 ? avatar.Code : $"{user.OwnedAvatarsCsv},{avatar.Code}";
+        user.AvatarCode = avatar.Code;
+        await db.SaveChangesAsync(ct);
+
+        return ProfileMapper.ToDto(user, _game, DateTime.UtcNow);
+    }, ct);
 }
 
-/// <summary>Qué hizo <see cref="StoreService.RevokeAsync"/>.</summary>
+/// <summary>What <see cref="StoreService.RevokeAsync"/> did.</summary>
 public enum RevokeOutcome
 {
-    /// <summary>Recibo marcado y lo otorgado retirado.</summary>
+    /// <summary>Receipt marked, and what it granted taken back.</summary>
     Revoked,
 
-    /// <summary>Ya estaba revocada (aviso repetido): no se hizo nada.</summary>
+    /// <summary>It was already revoked (repeated notice): nothing done.</summary>
     AlreadyRevoked,
 
-    /// <summary>La compra aún no se había canjeado: quedó registrada como anulada y ya no se podrá canjear.</summary>
+    /// <summary>Not redeemed yet: stored as voided, so it can no longer be redeemed.</summary>
     RecordedBeforeRedemption,
 
-    /// <summary>No es una compra conocida (y no se pidió registrarla).</summary>
+    /// <summary>Not a known purchase, and storing it was not asked for.</summary>
     Unknown
 }

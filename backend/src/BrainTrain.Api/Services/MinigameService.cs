@@ -57,7 +57,10 @@ public sealed class MinigameService(AppDbContext db, AchievementService achievem
 
     public static MinigameDef? Find(string code) => Catalog.FirstOrDefault(g => g.Code == code);
 
-    public async Task<MinigameResultDto> SubmitAsync(long userId, MinigameSubmitRequest req, CancellationToken ct)
+    public Task<MinigameResultDto> SubmitAsync(long userId, MinigameSubmitRequest req, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => SubmitOnceAsync(userId, req, ct), ct);
+
+    private async Task<MinigameResultDto> SubmitOnceAsync(long userId, MinigameSubmitRequest req, CancellationToken ct)
     {
         var game = Find(req.Code)
                    ?? throw new GameError(400, "unknown_minigame", "Minijuego desconocido.");

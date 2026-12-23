@@ -198,9 +198,15 @@ public enum SsvOutcome
     Malformed
 }
 
-/// <summary>Recompensas de anuncios confirmadas por AdMob: se registran con el aviso SSV y reward-life consume una.</summary>
-public sealed class AdRewardService(AppDbContext db, ILogger<AdRewardService> logger)
+/// <summary>Rewarded ads: the SSV notice of AdMob stores a reward and the player redeems it for a life.</summary>
+public sealed class AdRewardService(
+    AppDbContext db,
+    IOptions<GameOptions> gameOptions,
+    IOptions<AdsOptions> adsOptions,
+    ILogger<AdRewardService> logger)
 {
+    private readonly GameOptions _game = gameOptions.Value;
+
     public async Task<SsvOutcome> RecordAsync(SsvCallback callback, CancellationToken ct)
     {
         var transactionId = callback.TransactionId;
@@ -232,8 +238,56 @@ public sealed class AdRewardService(AppDbContext db, ILogger<AdRewardService> lo
         }
     }
 
-    /// <summary>Consume la recompensa pendiente más antigua del usuario; false si no tiene.</summary>
-    public async Task<bool> TryConsumeAsync(long userId, DateTime nowUtc, CancellationToken ct)
+    /// <summary>
+    /// One life for a rewarded ad, up to a daily cap. With Ads:RequireSsv (production) the life comes from a
+    /// reward that AdMob confirmed to the server, not from the word of the app: it is used up in the same
+    /// transaction that adds the life. If the notice of AdMob has not arrived yet → 409 ad_not_verified_yet
+    /// and the app tries again; the reward is not lost when the lives are full or the cap was reached.
+    /// </summary>
+    public Task<AdRewardResponse> ClaimLifeAsync(long userId, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
+    {
+        var user = await db.Users.FindAsync([userId], ct)
+                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(now);
+        if (user.AdRewardDateUtc != today)
+        {
+            user.AdRewardDateUtc = today;
+            user.AdRewardsToday = 0;
+        }
+        if (user.AdRewardsToday >= _game.AdRewardLivesPerDay)
+            throw new GameError(429, "ad_reward_cap", "Ya canjeaste todas las vidas por anuncios de hoy. ¡Vuelve mañana!");
+
+        var (maxLives, regen) = ProgressionLogic.LivesParams(user, _game, now);
+        var (lives, anchor, _) = ProgressionLogic.ComputeLives(
+            user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
+        if (lives >= maxLives)
+            throw new GameError(409, "lives_full", "Ya tienes las vidas completas.");
+
+        var mustBeVerified = adsOptions.Value.RequireSsv;
+        await using var tx = mustBeVerified ? await db.Database.BeginTransactionAsync(ct) : null;
+        if (mustBeVerified && !await TryConsumeAsync(userId, now, ct))
+            throw new GameError(409, "ad_not_verified_yet",
+                "Todavía no llega la confirmación del anuncio. Inténtalo de nuevo en unos segundos.");
+
+        user.Lives = lives + 1;
+        user.LivesUpdatedAtUtc = user.Lives >= maxLives ? now : anchor;
+        user.AdRewardsToday++;
+        await db.SaveChangesAsync(ct);
+        if (tx is not null)
+            await tx.CommitAsync(ct);
+
+        var (livesNow, _, secs) = ProgressionLogic.ComputeLives(
+            user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
+        return new AdRewardResponse(
+            new LivesDto(livesNow, maxLives, secs),
+            _game.AdRewardLivesPerDay - user.AdRewardsToday,
+            ProfileMapper.ToDto(user, _game, now));
+    }, ct);
+
+    /// <summary>Uses up the player's oldest pending reward; false if there is none.</summary>
+    private async Task<bool> TryConsumeAsync(long userId, DateTime nowUtc, CancellationToken ct)
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -244,7 +298,7 @@ public sealed class AdRewardService(AppDbContext db, ILogger<AdRewardService> lo
                 .FirstOrDefaultAsync(ct);
             if (grantId is null)
                 return false;
-            // Condicionado: con dos pedidos a la vez, cada recompensa se canjea una sola vez.
+            // Conditional: with two requests at once, each reward is used only once.
             var consumed = await db.AdRewardGrants
                 .Where(g => g.Id == grantId && g.ConsumedAtUtc == null)
                 .ExecuteUpdateAsync(set => set.SetProperty(g => g.ConsumedAtUtc, nowUtc), ct);

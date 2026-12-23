@@ -346,19 +346,26 @@ public class AdSsvApiTests : IClassFixture<SsvApiFactory>
         Assert.Equal(5, (await (await client.PostJson("/api/v1/ads/reward-life", new { })).ReadAs<AdRewardResponse>()).Lives.Current);
     }
 
+    /// <summary>Two verified ads and four requests at once: two lives, one per reward used up.</summary>
     [Fact]
     public async Task DosRecompensasYPedidosSimultaneos_CadaUnaSeCanjeaUnaVez()
     {
         var (client, userId) = await GuestWithMissingLifeAsync();
-        await (await client.PostJson("/api/v1/game/start", new StartGameRequest(GameMode.Quick, null))).ReadAs<StartGameResponse>();
+        await (await client.StartGameAsync()).ReadAs<StartGameResponse>();
+        await (await client.StartGameAsync()).ReadAs<StartGameResponse>();
         await CallbackAsync(Signed($"ssv-{Guid.NewGuid():N}", userId));
         await CallbackAsync(Signed($"ssv-{Guid.NewGuid():N}", userId));
+        Assert.Equal(2, (await client.MeAsync()).Lives.Current);
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.PostJson("/api/v1/ads/reward-life", new { })));
-        Assert.True(responses.Count(r => r.StatusCode == HttpStatusCode.OK) <= 2);
+        _factory.Probe.TransactionRace.Arm(4);
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(_ => Task.Run(() => client.PostJson("/api/v1/ads/reward-life", new { }))));
+
+        Assert.Equal(2, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(4, (await client.MeAsync()).Lives.Current);
         var grants = await GrantsAsync(userId);
         Assert.Equal(2, grants.Count);
-        Assert.Equal(responses.Count(r => r.StatusCode == HttpStatusCode.OK), grants.Count(g => g.ConsumedAtUtc is not null));
+        Assert.All(grants, g => Assert.NotNull(g.ConsumedAtUtc));
     }
 
     [Fact]

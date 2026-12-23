@@ -58,11 +58,10 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
 
     public async Task<List<QuestDto>> GetTodayAsync(long userId, CancellationToken ct)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        ProgressionLogic.EnsureQuestDay(user, today);
-        await db.SaveChangesAsync(ct); // persiste el reinicio del día si aplicó
+        ProgressionLogic.EnsureQuestDay(user, today); // only to show it: the next activity of the day stores the reset
 
         var dailyDone = await db.DailyChallengeEntries.AsNoTracking()
             .AnyAsync(d => d.UserId == userId && d.DateUtc == today, ct);
@@ -77,7 +76,10 @@ public sealed class QuestService(AppDbContext db, AchievementService achievement
         }).ToList();
     }
 
-    public async Task<QuestClaimResponse> ClaimAsync(long userId, string code, CancellationToken ct)
+    public Task<QuestClaimResponse> ClaimAsync(long userId, string code, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => ClaimOnceAsync(userId, code, ct), ct);
+
+    private async Task<QuestClaimResponse> ClaimOnceAsync(long userId, string code, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");

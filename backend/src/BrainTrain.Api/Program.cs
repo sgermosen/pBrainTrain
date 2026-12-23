@@ -162,6 +162,7 @@ builder.Services.AddSingleton<IPurchaseVerifier>(sp => new PurchaseVerifier(
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StoreOptions>>(),
     sp.GetRequiredService<ILogger<PurchaseVerifier>>()));
 builder.Services.AddScoped<MinigameService>();
+builder.Services.AddScoped<FocusService>();
 builder.Services.AddScoped<QuestService>();
 builder.Services.AddScoped<LeagueService>();
 builder.Services.AddScoped<DuelService>();

@@ -37,7 +37,10 @@ public sealed class DuelService(
     /// <summary>La misma ventana que produce session_expired al enviar la partida.</summary>
     private TimeSpan SessionWindow => TimeSpan.FromMinutes(_opt.SessionExpiryMinutes);
 
-    public async Task<DuelStartResponse> CreateAsync(long userId, bool openToPublic, CancellationToken ct)
+    public Task<DuelStartResponse> CreateAsync(long userId, bool openToPublic, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => CreateOnceAsync(userId, openToPublic, ct), ct);
+
+    private async Task<DuelStartResponse> CreateOnceAsync(long userId, bool openToPublic, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var user = await SpendLifeAsync(userId, now, ct);
@@ -64,7 +67,10 @@ public sealed class DuelService(
         return await BuildStartResponseAsync(duel, session, user, snap, ct);
     }
 
-    public async Task<DuelStartResponse> JoinByCodeAsync(long userId, string code, CancellationToken ct)
+    public Task<DuelStartResponse> JoinByCodeAsync(long userId, string code, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => JoinByCodeOnceAsync(userId, code, ct), ct);
+
+    private async Task<DuelStartResponse> JoinByCodeOnceAsync(long userId, string code, CancellationToken ct)
     {
         code = (code ?? "").Trim().ToUpperInvariant();
         var duel = await db.Duels.FirstOrDefaultAsync(d => d.Code == code, ct)
@@ -72,15 +78,18 @@ public sealed class DuelService(
 
         var now = DateTime.UtcNow;
         if (await SettleAsync(duel, now, ct))
-            await db.SaveChangesAsync(ct); // guarda el cierre aunque luego se rechace la unión
+            await db.SaveChangesAsync(ct); // keeps the closing even if joining is then rejected
         return await JoinAsync(userId, duel, now, ct);
     }
 
     /// <summary>
-    /// Emparejamiento aleatorio: entra al duelo público jugable más antiguo (nunca uno propio
-    /// ni uno vencido) o crea uno nuevo abierto al público.
+    /// Random match: gets into the oldest public duel that can still be played (never one's own nor an
+    /// expired one) or opens a new public one. If somebody else gets into it first, it looks again.
     /// </summary>
-    public async Task<DuelStartResponse> JoinRandomAsync(long userId, CancellationToken ct)
+    public Task<DuelStartResponse> JoinRandomAsync(long userId, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => JoinRandomOnceAsync(userId, ct), ct);
+
+    private async Task<DuelStartResponse> JoinRandomOnceAsync(long userId, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var waitingCutoff = now - _waitingExpiry;
@@ -107,7 +116,7 @@ public sealed class DuelService(
             .FirstOrDefaultAsync(ct);
 
         return open is null
-            ? await CreateAsync(userId, openToPublic: true, ct)
+            ? await CreateOnceAsync(userId, openToPublic: true, ct)
             : await JoinAsync(userId, open, now, ct);
     }
 
@@ -133,7 +142,10 @@ public sealed class DuelService(
         return await BuildStartResponseAsync(duel, session, user, snap, ct);
     }
 
-    public async Task<List<DuelDto>> MineAsync(long userId, CancellationToken ct)
+    public Task<List<DuelDto>> MineAsync(long userId, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => MineOnceAsync(userId, ct), ct);
+
+    private async Task<List<DuelDto>> MineOnceAsync(long userId, CancellationToken ct)
     {
         var duels = await db.Duels
             .Include(d => d.Challenger)

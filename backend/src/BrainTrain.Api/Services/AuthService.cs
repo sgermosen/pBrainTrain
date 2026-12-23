@@ -36,14 +36,18 @@ public sealed class AuthService(
         var displayName = DisplayNames.Validate(req.DisplayName);
         var email = req.Email.Trim().ToLowerInvariant();
 
-        if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, ct))
-            throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
+        var user = await ConcurrencyRetry.RunAsync(db, async () =>
+        {
+            if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, ct))
+                throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
 
-        var user = NewUser(displayName);
-        user.Email = email;
-        user.PasswordHash = Hasher.HashPassword(user, req.Password);
-        db.Users.Add(user);
-        await db.SaveChangesAsync(ct);
+            var created = NewUser(displayName);
+            created.Email = email;
+            created.PasswordHash = Hasher.HashPassword(created, req.Password);
+            db.Users.Add(created);
+            await db.SaveChangesAsync(ct);
+            return created;
+        }, ct);
         return await IssueAsync(user, ct);
     }
 
@@ -60,59 +64,65 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// Entrada sin fricción: crea (o recupera) una cuenta de invitado ligada al
-    /// dispositivo. Clave para que un niño o un adulto empiecen a jugar en
-    /// segundos; la cuenta puede ascender a email+contraseña después.
-    /// Solo recupera INVITADOS: una cuenta con email se entra con su contraseña (antes,
-    /// "Jugar como invitado" en ese teléfono devolvía la cuenta registrada sin pedirla).
+    /// Playing without an account: creates, or gets back, the guest of this device, who can move up to
+    /// email and password later. It only gets GUESTS back: an account with an email is entered with its
+    /// password, not by tapping "play as a guest" on that phone.
     /// </summary>
     public async Task<AuthResponse> GuestAsync(GuestRequest req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.DeviceId) || req.DeviceId.Length is < 8 or > 128)
             throw new GameError(400, "bad_device", "Identificador de dispositivo inválido.");
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId && u.IsGuest, ct);
-        if (user is null)
+        var user = await ConcurrencyRetry.RunAsync(db, async () =>
         {
-            // UpgradeAsync suelta el DeviceId y la migración ErroresYSeedKeys limpió los datos
-            // previos; si aun así una cuenta registrada lo retuviera, se libera para no chocar
-            // con el índice único al crear el invitado nuevo.
-            await db.Users.Where(u => u.DeviceId == req.DeviceId && !u.IsGuest)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeviceId, (string?)null), ct);
+            if (await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId && u.IsGuest, ct) is { } known)
+                return known;
 
-            user = NewUser(DisplayNames.Clean(req.DisplayName).Length == 0
+            // UpgradeAsync lets go of the DeviceId and the ErroresYSeedKeys migration cleaned the older
+            // rows. If a registered account still held it, the unique index would reject the new guest.
+            await db.Users.Where(u => u.DeviceId == req.DeviceId && !u.IsGuest)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.DeviceId, (string?)null)
+                    .SetProperty(u => u.Version, u => u.Version + 1), ct);
+
+            var created = NewUser(DisplayNames.Clean(req.DisplayName).Length == 0
                 ? DisplayNames.RandomPlayerName()
                 : DisplayNames.Validate(req.DisplayName));
-            user.DeviceId = req.DeviceId;
-            user.IsGuest = true;
-            db.Users.Add(user);
+            created.DeviceId = req.DeviceId;
+            created.IsGuest = true;
+            db.Users.Add(created);
             await db.SaveChangesAsync(ct);
-        }
+            return created;
+        }, ct);
         return await IssueAsync(user, ct);
     }
 
-    /// <summary>Convierte una cuenta de invitado en cuenta completa conservando todo el progreso.</summary>
+    /// <summary>Turns a guest into a full account that keeps all its progress.</summary>
     public async Task<AuthResponse> UpgradeAsync(long userId, UpgradeRequest req, CancellationToken ct)
     {
         ValidateCredentials(req.Email, req.Password);
         var email = req.Email.Trim().ToLowerInvariant();
 
-        var user = await db.Users.FindAsync([userId], ct)
-                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        if (!user.IsGuest)
-            throw new GameError(409, "not_guest", "La cuenta ya está registrada.");
-        // La cuenta pasa a ser permanente con el nombre que ya tiene: también se modera (puede
-        // venir de antes de la moderación). Se corrige en el perfil y se vuelve a intentar.
-        DisplayNames.EnsureAllowed(user.DisplayName,
-            "Tu nombre actual no está permitido. Cámbialo en tu perfil y vuelve a crear la cuenta.");
-        if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email && u.Id != userId, ct))
-            throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
+        var user = await ConcurrencyRetry.RunAsync(db, async () =>
+        {
+            var guest = await db.Users.FindAsync([userId], ct)
+                        ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+            if (!guest.IsGuest)
+                throw new GameError(409, "not_guest", "La cuenta ya está registrada.");
+            // The account becomes permanent with the name it already has, which may be older than the
+            // moderation: it is fixed in the profile and tried again.
+            DisplayNames.EnsureAllowed(guest.DisplayName,
+                "Tu nombre actual no está permitido. Cámbialo en tu perfil y vuelve a crear la cuenta.");
+            if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email && u.Id != userId, ct))
+                throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
 
-        user.Email = email;
-        user.PasswordHash = Hasher.HashPassword(user, req.Password);
-        user.IsGuest = false;
-        user.DeviceId = null; // ya no es "del dispositivo": el teléfono podrá crear un invitado nuevo
-        await db.SaveChangesAsync(ct);
+            guest.Email = email;
+            guest.PasswordHash = Hasher.HashPassword(guest, req.Password);
+            guest.IsGuest = false;
+            guest.DeviceId = null; // the phone can have a new guest
+            await db.SaveChangesAsync(ct);
+            return guest;
+        }, ct);
         return await IssueAsync(user, ct);
     }
 
@@ -201,9 +211,9 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// Cambia la contraseña con el código del correo e inicia sesión. 15 minutos y 5 intentos
-    /// por código (el quinto fallo ya responde too_many_attempts); al cambiarla se cierran todas
-    /// las sesiones abiertas (revoca todos los refresh tokens).
+    /// Changes the password with the code of the email and signs in. A code lasts 15 minutes and 5 attempts
+    /// (the fifth failure already answers too_many_attempts). The change closes every open session by
+    /// revoking all the refresh tokens.
     /// </summary>
     public async Task<AuthResponse> ResetPasswordAsync(ResetPasswordRequest req, CancellationToken ct)
     {
@@ -211,13 +221,15 @@ public sealed class AuthService(
         var email = (req.Email ?? string.Empty).Trim().ToLowerInvariant();
         var code = (req.Code ?? string.Empty).Replace(" ", "", StringComparison.Ordinal).Trim();
 
-        var user = email.Length == 0 ? null : await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-        if (user is null)
-            throw InvalidResetCode(); // mismo error que un código malo: no revela si el correo existe
+        var userId = email.Length == 0
+            ? 0
+            : await db.Users.AsNoTracking().Where(u => u.Email == email).Select(u => u.Id).FirstOrDefaultAsync(ct);
+        if (userId == 0)
+            throw InvalidResetCode(); // the same error as a wrong code: it does not tell whether the email exists
 
         var now = DateTime.UtcNow;
         var row = await db.AuthCodes.AsNoTracking()
-            .Where(c => c.UserId == user.Id && c.Purpose == AuthCodePurpose.PasswordReset && c.UsedAtUtc == null)
+            .Where(c => c.UserId == userId && c.Purpose == AuthCodePurpose.PasswordReset && c.UsedAtUtc == null)
             .OrderByDescending(c => c.CreatedAtUtc)
             .FirstOrDefaultAsync(ct);
         if (row is null)
@@ -227,30 +239,36 @@ public sealed class AuthService(
         if (row.ExpiresAtUtc <= now)
             throw new GameError(400, "code_expired", "El código venció. Pide uno nuevo.");
 
-        // Reserva el intento de forma atómica: dos envíos simultáneos no pasan del máximo.
+        // Takes the attempt atomically: two requests at once cannot go over the limit.
         var reserved = await db.AuthCodes
             .Where(c => c.Id == row.Id && c.UsedAtUtc == null && c.Attempts < ResetCodeMaxAttempts)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Attempts, c => c.Attempts + 1), ct);
         if (reserved == 0)
             throw TooManyAttempts();
 
-        if (!tokens.AuthCodeMatches(row.CodeHash, ResetCodeInput(user.Id, code)))
+        if (!tokens.AuthCodeMatches(row.CodeHash, ResetCodeInput(userId, code)))
             throw row.Attempts + 1 >= ResetCodeMaxAttempts ? TooManyAttempts() : InvalidResetCode();
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var consumed = await db.AuthCodes
-            .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
-        if (consumed == 0)
-            throw InvalidResetCode(); // otra petición lo usó justo antes
+        // Only this part runs again after a conflict (the player may be playing on another device): the
+        // attempt has already been counted.
+        return await ConcurrencyRetry.RunAsync(db, async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var consumed = await db.AuthCodes
+                .Where(c => c.Id == row.Id && c.UsedAtUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAtUtc, (DateTime?)now), ct);
+            if (consumed == 0)
+                throw InvalidResetCode(); // another request has just used it
 
-        user.PasswordHash = Hasher.HashPassword(user, req.NewPassword);
-        await db.RefreshTokens
-            .Where(t => t.UserId == user.Id && t.RevokedAtUtc == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
-        var response = await IssueAsync(user, ct);
-        await tx.CommitAsync(ct);
-        return response;
+            var user = await db.Users.FindAsync([userId], ct) ?? throw InvalidResetCode();
+            user.PasswordHash = Hasher.HashPassword(user, req.NewPassword);
+            await db.RefreshTokens
+                .Where(t => t.UserId == userId && t.RevokedAtUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, (DateTime?)now), ct);
+            var response = await IssueAsync(user, ct);
+            await tx.CommitAsync(ct);
+            return response;
+        }, ct);
     }
 
     // ------------------------------------------------------------- código del portal web

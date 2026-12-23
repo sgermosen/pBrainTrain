@@ -20,8 +20,8 @@ public static class MeEndpoints
                 : Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
         });
 
-        g.MapPatch("/", async (UpdateProfileRequest req, HttpContext http, AppDbContext db,
-            IOptions<GameOptions> opt, CancellationToken ct) =>
+        g.MapPatch("/", (UpdateProfileRequest req, HttpContext http, AppDbContext db,
+            IOptions<GameOptions> opt, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
             var user = await db.Users.FindAsync([http.User.UserId()], ct);
             if (user is null) return Results.Problem(statusCode: 401, title: "user_not_found");
@@ -38,7 +38,7 @@ public static class MeEndpoints
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(ProfileMapper.ToDto(user, opt.Value, DateTime.UtcNow));
-        });
+        }, ct));
 
         // Borrar la cuenta y todo lo suyo (B1) → 204. Con email exige la contraseña (400
         // invalid_password); un invitado no. Lleva el límite "auth" (por IP): la contraseña no se

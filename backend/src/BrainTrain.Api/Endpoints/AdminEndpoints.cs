@@ -205,8 +205,8 @@ public static class AdminEndpoints
             return Results.Ok(new AdminUsersPageDto(rows.Select(r => ToUserDto(r, now)).ToList(), pageIndex, pageSize, total));
         });
 
-        // Cambia el nombre por uno neutro ("Jugador1234"); el usuario lo puede volver a editar.
-        g.MapPost("/users/{id:long}/reset-name", async (long id, AppDbContext db, CancellationToken ct) =>
+        // Replaces the name with a neutral one ("Jugador1234"); the player can edit it again.
+        g.MapPost("/users/{id:long}/reset-name", (long id, AppDbContext db, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user is null)
@@ -216,7 +216,7 @@ public static class AdminEndpoints
             return Results.Ok(ToUserDto(new UserRow(user.Id, user.DisplayName, user.Email, user.IsGuest, user.AvatarCode,
                 user.Level, user.Xp, user.Coins, user.PremiumUntilUtc, user.CreatedAtUtc, user.LastActivityDateUtc),
                 DateTime.UtcNow));
-        });
+        }, ct));
     }
 
     /// <summary>Proyección liviana de User para el listado (la fila completa es ancha).</summary>

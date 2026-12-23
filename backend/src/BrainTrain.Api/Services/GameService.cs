@@ -21,7 +21,10 @@ public sealed class GameService(
     private readonly GameOptions _opt = options.Value;
 
     // ---------------------------------------------------------------- start
-    public async Task<StartGameResponse> StartAsync(long userId, StartGameRequest req, CancellationToken ct)
+    public Task<StartGameResponse> StartAsync(long userId, StartGameRequest req, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => StartOnceAsync(userId, req, ct), ct);
+
+    private async Task<StartGameResponse> StartOnceAsync(long userId, StartGameRequest req, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
@@ -170,9 +173,17 @@ public sealed class GameService(
     }
 
     // --------------------------------------------------------------- submit
-    public async Task<GameResultDto> SubmitAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
+    public Task<GameResultDto> SubmitAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct) =>
+        ConcurrencyRetry.RunAsync(db, () => SubmitOnceAsync(userId, sessionId, req, ct), ct);
+
+    private async Task<GameResultDto> SubmitOnceAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
+        // Before the game: with the game first, another submit of it that started and ended between the two
+        // reads was paid again, because the player's version was already the new one.
+        var user = await db.Users.FindAsync([userId], ct)
+                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+
         var session = await db.GameSessions
                           .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId, ct)
                       ?? throw new GameError(404, "session_not_found", "Partida no encontrada.");
@@ -183,9 +194,6 @@ public sealed class GameService(
             throw new GameError(410, "session_expired", "La partida expiró. Inicia una nueva.");
         if (now - session.StartedAtUtc < TimeSpan.FromSeconds(_opt.MinSessionSeconds))
             throw new GameError(422, "too_fast", "Respuestas demasiado rápidas.");
-
-        var user = await db.Users.FindAsync([userId], ct)
-                   ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
         var snap = await catalog.GetAsync(ct);
         var servedIds = ParseIds(session.QuestionIdsCsv);
