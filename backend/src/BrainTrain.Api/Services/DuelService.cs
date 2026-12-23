@@ -6,21 +6,19 @@ using Microsoft.Extensions.Options;
 namespace BrainTrain.Api.Services;
 
 /// <summary>
-/// Duelos asíncronos 1v1: crear (con código para compartir o abierto al
-/// público), unirse y listar. El puntaje lo registra GameService al enviar la
-/// partida (<see cref="RecordScoreAsync"/>); el ganador recibe un bonus de XP.
+/// Asynchronous 1v1 duels: create (with a code to share or open to everybody), join and list. GameService
+/// stores the score when the game is submitted (<see cref="RecordScoreAsync"/>); the winner gets bonus XP.
 ///
-/// Expiración y abandono se evalúan de forma perezosa, sin jobs, al listar, unirse,
-/// emparejar y enviar (reglas en <see cref="DuelRules"/>):
-///  • esperando rival más de Duels:WaitingExpiryHours (48 h) → Expired;
-///  • quien no envía su partida dentro de su ventana de sesión pierde por abandono (puntaje 0)
-///    y el otro se lleva el bono; si nadie envía → Expired sin bono.
+/// Expiry and abandonment are applied lazily, without jobs, when a duel is listed, joined, matched or played
+/// (rules in <see cref="DuelRules"/>):
+///  • more than Duels:WaitingExpiryHours (48 h) without a rival → Expired;
+///  • whoever does not submit within their session window loses with a 0 and the other one gets the bonus; if
+///    nobody submits → Expired, without a bonus.
 ///
-/// Vidas: crear o unirse cuesta una vida y NO se reembolsa, ni si el duelo expira o el rival
-/// abandona. La partida del duelo ya otorga al enviarse su XP, monedas y racha normales (la
-/// vida pagó esa partida, como cualquier otra), y quien no la envía la pierde igual que al
-/// abandonar una partida normal. Reembolsar abriría la puerta a jugar gratis creando duelos
-/// que nadie acepta.
+/// Lives: creating or joining costs one, which is NOT refunded if the duel expires or the rival abandons it.
+/// The game of a duel already gives its normal XP, coins and streak when it is submitted, so the life paid
+/// for that game like for any other, and not submitting it loses it like any abandoned game. A refund would
+/// let people play for free by creating duels that nobody accepts.
 /// </summary>
 public sealed class DuelService(
     AppDbContext db,
@@ -58,7 +56,7 @@ public sealed class DuelService(
             TotalCount = ids.Length,
             IsOpenToPublic = openToPublic,
             Status = DuelStatus.WaitingOpponent,
-            CreatedAtUtc = now // = inicio de la partida del retador (misma marca que su sesión)
+            CreatedAtUtc = now // also the start of the challenger's game: the same instant as the session
         };
         db.Duels.Add(duel);
 
@@ -97,9 +95,8 @@ public sealed class DuelService(
         var waitingCutoff = now - _waitingExpiry;
         var sessionCutoff = now - SessionWindow;
 
-        // Perezoso: cierra de una vez los públicos que ya no se pueden jugar (mismas reglas que
-        // DuelRules para WaitingOpponent: plazo de espera vencido, retador que abandonó o que
-        // borró su cuenta).
+        // Closes the public duels that can no longer be played, with the rules of DuelRules for
+        // WaitingOpponent: the wait is over, or the challenger abandoned it or deleted the account.
         await db.Duels
             .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
                         && (d.CreatedAtUtc < waitingCutoff
@@ -133,7 +130,7 @@ public sealed class DuelService(
 
         var user = await SpendLifeAsync(userId, now, ct);
         duel.OpponentUserId = userId;
-        duel.OpponentJoinedAtUtc = now; // = inicio de la partida del rival (misma marca que su sesión)
+        duel.OpponentJoinedAtUtc = now; // also the start of the rival's game: the same instant as the session
         duel.Status = DuelStatus.InProgress;
 
         var session = NewSession(userId, duel, now);
@@ -157,7 +154,7 @@ public sealed class DuelService(
             .Take(20)
             .ToListAsync(ct);
 
-        // Perezoso: cierra los vencidos y los abandonados antes de mostrarlos.
+        // Closes the expired and the abandoned ones before showing them.
         var now = clock.UtcNow;
         var changed = false;
         foreach (var duel in duels)

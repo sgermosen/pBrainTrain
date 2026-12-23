@@ -202,12 +202,12 @@ public sealed class GameService(
         var answersByQuestion = new Dictionary<int, int?>();
         foreach (var a in req.Answers)
         {
-            // Solo cuentan respuestas a preguntas realmente servidas, una vez cada una.
+            // Only answers to questions that were really served count, once each.
             if (servedSet.Contains(a.QuestionId))
                 answersByQuestion.TryAdd(a.QuestionId, a.ChoiceId);
         }
 
-        // ------ Corrección en servidor (las respuestas correctas nunca viajan al cliente antes) ------
+        // ------ Grading, on the server: the client does not get the right answers before this ------
         var results = new List<AnswerResultDto>(servedIds.Length);
         var correct = 0;
         var xpFromAnswers = 0;
@@ -216,7 +216,7 @@ public sealed class GameService(
         foreach (var qid in servedIds)
         {
             if (!snap.QuestionsById.TryGetValue(qid, out var q))
-                continue; // pregunta desactivada entre inicio y envío: se omite
+                continue; // switched off while the game was being played: it does not count
 
             answersByQuestion.TryGetValue(qid, out var choiceId);
             var wasCorrect = choiceId is not null && choiceId == q.CorrectChoiceId;
