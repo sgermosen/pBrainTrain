@@ -169,8 +169,9 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   service account); `StreakReminderService` avisa una vez al día a quien tiene
   la racha en riesgo. Deshabilitado salvo configuración explícita.
 - **Práctica offline**: `GET /practice/pack` entrega preguntas CON respuesta y
-  explicación (no otorga XP, así que exponerlas es seguro); la app las cachea en
-  local y ofrece feedback instantáneo por pregunta — funciona sin internet.
+  explicación de las últimas 50 partidas del jugador (no otorga XP, así que
+  exponerlas es seguro); la app las cachea en local y ofrece feedback instantáneo
+  por pregunta — funciona sin internet.
 - **Preguntas con imagen**: `Question.ImagePath` + imágenes de percepción
   generadas por código (`tools/generate_image_questions.py`: conteo de formas y
   "tono distinto", con la respuesta conocida por construcción) servidas desde
@@ -213,7 +214,8 @@ Presupuesto de recursos: con 1M de usuarios registrados y ~2–5% activos/día
 5. **OutputCache** en contenido público; **compresión Brotli/Gzip** (~80% menos bytes).
 6. **JSON source generators** (sin reflexión en serialización).
 7. **Índices cubrientes**: `(WeekStartUtc, WeeklyXp DESC)` para leaderboard;
-   `(CategoryId, IsActive, Difficulty)` para selección; únicos para email/device/tx.
+   `(CategoryId, IsActive, Difficulty)` para selección; `(StartedAtUtc, UserId)` para las
+   partidas y los jugadores del día en el panel; únicos para email/device/tx.
 8. **Workstation GC** (`ServerGarbageCollection=false`): ~150–250 MB estables de RAM
    para la API, dejando 3+ GB a PostgreSQL y SO.
 9. **Rate limiting** como amortiguador de picos y abuso.

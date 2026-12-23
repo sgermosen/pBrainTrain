@@ -386,6 +386,8 @@ namespace BrainTrain.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("StartedAtUtc", "UserId");
+
                     b.HasIndex("UserId", "StartedAtUtc");
 
                     b.ToTable("GameSessions");

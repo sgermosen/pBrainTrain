@@ -43,7 +43,7 @@ public sealed record QuestionDto(int Id, int CategoryId, QuestionType Type, int 
 public sealed record PracticeQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text, string? ImageUrl,
     IReadOnlyList<ChoiceDto> Choices, int CorrectChoiceId, string Explanation, string? FunFact);
-/// <summary>Solo preguntas de partidas ya completadas por el usuario. AvailableCount = cuántas vistas hay en total.</summary>
+/// <summary>Only questions of the player's latest games, already completed. AvailableCount = how many there are.</summary>
 public sealed record PracticePackDto(DateTime GeneratedAtUtc, IReadOnlyList<PracticeQuestionDto> Questions, int AvailableCount);
 
 // ---------- Juego ----------

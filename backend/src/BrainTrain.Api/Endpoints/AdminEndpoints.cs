@@ -36,12 +36,15 @@ public static class AdminEndpoints
         {
             var now = clock.UtcNow;
             var todayStart = clock.DayStartUtc(clock.DayOf(now));
+            var today = await db.GameSessions.Where(s => s.StartedAtUtc >= todayStart)
+                .GroupBy(_ => 1)
+                .Select(g => new { Players = g.Select(s => s.UserId).Distinct().Count(), Games = g.Count() })
+                .SingleOrDefaultAsync(ct);
             return Results.Ok(new AdminStatsDto(
                 TotalUsers: await db.Users.CountAsync(ct),
                 NewUsersToday: await db.Users.CountAsync(u => u.CreatedAtUtc >= todayStart, ct),
-                DauToday: await db.GameSessions.Where(s => s.StartedAtUtc >= todayStart)
-                    .Select(s => s.UserId).Distinct().CountAsync(ct),
-                SessionsToday: await db.GameSessions.CountAsync(s => s.StartedAtUtc >= todayStart, ct),
+                DauToday: today?.Players ?? 0,
+                SessionsToday: today?.Games ?? 0,
                 PremiumActive: await db.Users.CountAsync(u => u.PremiumUntilUtc > now, ct),
                 ReceiptsTotal: await db.PurchaseReceipts.CountAsync(ct),
                 QuestionsActive: await db.Questions.CountAsync(q => q.IsActive, ct)));

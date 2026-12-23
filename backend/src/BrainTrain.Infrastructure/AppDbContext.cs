@@ -156,6 +156,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Id).ValueGeneratedNever(); // Guid generado en app: evita ida y vuelta
             e.Property(x => x.QuestionIdsCsv).HasMaxLength(400);
             e.HasIndex(x => new { x.UserId, x.StartedAtUtc });
+            e.HasIndex(x => new { x.StartedAtUtc, x.UserId }); // the games and players of a day, for the admin panel
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
