@@ -9,12 +9,14 @@ The same folder has two homes:
 
 A whole ride happens on the phone, without signal: the engine is `js/engine/game.js`. A server is only needed for what is compared between people.
 
+`PLAN.md` says what the design bets on, which decisions must not be undone by accident and what comes next.
+
 ## Run it
 
 ```bash
 node game/dev/serve.mjs                       # http://localhost:5180
 node --test game/test/game.test.js            # one file at a time: passing the folder does not work on Windows
-node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last daily rematch train week   # plays it like a person and saves pictures
+node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last daily rematch train week tabs   # plays it like a person and saves pictures
 node game/dev/bank.mjs                        # packs content/ into js/engine/content.js
 ```
 
@@ -70,7 +72,7 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 ## The engine, for the screens
 
-Every call returns a copy and leaves the progress saved. Sending the same answer twice returns the same reply. A ride can be left at any point and taken up again.
+Every call returns a copy and leaves the progress saved. Of two tabs of one browser, the older one stops writing and shows the title until the player comes back to it. Sending the same answer twice returns the same reply. A ride can be left at any point and taken up again.
 
 | Call | Does |
 |---|---|
