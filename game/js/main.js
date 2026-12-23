@@ -61,7 +61,7 @@ function show(next) {
 
 const sorry = (error, title = 'No pudimos salir') => {
   if (!error.code) console.error(error);
-  confirmSheet(root, { title, text: error.code ? error.message : 'Revisa tu conexión y vuelve a intentarlo.', yes: 'Entendido' });
+  confirmSheet(root, { title, text: error.code ? error.message : 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' });
 };
 
 /** Runs an action of the interface; whatever goes wrong is told to the player. */

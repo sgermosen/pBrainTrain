@@ -26,6 +26,9 @@ function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
 }
 
 const ticketShape = (head, body, foot) => [h('div', { class: 'ticket-head' }, head), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
+/** Somebody looks over the edge of the sheet; the words roll and the buttons stay in sight, whatever the size of the text. */
+const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
+const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
 const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
 
 const REMATCH = 7;
@@ -35,7 +38,7 @@ const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja del
 function task(level) {
   const { type, need, coal, goal, seconds, waves, picks, rounds } = level;
   if (type === 'yard') {
-    return [h('div', { class: 'ticket-order' }, orderOf(need).map(({ kind }) => h('span', { svg: slotArt(kind) }))),
+    return [h('div', { class: 'ticket-order' }, orderOf(need).map(({ kind }, i, { length }) => h('span', { style: { '--n': length }, svg: slotArt(kind) }))),
       h('p', { class: 'ticket-goal' }, h('span', { class: 'ticket-lump', svg: lump() }), `${coal} de carbón`), h('p', { class: 'small' }, 'Cada pregunta gasta uno, aciertes o no.')];
   }
   const [title, hint] = {
@@ -81,14 +84,13 @@ export function dailySheet(root, { daily, deps, onRide }) {
     daily.result ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
 }
 
-/** Who is bringing wagons back today. */
 /** Somebody has sent a link. @param dare what the engine read in it */
 export function dareSheet(root, { dare, deps, onRide }) {
   const { kind, day, topics, points, mine } = dare;
   const best = topics.length + 1;
   if (kind === 'one') {
-    return dialog(root, { cls: 'ask-sheet', title: 'Esta le ganó a alguien' }, (done, title) => [chispaFace('happy'), title,
-      h('p', {}, `Te la mandaron para ver si tú sí la sabes. Tema: ${FLAVORS[topics[0]].name}.`), go(done, onRide, 'A ver'), h('button', { class: 'btn quiet', onclick: () => done() }, 'Ahora no')]);
+    return dialog(root, { cls: 'ask-sheet', title: 'Esta le ganó a alguien' }, (done, title) => askShape(chispaFace('happy'),
+      [title, h('p', {}, `Te la mandaron para ver si tú sí la sabes. Tema: ${FLAVORS[topics[0]].name}.`)], [go(done, onRide, 'A ver'), quiet('Ahora no', () => done())]));
   }
   return dialog(root, { cls: 'ticket daily', title: '¡Te retaron!' }, (done, title) => ticketShape(
     [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, `${points} de ${best} vagones`)],
@@ -98,17 +100,18 @@ export function dareSheet(root, { dare, deps, onRide }) {
     mine ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
 }
 
+/** Who is bringing wagons back today. */
 export function rematchSheet(root, { profile, onRide }) {
   const here = Object.entries(profile.rivals).filter(([, n]) => n > 0);
-  return dialog(root, { cls: 'ask-sheet', title: 'La revancha' }, (done, title) => [
-    h('div', { class: 'gang' }, here.map(([key]) => h('span', { svg: svg(rival(key), RIVAL_BOX) }))), title,
-    h('p', {}, `Hoy te ${profile.due === 1 ? 'traen 1 vagón' : `traen ${profile.due} vagones`} de vuelta. Con cada uno que ganes en días distintos, más cerca queda de ser de acero.`),
-    go(done, onRide, profile.due > REMATCH ? `Jugar los primeros ${REMATCH}` : 'Quitárselos'), h('button', { class: 'btn quiet', onclick: () => done() }, 'Ahora no')]);
+  return dialog(root, { cls: 'ask-sheet', title: 'La revancha' }, (done, title) => askShape(
+    h('div', { class: 'gang' }, here.map(([key]) => h('span', { svg: svg(rival(key), RIVAL_BOX) }))),
+    [title, h('p', {}, `Hoy te ${profile.due === 1 ? 'traen 1 vagón' : `traen ${profile.due} vagones`} de vuelta. Con cada uno que ganes en días distintos, más cerca queda de ser de acero.`)],
+    [go(done, onRide, profile.due > REMATCH ? `Jugar los primeros ${REMATCH}` : 'Quitárselos'), quiet('Ahora no', () => done())]));
 }
 
 export function confirmSheet(root, { title, text, yes, no, onYes, onNo }) {
-  return dialog(root, { cls: 'ask-sheet', title, role: 'alertdialog' }, (done, heading) => [
-    chispaFace('oops'), heading, h('p', {}, text), go(done, onYes, yes), no ? h('button', { class: 'btn quiet', onclick: () => done(onNo) }, no) : null]);
+  return dialog(root, { cls: 'ask-sheet', title, role: 'alertdialog' }, (done, heading) => askShape(
+    chispaFace('oops'), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done(onNo)) : null]));
 }
 
 /** Leaving costs nothing: the run waits where it was. */
@@ -119,25 +122,26 @@ export function pauseSheet(root, { sound, keeps, onClose, onRestart, onExit, onS
     draw();
     return el;
   };
-  return dialog(root, { cls: 'ask-sheet pause', title: 'En pausa', onClose }, (done, title) => [
-    chispaFace('think'), title, h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos')),
-    go(done, null, 'Seguir'), onRestart ? h('button', { class: 'btn soft', onclick: () => done(onRestart) }, 'Empezar de nuevo') : null,
-    h('button', { class: 'btn quiet', onclick: () => done(onExit) }, keeps ? 'Salir al mapa (el viaje te espera)' : 'Salir al mapa')]);
+  return dialog(root, { cls: 'ask-sheet pause', title: 'En pausa', onClose }, (done, title) => askShape(
+    chispaFace('think'), [title, h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos'))],
+    [go(done, null, 'Seguir'), onRestart ? h('button', { class: 'btn soft', onclick: () => done(onRestart) }, 'Empezar de nuevo') : null,
+      quiet(keeps ? 'Salir al mapa (el viaje te espera)' : 'Salir al mapa', () => done(onExit))]));
 }
 
 export function weekSheet(root, { profile, teaser }) {
-  return dialog(root, { cls: 'ask-sheet', title: 'Tu semana' }, (done, title) => [
-    chispaFace(profile.today.rides >= profile.today.goal ? 'joy' : 'happy'), title, dayStrip(profile), h('p', {}, weekText(profile)),
-    teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Mañana, la primera pregunta es esta:'), h('b', {}, teaser)) : null, go(done, null, 'Seguir')]);
+  return dialog(root, { cls: 'ask-sheet', title: 'Tu semana' }, (done, title) => askShape(
+    chispaFace(profile.today.rides >= profile.today.goal ? 'joy' : 'happy'),
+    [title, dayStrip(profile), h('p', {}, weekText(profile)), teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Mañana, la primera pregunta es esta:'), h('b', {}, teaser)) : null],
+    go(done, null, 'Seguir')));
 }
 
 /** Five rides are a good day. The game says so itself, and leaves something for tomorrow. */
 export function closingSheet(root, { profile, teaser, onDone, onStay }) {
-  return dialog(root, { cls: 'ask-sheet closing-day', title: 'Fin de la línea por hoy' }, (done, title) => [
-    who(soleno('happy'), { x: -52, y: -100, w: 118, h: 106 }, 'wide'), title,
-    h('p', {}, `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. El tren también descansa: mañana hay más.`),
-    teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Te dejo una para pensar:'), h('b', {}, teaser), h('small', {}, 'Mañana te digo la respuesta.')) : null,
-    go(done, onDone, 'Hasta mañana'), h('button', { class: 'btn quiet', onclick: () => done(onStay) }, 'Me quedo un rato más')]);
+  return dialog(root, { cls: 'ask-sheet closing-day', title: 'Fin de la línea por hoy' }, (done, title) => askShape(
+    who(soleno('happy'), { x: -52, y: -100, w: 118, h: 106 }, 'wide'),
+    [title, h('p', {}, `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. El tren también descansa: mañana hay más.`),
+    teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Te dejo una para pensar:'), h('b', {}, teaser), h('small', {}, 'Mañana te digo la respuesta.')) : null],
+    [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
 }
 
 /** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. */
@@ -168,6 +172,6 @@ export function trainSheet(root, { journey, steel, onPaint, onClassic, onSkip })
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo otra vez y vuelve a brillar.' : f.text)))))
       : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'));
   return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
-    onClassic ? h('button', { class: 'btn quiet', onclick: () => done(onClassic) }, 'Más juegos y mi cuenta') : null, onSkip ? h('button', { class: 'btn quiet', onclick: () => done(onSkip) }, 'Adelantar un día (solo en esta prueba)') : null)]);
+    onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null, onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null)]);
 }
 

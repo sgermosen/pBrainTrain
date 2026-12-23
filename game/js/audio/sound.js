@@ -44,12 +44,12 @@ export class Sound {
 
   wire(ctx) {
     this.ctx = ctx;
+    // As loud as other games on the speaker of a phone, and never over the top when a golden wagon meets the full band.
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -14;
-    limiter.ratio.value = 5;
+    Object.entries({ threshold: -9, knee: 6, ratio: 14, attack: 0.002, release: 0.12 }).forEach(([name, value]) => { limiter[name].value = value; });
     limiter.connect(ctx.destination);
-    this.fxBus = this.bus(limiter, 0.9);
-    this.bandBus = this.bus(limiter, 0.5);
+    this.fxBus = this.bus(limiter, 1.15);
+    this.bandBus = this.bus(limiter, 0.62);
     const length = ctx.sampleRate;
     this.noiseBuffer = ctx.createBuffer(1, length, length);
     const data = this.noiseBuffer.getChannelData(0);

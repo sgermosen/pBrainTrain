@@ -1,4 +1,4 @@
-// What the stations without a yard ask: comparisons, rocks, sums and Don Embuste's claims.
+// What the stations without a yard ask: comparisons, rocks, sums and what Don Embuste says.
 // Pure functions of their tables and a random source.
 import { pick, shuffled } from '../core/random.js';
 
@@ -61,16 +61,16 @@ export function tillFor(random, customers = 30) {
 }
 
 /**
- * The next thing Don Embuste says: one claim, or four with a single lie in every fourth turn. A lie that was
- * already heard comes back as the truth; only when there are no new ones left he repeats the oldest.
+ * The next thing Don Embuste says: one claim, or four with a single lie in every fourth turn. The claims with the
+ * lowest rank come first. A lie that was already heard is not said again while there is another.
+ * @param rank (key) => number
  * @param heard keys of the lies the player has heard, oldest first
  * @param used keys of the claims of this fight
  */
-export function claimsFor(claims, random, { big, heard, used }) {
-  const fresh = shuffled(claims.filter((c) => !used.includes(c.key)), random);
-  const unheard = fresh.filter((c) => !heard.includes(c.key));
-  const say = (claim, lie) => ({ key: claim.key, text: lie ? claim.lie : claim.truth, lie, why: claim.why });
-  if (!big && (!unheard.length || random() >= 0.55)) return [say(fresh[0], false)];
-  const liar = unheard[0] ?? fresh.reduce((old, c) => (heard.indexOf(c.key) < heard.indexOf(old.key) ? c : old));
-  return big ? shuffled([say(liar, true), ...fresh.filter((c) => c !== liar).slice(0, 3).map((c) => say(c, false))], random) : [say(liar, true)];
+export function claimsFor(questions, random, { big, rank, heard, used }) {
+  const ready = shuffled(questions.filter((q) => !used.includes(q.key)), random).sort((a, b) => rank(a.key) - rank(b.key));
+  const say = ({ key, claim }, lie) => ({ key, lie, text: lie ? claim.lie : claim.truth });
+  if (!big && random() >= 0.55) return [say(ready[0], false)];
+  const liar = ready.find((q) => !heard.includes(q.key)) ?? ready.reduce((old, q) => (heard.indexOf(q.key) < heard.indexOf(old.key) ? q : old));
+  return big ? shuffled([say(liar, true), ...ready.filter((q) => q !== liar).slice(0, 3).map((q) => say(q, false))], random) : [say(liar, true)];
 }
