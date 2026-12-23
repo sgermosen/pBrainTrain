@@ -27,36 +27,42 @@ public sealed class AccountService(AppDbContext db, ILogger<AccountService> logg
     {
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
-        // Con email, la contraseña confirma que es el dueño (el teléfono pudo quedar con la
-        // sesión abierta). Un invitado no tiene contraseña: basta su sesión.
+        // With an email, the password confirms that it is the owner (the phone may have been left signed
+        // in). A guest has no password: the session is enough.
         if (user.Email is not null && !AuthService.PasswordMatches(user, password))
             throw new GameError(400, "invalid_password", "La contraseña no es correcta.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Again after a deadlock: a game of this player may be in the middle of its save, on another device
+        // or because the app has just sent it.
+        await ConcurrencyRetry.RunAsync(db, async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-        await db.Duels
-            .Where(d => (d.ChallengerUserId == userId && d.OpponentUserId == null)
-                        || (d.OpponentUserId == userId && d.ChallengerUserId == null))
-            .ExecuteDeleteAsync(ct);
-        await db.Duels.Where(d => d.ChallengerUserId == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ChallengerUserId, (long?)null), ct);
-        await db.Duels.Where(d => d.OpponentUserId == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.OpponentUserId, (long?)null), ct);
+            await db.Duels
+                .Where(d => (d.ChallengerUserId == userId && d.OpponentUserId == null)
+                            || (d.OpponentUserId == userId && d.ChallengerUserId == null))
+                .ExecuteDeleteAsync(ct);
+            await db.Duels.Where(d => d.ChallengerUserId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.ChallengerUserId, (long?)null), ct);
+            await db.Duels.Where(d => d.OpponentUserId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.OpponentUserId, (long?)null), ct);
 
-        await db.PurchaseReceipts.Where(r => r.UserId == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.UserId, (long?)null), ct);
+            await db.PurchaseReceipts.Where(r => r.UserId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.UserId, (long?)null), ct);
 
-        await db.GameSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.UserCategoryStats.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.DailyChallengeEntries.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.UserAchievements.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.DeviceTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.AuthCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.AdRewardGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
+            await db.GameSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.UserCategoryStats.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.DailyChallengeEntries.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.UserAchievements.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.DeviceTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.AuthCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+            await db.AdRewardGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(ct);
+            var deleted = await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
 
-        await tx.CommitAsync(ct);
+            await tx.CommitAsync(ct);
+            return deleted;
+        }, ct);
         logger.LogInformation("Cuenta {UserId} borrada a pedido del usuario", userId);
     }
 }

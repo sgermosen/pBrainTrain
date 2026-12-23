@@ -5,6 +5,7 @@ using BrainTrain.Api.Services;
 using BrainTrain.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BrainTrain.Tests;
 
@@ -155,6 +156,37 @@ public class PlayerWritesTests : IClassFixture<ApiFactory>
 
         Assert.True(interfered, "It did not save the player's row.");
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>
+    /// Deleting the account saves no tracked row, so the table above cannot interfere with it. What can happen
+    /// to it is a deadlock with something that this player is saving at the same time.
+    /// </summary>
+    [Fact]
+    public async Task ADeadlockWhileDeletingTheAccount_MakesItRunAgain()
+    {
+        var client = _factory.CreateClient();
+        var userId = (await client.NewGuestAsync()).Profile.Id;
+        await client.PlayAsync(_factory);
+
+        var deletions = 0;
+        _factory.Probe.OnBulkWriting = sql =>
+            sql.Contains("DELETE FROM \"Users\"", StringComparison.Ordinal) && ++deletions == 1
+                ? throw new PostgresException("deadlock detected", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected)
+                : Task.CompletedTask;
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.PostJson("/api/v1/me/delete", new { });
+        }
+        finally
+        {
+            _factory.Probe.OnBulkWriting = null;
+        }
+
+        Assert.Equal((HttpStatusCode.NoContent, 2), (response.StatusCode, deletions));
+        Assert.Equal((false, false), await _factory.WithDbAsync(async db => (
+            await db.Users.AnyAsync(u => u.Id == userId), await db.GameSessions.AnyAsync(s => s.UserId == userId))));
     }
 
     /// <summary>ExecuteUpdate knows nothing about the version: whoever writes a player's row with it has to add the 1.</summary>

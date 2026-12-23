@@ -56,7 +56,10 @@ public sealed class DatabaseProbe
     /// <summary>Runs before each query, with its SQL.</summary>
     public Func<string, Task>? OnReading { get; set; }
 
-    public IInterceptor[] Interceptors => [new SaveInterceptor(this), new TransactionInterceptor(this), new ReadInterceptor(this)];
+    /// <summary>Runs before each ExecuteUpdate or ExecuteDelete, with its SQL.</summary>
+    public Func<string, Task>? OnBulkWriting { get; set; }
+
+    public IInterceptor[] Interceptors => [new SaveInterceptor(this), new TransactionInterceptor(this), new CommandInterceptor(this)];
 
     private sealed class SaveInterceptor(DatabaseProbe probe) : SaveChangesInterceptor
     {
@@ -81,13 +84,22 @@ public sealed class DatabaseProbe
         }
     }
 
-    private sealed class ReadInterceptor(DatabaseProbe probe) : DbCommandInterceptor
+    private sealed class CommandInterceptor(DatabaseProbe probe) : DbCommandInterceptor
     {
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
             CancellationToken cancellationToken = default)
         {
             if (probe.OnReading is { } hook && command.CommandText.StartsWith("SELECT", StringComparison.Ordinal))
+                await hook(command.CommandText);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (probe.OnBulkWriting is { } hook)
                 await hook(command.CommandText);
             return result;
         }
