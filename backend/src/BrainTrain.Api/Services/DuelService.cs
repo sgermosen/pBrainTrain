@@ -25,6 +25,7 @@ namespace BrainTrain.Api.Services;
 public sealed class DuelService(
     AppDbContext db,
     QuestionCatalog catalog,
+    RewardService rewards,
     GameClock clock,
     IOptions<GameOptions> options,
     IOptions<DuelOptions> duelOptions)
@@ -168,72 +169,72 @@ public sealed class DuelService(
     }
 
     /// <summary>
-    /// Registra el puntaje de un jugador al enviar su partida del duelo y lo cierra si
-    /// corresponde (ambos enviaron, o el otro ya abandonó). No guarda: GameService persiste
-    /// todo junto con la partida en un único SaveChanges.
+    /// Stores the score of a player who submits their game of a duel, and closes the duel if that decides it
+    /// (both have submitted, or the other one had abandoned). Returns the bonus XP won by THIS player, for
+    /// GameService to pay in the same reward as the game; a rival who wins is paid here. Does not save.
     /// </summary>
-    internal async Task RecordScoreAsync(Guid duelId, long userId, int score, DateTime now, CancellationToken ct)
+    internal async Task<int> RecordScoreAsync(Guid duelId, long userId, int score, DateTime now, CancellationToken ct)
     {
         var duel = await db.Duels.FirstOrDefaultAsync(d => d.Id == duelId, ct);
         if (duel is null || duel.Status is DuelStatus.Complete or DuelStatus.Expired)
-            return;
+            return 0;
 
         if (duel.ChallengerUserId == userId) duel.ChallengerScore = score;
         else if (duel.OpponentUserId == userId) duel.OpponentScore = score;
-        else return;
+        else return 0;
 
-        await SettleAsync(duel, now, ct);
+        var (_, winnerId) = Settle(duel, now);
+        if (winnerId == userId)
+            return WinnerBonusXp;
+        await PayWinnerAsync(winnerId, now, ct);
+        return 0;
     }
 
-    /// <summary>Aplica sobre el duelo rastreado el veredicto de <see cref="DuelRules"/> (sin guardar). true si cambió.</summary>
-    internal async Task<bool> SettleAsync(Duel duel, DateTime now, CancellationToken ct)
+    /// <summary>Closes a duel that is already decided and pays its winner; true if it was. Does not save.</summary>
+    private async Task<bool> SettleAsync(Duel duel, DateTime now, CancellationToken ct)
+    {
+        var (closed, winnerId) = Settle(duel, now);
+        await PayWinnerAsync(winnerId, now, ct);
+        return closed;
+    }
+
+    /// <summary>Applies the verdict of <see cref="DuelRules"/>. A draw and an expired duel have no winner.</summary>
+    private (bool Closed, long? WinnerId) Settle(Duel duel, DateTime now)
     {
         switch (DuelRules.Evaluate(duel, now, _waitingExpiry, SessionWindow))
         {
             case DuelVerdict.Expire:
-                duel.Status = DuelStatus.Expired;
-                duel.CompletedAtUtc = now;
-                return true;
+                return Close(DuelStatus.Expired, winnerId: null);
 
             case DuelVerdict.Complete:
-            {
-                var cs = duel.ChallengerScore!.Value;
-                var os = duel.OpponentScore!.Value;
-                await CompleteAsync(duel, cs == os ? null : cs > os ? duel.ChallengerUserId : duel.OpponentUserId, now, ct);
-                return true;
-            }
+                var difference = duel.ChallengerScore!.Value - duel.OpponentScore!.Value;
+                return Close(DuelStatus.Complete,
+                    winnerId: difference == 0 ? null : difference > 0 ? duel.ChallengerUserId : duel.OpponentUserId);
 
             case DuelVerdict.ChallengerAbandoned:
                 duel.ChallengerScore = 0;
-                await CompleteAsync(duel, duel.OpponentUserId, now, ct);
-                return true;
+                return Close(DuelStatus.Complete, winnerId: duel.OpponentUserId);
 
             case DuelVerdict.OpponentAbandoned:
                 duel.OpponentScore = 0;
-                await CompleteAsync(duel, duel.ChallengerUserId, now, ct);
-                return true;
+                return Close(DuelStatus.Complete, winnerId: duel.ChallengerUserId);
 
             default:
-                return false;
+                return (false, null);
+        }
+
+        (bool, long?) Close(DuelStatus status, long? winnerId)
+        {
+            duel.Status = status;
+            duel.CompletedAtUtc = now;
+            return (true, winnerId);
         }
     }
 
-    /// <summary>Cierra el duelo y da el bono al ganador (null = empate, sin bono).</summary>
-    private async Task CompleteAsync(Duel duel, long? winnerId, DateTime now, CancellationToken ct)
+    private async Task PayWinnerAsync(long? winnerId, DateTime now, CancellationToken ct)
     {
-        duel.Status = DuelStatus.Complete;
-        duel.CompletedAtUtc = now;
-        if (winnerId is not { } id)
-            return;
-
-        // Si el ganador es quien está enviando su partida, FindAsync devuelve esa misma instancia.
-        var winner = await db.Users.FindAsync([id], ct);
-        if (winner is null)
-            return;
-        ProgressionLogic.EnsureCurrentWeek(winner, clock.DayOf(now));
-        winner.Xp += WinnerBonusXp;
-        winner.WeeklyXp += WinnerBonusXp;
-        winner.Level = ProgressionLogic.LevelForXp(winner.Xp);
+        if (winnerId is { } id && await db.Users.FindAsync([id], ct) is { } winner)
+            await rewards.GrantAsync(winner, WinnerBonusXp, coins: 0, now, ct);
     }
 
     public static DuelDto ToDto(Duel d, long viewerId)

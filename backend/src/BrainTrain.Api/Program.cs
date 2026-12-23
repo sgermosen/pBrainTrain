@@ -152,6 +152,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
+builder.Services.AddScoped<RewardService>();
 builder.Services.AddScoped<StoreService>();
 // Verificación de recibos con Google Play y el App Store (C2). Los verificadores guardan sus tokens
 // de acceso: se crean una vez, cada uno con su HttpClient, dentro del verificador único.

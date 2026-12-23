@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Services;
 
+/// <summary>The catalog of achievements and how far a player is from each. <see cref="RewardService"/> unlocks them.</summary>
 public sealed class AchievementService(AppDbContext db, IMemoryCache cache, IOptions<GameOptions> options)
 {
     private const string Key = "achievement-catalog";
@@ -20,80 +21,8 @@ public sealed class AchievementService(AppDbContext db, IMemoryCache cache, IOpt
         return list;
     }
 
-    /// <summary>
-    /// Evalúa y desbloquea logros pendientes según los contadores agregados del
-    /// usuario (ya actualizados por el llamador). No hace SaveChanges: se
-    /// persiste junto con la partida en una única transacción.
-    /// Itera porque las recompensas de XP pueden subir de nivel y desbloquear
-    /// a su vez logros de nivel.
-    /// </summary>
-    public async Task<IReadOnlyList<UnlockedAchievementDto>> EvaluateAsync(User user, DateTime now, CancellationToken ct)
-    {
-        var all = await GetCatalogAsync(ct);
-        var unlockedIds = (await db.UserAchievements.AsNoTracking()
-                .Where(ua => ua.UserId == user.Id)
-                .Select(ua => ua.AchievementId)
-                .ToListAsync(ct))
-            .ToHashSet();
-
-        Dictionary<int, int>? categoryCorrect = null;
-        if (all.Any(a => a.CriteriaType == AchievementCriteria.CategoryCorrect && !unlockedIds.Contains(a.Id)))
-        {
-            categoryCorrect = await db.UserCategoryStats.AsNoTracking()
-                .Where(s => s.UserId == user.Id)
-                .ToDictionaryAsync(s => s.CategoryId, s => s.Correct, ct);
-        }
-
-        var newlyUnlocked = new List<UnlockedAchievementDto>();
-
-        for (var pass = 0; pass < 3; pass++)
-        {
-            var any = false;
-            foreach (var a in all)
-            {
-                if (unlockedIds.Contains(a.Id) || !IsMet(a, user, categoryCorrect))
-                    continue;
-
-                unlockedIds.Add(a.Id);
-                db.UserAchievements.Add(new UserAchievement
-                {
-                    UserId = user.Id,
-                    AchievementId = a.Id,
-                    UnlockedAtUtc = now
-                });
-                user.Xp += a.XpReward;
-                user.WeeklyXp += a.XpReward;
-                user.Coins += a.CoinReward;
-                user.CoinsEarnedTotal += a.CoinReward;
-                user.Level = ProgressionLogic.LevelForXp(user.Xp);
-                newlyUnlocked.Add(new UnlockedAchievementDto(
-                    a.Code, a.Name, a.Description, a.Emoji, a.Tier, a.XpReward, a.CoinReward));
-                any = true;
-            }
-            if (!any) break;
-        }
-
-        return newlyUnlocked;
-    }
-
-    private static bool IsMet(Achievement a, User u, Dictionary<int, int>? categoryCorrect) => a.CriteriaType switch
-    {
-        AchievementCriteria.SessionsCompleted => u.SessionsCompleted >= a.Threshold,
-        AchievementCriteria.CorrectAnswers => u.TotalCorrect >= a.Threshold,
-        AchievementCriteria.PerfectSessions => u.PerfectSessions >= a.Threshold,
-        AchievementCriteria.StreakDays => u.BestStreakDays >= a.Threshold,
-        AchievementCriteria.DailyChallengesCompleted => u.DailyChallengesCompleted >= a.Threshold,
-        AchievementCriteria.LevelReached => u.Level >= a.Threshold,
-        AchievementCriteria.CoinsEarned => u.CoinsEarnedTotal >= a.Threshold,
-        AchievementCriteria.CategoryCorrect =>
-            a.CategoryId is not null
-            && categoryCorrect is not null
-            && categoryCorrect.GetValueOrDefault(a.CategoryId.Value) >= a.Threshold,
-        _ => false
-    };
-
-    /// <summary>Progreso actual del usuario hacia un logro (para la pantalla de logros).</summary>
-    public static int ProgressFor(Achievement a, User u, Dictionary<int, int> categoryCorrect) => a.CriteriaType switch
+    /// <summary>How much the player has of what an achievement asks for: it is completed at its Threshold.</summary>
+    public static int ProgressFor(Achievement a, User u, IReadOnlyDictionary<int, int> correctByCategory) => a.CriteriaType switch
     {
         AchievementCriteria.SessionsCompleted => u.SessionsCompleted,
         AchievementCriteria.CorrectAnswers => u.TotalCorrect,
@@ -103,7 +32,7 @@ public sealed class AchievementService(AppDbContext db, IMemoryCache cache, IOpt
         AchievementCriteria.LevelReached => u.Level,
         AchievementCriteria.CoinsEarned => u.CoinsEarnedTotal,
         AchievementCriteria.CategoryCorrect =>
-            a.CategoryId is null ? 0 : categoryCorrect.GetValueOrDefault(a.CategoryId.Value),
+            a.CategoryId is null ? 0 : correctByCategory.GetValueOrDefault(a.CategoryId.Value),
         _ => 0
     };
 }

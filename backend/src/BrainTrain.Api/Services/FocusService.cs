@@ -8,7 +8,7 @@ namespace BrainTrain.Api.Services;
 /// habit, not to climb the weekly table.
 /// </summary>
 public sealed class FocusService(
-    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
+    AppDbContext db, RewardService rewards, GameClock clock, IOptions<GameOptions> options)
 {
     private const int MaxSeconds = 4 * 3600;
 
@@ -36,13 +36,9 @@ public sealed class FocusService(
         }
 
         var xp = Math.Min(_opt.FocusXpPerSession, Math.Max(0, _opt.FocusDailyXpCap - user.FocusXpToday));
-        ProgressionLogic.EnsureCurrentWeek(user, today);
         ProgressionLogic.UpdateStreak(user, today); // looking after the mind keeps the streak too
         user.FocusXpToday += xp;
-        user.Xp += xp;
-        user.WeeklyXp += xp;
-        user.Level = ProgressionLogic.LevelForXp(user.Xp);
-        await achievements.EvaluateAsync(user, now, ct);
+        await rewards.GrantAsync(user, xp, coins: 0, now, ct);
         await db.SaveChangesAsync(ct);
 
         var profile = ProfileMapper.ToDto(user, _opt, now, today);

@@ -87,8 +87,7 @@ public sealed class StoreService(
             user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
         user.Lives = lives + product.Lives;
         user.LivesUpdatedAtUtc = user.Lives >= maxLives ? now : anchor;
-        user.Coins += product.Coins;
-        if (product.Coins > 0) user.CoinsEarnedTotal += product.Coins;
+        RewardRules.AddCoins(user, product.Coins);
 
         // Premium starts now or when the current membership ends.
         if (product.PremiumDays > 0)

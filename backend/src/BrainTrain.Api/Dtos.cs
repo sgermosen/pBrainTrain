@@ -53,6 +53,10 @@ public sealed record SubmitAnswer(int QuestionId, int? ChoiceId);
 public sealed record SubmitGameRequest(IReadOnlyList<SubmitAnswer> Answers);
 public sealed record AnswerResultDto(int QuestionId, int CorrectChoiceId, bool WasCorrect, string Explanation, string? FunFact);
 public sealed record UnlockedAchievementDto(string Code, string Name, string Description, string Emoji, AchievementTier Tier, int XpReward, int CoinReward);
+/// <summary>
+/// CoinsEarned includes the coins of every level gained, also with the XP of the achievements; the coins of
+/// the achievements themselves are in UnlockedAchievements.
+/// </summary>
 public sealed record GameResultDto(
     int Correct, int Total, int XpEarned, int CoinsEarned, bool IsPerfect,
     bool LevelUp, int Level, StreakDto Streak,

@@ -14,7 +14,7 @@ public sealed class GameError(int status, string code, string message) : Excepti
 public sealed class GameService(
     AppDbContext db,
     QuestionCatalog catalog,
-    AchievementService achievements,
+    RewardService rewards,
     DuelService duels,
     GameClock clock,
     IOptions<GameOptions> options)
@@ -263,9 +263,7 @@ public sealed class GameService(
             user.DailyChallengesCompleted++;
         }
 
-        // ------ Progresión del usuario (todo en una sola transacción/SaveChanges) ------
-        var levelBefore = user.Level;
-        ProgressionLogic.EnsureCurrentWeek(user, today);
+        // ------ The player's counters, which decide the achievements of the reward ------
         ProgressionLogic.UpdateStreak(user, playedOn);
         ProgressionLogic.EnsureQuestDay(user, today);
         user.SessionsToday++;
@@ -278,41 +276,29 @@ public sealed class GameService(
         user.TotalCorrect += correct;
         user.SessionsCompleted++;
         if (isPerfect) user.PerfectSessions++;
-        user.Xp += xp;
-        user.WeeklyXp += xp;
-        user.Coins += coins;
-        user.CoinsEarnedTotal += coins;
-        user.Level = ProgressionLogic.LevelForXp(user.Xp);
-        if (user.Level > levelBefore)
-        {
-            var reward = _opt.LevelUpCoins * (user.Level - levelBefore);
-            user.Coins += reward;
-            user.CoinsEarnedTotal += reward;
-            coins += reward;
-        }
-
         await UpsertCategoryStatsAsync(userId, correctByCategory, ct);
+
+        // ------ The reward: the game, the bonus of the duel if this submission wins it, and what follows ------
+        var duelBonusXp = session.DuelId is { } duelId
+            ? await duels.RecordScoreAsync(duelId, userId, correct, now, ct)
+            : 0;
+        var reward = await rewards.GrantAsync(user, xp + duelBonusXp, coins, now, ct);
+        coins += reward.LevelUpCoins;
 
         session.CompletedAtUtc = now;
         session.CorrectCount = correct;
         session.XpEarned = xp;
         session.CoinsEarned = coins;
         session.IsPerfect = isPerfect;
-
-        // Duelo: registra mi puntaje y lo cierra si ya está decidido (ambos enviaron, o el otro
-        // abandonó). Si el bono es para mí, se suma a este mismo `user` rastreado.
-        if (session.DuelId is { } duelId)
-            await duels.RecordScoreAsync(duelId, user.Id, correct, now, ct);
-
-        var unlocked = await achievements.EvaluateAsync(user, now, ct);
-
         await db.SaveChangesAsync(ct);
 
         var profile = ProfileMapper.ToDto(user, _opt, now, today);
         return new GameResultDto(
             correct, total, xp, coins, isPerfect,
-            user.Level > levelBefore, user.Level, profile.Streak,
-            unlocked, results, profile);
+            reward.LevelUp, user.Level, profile.Streak,
+            reward.Unlocked.Select(a => new UnlockedAchievementDto(
+                a.Code, a.Name, a.Description, a.Emoji, a.Tier, a.XpReward, a.CoinReward)).ToList(),
+            results, profile);
     }
 
     // -------------------------------------------------------------- helpers

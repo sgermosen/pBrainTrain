@@ -18,7 +18,7 @@ public sealed record MinigameDef(
 }
 
 public sealed class MinigameService(
-    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
+    AppDbContext db, RewardService rewards, GameClock clock, IOptions<GameOptions> options)
 {
     private readonly GameOptions _opt = options.Value;
 
@@ -85,31 +85,17 @@ public sealed class MinigameService(
         var xp = Math.Min(game.XpFor(req.Score), dailyRemaining);
         var coins = xp / 10;
 
-        ProgressionLogic.EnsureCurrentWeek(user, today);
-        ProgressionLogic.UpdateStreak(user, today); // entrenar también cuenta para la racha
+        ProgressionLogic.UpdateStreak(user, today); // training keeps the streak too
         ProgressionLogic.EnsureQuestDay(user, today);
         user.MinigamesToday++;
-
-        var levelBefore = user.Level;
         user.MinigameXpToday += xp;
-        user.Xp += xp;
-        user.WeeklyXp += xp;
-        user.Coins += coins;
-        user.CoinsEarnedTotal += coins;
-        user.Level = ProgressionLogic.LevelForXp(user.Xp);
-        if (user.Level > levelBefore)
-        {
-            var reward = _opt.LevelUpCoins * (user.Level - levelBefore);
-            user.Coins += reward;
-            user.CoinsEarnedTotal += reward;
-            coins += reward;
-        }
 
-        await achievements.EvaluateAsync(user, now, ct);
+        var reward = await rewards.GrantAsync(user, xp, coins, now, ct);
         await db.SaveChangesAsync(ct);
 
         var profile = ProfileMapper.ToDto(user, _opt, now, today);
         return new MinigameResultDto(
-            xp, coins, Math.Max(0, _opt.MinigameDailyXpCap - user.MinigameXpToday), profile.Streak, profile);
+            xp, coins + reward.LevelUpCoins, Math.Max(0, _opt.MinigameDailyXpCap - user.MinigameXpToday),
+            profile.Streak, profile);
     }
 }

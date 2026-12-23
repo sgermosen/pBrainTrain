@@ -14,7 +14,7 @@ public sealed record QuestDef(string Code, string Name, string Emoji, int Target
 /// perezoso): cero tablas nuevas, cero jobs.
 /// </summary>
 public sealed class QuestService(
-    AppDbContext db, AchievementService achievements, GameClock clock, IOptions<GameOptions> options)
+    AppDbContext db, RewardService rewards, GameClock clock, IOptions<GameOptions> options)
 {
     public static readonly IReadOnlyList<QuestDef> Catalog =
     [
@@ -101,15 +101,8 @@ public sealed class QuestService(
         if (ProgressFor(def, user, dailyDone, today) < def.Target)
             throw new GameError(409, "quest_incomplete", "Aún no completas esta misión.");
 
-        ProgressionLogic.EnsureCurrentWeek(user, today);
         user.QuestClaimedMask |= 1 << index;
-        user.Coins += def.CoinReward;
-        user.CoinsEarnedTotal += def.CoinReward;
-        user.Xp += def.XpReward;
-        user.WeeklyXp += def.XpReward;
-        user.Level = ProgressionLogic.LevelForXp(user.Xp);
-
-        await achievements.EvaluateAsync(user, now, ct);
+        await rewards.GrantAsync(user, def.XpReward, def.CoinReward, now, ct);
         await db.SaveChangesAsync(ct);
 
         return new QuestClaimResponse(def.CoinReward, def.XpReward,
