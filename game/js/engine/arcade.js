@@ -2,7 +2,7 @@
 // Pure functions of their tables and a random source.
 import { pick, shuffled } from '../core/random.js';
 
-const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3, useGrouping: 'min2' });
 /** A row may bring its own words for what is shown after answering: a date, for example. */
 const label = ([, value, words], unit) => words ?? (unit === 'año' ? String(value) : unit === '°' ? `${Math.abs(value).toFixed(0)}° ${value >= 0 ? 'norte' : 'sur'}` : `${count.format(value)} ${unit}`);
 

@@ -229,7 +229,8 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .clock.low { background: var(--bad-d); color: #fff; }
 .clock.hit { animation: shake .4s; }
 .rush { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; justify-content: center; gap: 16px; margin-top: -22px; padding: 16px 16px calc(18px + var(--bottom)); background: var(--paper); border-radius: 28px 28px 0 0; box-shadow: 0 -5px 0 rgba(43, 22, 80, .14); }
-.rush-ask { font-size: 1.75rem; text-align: center; text-wrap: balance; }
+/* Against the clock the question and every option have to be in sight, also with very large text. */
+.rush-ask { font-size: min(1.75rem, 8.6vw); text-align: center; text-wrap: balance; }
 .rush-ask.fresh, .rocks-ask h1.fresh { animation: bump .5s; }
 .rush.is-till { justify-content: flex-end; gap: 0; padding-top: 12px; }
 .counter { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 4px; padding: 0 2px; }
@@ -247,10 +248,10 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .rush-option.at-0 { --b: #1F78DB; --d: #0D4F9E; } .rush-option.at-1 { --b: #D22F7D; --d: #97195A; } .rush-option.at-2 { --b: #6C4DFF; --d: #4A2BC8; }
 .rush-option.down { transform: translateY(6px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .4), 0 2px 0 var(--d); }
 .rush-option { position: relative; overflow: hidden; }
-.rush-option b { font: 1.75rem/1.08 var(--display); text-wrap: balance; }
+.rush-option b { font: min(1.75rem, 8.6vw)/1.08 var(--display); text-wrap: balance; }
 .bar-fill { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 9px; border-radius: 5px; background: #fff; transform-origin: 0 50%; transform: scaleX(var(--to)); animation: grow .4s cubic-bezier(.2, 1.1, .4, 1) both; opacity: .9; }
 @keyframes grow { from { transform: scaleX(0); } }
-.rush-option small { font-size: 1.0625rem; font-weight: 800; min-height: 1.4em; }
+.rush-option small { font-size: min(1.0625rem, 5.4vw); font-weight: 800; min-height: 1.4em; }
 .till .rush-option b { font-size: 1.9375rem; }
 .rush-options:has(.right) .rush-option:not(.right):not(.wrong) { opacity: .4; }
 .rush-option.right { --b: var(--good); --d: var(--good-d); }
