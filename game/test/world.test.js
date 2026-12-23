@@ -1,26 +1,84 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bagOf, replay } from '../dev/bots.mjs';
+import { bagOf, broken, measure, replay } from '../dev/bots.mjs';
 import { pick, seeded } from '../js/core/random.js';
-import { missing, openYard, standing, take, wagonOf } from '../js/core/yard.js';
+import { missing, openYard, perfectRun, standing, take, TOPICS, wagonOf } from '../js/core/yard.js';
 import { STATIONS } from '../js/engine/world.js';
 
 const yards = STATIONS.filter((s) => s.type === 'yard');
-const LETTER = Object.fromEntries('SMDWPICHV'.split('').map((letter) => [wagonOf(letter).topic, letter]));
-const codeOf = ({ topic, double, chest }) => LETTER[topic] + (double ? '2' : '') + (chest ? 'g' : '');
+const [first, second, ...others] = yards;
+const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
+const codesOf = ({ lanes }) => lanes.join(' ').split(' ');
+const count = (list, test) => list.filter(test).length;
+/** Points that the luck of a few bags can take from a percentage. */
+const LUCK = 2;
 
 test('the yard of the bots gives the same as the yard of the game', () => {
+  const codeOf = ({ topic, double, chest }) => LETTER[topic] + (double ? '2' : '') + (chest ? 'g' : '');
   const random = seeded(23);
   for (const board of yards) {
-    for (let run = 0; run < 30; run++) {
+    for (let run = 0; run < 40; run++) {
       const moves = [], seen = [];
       for (let yard = openYard(board); standing(yard) === 'on';) {
         const lane = Math.floor(random() * yard.lanes.length), right = random() < 0.7, refill = pick(bagOf(board), random);
         yard = take(yard, lane, right, { refill: (id) => wagonOf(refill, id) });
         moves.push({ lane, right, refill });
-        seen.push({ coal: yard.coal, left: missing(yard), lanes: yard.lanes.map((wagons) => wagons.map(codeOf).join(' ')) });
+        seen.push({ coal: yard.coal, left: missing(yard), lanes: yard.lanes.map((wagons) => wagons.slice(0, 3).map(codeOf).join(' ')) });
       }
       assert.deepEqual(replay(board, moves), seen);
     }
   }
 });
+
+/** What can be told from a board without playing it. */
+function checkPieces({ lanes, need, coal, spare, brave = false, ...board }) {
+  const codes = codesOf({ lanes }), bag = bagOf({ ...board, lanes });
+  for (const code of codes) assert.match(code, /^[SMDWPICHV]2?g?$/);
+  for (const letter of bag) assert.match(letter, /^[SMDWPICHV]$/, 'the bag brings plain wagons');
+  for (const kind of Object.keys(need)) assert.ok(LETTER[kind] || ['any', 'gold', 'chest'].includes(kind), kind);
+  assert.ok(lanes.length <= 3 && lanes.every((lane) => lane.split(' ').length >= 3), 'there is always a wagon to take');
+  assert.equal(coal, perfectRun({ lanes, need, spare }) + spare, 'coal is the shortest way plus the spare');
+  assert.equal(spare, brave ? 1 : 2);
+  for (const topic of Object.keys(need).filter((kind) => LETTER[kind])) assert.ok(bag.includes(LETTER[topic]), `${topic} never runs out`);
+  assert.ok(count(codes, (code) => code.includes('g')) >= (need.chest ?? 0), 'chests are not refilled');
+}
+
+test('every station can be served, with the coal of its shortest way and the spare', () => yards.forEach(checkPieces));
+
+test('each station brings one new thing and the last one puts them together', () => {
+  const things = {
+    choice: ({ lanes }) => lanes.length > 1,
+    topics: ({ need }) => Object.keys(need).some((kind) => LETTER[kind]),
+    'no free places': ({ need }) => !need.any,
+    gold: ({ need }) => Boolean(need.gold),
+    doubles: (board) => codesOf(board).some((code) => code.includes('2')),
+    chests: ({ need }) => Boolean(need.chest),
+  };
+  const met = new Set();
+  const news = yards.map((board) => {
+    const fresh = Object.keys(things).filter((thing) => !met.has(thing) && things[thing](board));
+    fresh.forEach((thing) => met.add(thing));
+    return [board.number, ...fresh];
+  });
+  assert.deepEqual(news, [[1], [2, 'choice'], [3, 'topics'], [5, 'no free places'], [7, 'gold'], [8, 'doubles'], [10, 'chests'], [11]]);
+  const last = yards.at(-1);
+  assert.deepEqual(['topics', 'doubles', 'chests'].filter((thing) => !things[thing](last)), []);
+  const marked = yards.filter((board) => !things.chests(board) && codesOf(board).some((code) => code.includes('g')));
+  assert.deepEqual(marked, [], 'no chest where nobody asks for one');
+});
+
+test('the first station shows a golden wagon to almost everybody', () => {
+  // Its three questions are chosen by hand (js/engine/opening.js), easier than the easiest of the bank.
+  assert.ok(measure(first, { player: [0.95] }).gold >= 90);
+  assert.ok(measure(first, { player: [0.9] }).gold >= 80);
+});
+
+test('everybody arrives at the second station, whatever they do', () => {
+  for (const way of ['random', 'favourite', 'follower', 'thinker', 'first', 'last']) assert.ok(measure(second, { way }).arrive >= 95, way);
+});
+
+for (const board of others) {
+  test(`${board.number} ${board.title}: following is enough to arrive, thinking earns ${board.brave ? 'the way in' : 'the stars'}`, () => {
+    assert.deepEqual(broken(board, { slack: LUCK }), []);
+  });
+}

@@ -10,24 +10,30 @@ export const STATIONS = [
     says: ['chispa', 'Toca el vagón y responde. Así de fácil.', '¡Eres de los míos!'] },
   { number: 2, title: 'Playa Acertijo', type: 'yard', ask: 1, coal: 6, spare: 2, need: { any: 4 }, lanes: ['S D M W', 'M W S D'],
     says: ['tata', 'Mándame cuatro, mi amor, de lo que aparezca.', '¡Ay, qué rápido! Ven acá, que te sirvo un plato.'] },
-  { number: 3, title: 'El Cruce', type: 'yard', ask: 1, coal: 7, spare: 2, need: { musica: 3, any: 2 }, lanes: ['M M S D', 'M S D W', 'W M D S'],
+  // Two of Música in front and the third behind two others: first the free places, then the three in a row.
+  { number: 3, title: 'El Cruce', type: 'yard', ask: 1, coal: 7, spare: 2, need: { musica: 3, any: 2 }, lanes: ['S D M M', 'M M W S', 'W D S W'], bag: 'M S D W',
     says: ['guirero', 'Tres de Música seguidos, que se me enfría la fiesta.', '¡Ahora sí hay fiesta! ¡Suelta la güira!'] },
   { number: 4, title: 'Paso de la Brisa', type: 'rocks', waves: 3, picks: 3,
     says: ['soleno', 'Se cayó medio cerro. Quita solo lo que yo te diga.', 'Vía despejada. Lo anoto en mi libreta.'] },
-  { number: 5, title: 'Puerto Refrán', type: 'yard', ask: 1, coal: 8, spare: 2, need: { palabras: 3, sabor: 2 }, lanes: ['P P M S', 'S M W S', 'P M W W'], bag: 'P S M P S W', inspector: true,
+  // Serving the two of Sabor first and moving one Música leaves a Palabras at the front of every siding.
+  { number: 5, title: 'Puerto Refrán', type: 'yard', ask: 1, coal: 8, spare: 2, need: { palabras: 3, sabor: 2 }, lanes: ['S P M P', 'P S M W', 'S M P P'], bag: 'P S M P S W', inspector: true,
     says: ['refran', 'Palabra dada, palabra cargada.', 'A buen maquinista, pocas palabras bastan.'] },
   { number: 6, title: 'Cayo Cuentas', type: 'till', goal: 8, seconds: 45, marks: [10, 12],
     says: ['cajera', 'Aquí se cobra rápido. ¿Cuánto es?', '¿Y si te quedas con el turno de la tarde?'] },
-  { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['M S M M', 'S M S M', 'S M M S'], bag: 'M S M W M S', inspector: true,
+  // Two of Música in front look like the start of the gold, but the third is behind a Sabor: open first.
+  { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['M S M S', 'S M M S', 'M D S W'], bag: 'M S W D', inspector: true,
     says: ['diva', 'Yo solo viajo en vagón de oro, cariño.', 'Por fin alguien con clase.'] },
-  { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 1.6, coal: 7, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['D D S D', 'S D2 S W', 'W W D2 D'], bag: 'D W D S D',
+  // One double serves both of Mundo, and then every double of Deporte makes gold with a plain one.
+  { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 2, coal: 7, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['W S W W', 'W2 S D2 S', 'D D D2 S'], bag: 'D W D S',
     says: ['manager', 'Cinco de Deporte y dos de Mundo, que hoy juega la selección.', '¡Jonrón! Te quiero en mi equipo.'] },
   { number: 9, title: 'Expreso del Faro', type: 'pairs', goal: 10, seconds: 60, marks: [13, 16],
     says: ['farero', 'Sesenta segundos. Después apago la luz.', 'Llegaste a tiempo. Ahora sí, a dormir.'] },
-  { number: 10, title: 'Cueva del Pirata', type: 'yard', ask: 1.2, coal: 8, spare: 2, need: { chest: 2 }, lanes: ['S M Wg D', 'M W S D', 'D S Mg W'], bag: 'S M D W', inspector: true,
-    says: ['pirata', 'Dos cofres. No mires dentro, que es mi merienda.', '¡Mis galletas! Digo… ¡mi tesoro!'] },
-  { number: 11, title: 'El Faro', type: 'yard', brave: true, ask: 1.6, coal: 6, spare: 1, need: { mundo: 3, musica: 3 }, lanes: ['W W S S', 'M W S W', 'W W2 M M'], bag: 'W M W M S', inspector: true,
-    says: ['capitana', 'Tres de Mundo y tres de Música, y así no me duermo en la guardia.', '¡A la orden! Guardia salvada.'] },
+  // Both chests ride in Sabor: whoever digs out the deep one first melts them into the gold that is asked for.
+  { number: 10, title: 'Cueva del Pirata', type: 'yard', ask: 1, coal: 7, spare: 2, need: { chest: 2, gold: 1 }, lanes: ['W M Sg M', 'S S M S', 'S Sg D M'], bag: 'S M D W', inspector: true,
+    says: ['pirata', 'Un vagón de oro y dos cofres. No mires dentro, que es mi merienda.', '¡Mis galletas! Digo… ¡mi tesoro!'] },
+  // The chest rides in a Mundo: next to the double, two questions give the three of Mundo, the chest and gold.
+  { number: 11, title: 'El Faro', type: 'yard', brave: true, ask: 2, coal: 6, spare: 1, need: { mundo: 3, musica: 2, chest: 1 }, lanes: ['M W M D', 'W2 D S D', 'S Wg M M'], bag: 'W M S', inspector: true,
+    says: ['capitana', 'Tres de Mundo, dos de Música y un cofre. Así no me duermo en la guardia.', '¡A la orden! Guardia salvada.'] },
   { number: 12, title: 'Gran Estación', type: 'boss', boss: 'embuste', win: 6, lose: 3, rounds: 10,
     says: ['embuste', 'Yo nunca miento. Esa fue la primera.', 'Me voy… pero yo también gané, ¿eh?'] },
 ];

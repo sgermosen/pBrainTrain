@@ -18,12 +18,13 @@ const WEAK = 0.45;
 
 /* ---------- The yard of core/yard.js, in seven numbers ----------
  * Finding a board takes millions of wagons, too many for objects. A wagon is six bits: its topic among those of the
- * board (1 to 7) and its marks. A siding is up to five wagons in one number, the front one in the lowest bits. The
- * order has three bits for each topic, with the free places as topic 0, and two for gold and for chests: when it is
- * zero, the train leaves. world.test.js plays this yard and the real one side by side.
+ * board (1 to 7) and its marks. A siding is up to five wagons in one number, the front one in the lowest bits; a sixth
+ * falls off, because it takes three misses in one siding and no run has the coal to reach it. The order has three bits
+ * for each topic, with the free places as topic 0, and two for gold and for chests: when it is zero, the train leaves.
+ * world.test.js plays this yard and the real one side by side.
  */
 const TOPIC = 7, DOUBLE = 8, CHEST = 16, SEEN = 32, WAGON = 63;
-const IN_SIGHT = (1 << 18) - 1;
+const IN_SIGHT = (1 << 18) - 1, SIDING = (1 << 30) - 1;
 const GOLD_AT = 24, CHEST_AT = 26;
 /** Places of a yard in the stack: three sidings, the order, the tail of the train and the wagons that are away. */
 const ORDER = 3, TAIL = 4, SOON = 5, LATER = 6, SIZE = 8;
@@ -54,7 +55,7 @@ function move(at, lane, right, refill) {
   stack[to + ORDER] = order;
   stack[to + TAIL] = tail;
   const back = stack[at + SOON];
-  if (back) stack[to + (back >> 6)] = stack[to + (back >> 6)] << 6 | back & WAGON;
+  if (back) stack[to + (back >> 6)] = (stack[to + (back >> 6)] << 6 | back & WAGON) & SIDING;
   stack[to + SOON] = stack[at + LATER];
   stack[to + LATER] = right ? 0 : lane << 6 | wagon | SEEN;
   return golds;
@@ -93,11 +94,18 @@ function follower(at, { sidings }) {
   return best;
 }
 
-/** The same, but among equals whichever: a board must not depend on the order in which its sidings are drawn. */
+/**
+ * The same with an eye on what comes behind: among equals prefers the siding whose next wagons are asked for too, or
+ * make a pair if it asks for gold, and if they are still equal, whichever. A board that only rewards this look, or
+ * that depends on the order in which its sidings are drawn, hides no idea.
+ */
 function casual(at, { sidings, random }) {
+  const order = stack[at + ORDER];
   let best = 0, most = -1, equals = 0;
   for (let lane = 0; lane < sidings; lane++) {
-    const value = wanted(at, lane);
+    const wagons = stack[at + lane];
+    const good = (wagon) => wagon && (order >> 3 * (wagon & TOPIC) & 7 || (order >> GOLD_AT & 3 && (wagon & TOPIC) === (wagons & TOPIC)));
+    const value = wanted(at, lane) + (good(wagons >> 6 & WAGON) ? 0.5 : good(wagons >> 12 & WAGON) ? 0.25 : 0);
     if (value > most) { most = value; best = lane; equals = 1; } else if (value === most && random() * ++equals < 1) best = lane;
   }
   return best;
@@ -119,28 +127,40 @@ function guess(order, tail) {
   return -coal - (order >> CHEST_AT) * SEEK.chest;
 }
 
-/** Never better than this: every wagon useful and every three in a row. */
-function dream(order, tail, { cheapest }) {
-  const wagons = wagonsLeft(order, tail);
-  return Math.floor(((tail & 3) + wagons) / 3) - Math.max(wagons * cheapest, order >> CHEST_AT);
+/** Never better than this: every wagon useful, every three in a row and every double of the board still to come. */
+function dream(order, tail, { single, double, doubles }) {
+  const wagons = wagonsLeft(order, tail), pairs = Math.min(doubles, wagons >> 1);
+  return Math.floor(((tail & 3) + wagons) / 3) - Math.max((wagons - 2 * pairs) * single + pairs * double, order >> CHEST_AT);
 }
 
-/** Plans already made. A plan depends only on what is in sight, so it serves any run of the same board and player. */
-const PLANS = 1 << 15;
+/** Plans and choices already made. They depend only on what is in sight, so they serve any run of the same board and player. */
+const PLANS = 1 << 16;
 const plans = new Float64Array(PLANS), planned = new Int32Array(PLANS);
+let slot = 0, name = 0;
+
+/** Looks for a yard among them. When it is not there, `slot` and `name` say where to keep it. */
+function known(at, key) {
+  let one = key, two = 0;
+  for (let i = 0; i < 7; i++) { one = Math.imul(one ^ stack[at + i], 0x9e3779b1); one ^= one >>> 15; two = Math.imul(two + stack[at + i] | 0, 0x85ebca6b) ^ two >>> 13; }
+  slot = one >>> 16;
+  name = two ^ key | 1;
+  return planned[slot] === name;
+}
+
+function keep(place, title, value) {
+  planned[place] = title;
+  plans[place] = value;
+  return value;
+}
 
 /** The coal that the rest of the order takes, less the coal of the golden wagons, with the best order of the wagons in sight. */
 function plan(at, game) {
-  let one = game.id, two = 0;
-  for (let i = 0; i < 7; i++) { one = Math.imul(one ^ stack[at + i], 0x9e3779b1); one ^= one >>> 15; two = Math.imul(two + stack[at + i] | 0, 0x85ebca6b) ^ two >>> 13; }
-  const slot = one >>> 17, name = two ^ game.id | 1;
-  if (planned[slot] === name) return plans[slot];
+  if (known(at, 2 * game.id)) return plans[slot];
+  const place = slot, title = name;
   const order = stack[at + ORDER], tail = stack[at + TAIL];
   let best = guess(order, tail);
   if (order) for (let lane = 0; lane < 3; lane++) best = Math.max(best, after(at, lane, game, best));
-  planned[slot] = name;
-  plans[slot] = best;
-  return best;
+  return keep(place, title, best);
 }
 
 function after(at, lane, game, least) {
@@ -159,6 +179,8 @@ function after(at, lane, game, least) {
 function thinker(at, game) {
   const eyes = at + SIZE, next = eyes + SIZE;
   for (let i = 0; i < SIZE; i++) stack[eyes + i] = i < 3 ? stack[at + i] & IN_SIGHT : stack[at + i];
+  if (known(eyes, 2 * game.id + 1)) return plans[slot];
+  const place = slot, title = name;
   let best = 0, most = -Infinity;
   for (let lane = 0; lane < game.sidings; lane++) {
     const right = game.chance[stack[eyes + lane] & WAGON];
@@ -167,7 +189,7 @@ function thinker(at, game) {
     const value = right * won + (1 - right) * plan(next, game);
     if (value > most + 1e-9) { most = value; best = lane; }
   }
-  return best;
+  return keep(place, title, best);
 }
 
 const anywhere = (at, { sidings, random }) => Math.floor(random() * sidings);
@@ -203,15 +225,16 @@ let games = 0;
  */
 function gameOf(board, { player = 'adult', weak = null } = {}) {
   const { lanes, need, ask = 1 } = board;
-  const known = [...new Set([...lanes.join(' ').split(' '), ...bagOf(board), ...Object.keys(need).flatMap((kind) => LETTER[kind] ?? [])].map((code) => code[0]))];
-  const wagonOf = (code) => known.indexOf(code[0]) + 1 + (code.includes('2') ? DOUBLE : 0) + (code.includes('g') ? CHEST : 0);
+  const letters = [...new Set([...lanes.join(' ').split(' '), ...bagOf(board), ...Object.keys(need).flatMap((kind) => LETTER[kind] ?? [])].map((code) => code[0]))];
+  const wagonOf = (code) => letters.indexOf(code[0]) + 1 + (code.includes('2') ? DOUBLE : 0) + (code.includes('g') ? CHEST : 0);
   const levels = PLAYERS[player] ?? player;
-  const chance = Float64Array.from({ length: WAGON + 1 }, (_, wagon) => (wagon & SEEN ? SEEN_BEFORE : known[(wagon & TOPIC) - 1] === weak ? WEAK : chanceAt(levels, ask + (wagon & DOUBLE ? 1 : 0))));
+  const chance = Float64Array.from({ length: WAGON + 1 }, (_, wagon) => (wagon & SEEN ? SEEN_BEFORE : letters[(wagon & TOPIC) - 1] === weak ? WEAK : chanceAt(levels, ask + (wagon & DOUBLE ? 1 : 0))));
   const cost = chance.map((right) => 1 + MISS * (1 - right));
   return {
-    id: ++games, known, wagonOf, chance, cost, sidings: lanes.length, cheapest: Math.min(cost[SEEN], cost[DOUBLE] / 2), bag: bagOf(board).map(wagonOf),
+    id: ++games, letters, wagonOf, chance, cost, sidings: lanes.length, bag: bagOf(board).map(wagonOf),
     lanes: lanes.map((lane) => lane.split(' ').reduceRight((all, code) => all << 6 | wagonOf(code), 0)),
-    order: known.reduce((all, letter, i) => all + ((need[TOPICS[letter]] ?? 0) << 3 * (i + 1)), (need.any ?? 0) + ((need.gold ?? 0) << GOLD_AT) + ((need.chest ?? 0) << CHEST_AT)),
+    single: Math.min(...cost.filter((_, wagon) => !(wagon & DOUBLE))), double: Math.min(...cost.filter((_, wagon) => wagon & DOUBLE)), doubles: lanes.join().split('2').length - 1,
+    order: letters.reduce((all, letter, i) => all + ((need[TOPICS[letter]] ?? 0) << 3 * (i + 1)), (need.any ?? 0) + ((need.gold ?? 0) << GOLD_AT) + ((need.chest ?? 0) << CHEST_AT)),
   };
 }
 
@@ -221,18 +244,22 @@ function open(game) {
   stack[ORDER] = game.order;
 }
 
-const codeOf = (wagon, { known }) => known[(wagon & TOPIC) - 1] + (wagon & DOUBLE ? '2' : '') + (wagon & CHEST ? 'g' : '');
+const codeOf = (wagon, { letters }) => letters[(wagon & TOPIC) - 1] + (wagon & DOUBLE ? '2' : '') + (wagon & CHEST ? 'g' : '');
 
 /** Below this chance a run is followed to its end but no longer split in two. */
-const CRUMB = 0.003;
+const CRUMB = 0.005;
+/** Bags that settle a percentage to a point or less. Who thinks lives on the wagons in sight; who does not, on luck. */
+const BAGS = { thinker: 4, follower: 12, casual: 16, random: 48, favourite: 48, first: 8, middle: 8, last: 8 };
 
 /**
  * Plays a board to the end in every way, at the first try, without tools or extra coal.
+ * @param options.times how many times the usual number of bags
  * @returns percentages of arrivals, of three and of two stars, of runs with a golden wagon, and the median of questions
  */
-export function measure(board, { player, weak, way = 'follower', bags = 24, seed = 1 } = {}) {
+export function measure(board, { player, weak, way = 'follower', times = 1, seed = 1 } = {}) {
+  const bags = times * BAGS[way];
   const game = gameOf(board, { player, weak });
-  const { chance, bag, known } = game;
+  const { chance, bag, letters } = game;
   const choose = WAYS[way];
   const sum = { arrive: 0, three: 0, two: 0, gold: 0 };
   const lengths = new Float64Array(64);
@@ -263,7 +290,7 @@ export function measure(board, { player, weak, way = 'follower', bags = 24, seed
 
   for (let b = 0; b < bags; b++) {
     game.random = seeded(seed * 1e6 + b);
-    game.liked = b % known.length + 1;
+    game.liked = b % letters.length + 1;
     refills = Array.from({ length: 40 }, () => bag[Math.floor(game.random() * bag.length)]);
     open(game);
     walk(0, { coal: board.coal, asked: 0, missed: false, golds: 0 }, 1);
@@ -294,7 +321,7 @@ export function fewest(board, most = 9) {
 /**
  * Plays these moves on the yard of the bots, to compare it with the real one.
  * @param moves [{ lane, right, refill }], the refill in shorthand
- * @returns the coal, the pieces left and the sidings after each one
+ * @returns the coal, the pieces left and the three wagons in sight of each siding, after every move
  */
 export function replay(board, moves) {
   const game = gameOf(board);
@@ -303,11 +330,7 @@ export function replay(board, moves) {
   return moves.map(({ lane, right, refill }, i) => {
     coal += move(i * SIZE, lane, right, game.wagonOf(refill)) - 1;
     const at = (i + 1) * SIZE;
-    const lanes = game.lanes.map((_, l) => {
-      const codes = [];
-      for (let siding = stack[at + l]; siding; siding >>= 6) codes.push(codeOf(siding & WAGON, game));
-      return codes.join(' ');
-    });
+    const lanes = game.lanes.map((_, l) => [0, 6, 12].map((bits) => stack[at + l] >> bits & WAGON).filter(Boolean).map((wagon) => codeOf(wagon, game)).join(' '));
     return { coal, left: piecesLeft(at), lanes };
   });
 }
@@ -329,17 +352,55 @@ export function trace(board, way, { seed = 1, player } = {}) {
   return taken;
 }
 
+/* ---------- What a board has to keep ---------- */
+
+/**
+ * Plays a board with everybody and tells what it does not keep: following the order is enough to arrive, thinking
+ * ahead is what earns the stars (and in a brave yard, the way in), and neither luck nor a single siding does it.
+ * @param options.slack points that the luck of a few bags may take away
+ * @returns [] for a good board
+ */
+export function broken(board, { times, slack = 0 } = {}) {
+  const play = (way, options) => measure(board, { way, times, ...options });
+  const follower = play('follower'), thinker = play('thinker'), casual = play('casual');
+  const random = play('random').arrive;
+  const siding = Math.max(...['first', 'middle', 'last'].map((way) => play(way).arrive));
+  const asked = Object.keys(board.need).flatMap((kind) => LETTER[kind] ?? []);
+  const topics = asked.length ? asked : [...new Set(board.lanes.join(' ').split(' ').map((code) => code[0]))];
+  const rows = [
+    ['a follower instead of random, arrivals', follower.arrive - random, 12],
+    ['a follower instead of one siding, arrivals', follower.arrive - siding, 0],
+    ...(board.brave ? [
+      ['a follower, arrivals', follower.arrive, 65, 85],
+      ['a thinker, arrivals', thinker.arrive, 65, 85],
+      ['thinking instead of following, arrivals', thinker.arrive - follower.arrive, 10],
+      ['thinking instead of a look behind, arrivals', thinker.arrive - casual.arrive, 5],
+      ['a child who follows, arrivals', play('follower', { player: 'child' }).arrive, 45],
+      ...topics.map((weak) => [`a thinker weak in ${TOPICS[weak]}, arrivals`, play('thinker', { weak }).arrive, 55]),
+    ] : [
+      ['a follower, arrivals', follower.arrive, 85],
+      ['thinking instead of following, 3 stars', thinker.three - follower.three, 20],
+      ['thinking instead of a look behind, 3 stars', thinker.three - casual.three, 10],
+    ]),
+  ].filter(([, points, least, most = 100]) => points < least - slack || points > most + slack);
+  const long = [follower, thinker].filter(({ questions }) => questions < 5 || questions > 9);
+  return [
+    ...rows.map(([what, points, least, most]) => `${what}: ${points.toFixed(1)}, not ${most ? `${least} to ${most}` : `${least} or more`}`),
+    ...long.map(({ questions }) => `${questions} questions, not 5 to 9`),
+  ];
+}
+
 /* ---------- The table for people ---------- */
 
 const cell = (value, width) => String(value).padStart(width);
 const told = (moves) => `${moves.map(({ lane, code, gold }) => `${code}${gold ? '*' : ''}(${lane + 1})`).join(' ')}, coal left ${moves.at(-1)?.coal}`;
 
 /** Everything about one board, in lines. */
-export function report(board, title, { bags = 60 } = {}) {
+export function report(board, title) {
   const { lanes, need, coal, spare, brave, ask = 1 } = board;
   const players = [['adult', {}], ['child', { player: 'child' }], ...Object.keys(need).filter((kind) => LETTER[kind]).map((kind) => [`weak in ${kind}`, { weak: LETTER[kind] }])];
   const row = (way) => players.map(([, options]) => {
-    const m = measure(board, { ...options, way, bags: way === 'random' || way === 'favourite' ? 3 * bags : bags });
+    const m = measure(board, { ...options, way, times: 4 });
     return `${cell(Math.round(m.arrive), 6)}${cell(Math.round(m.three), 6)}${cell(Math.round(m.two), 5)}${cell(m.questions, 6)}`;
   }).join('  ');
   return [
