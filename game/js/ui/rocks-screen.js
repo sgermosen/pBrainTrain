@@ -34,14 +34,14 @@ export class RocksScreen extends Stage {
     this.ask.textContent = ask;
     this.who.innerHTML = figure('soleno');
     this.left = rocks.filter((r) => r.hit).length;
-    this.rocks = rocks.map(({ text, hit }, i) => h('button', { class: 'rock', style: { '--i': i, '--tilt': `${((i * 37) % 7) - 3}deg` }, onclick: (e) => this.hit(e.currentTarget, hit, text) }, h('span', { class: 'rock-art', svg: rock(i + this.wave * 2) }), h('b', {}, text)));
+    this.rocks = rocks.map((rocky, i) => h('button', { class: 'rock', style: { '--i': i, '--tilt': `${((i * 37) % 7) - 3}deg` }, onclick: (e) => this.hit(e.currentTarget, rocky) }, h('span', { class: 'rock-art', svg: rock(i + this.wave * 2) }), h('b', {}, rocky.text)));
     this.pile.replaceChildren(...this.rocks);
     this.deps.sound.crack();
     this.scene.shake = 1;
     announce(`${ask}. Hay ${rocks.length} piedras.`);
   }
 
-  async hit(el, good, text) {
+  async hit(el, { text, hit: good, note }) {
     if (this.paused || this.locked || el.disabled) return;
     el.disabled = true;
     const { sound, haptics } = this.deps;
@@ -49,12 +49,13 @@ export class RocksScreen extends Stage {
       this.wrong += 1;
       this.combo = 0;
       el.classList.add('wrong');
+      if (note) el.append(h('small', {}, note));
       const broken = this.picks[this.picks.length - this.wrong];
       broken?.classList.add('broken');
       sound.wrong();
       haptics.error();
       this.shout('¡Esa no!');
-      announce(`${text}: esa no.`);
+      announce(`${text}: esa no. ${note ?? ''}`);
       if (this.wrong >= this.run.level.picks) this.end();
       return;
     }

@@ -519,6 +519,11 @@ Environment=Admin__Key=una-clave-larga-y-aleatoria-de-32+caracteres
 La clave se ingresa en el propio panel (header `X-Admin-Key`). Sin clave
 configurada, el área completa responde 503.
 
+Los textos de una pregunta se corrigen cuando haga falta, también si alguien la está
+jugando. Si cambias cuál es la opción correcta, o añades o quitas una opción, el panel
+crea una pregunta nueva que reemplaza a la anterior. La anterior queda como «Reemplazada
+por #N» y ya no se edita ni se reactiva: solo la usan las partidas que ya la tenían.
+
 ### 8.3 CI con GitHub Actions (ya incluido)
 
 `.github/workflows/ci.yml` corre en cada push/PR: pruebas del backend, pruebas

@@ -51,7 +51,7 @@ export class YardScreen extends Stage {
   build() {
     const { state } = this;
     if (this.line) {
-      this.steps = h('div', { class: 'steps', role: 'img' }, state.order.map(() => h('i')));
+      this.steps = h('div', { class: 'steps', role: 'img' }, Array.from({ length: this.run.level.questions }, () => h('i')));
       this.hud.append(this.steps);
     } else {
       this.heap = h('span', { class: 'heap' });
@@ -113,8 +113,7 @@ export class YardScreen extends Stage {
   }
 
   drawSteps() {
-    const { marks } = this.state;
-    const { doubleAt } = this.state;
+    const { marks, doubleAt } = this.state;
     [...this.steps.children].forEach((el, i) => { el.className = `${i < marks.length ? (marks[i] ? 'ok' : 'bad') : i === marks.length ? 'now' : ''}${i === doubleAt ? ' twice' : ''}`; });
     this.steps.setAttribute('aria-label', `Pregunta ${Math.min(marks.length + 1, this.steps.children.length)} de ${this.steps.children.length}`);
   }

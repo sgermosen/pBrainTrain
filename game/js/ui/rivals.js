@@ -9,7 +9,7 @@ export const RIVALS = {
   },
   prisa: {
     name: 'La Prisa', does: 'Se lleva lo que contestas sin leer.',
-    takes: ['¡Zas! Contestaste en {s} segundos. Gracias por el vagón.', '¿Leíste la pregunta? Yo tampoco.', 'Quien corre no lee. ¡Adiós!'],
+    takes: ['¡Zas! {s} segundos te tomó. Gracias por el vagón.', '¿Leíste la pregunta? Yo tampoco.', 'Quien corre no lee. ¡Adiós!'],
     gives: ['¡Ay, frené tarde!', '¿Quién puso esa curva ahí?'],
   },
   despiste: {
@@ -29,5 +29,6 @@ export const RIVALS = {
   },
 };
 
-export const takes = (key, elapsedMs) => pick(RIVALS[key].takes, Math.random).replace('{s}', new Intl.NumberFormat('es-DO', { maximumFractionDigits: 1 }).format(elapsedMs / 1000));
+const seconds = new Intl.NumberFormat('es-DO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const takes = (key, elapsedMs) => pick(RIVALS[key].takes, Math.random).replace('{s}', seconds.format(elapsedMs / 1000));
 export const gives = (key) => pick(RIVALS[key].gives, Math.random);

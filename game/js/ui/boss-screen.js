@@ -21,7 +21,8 @@ export class BossScreen extends Stage {
     this.face = h('div', { class: 'boss-face' });
     this.bubble = h('div', { class: 'boss-bubble' });
     this.answers = h('div', { class: 'boss-answers' });
-    this.board.append(h('div', { class: 'boss' }, h('div', { class: 'boss-talk' }, this.bubble, this.face), this.answers));
+    this.ring = h('div', { class: 'boss' }, this.bubble, this.face, this.answers);
+    this.board.append(this.ring);
   }
 
   async mount() {
@@ -51,6 +52,7 @@ export class BossScreen extends Stage {
     this.locked = false;
     this.mood('smug');
     this.bubble.className = 'boss-bubble';
+    this.ring.classList.toggle('is-big', big);
     if (big) {
       this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, '¡Gran embuste!'), h('p', {}, 'Tres son verdad. ¿Cuál es la mentira?'));
       this.answers.className = 'boss-answers four';

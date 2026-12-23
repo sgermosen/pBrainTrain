@@ -93,7 +93,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | POST | `/api/v1/focus/complete` | ✔ | Sesión de enfoque: XP simbólico (10, tope 30/día), cuenta racha |
 | GET | `/api/v1/practice/pack` | ✔ | Pack de práctica offline CON respuestas (no da XP → feedback instantáneo seguro) |
 | GET | `/api/v1/paypal/config` | — | Config pública del portal (client-id) |
-| POST | `/api/v1/duels` (`/join`, `/random`, `/mine`) | ✔ | Duelos 1v1: mismas preguntas, código de 6 letras o rival al azar; +20 XP al ganador |
+| POST | `/api/v1/duels` (`/join`, `/random`, `/mine`) | ✔ | Duelos 1v1: mismas preguntas, código de 6 letras (sale en `/mine` cuando el retador ya jugó) o rival al azar; +20 XP al ganador |
 | GET/POST | `/api/v1/quests` / `{code}/claim` | ✔ | 3 misiones diarias deterministas con cofres (contadores en la fila del usuario) |
 | GET/POST | `/api/v1/avatars` / `buy` | ✔ | Tienda de avatares premium con monedas (cosméticos, no pay-to-win) |
 | GET | `/api/v1/me/skills` | ✔ | Radar de precisión por categoría (perfil cerebral) |
@@ -106,6 +106,8 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 Errores uniformes como `ProblemDetails` (`title` = código estable, `detail` = mensaje humano).
 `try_again` (409 con `Retry-After`) es el de cualquier operación que no se pudo guardar, porque otra
 petición cambió lo mismo a la vez o porque falló la base: se puede repetir tal cual.
+`bad_request` (400) es el de una petición que no se pudo leer: sin cuerpo, mal formada o con un valor que
+no existe. Los enums viajan por su nombre, nunca por su número, y uno obligatorio que falte no se adivina.
 
 ### 3.3 Reglas de gamificación (fórmulas)
 
@@ -154,7 +156,10 @@ petición cambió lo mismo a la vez o porque falló la base: se puede repetir ta
   al reclamar (monedas + XP). Cero tablas nuevas.
 - **Duelos 1v1 asíncronos**: mismas 7 preguntas para ambos, por código
   compartible o emparejamiento aleatorio (pool de duelos públicos). Cuestan 1
-  vida, +20 XP al ganador. La partida reutiliza el flujo del quiz.
+  vida, +20 XP al ganador. La partida reutiliza el flujo del quiz. **El retador
+  juega primero**: hasta que envía su partida nadie puede entrar, ni por código ni
+  al azar, y ni él ve el código. Si otra cuenta pudiera entrar y enviar antes,
+  recibiría las respuestas correctas y se las podría pasar.
 - **Test inicial de calibración**: 10 preguntas variadas, gratis y una sola vez;
   siembra `UserCategoryStat` (dificultad adaptativa afinada desde el minuto 1) y
   alimenta el radar de habilidades del perfil.
@@ -164,8 +169,9 @@ petición cambió lo mismo a la vez o porque falló la base: se puede repetir ta
   service account); `StreakReminderService` avisa una vez al día a quien tiene
   la racha en riesgo. Deshabilitado salvo configuración explícita.
 - **Práctica offline**: `GET /practice/pack` entrega preguntas CON respuesta y
-  explicación (no otorga XP, así que exponerlas es seguro); la app las cachea en
-  local y ofrece feedback instantáneo por pregunta — funciona sin internet.
+  explicación de las últimas 50 partidas del jugador (no otorga XP, así que
+  exponerlas es seguro); la app las cachea en local y ofrece feedback instantáneo
+  por pregunta — funciona sin internet.
 - **Preguntas con imagen**: `Question.ImagePath` + imágenes de percepción
   generadas por código (`tools/generate_image_questions.py`: conteo de formas y
   "tono distinto", con la respuesta conocida por construcción) servidas desde
@@ -208,7 +214,8 @@ Presupuesto de recursos: con 1M de usuarios registrados y ~2–5% activos/día
 5. **OutputCache** en contenido público; **compresión Brotli/Gzip** (~80% menos bytes).
 6. **JSON source generators** (sin reflexión en serialización).
 7. **Índices cubrientes**: `(WeekStartUtc, WeeklyXp DESC)` para leaderboard;
-   `(CategoryId, IsActive, Difficulty)` para selección; únicos para email/device/tx.
+   `(CategoryId, IsActive, Difficulty)` para selección; `(StartedAtUtc, UserId)` para las
+   partidas y los jugadores del día en el panel; únicos para email/device/tx.
 8. **Workstation GC** (`ServerGarbageCollection=false`): ~150–250 MB estables de RAM
    para la API, dejando 3+ GB a PostgreSQL y SO.
 9. **Rate limiting** como amortiguador de picos y abuso.

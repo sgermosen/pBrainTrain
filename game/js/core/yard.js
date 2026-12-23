@@ -1,5 +1,4 @@
-// Rules of the yard. Pure functions over plain data: the server has the same rules, and both must give the
-// same result for the runs recorded in game/test/yard-runs.json.
+// Rules of the yard. Pure functions over plain data, so the engine, the tests and the bots all play the same game.
 
 export const TOPICS = {
   S: 'sabor', M: 'musica', D: 'deporte', W: 'mundo', P: 'palabras', I: 'ingenio', C: 'ciencia', H: 'historia', V: 'pantalla',

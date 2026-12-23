@@ -4,22 +4,19 @@ using Microsoft.EntityFrameworkCore;
 namespace BrainTrain.Api.Services;
 
 /// <summary>
-/// Borrado de cuenta a pedido del usuario (lo exigen Google Play y App Store). En una sola
-/// transacción borra al usuario y todo lo suyo: partidas, estadísticas por categoría, retos
-/// diarios, logros, refresh tokens, tokens de push, códigos (recuperar contraseña, portal) y
-/// recompensas de anuncios verificadas por AdMob. Las
-/// misiones del día, la racha, las vidas y los avatares comprados viven en la fila del usuario.
+/// Deletes an account when its owner asks for it, as Google Play and the App Store require. One transaction
+/// deletes the player and everything of theirs: games, category statistics, daily challenges, achievements,
+/// refresh and push tokens, codes (password, portal) and the ad rewards that AdMob verified. Quests, streak,
+/// lives and bought avatars live in the player's own row.
 ///
-/// Decisiones:
-///  • Duelos: los que ya no tienen a nadie más (esperando rival, o cuyo rival también se borró)
-///    se borran. En los de otro jugador, el borrado queda en null y el otro lo ve como
-///    "Jugador eliminado"; si estaba en curso, <see cref="DuelRules"/> lo da por fuera de su
-///    ventana: el rival gana al enviar su partida (o expira si tampoco la envía).
-///  • Recibos de pago: se conservan anonimizados (UserId = null). No guardan datos personales
-///    (producto, id de transacción de la tienda, hash del recibo, fecha y lo otorgado) y hacen
-///    falta para que esa misma compra no se pueda canjear de nuevo en otra cuenta y para la
-///    contabilidad y los reembolsos de las ventas. La integridad referencial lo permite: la
-///    clave foránea es ON DELETE SET NULL.
+/// Decisions:
+///  • Duels: the ones without anybody else (waiting for a rival, or whose rival deleted the account too) are
+///    deleted. In the others the player becomes null and the other one sees "Jugador eliminado". If it was in
+///    progress, a deleted rival loses it at once (<see cref="DuelRules"/>); the score of a deleted challenger,
+///    who had already played, still counts.
+///  • Purchase receipts are kept without the player (UserId = null). They hold no personal data (product,
+///    transaction id of the store, hash of the receipt, date and what was granted), and they are needed so that
+///    the same purchase cannot be redeemed again in another account, and for the bookkeeping and the refunds.
 /// </summary>
 public sealed class AccountService(AppDbContext db, ILogger<AccountService> logger)
 {

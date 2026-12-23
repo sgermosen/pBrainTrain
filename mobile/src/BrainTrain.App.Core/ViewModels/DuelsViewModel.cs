@@ -21,7 +21,6 @@ public partial class DuelsViewModel(
     [ObservableProperty] private string _joinCode = string.Empty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
-    [ObservableProperty] private string? _createdCode;
 
     /// <summary>Aviso de que un enlace de duelo cargó su código (null si no llegó ninguno).</summary>
     [ObservableProperty] private string? _inviteMessage;
@@ -74,7 +73,6 @@ public partial class DuelsViewModel(
         try
         {
             var start = await starter();
-            CreatedCode = start.Duel.Status == DuelStatuses.WaitingOpponent ? start.Duel.Code : null;
             InviteMessage = null;
 
             // La partida del duelo se juega con el quiz normal.
@@ -107,7 +105,9 @@ public partial class DuelsViewModel(
     /// </summary>
     [RelayCommand]
     private Task ShareCodeAsync(DuelDto duel) =>
-        share.ShareTextAsync(L.Duels_ShareTitle, L.Duels_ShareText(duel.Code, Links.DuelPage(duel.Code)));
+        duel.Code is { } code
+            ? share.ShareTextAsync(L.Duels_ShareTitle, L.Duels_ShareText(code, Links.DuelPage(code)))
+            : Task.CompletedTask;
 
     [RelayCommand]
     private Task ExitAsync() => nav.GoBackAsync();

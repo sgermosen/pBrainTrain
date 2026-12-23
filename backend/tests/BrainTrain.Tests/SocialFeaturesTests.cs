@@ -43,29 +43,28 @@ public class SocialFeaturesTests : IClassFixture<ApiFactory>
         var c2 = _factory.CreateClient();
         await c2.NewGuestAsync("Rival");
 
-        // La retadora crea el duelo y juega perfecto.
-        var start = await (await c1.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
+        // The challenger creates the duel, plays a perfect game and gets the code.
+        var start = await c1.CreateDuelAsync();
         Assert.Equal(DuelStatus.WaitingOpponent, start.Duel.Status);
-        Assert.Equal(6, start.Duel.Code.Length);
         Assert.Equal(7, start.Questions.Count);
-        Assert.Equal(4, start.Lives.Current); // costó una vida
+        Assert.Equal(4, start.Lives.Current); // it cost a life
         await SubmitAsync(c1, start.SessionId, start.Questions, correctCount: 7);
+        var code = (await c1.DuelAsync(start.Duel.Id)).Code!;
+        Assert.Equal(6, code.Length);
 
-        // El rival se une por código y falla dos.
-        var join = await (await c2.PostJson("/api/v1/duels/join", new DuelJoinRequest(start.Duel.Code))).ReadAs<DuelStartResponse>();
-        Assert.Equal(start.Questions.Select(q => q.Id), join.Questions.Select(q => q.Id)); // mismas preguntas
+        // The rival joins with it and fails two.
+        var join = await (await c2.JoinDuelAsync(code)).ReadAs<DuelStartResponse>();
+        Assert.Equal(start.Questions.Select(q => q.Id), join.Questions.Select(q => q.Id)); // the same questions
         await SubmitAsync(c2, join.SessionId, join.Questions, correctCount: 5);
 
-        // Ambos ven el duelo completo con los puntajes correctos.
-        var mine1 = await (await c1.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>();
-        var d1 = mine1.First(d => d.Id == start.Duel.Id);
+        // Both see the complete duel with the right scores.
+        var d1 = await c1.DuelAsync(start.Duel.Id);
         Assert.Equal(DuelStatus.Complete, d1.Status);
         Assert.Equal(7, d1.MyScore);
         Assert.Equal(5, d1.TheirScore);
         Assert.Equal("Rival", d1.OpponentName);
 
-        var mine2 = await (await c2.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>();
-        var d2 = mine2.First(d => d.Id == start.Duel.Id);
+        var d2 = await c2.DuelAsync(start.Duel.Id);
         Assert.Equal(5, d2.MyScore);
         Assert.Equal(7, d2.TheirScore);
     }
@@ -75,9 +74,9 @@ public class SocialFeaturesTests : IClassFixture<ApiFactory>
     {
         var client = _factory.CreateClient();
         await client.NewGuestAsync();
-        var start = await (await client.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-        var self = await client.PostJson("/api/v1/duels/join", new DuelJoinRequest(start.Duel.Code));
-        Assert.Equal(HttpStatusCode.Conflict, self.StatusCode);
+        var duel = await client.PlayNewDuelAsync(_factory);
+        var self = await client.JoinDuelAsync(duel.Code);
+        Assert.Equal((HttpStatusCode.Conflict, "own_duel"), (self.StatusCode, (await self.ReadProblemAsync()).Title));
     }
 
     [Fact]
@@ -88,11 +87,12 @@ public class SocialFeaturesTests : IClassFixture<ApiFactory>
         var c2 = _factory.CreateClient();
         await c2.NewGuestAsync();
 
-        var a = await (await c1.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
+        var a = await (await c1.RandomDuelAsync()).ReadAs<DuelStartResponse>();
         Assert.Equal(DuelStatus.WaitingOpponent, a.Duel.Status);
+        await c1.PlayDuelAsync(_factory, a);
 
-        var b = await (await c2.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
-        Assert.Equal(a.Duel.Id, b.Duel.Id); // se unió al abierto en vez de crear otro
+        var b = await (await c2.RandomDuelAsync()).ReadAs<DuelStartResponse>();
+        Assert.Equal(a.Duel.Id, b.Duel.Id); // got into the open one instead of creating another
         Assert.Equal(DuelStatus.InProgress, b.Duel.Status);
     }
 

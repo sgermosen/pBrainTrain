@@ -42,6 +42,14 @@ public class DuelTextsTests
         Assert.Equal($"Ana vs {L.Duel_WaitingRivalName}", DuelTexts.Title(waiting));
         Assert.True(DuelTexts.CanShare(waiting));
     }
+
+    [Fact]
+    public void ADuelWithoutCode_AsksToPlayFirst()
+    {
+        var notPlayed = Duel(DuelStatuses.WaitingOpponent, opponent: null) with { Code = null };
+        Assert.Equal(L.Duel_StatusNotPlayedYet, DuelTexts.Status(notPlayed));
+        Assert.False(DuelTexts.CanShare(notPlayed));
+    }
 }
 
 /// <summary>Duelos vencidos (A5) contra el backend real: la lista los muestra y unirse no cobra vida.</summary>
@@ -62,7 +70,6 @@ public class DuelExpiryE2ETests(BackendFixture backend) : IClassFixture<BackendF
         var flow = new GameFlow();
         var duels = new DuelsViewModel(api, flow, nav, new NoopShareService());
         await duels.CreateCommand.ExecuteAsync(null);
-        var code = duels.CreatedCode!;
         var quiz = new QuizViewModel(api, flow, nav);
         quiz.Start();
         for (var i = 0; i < flow.CurrentGame!.Questions.Count; i++)
@@ -71,8 +78,10 @@ public class DuelExpiryE2ETests(BackendFixture backend) : IClassFixture<BackendF
             await quiz.ConfirmCommand.ExecuteAsync(null);
         }
         quiz.Dispose();
+        await duels.LoadCommand.ExecuteAsync(null);
+        var code = duels.Duels.Single().Code!;
 
-        // Pasan 49 horas sin que nadie acepte el reto (Duels:WaitingExpiryHours = 48).
+        // 49 hours go by and nobody takes the challenge (Duels:WaitingExpiryHours = 48).
         using (var scope = backend.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

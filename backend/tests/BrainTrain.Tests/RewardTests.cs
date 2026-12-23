@@ -162,13 +162,12 @@ public class RewardTests : IClassFixture<ApiFactory>
     public async Task LevelUp_WithADuelBonus_PaysItsCoins()
     {
         var (winner, winnerId) = await GuestAsync();
-        var created = await (await winner.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-        await (await winner.SubmitGameAsync(created.SessionId, await _factory.AnswersAsync(created.Questions, 7))).ReadAs<GameResultDto>();
+        var duel = await winner.PlayNewDuelAsync(_factory, correct: 7);
         var before = await AlmostAtLevel3Async(winner, winnerId);
         var (rival, _) = await GuestAsync();
-        var joined = await (await rival.PostJson("/api/v1/duels/join", new DuelJoinRequest(created.Duel.Code))).ReadAs<DuelStartResponse>();
+        var joined = await (await rival.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
 
-        await (await rival.SubmitGameAsync(joined.SessionId, new SubmitGameRequest([]))).ReadAs<GameResultDto>();
+        await rival.PlayDuelAsync(_factory, joined);
 
         var after = await winner.MeAsync();
         Assert.Equal(before.Xp + DuelService.WinnerBonusXp, after.Xp);
@@ -181,10 +180,9 @@ public class RewardTests : IClassFixture<ApiFactory>
         var (winner, winnerId) = await GuestAsync();
         for (var i = 0; i < 2; i++)
         {
-            var created = await (await winner.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-            await (await winner.SubmitGameAsync(created.SessionId, await _factory.AnswersAsync(created.Questions, 1))).ReadAs<GameResultDto>();
+            var duel = await winner.PlayNewDuelAsync(_factory, correct: 1);
             var (rival, _) = await GuestAsync();
-            await (await rival.PostJson("/api/v1/duels/join", new DuelJoinRequest(created.Duel.Code))).ReadAs<DuelStartResponse>();
+            await (await rival.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
         }
         await _factory.EditUserAsync(winnerId, s => s
             .SetProperty(u => u.Xp, ProgressionLogic.XpForLevel(5) - 1)

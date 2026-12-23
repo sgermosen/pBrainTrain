@@ -9,11 +9,14 @@ namespace BrainTrain.Api.Services;
 /// Asynchronous 1v1 duels: create (with a code to share or open to everybody), join and list. GameService
 /// stores the score when the game is submitted (<see cref="RecordScoreAsync"/>); the winner gets bonus XP.
 ///
+/// The challenger plays first. Until they have a score nobody can join, by code or at random, and they are not
+/// even given the code: whoever joined and submitted first would get every right answer, and could pass them on.
+///
 /// Expiry and abandonment are applied lazily, without jobs, when a duel is listed, joined, matched or played
 /// (rules in <see cref="DuelRules"/>):
-///  • more than Duels:WaitingExpiryHours (48 h) without a rival → Expired;
-///  • whoever does not submit within their session window loses with a 0 and the other one gets the bonus; if
-///    nobody submits → Expired, without a bonus.
+///  • the challenger does not submit within their session window, or nobody joins in Duels:WaitingExpiryHours
+///    (48 h) → Expired, without a bonus;
+///  • the rival does not submit within their session window → loses with a 0 and the challenger gets the bonus.
 ///
 /// Lives: creating or joining costs one, which is NOT refunded if the duel expires or the rival abandons it.
 /// The game of a duel already gives its normal XP, coins and streak when it is submitted, so the life paid
@@ -29,12 +32,12 @@ public sealed class DuelService(
     IOptions<DuelOptions> duelOptions)
 {
     public const int WinnerBonusXp = 20;
-    /// <summary>Sin 0/O ni 1/I/L, que se confunden al dictarlos o copiarlos (también el código del portal).</summary>
+    /// <summary>Without 0/O and 1/I/L, which are mixed up when said or copied (the code of the portal too).</summary>
     public const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private readonly GameOptions _opt = options.Value;
     private readonly TimeSpan _waitingExpiry = TimeSpan.FromHours(duelOptions.Value.WaitingExpiryHours);
 
-    /// <summary>La misma ventana que produce session_expired al enviar la partida.</summary>
+    /// <summary>The same window that gives session_expired when a game is submitted.</summary>
     private TimeSpan SessionWindow => TimeSpan.FromMinutes(_opt.SessionExpiryMinutes);
 
     public Task<DuelStartResponse> CreateAsync(long userId, bool openToPublic, CancellationToken ct) =>
@@ -73,7 +76,7 @@ public sealed class DuelService(
     private async Task<DuelStartResponse> JoinByCodeOnceAsync(long userId, string code, CancellationToken ct)
     {
         code = (code ?? "").Trim().ToUpperInvariant();
-        var duel = await db.Duels.FirstOrDefaultAsync(d => d.Code == code, ct)
+        var duel = await db.Duels.FirstOrDefaultAsync(d => d.Code == code && d.ChallengerScore != null, ct)
                    ?? throw new GameError(404, "duel_not_found", "No existe un duelo con ese código.");
 
         var now = clock.UtcNow;
@@ -83,8 +86,8 @@ public sealed class DuelService(
     }
 
     /// <summary>
-    /// Random match: gets into the oldest public duel that can still be played (never one's own nor an
-    /// expired one) or opens a new public one. If somebody else gets into it first, it looks again.
+    /// Random match: gets into the oldest public duel that is waiting for a rival (never one's own) or opens a
+    /// new one. If somebody else gets into it first, it looks again.
     /// </summary>
     public Task<DuelStartResponse> JoinRandomAsync(long userId, CancellationToken ct) =>
         ConcurrencyRetry.RunAsync(db, () => JoinRandomOnceAsync(userId, ct), ct);
@@ -108,9 +111,7 @@ public sealed class DuelService(
 
         var open = await db.Duels
             .Where(d => d.IsOpenToPublic && d.Status == DuelStatus.WaitingOpponent
-                        && d.ChallengerUserId != null && d.ChallengerUserId != userId
-                        && d.CreatedAtUtc >= waitingCutoff
-                        && (d.ChallengerScore != null || d.CreatedAtUtc >= sessionCutoff))
+                        && d.ChallengerScore != null && d.ChallengerUserId != userId)
             .OrderBy(d => d.CreatedAtUtc)
             .FirstOrDefaultAsync(ct);
 
@@ -208,10 +209,6 @@ public sealed class DuelService(
                 return Close(DuelStatus.Complete,
                     winnerId: difference == 0 ? null : difference > 0 ? duel.ChallengerUserId : duel.OpponentUserId);
 
-            case DuelVerdict.ChallengerAbandoned:
-                duel.ChallengerScore = 0;
-                return Close(DuelStatus.Complete, winnerId: duel.OpponentUserId);
-
             case DuelVerdict.OpponentAbandoned:
                 duel.OpponentScore = 0;
                 return Close(DuelStatus.Complete, winnerId: duel.ChallengerUserId);
@@ -238,8 +235,8 @@ public sealed class DuelService(
     {
         var iAmChallenger = d.ChallengerUserId == viewerId;
         return new DuelDto(
-            d.Id, d.Code, d.Status,
-            // Quien borró su cuenta queda en null: los demás lo ven como "Jugador eliminado".
+            d.Id, Code: d.ChallengerScore is null ? null : d.Code, d.Status,
+            // Whoever deleted their account is null: the others see "Jugador eliminado".
             ChallengerName: d.ChallengerUserId is null ? DisplayNames.DeletedPlayer : d.Challenger?.DisplayName ?? "?",
             OpponentName: d.OpponentUserId is not null ? d.Opponent?.DisplayName
                 : DuelRules.HadOpponent(d) ? DisplayNames.DeletedPlayer : null,
@@ -278,7 +275,7 @@ public sealed class DuelService(
     private async Task<DuelStartResponse> BuildStartResponseAsync(
         Duel duel, GameSession session, User user, CatalogSnapshot snap, CancellationToken ct)
     {
-        // Carga nombres para el DTO (challenger/opponent pueden ser el propio user).
+        // With the names of both players.
         var loaded = await db.Duels.AsNoTracking()
             .Include(d => d.Challenger).Include(d => d.Opponent)
             .FirstAsync(d => d.Id == duel.Id, ct);

@@ -182,16 +182,16 @@ public class QuestionEditTests : IClassFixture<ApiFactory>
     public async Task TheRivalOfADuel_PlaysTheQuestionsOfTheChallenger_WhateverHappenedToThem()
     {
         var challenger = await GuestAsync();
-        var created = await (await challenger.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
+        var created = await challenger.CreateDuelAsync();
         var rightAnswers = await _factory.AnswersAsync(created.Questions, correct: 7);
-        await (await challenger.SubmitGameAsync(created.SessionId, new SubmitGameRequest([]))).ReadAs<GameResultDto>();
-        var duel = Assert.Single(await (await challenger.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>());
+        await challenger.PlayDuelAsync(_factory, created);
+        var code = (await challenger.DuelAsync(created.Duel.Id)).Code;
 
         await (await EditAsync(created.Questions[0].Id, WithAnotherRightOption(await StoredAsync(created.Questions[0].Id)))).ReadAs<AdminQuestionDto>();
         await SwitchOffAsync(created.Questions[1].Id);
 
         var rival = await GuestAsync();
-        var joined = await (await rival.PostJson("/api/v1/duels/join", new DuelJoinRequest(duel.Code!))).ReadAs<DuelStartResponse>();
+        var joined = await (await rival.JoinDuelAsync(code)).ReadAs<DuelStartResponse>();
         Assert.Equal(JsonSerializer.Serialize(created.Questions), JsonSerializer.Serialize(joined.Questions));
         await AssertAllRightAsync(rival, joined.SessionId, rightAnswers);
     }

@@ -70,6 +70,15 @@ public static class EndpointHelpers
         {
             await WriteAsync(ctx, e);
         }
+        catch (BadHttpRequestException e) when (!ctx.Response.HasStarted)
+        {
+            // Malformed, without body, or with a value that does not exist: a client older or newer than the API.
+            ctx.RequestServices.GetRequiredService<ILogger<GameError>>().LogInformation(
+                "{Method} {Path} cannot be read: {Reason}", ctx.Request.Method, ctx.Request.Path,
+                e.InnerException?.Message ?? e.Message);
+            await WriteAsync(ctx, new GameError(e.StatusCode, "bad_request",
+                "No entendimos lo que envió la app. Actualízala y vuelve a intentarlo."));
+        }
         catch (Exception e) when (!ctx.Response.HasStarted && (ConcurrencyRetry.IsConflict(e) || IsFailedSave(e)))
         {
             // Losing every try to other requests is bad luck; any other error needs somebody to look at it.

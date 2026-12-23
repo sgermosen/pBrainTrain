@@ -1,4 +1,6 @@
-// The daily express as a little train of emoji: the wagons you coupled, the ones you did not and where you put the double.
+// What a player sends to a chat: the daily express as a little train of emoji, or the question that beat them. With a
+// link, whoever opens it plays the same questions; without one the text is enough to play in the chat itself.
+import { FLAVORS, icon, svg } from '../art/sprites.js';
 import { h } from './dom.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -6,22 +8,44 @@ export const dayName = (day) => new Intl.DateTimeFormat('es-DO', { day: 'numeric
 
 export const strip = ({ marks, doubleAt = null }) => `🚂${marks.map((ok, i) => (i === doubleAt ? (ok ? '🟨🟨' : '⬛⬛') : ok ? '🟩' : '⬛')).join('')}`;
 
-export function shareText(result, link) {
-  const { day, points, best } = result;
-  return [`Expreso del día · ${dayName(day)}`, `${strip(result)} ${points}/${best}`, '¿Cuántos vagones traes tú?', link].filter(Boolean).join('\n');
+const lines = (...parts) => parts.filter(Boolean).join('\n');
+const linkTo = (base, dare) => (base && dare ? `${base}#${dare}` : null);
+
+function taunt({ points, versus }) {
+  if (!versus) return '¿Cuántos vagones traes tú?';
+  if (points === versus.points) return `Empatamos a ${points}. ¿Quién desempata?`;
+  return points > versus.points ? `Te gané ${points} a ${versus.points}. ¿Quién sigue?` : `Me ganaste ${versus.points} a ${points}. Mañana va la revancha.`;
 }
 
-export function shareStrip(result, { sound, link, share }) {
-  const text = shareText(result, link);
+export const shareText = (result, base) => lines(`Expreso del día · ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
+export const oneText = ({ text, dare, missed }, base) => lines(missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?', `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
+
+/** A button that shares and tells what became of it. */
+function shareButton(cls, label, text, { sound, share }) {
   const button = h('button', {
-    class: 'btn sun big',
+    class: cls,
     onclick: async () => {
       sound.tap();
       const how = await share(text);
       if (how === 'copied') button.textContent = 'Copiado: pégalo en el chat';
-      if (how === 'failed') button.textContent = 'Mantén pulsado el texto para copiarlo';
-      setTimeout(() => { button.textContent = 'Retar a mi gente'; }, 3200);
+      if (how === 'failed') button.textContent = 'No se pudo. Copia el texto a mano';
+      setTimeout(() => { button.textContent = label; }, 3200);
     },
-  }, 'Retar a mi gente');
-  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), button);
+  }, label);
+  return button;
+}
+
+export function shareStrip(result, deps) {
+  const text = shareText(result, deps.link);
+  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), shareButton('btn sun big', result.versus ? 'Devolver el reto' : 'Retar a mi gente', text, deps));
+}
+
+export const shareOne = (fact, deps, cls = 'btn soft') => shareButton(cls, fact.missed ? 'Esta me ganó: pásala' : 'Pasársela a mi gente', oneText(fact, deps.link), deps);
+
+/** Both trains, one above the other: who knew what. */
+export function versusTable({ topics, marks, doubleAt, points }, rival) {
+  const cell = (ok, double) => h('td', { class: `${ok ? 'ok' : 'no'}${double ? ' two' : ''}`, 'aria-label': `${ok ? 'sí' : 'no'}${double ? ', doble' : ''}` });
+  const row = (name, side) => h('tr', {}, h('th', { scope: 'row' }, name), side.marks.map((ok, i) => cell(ok, i === side.doubleAt)), h('td', { class: 'total' }, String(side.points)));
+  const heads = topics.map((topic) => h('th', { scope: 'col', 'aria-label': FLAVORS[topic].name }, h('span', { class: 'fact-icon', style: { '--c': FLAVORS[topic].base }, svg: svg(icon(FLAVORS[topic].icon, '#fff', 3), { x: -13, y: -13, w: 26, h: 26 }) })));
+  return h('table', { class: 'versus' }, h('thead', {}, h('tr', {}, h('td'), heads, h('td'))), h('tbody', {}, row('Tú', { marks, doubleAt, points }), row('Reto', rival)));
 }

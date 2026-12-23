@@ -41,14 +41,18 @@ public class SocialE2ETests : IClassFixture<BackendFixture>
 
         await duels1.CreateCommand.ExecuteAsync(null);
         Assert.Null(duels1.Error);
-        Assert.NotNull(duels1.CreatedCode);
         Assert.Contains("quiz", nav1.Routes);
+
+        // There is no code to share until the challenger has played.
+        await duels1.LoadCommand.ExecuteAsync(null);
+        await duels1.ShareCodeCommand.ExecuteAsync(duels1.Duels.Single());
+        Assert.Null(share.LastShared);
         await PlayCurrentGameAsync(api1, flow1, nav1);
 
-        // Comparte el código.
         await duels1.LoadCommand.ExecuteAsync(null);
         var waiting = duels1.Duels.First();
         await duels1.ShareCodeCommand.ExecuteAsync(waiting);
+        Assert.NotNull(waiting.Code);
         Assert.Contains(waiting.Code, share.LastShared);
 
         // El rival se une por código y juega.

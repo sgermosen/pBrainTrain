@@ -6,7 +6,9 @@ import { hash, pick, seeded, shuffled } from '../core/random.js';
 import { missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
 import { CLAIMS, PAIRS, QUESTIONS, ROCKS } from './content.js';
+import { packLine, packOne, pointsOf, unpack } from './dare.js';
 import { planVisit, questionOf } from './inspector.js';
+import { OPENING } from './opening.js';
 import { DAILY, DAY_GOAL, DAY_LIMIT, HINTS_UNTIL, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,7 +97,7 @@ export class Game {
   async journey() {
     const p = this.player;
     const today = p.daily?.day === this.day() ? p.daily : null;
-    const active = Object.values(p.runs).find((r) => r.status === 'active' && r.yard?.step > 0);
+    const active = Object.values(p.runs).find((r) => r.status === 'active' && r.yard?.step > 0 && (r.kind === 'level' || r.day === this.day()));
     return this.net({
       world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current: this.current(), profile: this.profile(),
       suggest: this.dueKeys().length >= MANY && p.lastKind !== 'rematch' ? 'rematch' : 'level',
@@ -142,13 +144,21 @@ export class Game {
 
   /**
    * Starts a run, or gives back the one that was left halfway.
-   * @param {{ kind: 'level', level: number } | { kind: 'rematch' } | { kind: 'daily' }} what
+   * @param {{ kind: 'level', level: number } | { kind: 'rematch' } | { kind: 'daily', rival?: object }
+   *   | { kind: 'duel', rival: object } | { kind: 'one', key: string }} what rival: a line read by `dare()`
    */
-  async start({ kind, level }) {
+  async start({ kind, level, rival, key }) {
     const old = this.player.runs[kind];
-    const same = old?.status === 'active' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day());
-    if (same) return this.net(this.open(old));
-    const run = kind === 'daily' ? this.startDaily() : kind === 'rematch' ? this.startRematch() : this.startLevel(level);
+    const asked = kind === 'daily' ? undefined : key ?? rival?.keys.join();
+    const same = old?.status === 'active' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day() && old.asks === (asked ?? old.asks));
+    if (same) {
+      if (kind === 'daily' && rival && old.asks === rival.keys.join()) old.versus ??= this.versus(rival);
+      return this.net(this.open(old));
+    }
+    const run = {
+      level: () => this.startLevel(level), rematch: () => this.startRematch(), daily: () => this.startDaily(rival),
+      duel: () => this.fiveRun('Reto', rival.keys, rival), one: () => this.lineRun({ type: 'line', title: 'Esta me ganó', asks: key }, [key]),
+    }[kind]();
     this.player.rides += 1;
     this.player.runs[kind] = Object.assign(run, { id: `${this.player.rides}-${Math.floor(this.random() * 1e9).toString(36)}`, kind, day: this.day(), status: 'active' });
     return this.net(this.open(run));
@@ -167,6 +177,7 @@ export class Game {
     const { missed = [], stars } = this.player.levels[number] ?? {};
     const gift = this.gift(number);
     const run = this.yardRun({ ...base, ask: station.ask, bag: (station.bag ?? station.lanes.join(' ').replace(/[^A-Z ]/g, '')).split(' '), yard: openYard(station, gift), gift, replay: Boolean(stars) });
+    if (!this.player.levels[number]) OPENING[number]?.forEach((key) => { const wagon = this.byKey.has(key) && this.spot(run, key); if (wagon) this.seat(run, wagon, key); });
     if (station.inspector) { run.visit = planVisit(this.random, this.player.lastVisit); this.player.lastVisit = run.visit.kind; }
     this.promised(run);
     this.warmUp(run);
@@ -212,10 +223,31 @@ export class Game {
     return topics.map((topic) => best.get(topic)).sort((a, b) => this.byKey.get(a).difficulty - this.byKey.get(b).difficulty || draw(a) - draw(b));
   }
 
-  startDaily() {
+  startDaily(rival) {
     if (this.player.daily?.day === this.day()) throw new GameError('already_played', 'El Expreso del día sale una vez al día. Vuelve mañana.');
     this.player.daily = { day: this.day(), result: null };
-    return this.lineRun({ type: 'line', title: DAILY.title, doubleAt: null }, this.dailyKeys(), { points: DAILY.points });
+    return this.fiveRun(DAILY.title, rival?.keys ?? this.dailyKeys(), rival);
+  }
+
+  /** Five questions and one double. Against a rival, the same five that they had. */
+  fiveRun(title, keys, rival = null) {
+    return this.lineRun({ type: 'line', title, doubleAt: null, asks: keys.join(), versus: rival && this.versus(rival) }, keys, { points: DAILY.points });
+  }
+
+  versus({ day, marks, doubleAt, points }) { return { day, marks, doubleAt, points }; }
+
+  /**
+   * What the tail of a link asks for: a line to play against, one question, or nothing. Today's line is today's
+   * express; one of another day is played apart, so a link never dies.
+   */
+  async dare(text) {
+    const found = unpack(text, this.bank);
+    if (!found) return null;
+    const topics = (found.keys ?? [found.key]).map((key) => this.byKey.get(key).topic);
+    if (found.kind === 'one') return this.net({ ...found, topics });
+    const today = found.day === this.day();
+    const mine = today && this.player.daily?.day === found.day ? this.player.daily.result : null;
+    return this.net({ ...found, topics, start: today ? 'daily' : 'duel', mine });
   }
 
   dueKeys() {
@@ -319,7 +351,7 @@ export class Game {
 
   open(run) {
     const station = STATIONS[run.number - 1];
-    const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: run.number <= HINTS_UNTIL || this.tries(run.number) >= 2 } : { number: 0, title: run.title, type: run.type };
+    const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: run.number <= HINTS_UNTIL || this.tries(run.number) >= 2 } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
     const base = { runId: run.id, kind: run.kind, type: run.type, level, profile: this.profile() };
     if (run.type === 'boss') return { ...base, state: this.openBoss(run) };
     if (run.rounds) return { ...base, rounds: run.rounds, state: { status: run.status } };
@@ -342,7 +374,7 @@ export class Game {
       lanes: yard.lanes.map((lane) => lane.slice(0, 3).map((w, i) => this.openWagon(run, w, i === 0))),
       away: yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, topic: wagon.topic, rival: wagon.rival })),
       helped: run.helped, brake: run.brake, toolsLeft: run.kind === 'level' ? TOOLS_PER_RUN - run.toolsUsed : 0, visit: this.visitNow(run),
-      doubleAt: run.doubleAt, canDouble: run.kind === 'daily' && run.doubleAt === null, lastStop: run.lastStop ? this.openWagon(run, run.lastStop, true) : null,
+      doubleAt: run.doubleAt, canDouble: run.doubleAt === null, lastStop: run.lastStop ? this.openWagon(run, run.lastStop, true) : null,
     };
   }
 
@@ -577,22 +609,26 @@ export class Game {
         p.gold += run.gold ?? 0;
       } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: wrong.slice(-3) };
     }
-    const points = run.kind === 'daily' ? run.marks.filter(Boolean).length + Number(run.marks[run.doubleAt]) : null;
-    if (run.kind === 'daily') p.daily = { day: run.day, result: { day: run.day, marks: run.marks, doubleAt: run.doubleAt, points, best: DAILY.points } };
+    const five = run.kind === 'daily' || run.kind === 'duel';
+    const points = five ? pointsOf(run.marks, run.doubleAt) : null;
+    const keys = (run.log ?? []).map((a) => a.key);
+    const line = five ? { day: run.versus?.day ?? run.day, marks: run.marks, doubleAt: run.doubleAt, points, best: DAILY.points, topics: keys.map((key) => this.byKey.get(key).topic) } : null;
+    if (line) line.dare = packLine(line, keys);
+    if (run.kind === 'daily') p.daily = { day: run.day, result: line };
     p.coins += coins;
     if (!p.days.includes(this.day())) p.days = [...p.days, this.day()].slice(-400);
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
     today.recovered += recovered;
-    p.lastKind = run.kind;
-    const counts = run.kind === 'daily' || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY) || (won && run.kind === 'level' && STATIONS.every((s) => p.levels[s.number]?.stars));
+    if (run.kind !== 'one') p.lastKind = run.kind;
+    const counts = five || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY) || (won && run.kind === 'level' && STATIONS.every((s) => p.levels[s.number]?.stars));
     if (counts) today.rides += 1;
     if (today.rides >= DAY_GOAL && p.teaser?.day !== this.day()) p.teaser = this.promise();
 
     run.result = {
       kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins, firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
-      marks: run.marks ?? [], doubleAt: run.doubleAt ?? null, points, best: points === null ? null : DAILY.points, day: run.day, facts, recovered, gift: won || run.type !== 'yard' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
+      marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.type !== 'yard' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
       next: won && run.kind === 'level' && run.number < STATIONS.length ? run.number + 1 : null, profile: this.profile(),
     };
     return run.result;
@@ -600,7 +636,7 @@ export class Game {
 
   /** What the player takes home from this run, what they missed first. */
   takeaways(run) {
-    if (run.type === 'boss') return CLAIMS.filter((c) => run.missed.includes(c.key)).map(({ topic, truth, why }) => ({ topic, text: '', right: truth, why, missed: true, recovered: false, steel: false, rival: null }));
+    if (run.type === 'boss') return CLAIMS.filter((c) => run.missed.includes(c.key)).map(({ topic, truth, why }) => ({ topic, text: '', right: truth, why, missed: true, recovered: false, steel: false, rival: null, dare: null }));
     const seen = new Map();
     for (const { key, right, recovered } of run.log ?? []) {
       const f = seen.get(key) ?? { missed: false, recovered: false };
@@ -609,7 +645,7 @@ export class Game {
     return [...seen].map(([key, f]) => {
       const { topic, text, options, why } = this.byKey.get(key);
       const { rival, steelDay } = this.player.facts[key];
-      return { topic, text, right: options[0], why, ...f, steel: f.recovered && steelDay === this.day(), rival };
+      return { topic, text, right: options[0], why, ...f, steel: f.recovered && steelDay === this.day(), rival, dare: packOne(key) };
     }).sort((a, b) => Number(b.missed) - Number(a.missed));
   }
 

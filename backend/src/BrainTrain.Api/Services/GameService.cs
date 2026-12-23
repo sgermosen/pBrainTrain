@@ -174,8 +174,12 @@ public sealed class GameService(
     }
 
     // --------------------------------------------------------------- submit
-    public Task<GameResultDto> SubmitAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct) =>
-        ConcurrencyRetry.RunAsync(db, () => SubmitOnceAsync(userId, sessionId, req, ct), ct);
+    public Task<GameResultDto> SubmitAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
+    {
+        if (req.Answers is null || req.Answers.Contains(null!))
+            throw new GameError(400, "bad_answers", "Faltan las respuestas de la partida.");
+        return ConcurrencyRetry.RunAsync(db, () => SubmitOnceAsync(userId, sessionId, req, ct), ct);
+    }
 
     private async Task<GameResultDto> SubmitOnceAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
     {

@@ -37,10 +37,10 @@ public class DuelLinkTests : IClassFixture<ApiFactory>
     {
         var client = _factory.CreateClient();
         await client.NewGuestAsync();
-        var duel = await (await client.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
+        var duel = await client.PlayNewDuelAsync(_factory);
 
-        var html = await _factory.CreateClient().GetStringAsync($"/d/{duel.Duel.Code}");
-        Assert.Contains($"braintrain://duel/{duel.Duel.Code}", html);
+        var html = await _factory.CreateClient().GetStringAsync($"/d/{duel.Code}");
+        Assert.Contains($"braintrain://duel/{duel.Code}", html);
     }
 
     [Theory]

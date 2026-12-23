@@ -1,0 +1,2195 @@
+[
+  {
+    "key": "pantalla-chavo-departamento-8",
+    "difficulty": 3,
+    "text": "¿Dónde vivía El Chavo, según contaba él mismo?",
+    "options": [
+      "En el departamento 8",
+      "Dentro del barril",
+      "En casa de Don Ramón",
+      "En la azotea"
+    ],
+    "why": "El «8» era por el Canal 8. Cuando el programa se mudó de canal, hubo que inventarle un departamento con ese número.",
+    "back": {
+      "text": "El barril de El Chavo no era su casa. ¿Qué era?",
+      "options": [
+        "Su escondite",
+        "Su ropero",
+        "Su bañera",
+        "Su alcancía"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.elheraldo.hn/fotogalerias/entretenimiento/curiosidades-secretos-el-chavo-del-8-chespirito-debes-conocer-EJ23191027",
+      "https://www.metro.pr/entretenimiento/2016/06/20/mitos-urbanos-torno-vecindad-chavo-8",
+      "https://www.telediario.mx/tendencias/donde-vivia-el-chavo-del-8"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-chespirito-shakespeare",
+    "difficulty": 2,
+    "text": "¿De qué escritor famoso sale el apodo «Chespirito»?",
+    "options": [
+      "Shakespeare",
+      "Cervantes",
+      "Chéjov",
+      "Chesterton"
+    ],
+    "why": "Gente del cine le dijo que era un Shakespeare chiquito. Él lo pasó al mexicano y se lo quedó de nombre.",
+    "back": {
+      "text": "¿A qué comediante mexicano le decían «Shakespeare chiquito»?",
+      "options": [
+        "A Chespirito",
+        "A Cantinflas",
+        "A Tin Tan",
+        "A Capulina"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.excelsior.com.mx/funcion/por-que-le-decian-chespirito-a-roberto-gomez-bolanos/1719273",
+      "https://www.infobae.com/2014/11/30/1612216-diez-curiosidades-chespirito/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-don-ramon-catorce-meses",
+    "difficulty": 2,
+    "text": "¿Cuántos meses de renta le debía siempre Don Ramón al Señor Barriga?",
+    "options": [
+      "Catorce",
+      "Cuatro",
+      "Ocho",
+      "Veinte"
+    ],
+    "why": "Pasaban los años y los capítulos, y la deuda ni subía ni bajaba. El único hombre que le ganó a los intereses.",
+    "back": {
+      "text": "¿A quién le debía Don Ramón catorce meses de renta?",
+      "options": [
+        "Al Señor Barriga",
+        "Al profesor Jirafales",
+        "A doña Florinda",
+        "A la Bruja del 71"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://rpp.pe/tv/mundo/el-chavo-del-ocho-cuanto-debia-de-renta-don-ramon-noticia-915399",
+      "https://www.elheraldo.co/tendencias/2015/12/17/por-fin-se-supo-cuanto-le-debia-don-ramon-al-senor-barriga-233975/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-chapulin-no-es-verde",
+    "difficulty": 3,
+    "text": "Los chapulines son verdes. ¿Por qué El Chapulín es colorado?",
+    "options": [
+      "El verde dañaba los efectos",
+      "Por su equipo de fútbol",
+      "Por la bandera de México",
+      "Para asustar a los malos"
+    ],
+    "why": "Para hacerlo chiquito lo grababan sobre fondos de color. Vestido de verde, el héroe habría desaparecido de la pantalla.",
+    "back": {
+      "text": "¿De qué color iba a ser al principio el traje de El Chapulín Colorado?",
+      "options": [
+        "Verde",
+        "Azul",
+        "Amarillo",
+        "Negro"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.lafm.com.co/entretenimiento/cumple-50-anos-el-chapulin-colorado",
+      "https://rollingstone.com.br/noticia/chapolin-uniforme-do-personagem-e-inclinacao-comunista-filho-de-roberto-bolanos-responde/",
+      "https://www.posta.com.mx/entretenimiento/chespirito-cual-es-la-historia-detras-de-la-creacion-de-el-chapulin-colorado/vl2053440"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-hombre-abejorro",
+    "difficulty": 3,
+    "text": "¿En qué héroe se inspira el Hombre Abejorro de «Los Simpson»?",
+    "options": [
+      "El Chapulín Colorado",
+      "El Enmascarado de Plata",
+      "El Avispón Verde",
+      "El Hombre Araña"
+    ],
+    "why": "En la serie hasta se apellida Chespirito y trabaja en el Canal 8. Más claro, ni con un chipote chillón.",
+    "back": {
+      "text": "¿Qué personaje de «Los Simpson» es una parodia de El Chapulín Colorado?",
+      "options": [
+        "El Hombre Abejorro",
+        "El Hombre Radioactivo",
+        "Krusty",
+        "Duffman"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.chilango.com/tv/el-hombre-abejorro-homenaje-a-chespirito-en-los-simpsons/",
+      "https://slashfilm.com/1556443/the-simpsons-bumblee-man-inspiration-el-chapulin-colorado"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-quico-cachetes",
+    "difficulty": 2,
+    "text": "¿Con qué inflaba Quico los cachetes?",
+    "options": [
+      "Con puro aire",
+      "Con algodón",
+      "Con chicle",
+      "Con pan"
+    ],
+    "why": "Carlos Villagrán aguantaba el aire y, así, actuaba y hablaba. Inténtalo diez segundos.",
+    "back": {
+      "text": "¿Qué personaje de El Chavo hablaba con los cachetes llenos de aire?",
+      "options": [
+        "Quico",
+        "Ñoño",
+        "Godínez",
+        "La Popis"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.eluniverso.com/entretenimiento/gente/como-se-hace-para-inflar-los-cachetes-como-quico-de-el-chavo-del-8-nota/",
+      "https://elpopular.pe/cine-y-series-tv/2022/12/04/chavo-8-es-truco-carlos-villaran-quico-inflarra-sus-cachetes-hablara-mismo-tiempo-167870"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-senor-barriga-medico",
+    "difficulty": 4,
+    "text": "¿Qué era en la vida real el Señor Barriga antes de ser actor?",
+    "options": [
+      "Médico",
+      "Cobrador",
+      "Abogado",
+      "Cocinero"
+    ],
+    "why": "Édgar Vivar estudió Medicina y atendía partos. Después cambió el hospital por la vecindad.",
+    "back": {
+      "text": "¿Qué actor de El Chavo era médico de verdad?",
+      "options": [
+        "El del Señor Barriga",
+        "El de Don Ramón",
+        "El de Quico",
+        "El del profesor Jirafales"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.biobiochile.cl/noticias/sociedad/historia/2025/06/08/la-curiosa-vida-de-edgar-vivar-de-medico-a-actor-del-senor-barriga.shtml",
+      "https://www.eluniverso.com/entretenimiento/gente/antes-y-despues-de-el-senor-barriga-nota"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-chilindrina-pan",
+    "difficulty": 3,
+    "text": "Antes que la hija de Don Ramón, ¿qué era una «chilindrina» en México?",
+    "options": [
+      "Un pan dulce",
+      "Una trenza",
+      "Un pajarito",
+      "Una muñeca"
+    ],
+    "why": "Lleva encima bolitas de azúcar que parecen pecas. Por eso le pusieron así a la niña.",
+    "back": {
+      "text": "¿En qué se parece La Chilindrina al pan que le dio el nombre?",
+      "options": [
+        "En las pecas",
+        "En las trenzas",
+        "En los lentes",
+        "En el suéter"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://grupoanimal.mx/gastronomia/historias-de-panaderia-mexicana-chilindrina-polvoron-y-cemita",
+      "https://www.inkl.com/news/la-chilindrina-from-sweet-bread-to-tv-star"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-kassandra-serbia",
+    "difficulty": 4,
+    "text": "Un pueblo de Serbia pidió por carta sacar de la cárcel a una venezolana. ¿Quién era?",
+    "options": [
+      "Una heroína de telenovela",
+      "Una reina de belleza",
+      "Una turista perdida",
+      "Una cantante de salsa"
+    ],
+    "why": "Kassandra estaba presa solo en la tele. Empezó en broma, juntaron firmas y se las mandaron al presidente de Venezuela.",
+    "back": {
+      "text": "¿Por qué telenovela venezolana juntó firmas un pueblo de Serbia?",
+      "options": [
+        "Kassandra",
+        "Topacio",
+        "Cristal",
+        "Leonela"
+      ]
+    },
+    "countries": [
+      "VE"
+    ],
+    "sources": [
+      "https://www.kurir.rs/vesti/drustvo/9447518/ko-je-napisao-peticiju-za-izlazak-kasandre-iz-zatvora-u-seriji",
+      "https://n1info.rs/magazin/lifestyle/danas-breskvica-nekada-kasandra-najcudnije-peticije-koje-su-se-potpisivale-u-srbiji/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-ricos-tambien-lloran-rusia",
+    "difficulty": 3,
+    "text": "«Los ricos también lloran» enloqueció a un país frío y lejano. ¿A cuál?",
+    "options": [
+      "Rusia",
+      "Canadá",
+      "Suecia",
+      "Noruega"
+    ],
+    "why": "En 1992 Verónica Castro aterrizó en Moscú y miles la esperaban gritando «¡Mariana!», el nombre de su personaje.",
+    "back": {
+      "text": "¿Qué telenovela mexicana fue una locura en Rusia en 1992?",
+      "options": [
+        "Los ricos también lloran",
+        "El derecho de nacer",
+        "María la del barrio",
+        "Cuna de lobos"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.excelsior.com.mx/espectaculos/por-que-ricos-lloran-con-veronica-castro-fue-fenomeno-rusia",
+      "https://www.espinof.com/otros/mexico-a-moscu-historia-amor-que-cruzo-telon-acero-que-fue-primeras-emitirse-conquistar-a-union-sovietica"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-paladar-cuba",
+    "difficulty": 4,
+    "text": "En Cuba, un restaurante casero es un «paladar». ¿De dónde salió el nombre?",
+    "options": [
+      "De una novela brasileña",
+      "De una canción de Celia Cruz",
+      "De una marca de aceite",
+      "De un cocinero francés"
+    ],
+    "why": "Raquel, la de «Vale todo», empezó vendiendo comida en la playa y puso un restaurante llamado Paladar. Cuba entera la estaba viendo.",
+    "back": {
+      "text": "¿Cómo se llaman en Cuba los restaurantes montados en una casa de familia?",
+      "options": [
+        "Paladares",
+        "Fondas",
+        "Picadas",
+        "Sodas"
+      ]
+    },
+    "countries": [
+      "CU",
+      "BR"
+    ],
+    "sources": [
+      "https://www.opovo.com.br/agencia/bbc/2025/04/01/vale-tudo-a-novela-brasileira-que-inspirou-capitalistas-em-cuba.html",
+      "https://en.wikipedia.org/wiki/Paladar"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-avenida-brasil-apagon",
+    "difficulty": 4,
+    "text": "¿Qué temían en Brasil la noche del final de «Avenida Brasil»?",
+    "options": [
+      "Un apagón nacional",
+      "Una huelga de actores",
+      "Una inundación",
+      "Un final filtrado"
+    ],
+    "why": "Al terminar, medio país iba a abrir la nevera y prender la luz a la vez. La red eléctrica aguantó.",
+    "back": {
+      "text": "¿Con el final de qué novela temió Brasil un apagón?",
+      "options": [
+        "Avenida Brasil",
+        "Xica da Silva",
+        "El clon",
+        "La esclava Isaura"
+      ]
+    },
+    "countries": [
+      "BR"
+    ],
+    "sources": [
+      "https://www.foxnews.com/world/smash-soap-opera-airs-final-episode-in-brazil-but-without-feared-electricity-problems",
+      "https://en.wikipedia.org/wiki/Avenida_Brasil_(TV_series)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-el-chacal-de-la-trompeta",
+    "difficulty": 1,
+    "text": "¿Qué hacía El Chacal en «Sábado Gigante»?",
+    "options": [
+      "Sacaba a los desafinados",
+      "Presentaba a los invitados",
+      "Regalaba los carros",
+      "Contaba los chistes"
+    ],
+    "why": "Enmascarado y con su trompeta, cortaba la canción por la mitad. Y el público, feliz.",
+    "back": {
+      "text": "¿Con qué instrumento sacaba El Chacal a los que cantaban mal?",
+      "options": [
+        "Una trompeta",
+        "Un tambor",
+        "Una campana",
+        "Un silbato"
+      ]
+    },
+    "countries": [
+      "CL"
+    ],
+    "sources": [
+      "https://amp.milenio.com/espectaculos/television/don-francisco-revela-chacal-trompeta-video",
+      "https://www.elheraldo.hn/vida/832225-468/qu%C3%A9-fue-de-el-chacal-de-la-trompeta-de-s%C3%A1bado-gigante"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-catafixia-chabelo",
+    "difficulty": 3,
+    "text": "En el programa de Chabelo, ¿qué hacías si aceptabas la «catafixia»?",
+    "options": [
+      "Cambiar tu premio",
+      "Cantar en vivo",
+      "Regalar tu premio",
+      "Bailar con tu papá"
+    ],
+    "why": "Podías ganar más o quedarte con una burla. Chabelo contaba que la palabra era del idioma marciano que hablaba con Tin Tan.",
+    "back": {
+      "text": "Si un mexicano te propone una «catafixia», ¿qué quiere?",
+      "options": [
+        "Hacer un trueque",
+        "Pedirte fiado",
+        "Contarte un chisme",
+        "Echar una carrera"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.unotv.com/cultura/catafixia-que-significa-la-palabra-de-chabelo-incluida-por-la-rae/",
+      "https://www.razon.com.mx/entretenimiento/chabelo-que-significa-la-palabra-catafixia-idioma-marciano-tin-tan-522400"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-goku-en-las-plazas",
+    "difficulty": 3,
+    "text": "En 2018, miles de mexicanos llenaron las plazas para ver en pantalla gigante…",
+    "options": [
+      "A Goku contra Jiren",
+      "Un eclipse de sol",
+      "El final de una telenovela",
+      "Una boda real"
+    ],
+    "why": "Al principio la dueña de la serie dijo que no, y hasta la embajada de Japón se metió en el asunto.",
+    "back": {
+      "text": "¿De qué serie es la pelea que México vio en las plazas en 2018?",
+      "options": [
+        "Dragon Ball",
+        "Naruto",
+        "Pokémon",
+        "Los Caballeros del Zodiaco"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://amp.milenio.com/estados/pelea-goku-jiren-llena-plazas-publicas-4",
+      "https://www.sensacine.com.mx/noticias/noticia-1000077831/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-airecito-de-guadalupe",
+    "difficulty": 1,
+    "text": "En «La rosa de Guadalupe», ¿qué siente el personaje cuando se cumple el milagro?",
+    "options": [
+      "Un airecito en la cara",
+      "Un temblor en el piso",
+      "Una mano en el hombro",
+      "Un calorcito en el pecho"
+    ],
+    "why": "Del otro lado de la cámara, el milagro hace ruido: es alguien con una secadora de pelo encendida.",
+    "back": {
+      "text": "¿Con qué hacen el airecito milagroso de «La rosa de Guadalupe»?",
+      "options": [
+        "Con secadoras de pelo",
+        "Con un ventilador gigante",
+        "Con abanicos de mano",
+        "Con la computadora"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.pulzo.com/entretenimiento/rosa-guadalupe-asi-hace-aire-serie-televisa-PP3322624",
+      "https://www.ntn24.com/noticias-entretenimiento/asi-es-como-graban-el-vientico-milagroso-de-la-rosa-de-guadalupe-510540"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-usurpadora-gemelas",
+    "difficulty": 1,
+    "text": "¿Qué eran Paola y Paulina en «La usurpadora»?",
+    "options": [
+      "Gemelas",
+      "Primas",
+      "Vecinas",
+      "Madre e hija"
+    ],
+    "why": "Gabriela Spanic hacía de las dos. Para la pelea entre ellas llamaron a Daniela, su gemela en la vida real.",
+    "back": {
+      "text": "¿Qué actriz hizo de las dos gemelas de «La usurpadora»?",
+      "options": [
+        "Gabriela Spanic",
+        "Thalía",
+        "Lucero",
+        "Adela Noriega"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.tvguide.com/celebrities/gabriela-spanic/bio/3030282537",
+      "https://en.wikipedia.org/wiki/La_usurpadora_(1998_TV_series)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-alf-gatos",
+    "difficulty": 1,
+    "text": "¿Qué animal se moría por comerse ALF?",
+    "options": [
+      "El gato",
+      "El perro",
+      "El canario",
+      "La tortuga"
+    ],
+    "why": "En Melmac, su planeta, los gatos eran comida. Y le tocó caer justo en una casa que tenía uno.",
+    "back": {
+      "text": "¿Cómo se llamaba el planeta de ALF, donde los gatos eran comida?",
+      "options": [
+        "Melmac",
+        "Namek",
+        "Krypton",
+        "Vulcano"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.nacion.com/viva/television/alf-los-36-anos-del-alien-que-sonaba-con-comerse-a/TAYCI2TNPRBTZFCIP6ADM6AHAU/story/",
+      "https://culturacolectiva.com/noticias/alf-serie-solo-queria-comer-gatos-razon/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-culebrita-nokia",
+    "difficulty": 1,
+    "text": "¿Qué juego hizo famosos a los celulares Nokia de antes?",
+    "options": [
+      "Snake, la culebrita",
+      "Pac-Man, el comelón",
+      "Pong, el de tenis",
+      "Solitario, el de cartas"
+    ],
+    "why": "Era el plan B. Querían ponerle «Tetris», pero los dueños pedían una tajada por cada teléfono vendido.",
+    "back": {
+      "text": "La culebrita de los Nokia fue el plan B. ¿Qué juego querían ponerles?",
+      "options": [
+        "Tetris",
+        "Pac-Man",
+        "Ajedrez",
+        "Buscaminas"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://melmagazine.com/en-us/story/snake-nokia-6110-oral-history-taneli-armanto",
+      "https://itsnicethat.com/features/taneli-armanto-the-history-of-snake-design-legacies-230221"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-torta-de-jamon",
+    "difficulty": 1,
+    "text": "¿Qué comida volvía loco a El Chavo?",
+    "options": [
+      "La torta de jamón",
+      "La sopa de fideos",
+      "El helado de limón",
+      "El arroz con leche"
+    ],
+    "why": "En Brasil, donde la serie se llama «Chaves», suspira por un «sanduíche de presunto». Suena elegante, pero es lo mismo.",
+    "back": {
+      "text": "En Brasil, «Chaves» se muere por un «sanduíche de presunto». ¿Qué es?",
+      "options": [
+        "Una torta de jamón",
+        "Un pan con queso",
+        "Un pastel de pollo",
+        "Una sopa de frijoles"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://canaltech.com.br/entretenimento/10-episodios-de-chaves-que-marcaram-uma-geracao/",
+      "https://www.primerahora.com/entretenimiento/cine-tv/notas/el-chavo-del-8-cuales-eran-los-ingredientes-de-la-torta-de-jamon/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-bruno-diaz",
+    "difficulty": 1,
+    "text": "¿Quién es Bruno Díaz cuando se pone la capa?",
+    "options": [
+      "Batman",
+      "Superman",
+      "El Zorro",
+      "Drácula"
+    ],
+    "why": "En inglés es Bruce Wayne. Una editorial mexicana lo bautizó Bruno Díaz en 1954, y Robin salió Ricardo Tapia.",
+    "back": {
+      "text": "¿Qué nombre le pusieron a Bruce Wayne en las historietas mexicanas?",
+      "options": [
+        "Bruno Díaz",
+        "Ricardo Tapia",
+        "Clark Kent",
+        "Diego de la Vega"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://elcomercio.pe/luces/comic/batman-cumple-80-anos-ochenta-datos-superheroe-dc-fotos-noticia-621464/",
+      "https://www.thepopverse.com/comics-batman-humberto-ramos-bruno-diaz-tom-brevoort-sdcc-2025-san-diego-comic-con"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-nemo-nadie",
+    "difficulty": 1,
+    "text": "¿Qué clase de pez es Nemo?",
+    "options": [
+      "Un pez payaso",
+      "Un pez cirujano",
+      "Un pez globo",
+      "Un pez espada"
+    ],
+    "why": "«Nemo» quiere decir «nadie» en latín. Con razón costó tanto encontrarlo.",
+    "back": {
+      "text": "¿Qué quiere decir «nemo» en latín?",
+      "options": [
+        "Nadie",
+        "Pez",
+        "Perdido",
+        "Pequeño"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Finding_Nemo",
+      "https://en.wiktionary.org/wiki/nemo"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-bellota-era-de-hielo",
+    "difficulty": 1,
+    "text": "¿Qué persigue la ardilla de «La era de hielo» en todas las películas?",
+    "options": [
+      "Una bellota",
+      "Una zanahoria",
+      "Una estrella",
+      "Un huevo"
+    ],
+    "why": "Pasó veinte años sin comérsela. En 2022, ya cerrado el estudio, sus animadores le regalaron un último video: por fin se la come.",
+    "back": {
+      "text": "En su video de despedida, ¿qué hizo por fin la ardilla de «La era de hielo»?",
+      "options": [
+        "Comerse la bellota",
+        "Encontrar novia",
+        "Salir del hielo",
+        "Dormir tranquila"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.slashfilm.com/832905/ice-age-character-scrat-finally-gets-his-acorn-as-blue-sky-studios-says-goodbye",
+      "https://80.lv/articles/scrat-finally-gets-the-acorn-in-the-final-short-from-blue-sky-studios"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-betty-en-ecomoda",
+    "difficulty": 1,
+    "text": "¿De qué entró a trabajar Betty, la fea, en Ecomoda?",
+    "options": [
+      "De secretaria",
+      "De modelo",
+      "De costurera",
+      "De vendedora"
+    ],
+    "why": "Y era economista con posgrado. En 2010 Guinness la declaró la telenovela más exitosa de la historia. ¿Quién es la fea ahora?",
+    "back": {
+      "text": "¿Qué había estudiado Betty, la fea, antes de ser secretaria en Ecomoda?",
+      "options": [
+        "Economía",
+        "Diseño de modas",
+        "Derecho",
+        "Periodismo"
+      ]
+    },
+    "countries": [
+      "CO"
+    ],
+    "sources": [
+      "https://www.13.cl/programas/betty-la-fea/historia/para-betty-nada-ha-sido-facil-en-la-vida",
+      "https://www.semana.com/gente/articulo/yo-soy-betty-la-fea-las-8-curiosidades-de-la-novela-que-pocos-conocen/202433/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-walter-mercado",
+    "difficulty": 1,
+    "text": "¿Quién se despedía de la tele deseando «mucho, mucho amor»?",
+    "options": [
+      "Walter Mercado",
+      "Don Francisco",
+      "Raúl Velasco",
+      "Chabelo"
+    ],
+    "why": "Cuentan que fue a anunciar una obra, vestido de príncipe hindú. Faltó un invitado, lo pusieron a hablar de los astros y ahí se quedó.",
+    "back": {
+      "text": "¿De qué hablaba Walter Mercado en la tele, con capa y anillos?",
+      "options": [
+        "Del horóscopo",
+        "Del clima",
+        "De cocina",
+        "De cine"
+      ]
+    },
+    "countries": [
+      "PR"
+    ],
+    "sources": [
+      "https://www.nacion.com/revista-dominical/pagina-negra-walter-mercado-de-bailarin-a/VTRAYSRQB5FB7FDWS5TRJCAJHY/story/",
+      "https://laopinion.com/?p=2632609",
+      "https://en.wikipedia.org/wiki/Walter_Mercado"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-kuzco-llama",
+    "difficulty": 1,
+    "text": "En «Las locuras del emperador», ¿en qué animal convierten a Kuzco?",
+    "options": [
+      "En una llama",
+      "En un cuy",
+      "En un cóndor",
+      "En un mono"
+    ],
+    "why": "Nació como un drama épico con canciones de Sting. Cortaron casi todas, cambiaron la historia y ganó la llama.",
+    "back": {
+      "text": "¿Qué comedia de Disney, con una llama de protagonista, iba a ser un drama épico?",
+      "options": [
+        "Las locuras del emperador",
+        "Tierra de osos",
+        "El planeta del tesoro",
+        "Hércules"
+      ]
+    },
+    "countries": [
+      "PE"
+    ],
+    "sources": [
+      "https://www.udiscovermusic.com/stories/the-emperors-new-groove-disney-soundtrack-feature/",
+      "https://www.deseret.com/2000/12/15/19544064/stunned-sting-stung-when-songs-were-cut/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-merlina-miercoles",
+    "difficulty": 1,
+    "text": "En España le dicen «Miércoles». ¿A quién?",
+    "options": [
+      "A Merlina Addams",
+      "A Morticia Addams",
+      "A Matilda",
+      "A Sabrina"
+    ],
+    "why": "De este lado «¡miércoles!» es lo que uno dice para no soltar una palabrota. Los del doblaje prefirieron Merlina.",
+    "back": {
+      "text": "¿Cómo se llama en España Merlina, la de los Addams?",
+      "options": [
+        "Miércoles",
+        "Viernes",
+        "Lunes",
+        "Domingo"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.elcomercio.com/tendencias/merlina-wednesday-netlix-familia-addams/",
+      "https://www.espinof.com/actores-y-actrices/extrano-motivo-que-miercoles-se-llama-merlina-latinoamerica"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-osito-de-mr-bean",
+    "difficulty": 1,
+    "text": "¿Quién es el mejor amigo de Mr. Bean?",
+    "options": [
+      "Un osito de peluche",
+      "Un perro callejero",
+      "Un canario amarillo",
+      "Un maniquí"
+    ],
+    "why": "El actor, Rowan Atkinson, es ingeniero eléctrico con maestría de Oxford. El osito, que se sepa, no estudió.",
+    "back": {
+      "text": "¿Qué estudió el actor de Mr. Bean antes de dedicarse a hacer reír?",
+      "options": [
+        "Ingeniería eléctrica",
+        "Literatura inglesa",
+        "Medicina veterinaria",
+        "Derecho internacional"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.biography.com/actors/rowan-atkinson",
+      "https://en.wikipedia.org/wiki/Mr._Bean",
+      "https://www.ecartelera.com/noticias/curiosidades-rowan-atkinson-45925/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-encanto-arepa",
+    "difficulty": 1,
+    "text": "En «Encanto», ¿con qué le cura la mano a Mirabel su mamá?",
+    "options": [
+      "Con una arepa con queso",
+      "Con una hoja de plátano",
+      "Con un té de canela",
+      "Con miel y limón"
+    ],
+    "why": "Julieta cura con lo que cocina. Toda mamá latina jura que también puede, pero con sopa.",
+    "back": {
+      "text": "¿Qué don tiene Julieta, la mamá de Mirabel en «Encanto»?",
+      "options": [
+        "Cura con su comida",
+        "Habla con los animales",
+        "Cambia el clima",
+        "Tiene superfuerza"
+      ]
+    },
+    "countries": [
+      "CO"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Encanto_(film)",
+      "https://localnews8.com/life/cnn-style/2022/04/27/what-goes-into-the-healing-power-of-an-encanto-arepa-a-colombian-chef-reveals-its-magic/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-monedas-de-mcpato",
+    "difficulty": 1,
+    "text": "¿En qué se da sus chapuzones Rico McPato?",
+    "options": [
+      "En monedas de oro",
+      "En diamantes",
+      "En lingotes de plata",
+      "En perlas"
+    ],
+    "why": "En inglés es Scrooge, como el tacaño de «Cuento de Navidad», de Dickens. Aquel aprendió a regalar; este todavía no.",
+    "back": {
+      "text": "¿Qué pato lleva en inglés el nombre del tacaño de «Cuento de Navidad»?",
+      "options": [
+        "Rico McPato",
+        "El pato Donald",
+        "El pato Lucas",
+        "Daisy"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://d23.com/did-you-know-nine-rich-facts-celebrating-uncle-scrooge/",
+      "https://en.wikipedia.org/wiki/Scrooge_McDuck"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-simba-leon",
+    "difficulty": 2,
+    "text": "¿Qué quiere decir «Simba» en suajili, un idioma de África?",
+    "options": [
+      "León",
+      "Rey",
+      "Hijo",
+      "Valiente"
+    ],
+    "why": "Y Rafiki quiere decir «amigo». En esa sabana nadie se complicó con los nombres.",
+    "back": {
+      "text": "En «El Rey León», ¿qué significa el nombre de Rafiki?",
+      "options": [
+        "Amigo",
+        "Mono",
+        "Sabio",
+        "Abuelo"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://culturacolectiva.com/cine/que-significan-los-nombres-de-el-rey-leon",
+      "https://www.allocine.fr/diaporamas/cinema/diaporama-18691907/",
+      "https://en.wiktionary.org/wiki/simba"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-dante-xolo",
+    "difficulty": 2,
+    "text": "¿De qué raza es Dante, el perro de «Coco»?",
+    "options": [
+      "Xoloitzcuintle",
+      "Chihuahua",
+      "Crestado chino",
+      "Perro peruano sin pelo"
+    ],
+    "why": "A los de su raza les suelen faltar dientes. Por eso anda siempre con la lengua afuera.",
+    "back": {
+      "text": "¿Por qué a Dante, el perro de «Coco», le cuelga la lengua?",
+      "options": [
+        "Le faltan dientes",
+        "Siempre tiene sed",
+        "Se quemó con chile",
+        "Se la mordió"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.disney.es/peliculas/coco/7cosas-que-no-sabias",
+      "https://www.disneylatino.com/novedades/coco-en-disney-las-leyendas-mexicanas-detras-de-la-raza-del-perro-dante",
+      "https://en.wikipedia.org/wiki/Xoloitzcuintle"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-rana-rene-gustavo",
+    "difficulty": 2,
+    "text": "¿Cómo se llama en España la rana René?",
+    "options": [
+      "Gustavo",
+      "Ramón",
+      "Paco",
+      "Ricardo"
+    ],
+    "why": "En inglés es Kermit, y en Brasil, Caco. Con tantos nombres, cualquiera se pone verde.",
+    "back": {
+      "text": "En España le dicen Gustavo. ¿A quién?",
+      "options": [
+        "A la rana René",
+        "Al Pájaro Loco",
+        "A Topo Gigio",
+        "A Don Gato"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://cdn.com.do/2015/05/17/cosas-que-quiza-no-sabes-de-la-rana-rene-en-su-60-cumpleanos/",
+      "https://en.wikipedia.org/wiki/Kermit_the_Frog"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-tontin-mudito",
+    "difficulty": 2,
+    "text": "En España, el enanito Tontín tiene otro nombre. ¿Cuál?",
+    "options": [
+      "Mudito",
+      "Bobito",
+      "Calvito",
+      "Chiquito"
+    ],
+    "why": "Y mudo no es. En la película, Feliz explica que nunca ha intentado hablar.",
+    "back": {
+      "text": "¿A qué enanito de Blancanieves le dicen «Mudito» en España?",
+      "options": [
+        "A Tontín",
+        "A Tímido",
+        "A Dormilón",
+        "A Gruñón"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://disneylatino.com/novedades/como-se-llaman-los-siete-enanos-de-blanca-nieves",
+      "https://www.ecartelera.com/noticias/34391/blancanieves-y-los-siete-enanitos-curiosidades",
+      "https://en.wikipedia.org/wiki/Seven_Dwarfs"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-a-todo-gas",
+    "difficulty": 2,
+    "text": "¿Cómo se llama en España «Rápido y furioso»?",
+    "options": [
+      "A todo gas",
+      "Sobre ruedas",
+      "Pisa el freno",
+      "Fuego en el asfalto"
+    ],
+    "why": "Y «Duro de matar» allá es «La jungla de cristal». Selva no hay, pero Bruce Willis sí.",
+    "back": {
+      "text": "En España anuncian la película «A todo gas». ¿Cuál es?",
+      "options": [
+        "Rápido y furioso",
+        "Misión: Imposible",
+        "Punto de quiebre",
+        "60 segundos"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.telediario.mx/tendencias/eterna-batalla-titulos-peliculas-espana-latinoamerica",
+      "https://libero.pe/ocio/series-cine/2022/06/26/peores-traducciones-titulo-peliculas-espanol-65106"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-buzz-aldrin",
+    "difficulty": 2,
+    "text": "¿De quién tomó el nombre Buzz Lightyear, el de «Toy Story»?",
+    "options": [
+      "De un astronauta",
+      "De un piloto de carreras",
+      "De un perro de la NASA",
+      "De un robot japonés"
+    ],
+    "why": "De Buzz Aldrin, el segundo en pisar la Luna. Y su mamá, de soltera, se apellidaba Moon: Luna en inglés.",
+    "back": {
+      "text": "¿Qué juguete del cine lleva el nombre del segundo hombre que pisó la Luna?",
+      "options": [
+        "Buzz Lightyear",
+        "Woody, el vaquero",
+        "Rex, el dinosaurio",
+        "Señor Cara de Papa"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.excelsior.com.mx/espectaculos/que-astronauta-fue-inspiracion-para-buzz-lightyear-toy-story",
+      "https://en.wikipedia.org/wiki/Buzz_Aldrin"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-nueve-y-tres-cuartos",
+    "difficulty": 2,
+    "text": "¿De qué andén sale el tren de Harry Potter a Hogwarts?",
+    "options": [
+      "Del nueve y tres cuartos",
+      "Del siete y medio",
+      "Del trece y un cuarto",
+      "Del diez y dos tercios"
+    ],
+    "why": "La autora confesó que se confundió: tenía en la cabeza los andenes de otra estación. Igual le pusieron su carrito en la pared.",
+    "back": {
+      "text": "¿En qué ciudad está la estación del andén nueve y tres cuartos?",
+      "options": [
+        "Londres",
+        "Edimburgo",
+        "Dublín",
+        "Nueva York"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.historic-uk.com/HistoryMagazine/DestinationsUK/Harry-Potter-Platform-9Three-Quarters/",
+      "https://www.hp-lexicon.org/place/great-britain/england/london/kings-cross-station/platform-nine-and-three-quarters/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-nombres-de-los-simpson",
+    "difficulty": 2,
+    "text": "¿De dónde sacó su creador los nombres de Homero, Marge y Lisa Simpson?",
+    "options": [
+      "De su propia familia",
+      "De la guía telefónica",
+      "De sus vecinos de cuadra",
+      "De una telenovela"
+    ],
+    "why": "Su papá se llamaba Homer, de verdad. A Bart sí lo inventó: revolvió las letras de «brat», malcriado en inglés.",
+    "back": {
+      "text": "En «Los Simpson», ¿qué nombre NO salió de la familia del creador?",
+      "options": [
+        "Bart",
+        "Homero",
+        "Lisa",
+        "Maggie"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.encyclopedia.com/arts/culture-magazines/groening-matt-0",
+      "https://en.wikipedia.org/wiki/Bart_Simpson"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-cantinflear",
+    "difficulty": 2,
+    "text": "¿Qué actor mexicano terminó convertido en verbo en el diccionario?",
+    "options": [
+      "Cantinflas",
+      "Tin Tan",
+      "Chespirito",
+      "Pedro Infante"
+    ],
+    "why": "«Cantinflear» es hablar mucho sin decir nada. Todos tenemos un tío que lo conjuga completo.",
+    "back": {
+      "text": "¿Qué hace el que «cantinflea»?",
+      "options": [
+        "Habla sin decir nada",
+        "Come sin invitar",
+        "Baila sin ritmo",
+        "Llega sin avisar"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/cantinflear",
+      "https://www.excelsior.com.mx/funcion/que-significa-cantinflear-el-verbo-reconocido-oficialmente-por-la-rae/1510277"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-paddington-peru",
+    "difficulty": 2,
+    "text": "¿De qué país viene el oso Paddington?",
+    "options": [
+      "Perú",
+      "Canadá",
+      "Rusia",
+      "China"
+    ],
+    "why": "Su autor lo iba a hacer africano, hasta que le avisaron que en África no hay osos. En Perú sí: el de anteojos.",
+    "back": {
+      "text": "¿Qué oso famoso del cine es peruano?",
+      "options": [
+        "Paddington",
+        "Winnie Pooh",
+        "Baloo",
+        "Yogui"
+      ]
+    },
+    "countries": [
+      "PE"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Paddington_Bear",
+      "https://lithub.com/a-talent-for-trouble-a-brief-history-of-paddington-bear/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-heidi-japonesa",
+    "difficulty": 3,
+    "text": "¿En qué país se hicieron los dibujos animados clásicos de «Heidi»?",
+    "options": [
+      "Japón",
+      "Suiza",
+      "Alemania",
+      "Austria"
+    ],
+    "why": "Para copiar bien los Alpes, el equipo viajó a Suiza en 1973. Entre ellos iba Miyazaki, el de «Mi vecino Totoro».",
+    "back": {
+      "text": "¿Adónde viajaron los dibujantes japoneses de «Heidi» a tomar apuntes?",
+      "options": [
+        "A Suiza",
+        "A Noruega",
+        "A Escocia",
+        "A Canadá"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Heidi,_Girl_of_the_Alps",
+      "https://www.ecartelera.com/noticias/heidi-infancia-isao-takahata-curiosidades-51434/",
+      "https://www.news.at/news/heidi-japan-zeichentrickserien"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-burro-derbez",
+    "difficulty": 2,
+    "text": "¿Quién le pone la voz latina a Burro, el de «Shrek»?",
+    "options": [
+      "Eugenio Derbez",
+      "Adal Ramones",
+      "Omar Chaparro",
+      "Jorge Ortiz de Pinedo"
+    ],
+    "why": "Le dejaron cambiar el libreto por frases de este lado. Por eso Burro habla como un primo de uno.",
+    "back": {
+      "text": "¿A quién le da voz Eugenio Derbez en «Shrek»?",
+      "options": [
+        "A Burro",
+        "A Shrek",
+        "Al Gato con Botas",
+        "A Lord Farquaad"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://es.hollywoodreporter.com/eugenio-derbez-confirma-que-sera-la-voz-de-burro-en-shrek-5/",
+      "https://larepublica.pe/cine-series/2021/12/23/eugenio-derbez-revive-voz-del-burro-de-shrek-con-emotivo-reencuentro-en-instagram"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-zoe-saldana-taquilla",
+    "difficulty": 2,
+    "text": "¿Qué actriz de sangre dominicana se volvió en 2026 la más taquillera de la historia?",
+    "options": [
+      "Zoe Saldaña",
+      "Michelle Rodriguez",
+      "Dania Ramírez",
+      "Judy Reyes"
+    ],
+    "why": "Medio planeta la vio sin reconocerla: salía azul en «Avatar» y verde en «Guardianes de la Galaxia».",
+    "back": {
+      "text": "Salió azul en «Avatar» y verde en «Guardianes de la Galaxia». ¿Quién es?",
+      "options": [
+        "Zoe Saldaña",
+        "Scarlett Johansson",
+        "Zendaya",
+        "Jennifer Lawrence"
+      ]
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.guinnessworldrecords.com/world-records/509864-highest-grossing-actress-at-the-global-box-office-leading-roles",
+      "https://www.hola.com/us/celebrities/20260113877761/zoe-saldana-highest-grossing-actress-all-time/"
+    ],
+    "validUntil": "2027-12-31"
+  },
+  {
+    "key": "pantalla-balbuena-nueba-yol",
+    "difficulty": 4,
+    "text": "¿Quién se va a buscar fortuna en «Nueba Yol», la comedia dominicana de 1995?",
+    "options": [
+      "Balbuena",
+      "Genaro",
+      "Lotoman",
+      "Perico"
+    ],
+    "why": "Luisito Martí lo había hecho famoso en la tele. Años después, Romeo Santos se disfrazó de Balbuena en un video.",
+    "back": {
+      "text": "¿Qué comediante hacía de Balbuena en «Nueba Yol»?",
+      "options": [
+        "Luisito Martí",
+        "Freddy Beras-Goico",
+        "Cuquín Victoria",
+        "Fausto Mata"
+      ]
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.elcaribe.com.do/sin-categoria/cine-con-sello-dominicano/",
+      "https://eldinero.com.do/24766/la-historia-del-cine-dominicano-tiene-casi-un-siglo/",
+      "https://en.wikipedia.org/wiki/Luisito_Mart%C3%AD"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-speedy-regresa",
+    "difficulty": 2,
+    "text": "Un canal lo sacó del aire y los latinos pidieron que volviera. ¿Qué ratón es?",
+    "options": [
+      "Speedy González",
+      "Topo Gigio",
+      "Jerry",
+      "Pinky"
+    ],
+    "why": "El canal lo guardó por miedo a ofender a los mexicanos. Protestaron los fans y hasta una organización latina: ¡suéltenlo!",
+    "back": {
+      "text": "¿Por qué regresó Speedy González a la tele en 2002?",
+      "options": [
+        "Lo pidieron sus fans",
+        "Ganó un premio",
+        "Cumplió 50 años",
+        "Estrenó una película"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.foxnews.com/story/speedy-reaches-the-finish-line",
+      "https://www.slashfilm.com/1577597/cartoon-network-speedy-gonzales-cancellation-controversy"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-tabla-de-titanic",
+    "difficulty": 2,
+    "text": "¿Qué objeto de la película «Titanic» se vendió en 2024 por más de 700,000 dólares?",
+    "options": [
+      "La tabla que salvó a Rose",
+      "El collar azul de Rose",
+      "El timón del barco",
+      "El silbato del rescate"
+    ],
+    "why": "Mide casi dos metros y medio de largo y uno de ancho. Que cada quien saque sus cuentas sobre Jack.",
+    "back": {
+      "text": "¿De qué película es la tabla más discutida del cine, vendida en 2024?",
+      "options": [
+        "Titanic",
+        "Náufrago",
+        "La tormenta perfecta",
+        "Tiburón"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://npr.org/2024/03/28/1241378280/titanic-door-panel-auction-planet-hollywood-props",
+      "https://www.smithsonianmag.com/smart-news/controversial-titanic-door-sells-at-auction-180984050/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-perro-de-duck-hunt",
+    "difficulty": 2,
+    "text": "En «Duck Hunt», el juego de los patos, ¿quién se reía de ti si fallabas?",
+    "options": [
+      "El perro",
+      "El pato",
+      "El guardabosques",
+      "El cuervo"
+    ],
+    "why": "Media humanidad le apuntó a él, y nada. Solo la máquina de los locales de juegos dejaba darle.",
+    "back": {
+      "text": "¿Con qué se jugaba en casa «Duck Hunt», el juego de los patos?",
+      "options": [
+        "Con una pistola de luz",
+        "Con un volante",
+        "Con una alfombra",
+        "Con una caña de pescar"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Duck_Hunt",
+      "https://www.theringer.com/2020/9/9/21428232/duck-hunt-dog-mario"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-blanka-brasil",
+    "difficulty": 2,
+    "text": "¿De qué país es Blanka, el monstruo verde de «Street Fighter II»?",
+    "options": [
+      "Brasil",
+      "México",
+      "Perú",
+      "Australia"
+    ],
+    "why": "Al final del juego su mamá lo reconoce: era Jimmy, el niño que se le perdió en la selva.",
+    "back": {
+      "text": "¿Cómo se llamaba de niño Blanka, el monstruo verde de «Street Fighter II»?",
+      "options": [
+        "Jimmy",
+        "Pedrinho",
+        "Ken",
+        "Bruno"
+      ]
+    },
+    "countries": [
+      "BR"
+    ],
+    "sources": [
+      "https://larepublica.pe/videojuegos/2022/11/02/quien-era-blanka-la-bestia-de-street-fighter-con-la-historia-mas-tragica-y-el-final-emotivo",
+      "https://www.latercera.com/mouse/blanka-historia-street-fighter/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-miyagi-encerar",
+    "difficulty": 2,
+    "text": "En «Karate Kid», ¿qué tarea le pone el señor Miyagi a Daniel para enseñarle karate?",
+    "options": [
+      "Encerar carros",
+      "Cargar agua",
+      "Barrer el templo",
+      "Cocinar arroz"
+    ],
+    "why": "El actor, Pat Morita, era comediante y el productor no lo quería ni ver. Terminó nominado al Óscar.",
+    "back": {
+      "text": "¿A qué se dedicaba el actor del señor Miyagi antes de «Karate Kid»?",
+      "options": [
+        "Hacía comedia",
+        "Daba clases de karate",
+        "Vendía carros",
+        "Tocaba jazz"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Mr._Miyagi",
+      "https://looper.com/252086/why-pat-morita-was-the-producers-last-choice-for-mr-miyagi"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-padrino-santo-domingo",
+    "difficulty": 3,
+    "text": "La Habana de «El Padrino II» no es La Habana. ¿Dónde la filmaron?",
+    "options": [
+      "En Santo Domingo",
+      "En San Juan",
+      "En Cartagena",
+      "En Miami"
+    ],
+    "why": "La huida de Batista se rodó en el Palacio Nacional. Y el Batista de verdad, en 1959, huyó justo a esa misma ciudad.",
+    "back": {
+      "text": "¿Qué ciudad interpreta Santo Domingo en «El Padrino II»?",
+      "options": [
+        "La Habana",
+        "Miami",
+        "Palermo",
+        "Nueva York"
+      ]
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://acento.com.do/actualidad/no-not-true-asi-aclara-francis-ford-coppola-a-investigadores-dominicanos-8949995.html",
+      "https://www.diariolibre.com/actualidad/el-padrino-parte-ii-IMDL625951",
+      "https://en.wikipedia.org/wiki/Fulgencio_Batista"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-toretto-gasolina",
+    "difficulty": 3,
+    "text": "En la cuarta «Rápido y furioso», Toretto asalta camiones de gasolina. ¿En qué país?",
+    "options": [
+      "República Dominicana",
+      "Trinidad y Tobago",
+      "Puerto Rico",
+      "Cuba"
+    ],
+    "why": "En su banda iban Tego Calderón y Don Omar. Reguetoneros y gasolina: el chiste se cuenta solo.",
+    "back": {
+      "text": "¿Qué reguetoneros salen en la banda de Toretto en «Rápido y furioso»?",
+      "options": [
+        "Tego Calderón y Don Omar",
+        "Daddy Yankee y Nicky Jam",
+        "Wisin y Yandel",
+        "Zion y Lennox"
+      ]
+    },
+    "countries": [
+      "DO",
+      "PR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fast_%26_Furious_(2009_film)",
+      "https://www.awn.com/vfxworld/fast-furious-4x-cars-explosions"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-saiyajin-verduras",
+    "difficulty": 3,
+    "text": "Vegeta, Kakaroto, Broly… ¿de qué son los nombres de los saiyajin?",
+    "options": [
+      "De verduras",
+      "De planetas",
+      "De samuráis",
+      "De dioses"
+    ],
+    "why": "Kakaroto es zanahoria, Broly es brócoli y Raditz, rábano. Al universo lo defiende una ensalada.",
+    "back": {
+      "text": "¿Qué verdura se esconde en «Kakaroto», el otro nombre de Goku?",
+      "options": [
+        "La zanahoria",
+        "El rábano",
+        "El pepino",
+        "La papa"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.univision.com/entretenimiento/geek/por-que-los-saiyajin-se-llaman-como-verduras-akira-toriyama-dio-una-respuesta-oficial",
+      "https://www.espinof.com/anime/goku-zanahoria-su-padre-hierba-depurativa-que-significan-nombres-saiyans-dragon-ball-que-goku-vegeta-no-continuaron-tradicion"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-coco-viva-brasil",
+    "difficulty": 3,
+    "text": "¿Por qué la película «Coco» se llama «Viva» en Brasil?",
+    "options": [
+      "Porque sonaba a popó",
+      "Porque ya había otra igual",
+      "Porque es una marca",
+      "Porque era muy corto"
+    ],
+    "why": "En portugués, «cocô» es justo eso. Nadie iba a invitar a la abuela a ver «Popó».",
+    "back": {
+      "text": "¿Con qué nombre se estrenó «Coco» en Brasil?",
+      "options": [
+        "Viva",
+        "Saudade",
+        "Mamãe",
+        "Caveira"
+      ]
+    },
+    "countries": [
+      "BR",
+      "MX"
+    ],
+    "sources": [
+      "https://www.culturagenial.com/filme-viva-a-vida-e-uma-festa/",
+      "https://www.adorocinema.com/noticias/filmes/noticia-155908/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-goku-y-bruce-willis",
+    "difficulty": 3,
+    "text": "¿Qué tienen en común Goku y Bruce Willis en América Latina?",
+    "options": [
+      "La misma voz",
+      "El mismo cumpleaños",
+      "El mismo apodo",
+      "El mismo entrenador"
+    ],
+    "why": "Los dobla Mario Castañeda, que también ha sido Jim Carrey y Hulk. Con razón a todos les creemos.",
+    "back": {
+      "text": "¿Qué héroe del anime habla en español con la misma voz que Bruce Willis?",
+      "options": [
+        "Goku",
+        "Vegeta",
+        "Seiya",
+        "Naruto"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.nacion.com/revista-dominical/si-yo-lo-creo-lo-puedo-crear-este-es-el-secreto/72B5K77PJ5DILA6WWMWV23TXU4/story/",
+      "https://en.wikipedia.org/wiki/Mario_Casta%C3%B1eda",
+      "https://www.adn40.mx/pop/sabes-quien-hace-la-voz-goku-en-dragon-ball-y-bruce-willis-en-sus-peliculas?outputType=amp"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-don-gato-eterno",
+    "difficulty": 3,
+    "text": "En Estados Unidos lo cancelaron a los 30 capítulos y aquí lo hicimos eterno. ¿Quién es?",
+    "options": [
+      "Don Gato",
+      "El gato Félix",
+      "Garfield",
+      "Silvestre"
+    ],
+    "why": "Lo salvó el doblaje mexicano, que hasta le puso acento yucateco a Cucho. En inglés no saben de lo que se pierden.",
+    "back": {
+      "text": "¿De dónde es el acento de Cucho, el de «Don Gato», en español?",
+      "options": [
+        "De Yucatán",
+        "De Cuba",
+        "De Argentina",
+        "De Colombia"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://es.digitaltrends.com/entretenimiento/don-gato-y-su-pandilla-exito-latinoamerica/",
+      "https://en.wikipedia.org/wiki/Top_Cat"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-seiya-trece-anos",
+    "difficulty": 3,
+    "text": "¿Qué edad tenía Seiya, el de «Los Caballeros del Zodiaco»?",
+    "options": [
+      "13 años",
+      "17 años",
+      "20 años",
+      "24 años"
+    ],
+    "why": "Ikki, el mayor de los cinco, tenía 15. Salvaban el mundo y ninguno podía sacar licencia.",
+    "back": {
+      "text": "¿Cuántos años tenía Ikki, el mayor de los cinco Caballeros del Zodiaco?",
+      "options": [
+        "15",
+        "19",
+        "22",
+        "25"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.legiaodosherois.com.br/2023/qual-idade-personagens-cavaleiros-do-zodiaco.html",
+      "https://en.wikipedia.org/wiki/Pegasus_Seiya"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-rebelde-argentina",
+    "difficulty": 3,
+    "text": "«Rebelde», la de RBD, es la versión de una telenovela de otro país. ¿De cuál?",
+    "options": [
+      "Argentina",
+      "Colombia",
+      "Brasil",
+      "España"
+    ],
+    "why": "Se llamaba «Rebelde Way» y también traía su banda, Erreway. En México le cambiaron las caras, no la rebeldía.",
+    "back": {
+      "text": "¿Cómo se llamaba la banda de «Rebelde Way», la original argentina?",
+      "options": [
+        "Erreway",
+        "RBD",
+        "Teen Angels",
+        "Kapanga"
+      ]
+    },
+    "countries": [
+      "AR",
+      "MX"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rebelde_Way",
+      "https://www.chilango.com/general/rebelde-way-rebelde/",
+      "https://www.lanacion.com.ar/espectaculos/series-de-tv/rebelde-way-intimidades-de-la-tira-que-se-metio-con-temas-que-eran-tabu-forjo-romances-y-amistades-y-nid29112024/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-nubes-de-mario",
+    "difficulty": 3,
+    "text": "En el primer «Super Mario Bros.», ¿qué tienen en común las nubes y los arbustos?",
+    "options": [
+      "Son el mismo dibujo",
+      "Esconden monedas",
+      "Suenan al tocarlos",
+      "Se mueven con Mario"
+    ],
+    "why": "Solo les cambiaron el color. Ya no vas a poder dejar de verlo.",
+    "back": {
+      "text": "En el primer «Super Mario Bros.», los arbustos son copia de otra cosa. ¿De cuál?",
+      "options": [
+        "De las nubes",
+        "De los hongos",
+        "De las tuberías",
+        "De las montañas"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.creativebloq.com/3d/video-game-design/this-sneaky-design-detail-in-super-mario-bros-has-blown-my-mind",
+      "https://en.wikipedia.org/wiki/Super_Mario_Bros."
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-titanic-en-rosarito",
+    "difficulty": 3,
+    "text": "¿En qué país se hundió el «Titanic» de la película?",
+    "options": [
+      "México",
+      "Canadá",
+      "Inglaterra",
+      "Irlanda"
+    ],
+    "why": "James Cameron levantó el barco casi de tamaño real frente a la playa de Rosarito. Se hundía a pasos de los tacos de pescado.",
+    "back": {
+      "text": "¿Qué película armó un barco gigante frente a la playa de Rosarito, en México?",
+      "options": [
+        "Titanic",
+        "Náufrago",
+        "Tiburón",
+        "Moby Dick"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.sensacine.com.mx/noticias/noticia-1000196037/",
+      "https://www.xataka.com.mx/cine-y-tv/durante-anos-titanic-fue-pelicula-taquillera-historia-pocos-recuerdan-que-se-filmo-mexico",
+      "https://en.wikipedia.org/wiki/Baja_Studios"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-pantera-rosa-diamante",
+    "difficulty": 3,
+    "text": "En la primera película de «La Pantera Rosa», ¿qué era la Pantera Rosa?",
+    "options": [
+      "Un diamante",
+      "Una ladrona",
+      "Un perfume",
+      "Un cabaret"
+    ],
+    "why": "Tenía adentro una mancha con forma de pantera. El dibujo animado solo salía en los créditos, y se robó la película.",
+    "back": {
+      "text": "¿Qué personaje nació para los créditos de una película sobre un diamante?",
+      "options": [
+        "La Pantera Rosa",
+        "El Pájaro Loco",
+        "Betty Boop",
+        "Droopy"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.cbsnews.com/news/pink-panther-turns-40",
+      "https://en.wikipedia.org/wiki/The_Pink_Panther_(1963_film)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-letrero-de-hollywood",
+    "difficulty": 3,
+    "text": "¿Para qué pusieron el letrero de Hollywood en 1923?",
+    "options": [
+      "Para vender casas",
+      "Para un estreno",
+      "Para guiar aviones",
+      "Para los turistas"
+    ],
+    "why": "Decía «Hollywoodland», como la urbanización. Era un anuncio para 18 meses, y ya pasó de los cien años.",
+    "back": {
+      "text": "¿Qué decía el letrero de Hollywood cuando lo pusieron en 1923?",
+      "options": [
+        "Hollywoodland",
+        "Hollywood Hills",
+        "Hollywood Park",
+        "Beverly Hills"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.smithsonianmag.com/history/the-hidden-history-of-the-hollywood-sign-180982518/",
+      "https://www.snopes.com/fact-check/hollywood-sign-hollywoodland/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-zorro-en-buenos-aires",
+    "difficulty": 4,
+    "text": "¿En qué país se quedó a vivir Guy Williams, el actor de la serie «El Zorro»?",
+    "options": [
+      "Argentina",
+      "México",
+      "España",
+      "Chile"
+    ],
+    "why": "Lo invitó un programa de tele en 1973. Vio cuánto lo querían en Buenos Aires y volvió para quedarse.",
+    "back": {
+      "text": "¿El actor de qué héroe de la tele se enamoró de Argentina y se quedó a vivir allá?",
+      "options": [
+        "El Zorro",
+        "Batman",
+        "Tarzán",
+        "El Llanero Solitario"
+      ]
+    },
+    "countries": [
+      "AR"
+    ],
+    "sources": [
+      "https://billiken.lat/interesante/sabias-que-el-zorro-se-presento-como-voluntario-para-defender-a-la-argentina-en-malvinas/",
+      "https://www.lanacion.com.ar/espectaculos/cual-es-la-historia-que-vincula-al-actor-de-el-zorro-con-las-islas-malvinas-nid20042024/",
+      "https://en.wikipedia.org/wiki/Guy_Williams_(actor)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-indiana-la-perra",
+    "difficulty": 3,
+    "text": "¿De dónde sacó George Lucas el nombre de Indiana Jones?",
+    "options": [
+      "De su perra",
+      "De su abuelo",
+      "De un profesor",
+      "De un vecino"
+    ],
+    "why": "Era enorme, peluda y viajaba de copiloto en el carro. De ella salió también Chewbacca.",
+    "back": {
+      "text": "¿Qué personaje de «La guerra de las galaxias» nació de la perra de George Lucas?",
+      "options": [
+        "Chewbacca",
+        "Han Solo",
+        "Darth Vader",
+        "Yoda"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.akc.org/expert-advice/lifestyle/is-your-dog-star-wars-character/",
+      "https://www.denverartmuseum.org/en/blog/how-george-lucas-dog-inspired-chewbacca"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-mafalda-anuncio",
+    "difficulty": 3,
+    "text": "¿Qué iba a anunciar Mafalda cuando la inventaron?",
+    "options": [
+      "Electrodomésticos",
+      "Sopas de sobre",
+      "Útiles escolares",
+      "Pasta de dientes"
+    ],
+    "why": "La campaña nunca salió y la niña se quedó sin trabajo. Quino la puso a opinar, y no hubo quien la callara.",
+    "back": {
+      "text": "¿Qué personaje nació para anunciar electrodomésticos y terminó opinando de todo?",
+      "options": [
+        "Mafalda",
+        "Condorito",
+        "Periquita",
+        "Garfield"
+      ]
+    },
+    "countries": [
+      "AR"
+    ],
+    "sources": [
+      "https://www.latercera.com/culto/2020/09/30/una-nina-diferente-quino-y-la-historia-de-la-creacion-de-mafalda/",
+      "https://www.semana.com/mundo/articulo/mafalda-cumple-hoy-60-anos-asi-se-convirtio-en-un-icono-de-la-sociedad/202208/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-maria-montez-aeropuerto",
+    "difficulty": 4,
+    "text": "¿Qué actriz dominicana del viejo Hollywood tiene un aeropuerto con su nombre?",
+    "options": [
+      "María Montez",
+      "Rita Moreno",
+      "Carmen Miranda",
+      "Dolores del Río"
+    ],
+    "why": "Le decían la Reina del Technicolor y nació en Barahona. Hoy su pueblo recibe los aviones con el nombre de ella.",
+    "back": {
+      "text": "¿Cómo le decían en Hollywood a la dominicana María Montez?",
+      "options": [
+        "La Reina del Technicolor",
+        "La Novia de América",
+        "La Perla de las Antillas",
+        "La Diosa del Merengue"
+      ]
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://aerodom.com/?p=429",
+      "https://en.wikipedia.org/wiki/Mar%C3%ADa_Montez",
+      "https://acento.com.do/economia/proyectos-aeronauticos-convertiran-aeropuerto-maria-montez-en-importante-enclave-economico-9311741.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-usnavi",
+    "difficulty": 4,
+    "text": "¿De dónde salió el nombre de Usnavi, el dominicano de «In the Heights»?",
+    "options": [
+      "De un barco",
+      "De un pelotero",
+      "De un santo",
+      "De una canción"
+    ],
+    "why": "Al llegar a Nueva York, sus papás vieron «U.S. Navy» en un barco, y les sonó precioso.",
+    "back": {
+      "text": "¿Qué decía el barco que le dio su nombre a Usnavi, el de «In the Heights»?",
+      "options": [
+        "U.S. Navy",
+        "New York",
+        "Santo Domingo",
+        "Uruguay"
+      ]
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://playbill.com/article/hitting-the-heights-com-138185",
+      "https://www.thelist.com/432754/heres-who-lin-manuel-miranda-played-in-the-original-in-the-heights",
+      "https://en.wikipedia.org/wiki/In_the_Heights"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-thalia-en-filipinas",
+    "difficulty": 4,
+    "text": "¿En qué país de Asia recibieron a Thalía como a una reina por «Marimar»?",
+    "options": [
+      "Filipinas",
+      "Japón",
+      "Tailandia",
+      "India"
+    ],
+    "why": "Fue a cantar a Manila en 1996. Al año siguiente sacó un disco para ellos, con canciones en tagalo, el idioma de allá.",
+    "back": {
+      "text": "¿Qué telenovela de Thalía arrasó en Filipinas en 1996?",
+      "options": [
+        "Marimar",
+        "Rosalinda",
+        "Quinceañera",
+        "Luz y sombra"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.hola.com/us-es/celebrities/2019032522352/thalia-telenovelas-visita-filipinas/",
+      "https://www.quien.com/espectaculos/2019/03/26/thalia-revive-visita-a-filipinas-en-1996",
+      "https://en.wikipedia.org/wiki/Marimar_(Mexican_TV_series)",
+      "https://en.wikipedia.org/wiki/Nandito_Ako_(album)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-voz-de-homero",
+    "difficulty": 4,
+    "text": "¿Quién le puso a Homero Simpson la voz latina que todos imitamos?",
+    "options": [
+      "Humberto Vélez",
+      "Mario Castañeda",
+      "Eugenio Derbez",
+      "Jorge Arvizu"
+    ],
+    "why": "En 2025 la serie le dio las gracias: lo dibujó con bigote y lentes, y salió de él mismo en un capítulo.",
+    "back": {
+      "text": "En 2025 «Los Simpson» dibujaron en un capítulo a un mexicano de verdad. ¿A quién?",
+      "options": [
+        "A la voz de Homero",
+        "A la voz de Goku",
+        "Al autor de El Chavo",
+        "Al dueño de Televisa"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.excelsior.com.mx/espectaculos/humberto-velez-voz-homero-es-homenajeado-simpson",
+      "https://www.razon.com.mx/entretenimiento/2025/12/29/humberto-velez-aparece-en-episodio-de-los-simpson-asi-fue-el-epico-momento-video/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-dracula-de-noche",
+    "difficulty": 4,
+    "text": "En 1931 filmaron otro «Drácula», en español y en el mismo set. ¿Cuándo trabajaban?",
+    "options": [
+      "De noche",
+      "Los domingos",
+      "En vacaciones",
+      "A la hora de almuerzo"
+    ],
+    "why": "De día rodaba Bela Lugosi; de noche entraba la mexicana Lupita Tovar con los suyos. Como buenos vampiros.",
+    "back": {
+      "text": "En 1931 Hollywood filmó de noche otro «Drácula», en el mismo set. ¿En qué idioma?",
+      "options": [
+        "Español",
+        "Francés",
+        "Alemán",
+        "Rumano"
+      ]
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.npr.org/2022/09/19/1122120454/spanish-dracula-finds-new-blood-more-than-90-years-after-its-release",
+      "https://blogs.loc.gov/now-see-hear/2022/10/from-the-national-film-registry-drcula-1931/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-matrix-sushi",
+    "difficulty": 4,
+    "text": "¿De dónde salieron las letras verdes que caen en «Matrix»?",
+    "options": [
+      "De recetas de sushi",
+      "De un virus de verdad",
+      "De un poema chino",
+      "De un manual de guerra"
+    ],
+    "why": "El diseñador escaneó los libros de cocina de su esposa japonesa. Neo se pasó la película leyendo el menú.",
+    "back": {
+      "text": "¿Qué película esconde recetas de sushi en sus letras verdes?",
+      "options": [
+        "Matrix",
+        "Avatar",
+        "Tron",
+        "Kill Bill"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://soranews24.com/2017/10/25/secret-of-the-matrix-code-finally-revealed/",
+      "https://nextshark.com/iconic-green-matrix-code-actually-random-sushi-recipes"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-angelito-pelicula-falsa",
+    "difficulty": 4,
+    "text": "En «Mi pobre angelito», Kevin ve una vieja película de gánsteres. ¿De dónde la sacaron?",
+    "options": [
+      "La filmaron ellos mismos",
+      "La compraron en Italia",
+      "La hallaron en un archivo",
+      "La alquilaron barata"
+    ],
+    "why": "Es falsa: la rodaron en un solo día. Hasta Macaulay Culkin creía que era un clásico de verdad.",
+    "back": {
+      "text": "¿Qué tiene de raro la película vieja que ve Kevin en «Mi pobre angelito»?",
+      "options": [
+        "No existe",
+        "Está al revés",
+        "Es muda",
+        "Es mexicana"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.snopes.com/fact-check/home-alone-fake-movie/",
+      "https://www.tvinsider.com/1343509/angels-with-filthy-souls-home-alone-real-movie/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-pitufos-la-sal",
+    "difficulty": 4,
+    "text": "Los Pitufos deben su nombre a una palabra que su creador olvidó en la mesa. ¿Cuál?",
+    "options": [
+      "Sal",
+      "Pan",
+      "Queso",
+      "Cuchara"
+    ],
+    "why": "Pidió «el schtroumpf», su amigo le siguió la corriente y acabaron los dos hablando en pitufo.",
+    "back": {
+      "text": "¿Qué personajes le deben el nombre a un señor que olvidó cómo se decía «sal»?",
+      "options": [
+        "Los Pitufos",
+        "Los Picapiedra",
+        "Los Supersónicos",
+        "Los Snorkels"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.lambiek.net/artists/p/peyo.htm",
+      "https://en.wikipedia.org/wiki/The_Smurfs"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-lara-croft-laura-cruz",
+    "difficulty": 4,
+    "text": "Lara Croft, la de «Tomb Raider», iba a ser sudamericana. ¿Cómo se iba a llamar?",
+    "options": [
+      "Laura Cruz",
+      "Lara Castro",
+      "Luz Carrera",
+      "Lola Cortés"
+    ],
+    "why": "La empresa la prefirió inglesa, con mansión y mayordomo. El «Croft» lo sacaron de la guía telefónica.",
+    "back": {
+      "text": "¿Qué heroína de los videojuegos iba a ser sudamericana y llamarse Laura Cruz?",
+      "options": [
+        "Lara Croft",
+        "Chun-Li",
+        "Samus",
+        "La princesa Peach"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.vidaextra.com/aventura-plataformas/lara-croft-estuvo-muy-cerca-ser-laura-cruz-arqueologa-suramericana-asi-cambio-protagonista-tomb-raider",
+      "https://www.pcgamer.com/uk/the-history-of-tomb-raider/",
+      "https://en.wikipedia.org/wiki/Lara_Croft"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-meteoro-mifune",
+    "difficulty": 4,
+    "text": "En Japón, Meteoro se apellida Mifune. ¿En honor a quién?",
+    "options": [
+      "A un actor de samuráis",
+      "A un piloto de carreras",
+      "A un emperador antiguo",
+      "Al dueño del estudio"
+    ],
+    "why": "A Toshiro Mifune, el de «Los siete samuráis». Por ese apellido lleva una M en el casco, que en español cuadró de milagro con Meteoro.",
+    "back": {
+      "text": "¿Qué héroe de la tele se apellida Mifune en Japón?",
+      "options": [
+        "Meteoro",
+        "Astroboy",
+        "Mazinger Z",
+        "Ultraman"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Speed_Racer",
+      "https://cultfaction.com/2014/11/22/cult-cartoon-essentials-speed-racer",
+      "https://udel.edu/~mm/anime/speed/series/jNames.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-popeye-gallina",
+    "difficulty": 5,
+    "text": "¿Cuál era el truco de Popeye antes de la espinaca?",
+    "options": [
+      "Sobar una gallina",
+      "Morder la pipa",
+      "Tomar caldo de pescado",
+      "Apretar un ancla"
+    ],
+    "why": "Era Bernice, una gallina mágica: le frotaba la cabeza y aguantaba lo que fuera. Con la espinaca, a ella la jubilaron.",
+    "back": {
+      "text": "¿Qué animal mágico tenía Popeye antes de la espinaca?",
+      "options": [
+        "Una gallina",
+        "Un loro",
+        "Un pulpo",
+        "Una tortuga"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://www.mentalfloss.com/entertainment/comics/15-things-know-about-popeye-his-85th-anniversary",
+      "https://en.wikipedia.org/wiki/Popeye"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-zapatos-de-dorothy",
+    "difficulty": 5,
+    "text": "En el libro de «El mago de Oz», ¿de qué color son los zapatos de Dorothy?",
+    "options": [
+      "Plateados",
+      "Rojos",
+      "Verdes",
+      "Azules"
+    ],
+    "why": "En la película los hicieron rojos para presumir el cine a color, que era la gran novedad.",
+    "back": {
+      "text": "¿Por qué en la película «El mago de Oz» Dorothy lleva zapatos rojos?",
+      "options": [
+        "Para lucir el color",
+        "Porque así era el libro",
+        "Por capricho de la actriz",
+        "Por un error de vestuario"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ruby_slippers",
+      "https://nerdist.com/article/wicked-silver-shoes-instead-of-ruby-slippers-wizard-of-oz/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-marcianos-con-prisa",
+    "difficulty": 5,
+    "text": "En «Space Invaders», los marcianos aceleran cuando quedan pocos. ¿Por qué salió así?",
+    "options": [
+      "Porque la máquina era lenta",
+      "Porque así daba más miedo",
+      "Porque así ganaba más fichas",
+      "Porque se lo pidió el jefe"
+    ],
+    "why": "No podía mover a tantos a la vez, y cada uno que quitabas la aliviaba. El mejor susto del juego fue un accidente.",
+    "back": {
+      "text": "En «Space Invaders», ¿qué hacen los marcianos cuando van quedando pocos?",
+      "options": [
+        "Van más rápido",
+        "Cambian de color",
+        "Disparan doble",
+        "Huyen para arriba"
+      ]
+    },
+    "countries": [],
+    "sources": [
+      "https://spectrum.ieee.org/space-invaders/particle-1",
+      "https://www.tomshardware.com/video-games/retro-gaming/space-invaders-arcade-game-ran-faster-as-enemies-died-due-to-intel-8080-bottleneck-expert-coder-asserts-hardware-accident-to-blame"
+    ],
+    "validUntil": null
+  }
+]

@@ -35,13 +35,13 @@ public class PlayerWritesTests : IClassFixture<ApiFactory>
         ["join a duel"] = async (t, client, _) =>
         {
             var duel = await t.RivalDuelAsync();
-            return () => client.PostJson("/api/v1/duels/join", new DuelJoinRequest(duel.Code));
+            return () => client.JoinDuelAsync(duel.Code);
         },
-        ["random duel"] = (_, client, _) => Ready(() => client.PostJson("/api/v1/duels/random", new { })),
+        ["random duel"] = (_, client, _) => Ready(client.RandomDuelAsync),
         ["list duels, which closes one that I won"] = async (t, client, _) =>
         {
             var duel = await t.RivalDuelAsync();
-            await (await client.PostJson("/api/v1/duels/join", new DuelJoinRequest(duel.Code))).ReadAs<DuelStartResponse>();
+            await (await client.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
             await t._factory.WithDbAsync(db => db.Duels.Where(d => d.Id == duel.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.ChallengerScore, 1)
                 .SetProperty(d => d.OpponentScore, 6)));
@@ -122,7 +122,7 @@ public class PlayerWritesTests : IClassFixture<ApiFactory>
     {
         var rival = _factory.CreateClient();
         await rival.NewGuestAsync();
-        return (await (await rival.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>()).Duel;
+        return await rival.PlayNewDuelAsync(_factory);
     }
 
     [Theory]

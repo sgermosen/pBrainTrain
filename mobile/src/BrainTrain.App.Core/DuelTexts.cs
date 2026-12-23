@@ -9,7 +9,7 @@ public static class DuelTexts
 
     public static string Status(DuelDto duel) => duel.Status switch
     {
-        DuelStatuses.WaitingOpponent => L.Duel_StatusWaiting(duel.Code),
+        DuelStatuses.WaitingOpponent => duel.Code is null ? L.Duel_StatusNotPlayedYet : L.Duel_StatusWaiting(duel.Code),
         DuelStatuses.InProgress => duel.MyScore is null ? L.Duel_StatusYourTurn : L.Duel_StatusWaitingRival,
         DuelStatuses.Expired => duel.OpponentName is null ? L.Duel_StatusExpiredNoRival : L.Duel_StatusExpired,
         _ when duel.MyScore > duel.TheirScore => L.Duel_StatusWon(duel.MyScore ?? 0, duel.TheirScore ?? 0),
@@ -17,6 +17,6 @@ public static class DuelTexts
         _ => L.Duel_StatusTie(duel.MyScore ?? 0, duel.TheirScore ?? 0)
     };
 
-    /// <summary>Solo un duelo esperando rival se comparte (los vencidos ya no se pueden jugar).</summary>
-    public static bool CanShare(DuelDto duel) => duel.Status == DuelStatuses.WaitingOpponent;
+    /// <summary>Only a duel that a rival can still join.</summary>
+    public static bool CanShare(DuelDto duel) => duel is { Status: DuelStatuses.WaitingOpponent, Code: not null };
 }

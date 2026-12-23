@@ -41,6 +41,32 @@ public static class PlayerActions
         return await (await client.SubmitGameAsync(game.SessionId, answers)).ReadAs<GameResultDto>();
     }
 
+    public static async Task<DuelStartResponse> CreateDuelAsync(this HttpClient client, bool openToPublic = false) =>
+        await (await client.PostJson("/api/v1/duels", new DuelCreateRequest(openToPublic))).ReadAs<DuelStartResponse>();
+
+    /// <summary>Creates a duel and plays it. Only then does it have a code and can a rival join.</summary>
+    public static async Task<DuelDto> PlayNewDuelAsync(this HttpClient client, ApiFactory factory, int correct = 0)
+    {
+        var start = await client.CreateDuelAsync();
+        await client.PlayDuelAsync(factory, start, correct);
+        return await client.DuelAsync(start.Duel.Id);
+    }
+
+    /// <summary>Submits this player's game of a duel.</summary>
+    public static async Task<GameResultDto> PlayDuelAsync(
+        this HttpClient client, ApiFactory factory, DuelStartResponse start, int correct = 0) =>
+        await (await client.SubmitGameAsync(start.SessionId, await factory.AnswersAsync(start.Questions, correct))).ReadAs<GameResultDto>();
+
+    public static Task<HttpResponseMessage> JoinDuelAsync(this HttpClient client, string? code) =>
+        client.PostJson("/api/v1/duels/join", new DuelJoinRequest(code!));
+
+    public static Task<HttpResponseMessage> RandomDuelAsync(this HttpClient client) =>
+        client.PostJson("/api/v1/duels/random", new { });
+
+    /// <summary>A duel as this player sees it in their list.</summary>
+    public static async Task<DuelDto> DuelAsync(this HttpClient client, Guid duelId) =>
+        (await (await client.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>()).Single(d => d.Id == duelId);
+
     public static Task<HttpResponseMessage> BuyAsync(this HttpClient client, string productId, string? transactionId = null) =>
         client.PostJson("/api/v1/store/purchase",
             new PurchaseRequest(StorePlatform.Test, productId, transactionId ?? NewTransactionId(), "TEST-OK"));

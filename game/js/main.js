@@ -6,7 +6,7 @@ import { BossScreen } from './ui/boss-screen.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
-import { closingSheet, confirmSheet, dailySheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
+import { closingSheet, confirmSheet, dailySheet, dareSheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
 import { squash } from './ui/squash.js';
 import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
@@ -119,10 +119,21 @@ const ride = guard(async (what) => {
   await view.mount();
 });
 
+/** A link from a chat, over the map. It is read once: going back or loading again must not ask twice. */
+const openDare = guard(async () => {
+  const dare = await api.dare(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (dare) dareSheet(root, { dare, deps, onRide: () => ride(dare.kind === 'one' ? { kind: 'one', key: dare.key } : { kind: dare.start, rival: dare }) });
+});
+window.addEventListener('hashchange', () => { if (location.hash.length > 1 && !(screen?.run && !screen.finished)) openMap().then(openDare); });
+
 async function boot() {
   await document.fonts?.ready;
   const { active, current } = await api.journey();
-  if (current === 1 && !active && !query.has('map')) {
+  if (location.hash.length > 1 && await api.dare(location.hash)) {
+    await openMap();
+    openDare();
+  } else if (current === 1 && !active && !query.has('map')) {
     const title = new TitleScreen({ onPlay: () => ride({ kind: 'level', level: 1 }) });
     show(title);
     await title.mount();

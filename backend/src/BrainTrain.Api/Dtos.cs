@@ -43,11 +43,11 @@ public sealed record QuestionDto(int Id, int CategoryId, QuestionType Type, int 
 public sealed record PracticeQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text, string? ImageUrl,
     IReadOnlyList<ChoiceDto> Choices, int CorrectChoiceId, string Explanation, string? FunFact);
-/// <summary>Solo preguntas de partidas ya completadas por el usuario. AvailableCount = cuántas vistas hay en total.</summary>
+/// <summary>Only questions of the player's latest games, already completed. AvailableCount = how many there are.</summary>
 public sealed record PracticePackDto(DateTime GeneratedAtUtc, IReadOnlyList<PracticeQuestionDto> Questions, int AvailableCount);
 
 // ---------- Juego ----------
-public sealed record StartGameRequest(GameMode Mode, int? CategoryId);
+public sealed record StartGameRequest([property: JsonRequired] GameMode Mode, int? CategoryId);
 public sealed record StartGameResponse(Guid SessionId, IReadOnlyList<QuestionDto> Questions, LivesDto Lives);
 public sealed record SubmitAnswer(int QuestionId, int? ChoiceId);
 public sealed record SubmitGameRequest(IReadOnlyList<SubmitAnswer> Answers);
@@ -90,7 +90,7 @@ public sealed record LeagueStatusDto(
 // ---------- Tienda ----------
 public sealed record StoreProductDto(string ProductId, string Name, string Description, int Lives, int Coins, string PriceHint);
 public sealed record StoreCatalogDto(IReadOnlyList<StoreProductDto> Products, int RefillCoinCost);
-public sealed record PurchaseRequest(StorePlatform Platform, string ProductId, string TransactionId, string Receipt);
+public sealed record PurchaseRequest([property: JsonRequired] StorePlatform Platform, string ProductId, string TransactionId, string Receipt);
 public sealed record PurchaseResponse(int LivesGranted, int CoinsGranted, ProfileDto Profile);
 
 // ---------- Avisos de reembolso de las tiendas ----------
@@ -101,7 +101,7 @@ public sealed record PubSubMessage(string? Data, string? MessageId);
 public sealed record AppleNotificationRequest(string? SignedPayload);
 
 // ---------- Dispositivos ----------
-public sealed record DeviceTokenRequest(StorePlatform Platform, string Token);
+public sealed record DeviceTokenRequest([property: JsonRequired] StorePlatform Platform, string Token);
 
 // ---------- Anuncios recompensados ----------
 public sealed record AdRewardResponse(LivesDto Lives, int RemainingToday, ProfileDto Profile);
@@ -121,9 +121,10 @@ public sealed record PayPalCreateOrderRequest(string ProductId);
 public sealed record PayPalCreateOrderResponse(string OrderId);
 public sealed record PayPalCaptureRequest(string OrderId);
 
-// ---------- Duelos ----------
+// ---------- Duels ----------
+/// <summary>Code: null until the challenger has played, because nobody can join before that.</summary>
 public sealed record DuelDto(
-    Guid Id, string Code, DuelStatus Status, string ChallengerName, string? OpponentName,
+    Guid Id, string? Code, DuelStatus Status, string ChallengerName, string? OpponentName,
     int? MyScore, int? TheirScore, bool IAmChallenger, int TotalCount, DateTime CreatedAtUtc);
 public sealed record DuelStartResponse(DuelDto Duel, Guid SessionId, IReadOnlyList<QuestionDto> Questions, LivesDto Lives);
 public sealed record DuelCreateRequest(bool OpenToPublic);
@@ -150,7 +151,7 @@ public sealed record AdminStatsDto(
 public sealed record AdminChoiceDto(string Text, bool IsCorrect);
 /// <summary>ImagePath: la ruta que devolvió POST /api/admin/images ("/img/q/…"); null o vacía = sin imagen.</summary>
 public sealed record AdminQuestionRequest(
-    int CategoryId, QuestionType Type, int Difficulty, string Text,
+    int CategoryId, [property: JsonRequired] QuestionType Type, int Difficulty, string Text,
     string Explanation, string? FunFact, List<AdminChoiceDto> Choices, string? ImagePath = null);
 /// <summary>
 /// ImagePath as it is stored and reaches the app in QuestionDto.ImageUrl ("img/q/…", relative to the API).
@@ -174,8 +175,7 @@ public sealed record ApiInfoDto(string Name, string Version, string Environment)
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    UseStringEnumConverter = true)]
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(LoginRequest))]
 [JsonSerializable(typeof(GuestRequest))]
