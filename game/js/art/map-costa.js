@@ -7,8 +7,8 @@ export const HEIGHT = 2070;
 /** Track from the first beach to the tunnel that leads to the next world. */
 const TRACK = [[-40, 1912], [96, 1852], [236, 1800], [318, 1692], [214, 1598], [84, 1522], [104, 1384], [250, 1322], [320, 1200], [206, 1112], [80, 1012], [146, 878], [196, 706], [196, 470]];
 
-/** Index in TRACK of each station. */
-export const STOPS = Array.from({ length: 12 }, (_, i) => TRACK[i + 1]);
+/** Where the train stops: the twelve stations and, past the last one, the open line. */
+export const STOPS = TRACK.slice(1);
 
 const LANDS = [
   [[-60, 2140], [-60, 1800], [30, 1772], [130, 1790], [226, 1742], [300, 1762], [322, 1826], [276, 1886], [318, 1960], [296, 2050], [330, 2140]],

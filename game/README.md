@@ -43,6 +43,10 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.
 
+**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
+
+**Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch.
+
 **Memory.**
 
 | What happens | What it does |
@@ -56,7 +60,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 
 Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on.
 
-**The day.** Three rides are a good day: a new station, a rematch of five or more, or the daily express. After the fifth the game itself says that it is enough. With five or more wagons waiting, the main button offers the rematch every other ride.
+**The day.** Three rides are a good day: a new station or stretch, a rematch of five or more, or the daily express. After the fifth the game itself says that it is enough. With five or more wagons waiting, the main button offers the rematch every other ride.
 
 **The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two.
 
@@ -70,7 +74,7 @@ Every call returns a copy and leaves the progress saved. Sending the same answer
 
 | Call | Does |
 |---|---|
-| `journey()` | World, stations with stars, profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`) |
+| `journey()` | World, stations with stars, the next stretch of the open line (`free`, once the stations are done), profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`) |
 | `start({ kind: 'level', level })`, `start({ kind: 'rematch' })`, `start({ kind: 'daily' })` | Starts a ride or gives back the one left halfway |
 | `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option, the reason, what it did to the memory, the new state and, at the end, the result |
 | `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove two options; forgive one; send the front wagon to the back |

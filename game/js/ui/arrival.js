@@ -14,7 +14,7 @@ const unlit = () => svg(star('#E9DDF7', '#CDBBE8'), { x: -17, y: -17, w: 34, h: 
 const chispaFace = (mood) => h('div', { class: 'arrival-face', svg: svg(chispa(mood), { x: -44, y: -86, w: 88, h: 92 }) });
 const prize = (art, box, text) => h('li', {}, h('span', { svg: svg(art, box) }), text);
 const cta = (...buttons) => h('footer', { class: 'cta' }, buttons);
-const place = ({ title, type }) => (type === 'boss' ? `la ${title}` : title);
+const reached = ({ title, type, free }) => (free ? '¡Pedido entregado!' : type === 'boss' ? '¡Le ganaste a Don Embuste!' : `¡Llegaste a ${title}!`);
 
 /** One fact on a line: the answer first, the reason one tap away. What beat the player can beat somebody else too. */
 function fact(it, deps, open = false) {
@@ -91,8 +91,8 @@ function views(run, result, { onNext, onRetry, onMap, ...deps }) {
     return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), learned(facts.filter((f) => f.missed), 'Para la próxima', deps)], foot: [go('Otra vez', onRetry), quiet] };
   }
   const note = WON[result.type](result);
-  return { title: result.type === 'boss' ? '¡Le ganaste a Don Embuste!' : `¡Llegaste a ${place(run.level)}!`, stars: true,
-    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps)], foot: [go(result.next ? 'Seguir el viaje' : 'Volver al mapa', onNext)] };
+  return { title: reached(run.level), stars: true,
+    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps)], foot: [go('Seguir el viaje', onNext)] };
 }
 
 /** Fills the platform of a finished run. */

@@ -7,13 +7,15 @@ import { missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } f
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
 import { PAIRS, QUESTIONS, ROCKS } from './content.js';
 import { packLine, packOne, pointsOf, unpack } from './dare.js';
+import { freeStation } from './free.js';
 import { planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { DAILY, DAY_GOAL, DAY_LIMIT, HINTS_UNTIL, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { DAILY, DAY_GOAL, DAY_LIMIT, HINTS_UNTIL, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
-const NAMES = { sabor: 'Sabor', musica: 'Música', deporte: 'Deporte', mundo: 'Mundo', palabras: 'Palabras', ingenio: 'Ingenio', ciencia: 'Ciencia', historia: 'Historia', pantalla: 'Pantalla' };
+/** The stations of the map, and the open line after them. */
+const stationAt = (number) => STATIONS[number - 1] ?? (number > STATIONS.length ? freeStation(number) : null);
 /** Coins come only from first times and from steel: repeating an easy station pays nothing. */
 const COINS = { arrive: 10, boss: 50, star: 5, steel: 10, inspector: 5 };
 /** Wagons of other days in one yard: what rivals bring back, yesterday's promise and the one to warm up. */
@@ -43,6 +45,15 @@ export class Game {
     this.byKey = new Map(questions.map((q) => [q.key, q]));
     this.player = structuredClone(FRESH);
     try { Object.assign(this.player, JSON.parse(store?.load() ?? '{}')); } catch { /* a broken copy: start again */ }
+    this.tidy();
+  }
+
+  /** A new version of the bank may have dropped a question of a ride left halfway. That ride is over, and an express can start again. */
+  tidy() {
+    const p = this.player;
+    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim);
+    p.runs = Object.fromEntries(Object.entries(p.runs).filter(([, run]) => whole(run)));
+    if (p.daily && !p.daily.result && !p.runs.daily) p.daily = null;
   }
 
   save() {
@@ -92,18 +103,25 @@ export class Game {
     };
   }
 
-  current() { return STATIONS.find((s) => !this.player.levels[s.number]?.stars)?.number ?? STATIONS.length; }
+  /** The first station without stars. After the last one, the stretches of the open line count on from there. */
+  current() {
+    let number = 1;
+    while (this.player.levels[number]?.stars) number += 1;
+    return number;
+  }
 
   async journey() {
     const p = this.player;
     const today = p.daily?.day === this.day() ? p.daily : null;
     const active = Object.values(p.runs).find((r) => r.status === 'active' && r.yard?.step > 0 && (r.kind === 'level' || r.day === this.day()));
+    const current = this.current();
     return this.net({
-      world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current: this.current(), profile: this.profile(),
+      world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current, profile: this.profile(),
       suggest: this.dueKeys().length >= MANY && p.lastKind !== 'rematch' ? 'rematch' : 'level',
       levels: STATIONS.map((s) => ({ ...this.describe(s), stars: p.levels[s.number]?.stars ?? 0 })),
+      free: current > STATIONS.length ? { ...this.describe(stationAt(current)), stars: 0 } : null,
       daily: { day: this.day(), questions: DAILY.questions, points: DAILY.points, topics: this.dailyKeys().map((key) => this.byKey.get(key).topic), result: today?.result ?? null },
-      active: active ? { kind: active.kind, level: active.number, title: active.title } : null,
+      active: active ? { kind: active.kind, level: active.number, title: active.number > STATIONS.length ? 'la Vía libre' : active.title } : null,
       teaser: p.teaser?.day === this.day() ? this.byKey.get(p.teaser.key)?.text ?? null : null,
       shop: { ...PRICES, paints: PAINTS },
     });
@@ -113,10 +131,10 @@ export class Game {
   unlocked() { return Object.keys(TOOLS_FROM).filter((key) => TOOLS_FROM[key].station <= this.current()); }
 
   /** What anybody may know about a station: never what is inside its wagons. */
-  describe({ number, title, type, brave = false, says, need, coal, spare, goal, seconds, waves, picks, boss, win: pull, rounds }) {
+  describe({ number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, waves, picks, boss, win: pull, rounds }) {
     const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
     return {
-      number, title, type, brave, says, need, coal, spare, goal, seconds, waves, picks, boss, pull, rounds,
+      number, free, title, type, brave, says, need, coal, spare, goal, seconds, waves, picks, boss, pull, rounds,
       tools: type === 'yard' ? this.unlocked() : [], news: news ? { tool: news[0], gift: news[1].gift } : null,
     };
   }
@@ -165,7 +183,7 @@ export class Game {
   }
 
   startLevel(number) {
-    const station = STATIONS[number - 1];
+    const station = stationAt(number);
     if (!station || number > this.current()) throw new GameError('level_locked', 'Todavía no has llegado a esa estación.');
     const base = { type: station.type, number, title: station.title };
     if (station.type === 'pairs') return { ...base, rounds: pairsFor(PAIRS, this.random) };
@@ -350,7 +368,7 @@ export class Game {
   /* ---------- What the client sees ---------- */
 
   open(run) {
-    const station = STATIONS[run.number - 1];
+    const station = stationAt(run.number);
     const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: run.number <= HINTS_UNTIL || this.tries(run.number) >= 2 } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
     const base = { runId: run.id, kind: run.kind, type: run.type, level, profile: this.profile() };
     if (run.type === 'boss') return { ...base, state: this.openBoss(run) };
@@ -601,7 +619,7 @@ export class Game {
 
   starsOf(run) {
     if (run.status !== 'won' || run.kind !== 'level') return 0;
-    const { type, marks } = STATIONS[run.number - 1];
+    const { type, marks } = stationAt(run.number);
     if (type === 'yard') return starsFor(run.yard);
     if (type === 'boss' || type === 'rocks') return Math.max(1, 3 - run.wrong);
     return 1 + marks.filter((m) => run.right >= m).length;
@@ -635,7 +653,7 @@ export class Game {
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
     if (run.kind !== 'one') p.lastKind = run.kind;
-    const counts = five || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY) || (won && run.kind === 'level' && STATIONS.every((s) => p.levels[s.number]?.stars));
+    const counts = five || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY);
     if (counts) today.rides += 1;
     if (today.rides >= DAY_GOAL && p.teaser?.day !== this.day()) p.teaser = this.promise();
 
@@ -643,7 +661,7 @@ export class Game {
       kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins: coins + (run.coins ?? 0), firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
       marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.type !== 'yard' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
-      next: won && run.kind === 'level' && run.number < STATIONS.length ? run.number + 1 : null, profile: this.profile(),
+      next: won && run.kind === 'level' ? run.number + 1 : null, profile: this.profile(),
     };
     return run.result;
   }
@@ -664,7 +682,7 @@ export class Game {
 
   /** A question for tomorrow, of a topic that waits at the front of the next yard. */
   promise() {
-    const yard = STATIONS.slice(this.current() - 1).find((s) => s.type === 'yard') ?? STATIONS[1];
+    const yard = STATIONS.slice(this.current() - 1).find((s) => s.type === 'yard') ?? stationAt(Math.max(this.current(), STATIONS.length + 1));
     const topics = yard.lanes.map((lane) => TOPICS[lane[0]]);
     const pool = this.bank.filter((q) => topics.includes(q.topic) && !this.player.facts[q.key] && q.difficulty >= 2 && q.difficulty <= 3);
     return pool.length ? { key: pick(pool, this.random).key, day: this.day() } : null;

@@ -12,7 +12,10 @@ const TYPE_ICON = {
   rocks: drawn('M4,20 L13,11 M8,5 C13,4 18,7 20,13'),
   till: drawn('M5,11 H19 V20 H5 Z M8,11 V5 H16 V11 M9,15.5 H15'),
   boss: drawn('M4,17 H20 M7,17 V5 H17 V17'),
+  open: drawn('M8,3 L5,21 M16,3 L19,21 M7.4,7 H16.6 M6.6,12.5 H17.4 M5.6,18 H18.4'),
 };
+/** Every stretch of the open line is played from the same stop, the last one of the map. */
+const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
@@ -26,27 +29,29 @@ export class MapScreen {
 
   build() {
     const { journey } = this;
-    this.nodes = journey.levels.map((level, i) => this.node(level, STOPS[i]));
+    this.nodes = STOPS.map((stop, i) => this.node(i + 1, stop));
     this.token = h('div', { class: 'token', 'aria-hidden': true });
     this.world = h('div', { class: 'world' }, h('div', { class: 'ground', svg: svg(mapArt(), { w: WIDTH, h: HEIGHT }) }),
       h('div', { class: 'gate' }, h('small', {}, 'Próxima parada'), h('b', {}, journey.world.next), h('span', {}, 'Caña, caramelo y acertijos')), this.nodes, this.token);
     this.scroller = h('div', { class: 'scroller', tabindex: '0', 'aria-label': `Mapa de ${journey.world.name}` }, h('div', { class: 'sizer' }, this.world));
     this.bar = h('header', { class: 'bar' });
     this.side = h('nav', { class: 'side', 'aria-label': 'Más viajes' });
-    this.play = h('button', { class: 'btn sun big', onclick: () => { if (this.journey.suggest === 'rematch') this.deps.onRematch(); else this.deps.onPick(this.journey.levels[this.journey.current - 1]); } });
+    this.play = h('button', { class: 'btn sun big', onclick: () => { if (this.journey.suggest === 'rematch') this.deps.onRematch(); else this.deps.onPick(this.next); } });
     const screen = h('section', { class: 'screen map' }, this.scroller, this.bar, this.side, h('footer', { class: 'dock' }, this.play));
     this.refresh(journey);
     return screen;
   }
 
-  node(level, [x, y]) {
-    return h('button', { class: 'node', style: { left: `${x}px`, top: `${y}px` }, onclick: () => this.pick(level.number) });
+  /** The station that comes next, or the next stretch of the open line. */
+  get next() { return this.journey.free ?? this.journey.levels[this.journey.current - 1]; }
+
+  node(stop, [x, y]) {
+    return h('button', { class: 'node', style: { left: `${x}px`, top: `${y}px` }, onclick: () => this.pick(stop) });
   }
 
-  pick(numberOfLevel) {
-    const level = this.journey.levels[numberOfLevel - 1];
-    if (numberOfLevel > this.journey.current) { pulse(this.nodes[numberOfLevel - 1], 'nope'); this.deps.haptics.light(); this.deps.sound.tick(); return; }
-    this.deps.onPick(level);
+  pick(stop) {
+    if (stop > this.journey.current) { pulse(this.nodes[stop - 1], 'nope'); this.deps.haptics.light(); this.deps.sound.tick(); return; }
+    this.deps.onPick(this.journey.levels[stop - 1] ?? this.journey.free);
   }
 
   refresh(journey) {
@@ -63,21 +68,21 @@ export class MapScreen {
     this.side.replaceChildren(
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
       profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${profile.due} vagones por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
-    journey.levels.forEach((level, i) => this.paint(this.nodes[i], level));
-    const now = journey.levels[journey.current - 1];
+    [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
+    const now = this.next;
     const rematch = journey.suggest === 'rematch';
-    this.play.replaceChildren(...(rematch ? [h('span', {}, `${profile.due} vagones te esperan`), h('b', {}, 'La revancha')] : [h('span', {}, `Estación ${now.number}`), h('b', {}, journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')]));
+    this.play.replaceChildren(...(rematch ? [h('span', {}, `${profile.due} vagones te esperan`), h('b', {}, 'La revancha')] : [h('span', {}, now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`), h('b', {}, journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')]));
   }
 
   paint(el, level) {
-    const { current } = this.journey;
+    const current = stopOf(this.journey.current) + 1;
     const state = level.stars ? 'done' : level.number === current ? 'now' : level.number < current ? 'done' : 'locked';
     el.className = `node ${state} at-${level.type}${level.brave ? ' brave' : ''}`;
     const art = TYPE_ICON[level.type];
-    el.replaceChildren(h('span', { class: 'disc' }, art && state === 'locked' ? h('i', { svg: `<svg viewBox="0 0 24 24">${art}</svg>` }) : String(level.number)),
+    el.replaceChildren(h('span', { class: 'disc' }, art && state === 'locked' ? h('i', { svg: `<svg viewBox="0 0 24 24">${art}</svg>` }) : String(level.free || level.number)),
       level.stars ? h('span', { class: 'stars', svg: [0, 1, 2].map((s) => svg(s < level.stars ? star() : star('#DCCBB2', '#B79C78'), { x: -16, y: -16, w: 32, h: 32 })).join('') }) : '',
       h('span', { class: 'sign' }, level.title));
-    el.setAttribute('aria-label', `Estación ${level.number}, ${level.title}. ${state === 'locked' ? 'Cerrada' : level.stars ? `${level.stars} estrellas` : 'Lista para jugar'}`);
+    el.setAttribute('aria-label', `${level.type === 'open' ? `Vía libre${level.free ? `, tramo ${level.free}` : ''}` : `Estación ${level.number}, ${level.title}`}. ${state === 'locked' ? 'Cerrada' : level.stars ? `${level.stars} estrellas` : 'Lista para jugar'}`);
     if (state === 'locked') el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
   }
 
@@ -97,11 +102,12 @@ export class MapScreen {
   unmount() { window.removeEventListener('resize', this.fit); }
 
   lookAt(level, behavior = reducedMotion() ? 'instant' : 'smooth') {
-    const y = STOPS[level - 1][1] * this.k - this.scroller.clientHeight * 0.56;
+    // From the last stop one can read where the line will go.
+    const y = level < STOPS.length ? STOPS[level - 1][1] * this.k - this.scroller.clientHeight * 0.56 : 0;
     this.scroller.scrollTo({ top: y, behavior });
   }
 
-  park(level) { this.put(track.stops[level - 1]); }
+  park(level) { this.put(track.stops[stopOf(level)]); }
 
   put(index) {
     const p = track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(index)))];
@@ -112,15 +118,15 @@ export class MapScreen {
 
   /** The reward of a won ride: the train runs to the station that has just opened. */
   async travel(from, to, journey) {
-    const el = this.nodes[from - 1];
+    const el = this.nodes[stopOf(from)];
     this.journey = { ...journey };
-    this.paint(el, journey.levels[from - 1]);
+    if (journey.levels[from - 1]) this.paint(el, journey.levels[from - 1]);
     pulse(el, 'land');
     await wait(reducedMotion() ? 50 : 700);
     this.lookAt(to);
     this.deps.sound.whistle(false);
-    const [a, b] = [track.stops[from - 1], track.stops[to - 1]];
-    if (reducedMotion()) this.put(b); else {
+    const [a, b] = [from, to].map((number) => track.stops[stopOf(number)]);
+    if (reducedMotion() || a === b) this.put(b); else {
       const length = 1500;
       const start = performance.now();
       this.token.classList.add('running');
@@ -135,7 +141,7 @@ export class MapScreen {
       this.token.classList.remove('running');
     }
     this.refresh(journey);
-    pulse(this.nodes[to - 1], 'open');
+    pulse(this.nodes[stopOf(to)], 'open');
     this.deps.sound.star(1);
     this.deps.haptics.success();
   }

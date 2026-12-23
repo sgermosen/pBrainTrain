@@ -32,13 +32,16 @@ export const STATIONS = [
     says: ['embuste', 'Yo nunca miento. Esa fue la primera.', 'Me voy… pero yo también gané, ¿eh?'] },
 ];
 
+/** The nine topics, as the customers call them. */
+export const NAMES = { sabor: 'Sabor', musica: 'Música', deporte: 'Deporte', mundo: 'Mundo', palabras: 'Palabras', ingenio: 'Ingenio', ciencia: 'Ciencia', historia: 'Historia', pantalla: 'Pantalla' };
+
 /** The same five questions for everybody, once a day. One of them, the player chooses which, counts as two. */
 export const DAILY = { title: 'Expreso del día', questions: 5, points: 6, hardest: 3 };
 
 /** Up to this station the sidings say why their wagon is a good choice; after that, choosing is the game. */
 export const HINTS_UNTIL = 4;
 
-/** Rides of a good day: a new station, a rematch or the daily express. */
+/** Rides of a good day: a new station or stretch, a rematch or the daily express. */
 export const DAY_GOAL = 3;
 /** After this many the game itself says that it is enough for today. */
 export const DAY_LIMIT = 5;

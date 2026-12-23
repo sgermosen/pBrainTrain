@@ -5,6 +5,9 @@ import { learn, lose, meet } from '../js/core/memory.js';
 import { tagOf } from '../js/engine/dare.js';
 import { Game } from '../js/engine/game.js';
 import { OPENING } from '../js/engine/opening.js';
+import { figure } from '../js/art/cast.js';
+import { BOARDS } from '../js/engine/boards.js';
+import { freeStation } from '../js/engine/free.js';
 import { STATIONS } from '../js/engine/world.js';
 
 const NOON = new Date(2026, 11, 23, 12).getTime();
@@ -107,8 +110,8 @@ test('the whole world can be travelled, and a repeated win pays nothing new', as
     const { result } = await pass(api, s.number);
     assert.equal(result.won, true, s.title);
   }
-  const { current, levels } = await api.journey();
-  assert.equal(current, 12);
+  const { current, levels, free } = await api.journey();
+  assert.deepEqual([current, free.title], [13, 'Tramo 1']);
   assert.ok(levels.every((l) => l.stars >= 2), levels.map((l) => l.stars).join());
   assert.equal((await pass(api, 1)).result.coins, 0);
 });
@@ -562,4 +565,55 @@ test('the progress is saved after every step and read again', async () => {
   assert.equal(later.player.saves, 3);
   copy = '{"broken';
   assert.equal(game({ store }).api.player.rides, 0);
+});
+
+test('after the last station the line goes on, one order after another', async () => {
+  const { api } = game();
+  for (const { number } of STATIONS) api.player.levels[number] = { stars: 1 };
+  let { free, current, levels } = await api.journey();
+  assert.deepEqual([current, levels.length, free.number, free.free, free.title], [13, 12, 13, 1, 'Tramo 1']);
+  await assert.rejects(api.start({ kind: 'level', level: 14 }), { code: 'level_locked' });
+  const { result } = await pass(api, 13);
+  assert.deepEqual([result.won, result.firstWin, result.next, result.coins], [true, true, 14, 10 + result.stars * 5]);
+  assert.equal(result.profile.today.rides, 1);
+  ({ free, current } = await api.journey());
+  assert.deepEqual([current, free.free], [14, 2]);
+
+  const run = await api.start({ kind: 'level', level: 14 });
+  await reply(api, run, run.state, 0, true);
+  assert.deepEqual((await api.journey()).active, { kind: 'level', level: 14, title: 'la Vía libre' });
+});
+
+test('every stretch of the open line has somebody who asks for it, and nobody asks twice in a row', () => {
+  let last = null;
+  for (let n = 1; n <= BOARDS.length * 2; n++) {
+    const { number, says, need, inspector } = freeStation(STATIONS.length + n);
+    const [who, ask, thanks] = says;
+    assert.equal(number, STATIONS.length + n);
+    assert.ok(figure(who).startsWith('<svg'));
+    if (n % BOARDS.length !== 1) assert.notEqual(who, last, `stretch ${n}`);
+    assert.ok(!/[{}]|undefined/.test(ask + thanks), ask);
+    assert.ok(ask.length <= 110 && thanks.length <= 70, `${ask.length} ${ask}`);
+    assert.equal(inspector, n % 2 === 0);
+    assert.ok(Object.keys(need).length);
+    last = who;
+  }
+});
+
+test('a ride whose question is not in the bank any more is over, and the express of the day can start again', async () => {
+  let copy = null;
+  const store = { load: () => copy, save: (text) => { copy = text; } };
+  const { api } = game({ store });
+  const level = await api.start({ kind: 'level', level: 1 });
+  const daily = await api.start({ kind: 'daily' });
+  await reply(api, level, level.state, 0, true);
+  const gone = [level.state.lanes[0][0].question.id, daily.state.lanes[0][0].question.id];
+  const { api: later } = game({ store, seed: 3, questions: BANK.filter((q) => !gone.includes(q.key)) });
+  assert.deepEqual(later.player.runs, {});
+  assert.equal((await later.journey()).active, null);
+  assert.equal((await later.start({ kind: 'level', level: 1 })).state.step, 0);
+  assert.equal((await later.start({ kind: 'daily' })).state.step, 0);
+
+  const { api: same } = game({ store });
+  assert.equal(same.player.runs.level.id, later.player.runs.level.id, 'with its questions, a ride goes on');
 });
