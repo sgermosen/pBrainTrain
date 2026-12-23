@@ -13,7 +13,7 @@ export class RushScreen extends Stage {
   constructor(run, deps) {
     super(run, deps);
     const { goal, seconds } = run.level;
-    Object.assign(this, { rules: RULES[run.type], step: 0, right: 0, wrong: 0, combo: 0, locked: true, left: seconds * 1000 });
+    Object.assign(this, { rules: RULES[run.type], step: 0, right: 0, wrong: 0, combo: 0, locked: true, left: seconds * 1000, slips: [] });
     this.fill = h('i');
     this.score = h('b', {}, '0');
     this.meter = h('div', { class: 'meter', role: 'status' }, h('span', { class: 'meter-bar' }, this.fill), this.score, h('small', {}, `/ ${goal}`));
@@ -108,6 +108,8 @@ export class RushScreen extends Stage {
     } else {
       this.wrong += 1;
       this.combo = 0;
+      const { text, options, notes, right } = round;
+      this.slips.push({ right: options[right], text: notes ? `${notes[right][0].toUpperCase()}${notes[right].slice(1)}. ${options[1 - right]}: ${notes[1 - right]}.` : text });
       this.left -= this.rules.lost * 1000;
       this.options[i].classList.add('wrong');
       sound.wrong();

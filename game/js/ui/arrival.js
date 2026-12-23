@@ -5,6 +5,7 @@ import { chispa, coin, FLAVORS, icon, star, svg } from '../art/sprites.js';
 import { goldWagon, lump } from '../art/yard.js';
 import { dayStrip } from './day.js';
 import { announce, fly, h, number, pulse, reducedMotion, wait } from './dom.js';
+import { EXTRA_SECONDS } from '../engine/world.js';
 import { RIVALS } from './rivals.js';
 import { shareOne, shareStrip, versusTable } from './share.js';
 
@@ -27,6 +28,10 @@ function fact(it, deps, open = false) {
 }
 
 const learned = (facts, title, deps) => (facts.length ? h('section', { class: 'learned' }, h('h2', {}, title), facts.map((f) => fact(f, deps))) : null);
+
+/** What went wrong at a station without wagons, next to what was right. */
+const slipped = (slips) => (slips.length ? h('section', { class: 'learned' }, h('h2', {}, slips.length === 1 ? 'La que se te fue' : 'Las que se te fueron'),
+  slips.slice(-4).reverse().map(({ right, text }) => h('div', { class: 'slip' }, h('b', {}, right), h('small', {}, text)))) : null);
 
 /** Who comes back tomorrow with what was missed, and what it takes to keep it. */
 function held(facts) {
@@ -54,6 +59,12 @@ const WON = {
   pairs: ({ right }) => `${right} aciertos antes de que se apagara la luz.`,
 };
 
+/** What waits for whoever has lost twice in a row. */
+const GIFTS = {
+  yard: (n) => `te guardé ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
+  rocks: (n) => `te guardé ${plural(n, 'pico', 'picos')} de más`, boss: (n) => `la próxima vez te hace falta ${n === 1 ? 'un acierto' : 'dos aciertos'} menos`,
+};
+
 /** Whoever knew everything and still fell short needs a plan, not an answer. */
 const plan = (open) => `Las acertaste todas. ${open.includes('gold') ? 'Te faltó el oro: tres iguales, uno detrás del otro.' : open.includes('chest') ? 'Te faltó sacar los cofres: mira quién viene detrás.' : 'Elige la vía por lo que falta en el pedido.'}`;
 
@@ -66,11 +77,11 @@ function lost({ level }, result) {
     till: () => [`Te ${level.goal - result.right === 1 ? 'faltó' : 'faltaron'} ${plural(level.goal - result.right, 'cliente', 'clientes')}`, 'Redondea primero y ajusta después: es más rápido.'],
     pairs: () => [`Te ${level.goal - result.right === 1 ? 'faltó' : 'faltaron'} ${plural(level.goal - result.right, 'acierto', 'aciertos')}`, 'La próxima vez sale con otras parejas.'],
   }[type]();
-  return [title, gift ? `${text} Además, te guardé ${gift === 1 ? '1 de carbón' : `${gift} de carbón`} de más.` : text];
+  return [title, gift ? `${text} Además, ${GIFTS[type](gift)}.` : text];
 }
 
 /** What to say and show for each way a run can end. */
-function views(run, result, { onNext, onRetry, onMap, ...deps }) {
+function views({ run, slips = [] }, result, { onNext, onRetry, onMap, ...deps }) {
   const { kind, won, facts, recovered, marks, points, best, versus } = result;
   const go = (text, onclick) => h('button', { class: 'btn sun big', onclick }, text);
   const quiet = h('button', { class: 'btn quiet', onclick: onMap }, 'Volver al mapa');
@@ -91,17 +102,17 @@ function views(run, result, { onNext, onRetry, onMap, ...deps }) {
   }
   if (!won) {
     const [title, text] = lost(run, result);
-    return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), learned(facts.filter((f) => f.missed), 'Para la próxima', deps)], foot: [go('Otra vez', onRetry), quiet] };
+    return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), learned(facts.filter((f) => f.missed), 'Para la próxima', deps), slipped(slips)], foot: [go('Otra vez', onRetry), quiet] };
   }
   const note = WON[result.type](result);
   return { title: reached(run.level), stars: true,
-    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps)], foot: [go('Seguir el viaje', onNext)] };
+    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps), slipped(slips)], foot: [go('Seguir el viaje', onNext)] };
 }
 
 /** Fills the platform of a finished run. */
 export async function showArrival(stage, result, deps) {
   const { sound, haptics } = deps;
-  const { title, face, stars, body, foot } = views(stage.run, result, deps);
+  const { title, face, stars, body, foot } = views(stage, result, deps);
   const slots = stars ? [0, 1, 2].map((i) => h('span', { class: `big-star ${i === 1 ? 'mid' : ''}`, svg: unlit() })) : [];
   const heading = h('h1', { tabindex: '-1' }, title);
   stage.desk.append(...(stars ? [h('div', { class: 'big-stars', role: 'img', 'aria-label': `${result.stars} de 3 estrellas` }, slots)] : [chispaFace(face)]),

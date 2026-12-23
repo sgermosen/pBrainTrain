@@ -251,6 +251,39 @@ function reach(api, number) {
   for (let n = 1; n < number; n++) api.player.levels[n] = { stars: 2 };
 }
 
+test('nobody is left at a station for good: from the second loss on, each kind gives way a little', async () => {
+  const { api } = game();
+  const see = async (n) => (await api.journey()).levels[n - 1];
+  const lose = async (n) => {
+    const run = await api.start({ kind: 'level', level: n });
+    if (run.type === 'yard') return (await playYard(api, run, ({ lanes }) => ({ lane: lanes.findIndex((l) => l.length), right: false }))).result;
+    if (run.type !== 'boss') return (await api.finish(run.runId, { right: 0, wrong: 9 })).result;
+    let last = { state: run.state };
+    while (last.state.status === 'active') {
+      const { said, big } = api.find(run.runId);
+      const answer = big ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1;
+      last = await api.judge(run.runId, last.state.step, big ? (answer + 1) % 4 : 1 - answer);
+    }
+    return last.result;
+  };
+  const kinder = { 3: ['coal', 1], 4: ['picks', 1], 6: ['seconds', 15], 9: ['seconds', 15], 12: ['pull', -1] };
+  for (let n = 1; n <= 12; n++) {
+    if (kinder[n]) {
+      const [what, step] = kinder[n];
+      const first = (await see(n))[what];
+      const steps = [];
+      for (let i = 0; i < 4; i++) { const { gift } = await lose(n); steps.push([gift, (await see(n))[what] - first]); }
+      assert.deepEqual(steps, [[0, 0], [1, step], [2, 2 * step], [2, 2 * step]], `station ${n}`);
+    }
+    assert.ok((await pass(api, n)).result.won, `station ${n}`);
+  }
+  assert.equal((await see(6)).seconds, 60, 'a station that was won is itself again');
+
+  api.player.levels[4] = { stars: 0, tries: 2 };
+  const { runId } = await api.start({ kind: 'level', level: 4 });
+  assert.ok((await api.finish(runId, { right: 12, wrong: 3 })).result.won, 'the extra pick counts');
+});
+
 test('each tool arrives as a gift at the station that needs it, and only two can be used in one ride', async () => {
   const { api } = game();
   assert.deepEqual((await api.start({ kind: 'level', level: 1 })).level.tools, []);

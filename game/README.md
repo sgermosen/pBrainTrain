@@ -40,7 +40,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
 - A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known.
 - Stars are the coal left. Without coal, exactly one piece short and with something missed, there is one last stop, free: a question just missed.
-- No lives, no tickets, no clock. Losing costs the run and nothing else, and after two losses the station gives extra coal.
+- No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
 - The sidings say why a wagon is a good choice up to station 4 and after two losses. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars. Bots check it (`test/world.test.js`).
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.

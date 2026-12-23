@@ -6,30 +6,29 @@ const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3, useGrou
 /** A row may bring its own words for what is shown after answering: a date, for example. */
 const label = ([, value, words], unit) => words ?? (unit === 'año' ? String(value) : unit === '°' ? `${Math.abs(value).toFixed(0)}° ${value >= 0 ? 'norte' : 'sur'}` : `${count.format(value)} ${unit}`);
 
-/** Every pair of rows whose difference nobody can argue with. */
+/** Every pair of rows whose difference nobody can argue with, the most evident first. */
 function clearPairs({ rows, gap, apart }) {
-  const found = [];
-  rows.forEach((a, i) => rows.slice(i + 1).forEach((b) => {
-    const wide = gap ? Math.max(a[1], b[1]) / Math.min(a[1], b[1]) >= gap : Math.abs(a[1] - b[1]) >= apart;
-    if (wide) found.push([a, b]);
-  }));
-  return found;
+  const width = gap ? (a, b) => Math.max(a, b) / Math.min(a, b) : (a, b) => Math.abs(a - b);
+  const all = rows.flatMap((a, i) => rows.slice(i + 1).map((b) => ({ pair: [a, b], wide: width(a[1], b[1]) })));
+  return all.filter(({ wide }) => wide >= (gap ?? apart)).sort((x, y) => y.wide - x.wide).map(({ pair }) => pair);
 }
 
-/** Three rounds of comparisons. Within a round the question does not change, so the eyes stay on the answers. */
-export function pairsFor(tables, random, { rounds = 3, each = 12 } = {}) {
+/** Rounds of comparisons. Within a round the question does not change, so the eyes stay on the answers, and every pair is closer than the one before. */
+export function pairsFor(tables, random, { rounds = 5, each = 7 } = {}) {
   return shuffled(tables, random).slice(0, rounds).flatMap((table) => {
-    const used = new Map();
-    const fresh = [];
-    for (const pair of shuffled(clearPairs(table), random)) {
-      if (fresh.length === each) break;
-      if (pair.some(([name]) => (used.get(name) ?? 0) >= 3)) continue;
-      pair.forEach(([name]) => used.set(name, (used.get(name) ?? 0) + 1));
+    const pairs = clearPairs(table);
+    const [taken, seen] = [new Set(), new Map()];
+    const rare = (pair) => pair.every(([name]) => (seen.get(name) ?? 0) < 2);
+    return Array.from({ length: each }, (_, i) => {
+      const step = pairs.slice(Math.floor((i / each) * pairs.length), Math.ceil(((i + 1) / each) * pairs.length));
+      const free = step.filter((one) => !taken.has(one));
+      const pair = pick(free.filter(rare).length ? free.filter(rare) : free, random);
+      taken.add(pair);
+      pair.forEach(([name]) => seen.set(name, (seen.get(name) ?? 0) + 1));
       const [left, right] = shuffled(pair, random);
       const first = table.least ? left[1] < right[1] : left[1] > right[1];
-      fresh.push({ ask: table.ask, options: [left[0], right[0]], notes: [left, right].map((row) => label(row, table.unit)), values: table.gap ? [left[1], right[1]] : null, right: first ? 0 : 1 });
-    }
-    return fresh;
+      return { ask: table.ask, options: [left[0], right[0]], notes: [left, right].map((row) => label(row, table.unit)), values: table.gap ? [left[1], right[1]] : null, right: first ? 0 : 1 };
+    });
   });
 }
 

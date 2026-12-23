@@ -10,7 +10,7 @@ import { packLine, packOne, pointsOf, unpack } from './dare.js';
 import { freeStation } from './free.js';
 import { planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { DAILY, DAY_GOAL, DAY_LIMIT, HINTS_UNTIL, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { DAILY, DAY_GOAL, DAY_LIMIT, EXTRA_SECONDS, HINTS_UNTIL, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
@@ -51,7 +51,7 @@ export class Game {
   /** A new version of the bank may have dropped a question of a ride left halfway. That ride is over, and an express can start again. */
   tidy() {
     const p = this.player;
-    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim);
+    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull);
     p.runs = Object.fromEntries(Object.entries(p.runs).filter(([, run]) => whole(run)));
     if (p.daily && !p.daily.result && !p.runs.daily) p.daily = null;
   }
@@ -131,7 +131,8 @@ export class Game {
   unlocked() { return Object.keys(TOOLS_FROM).filter((key) => TOOLS_FROM[key].station <= this.current()); }
 
   /** What anybody may know about a station: never what is inside its wagons. */
-  describe({ number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, waves, picks, boss, win: pull, rounds }) {
+  describe(station) {
+    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, waves, picks, boss, win: pull, rounds } = this.eased(station);
     const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
     return {
       number, free, title, type, brave, says, need, coal, spare, goal, seconds, waves, picks, boss, pull, rounds,
@@ -189,7 +190,7 @@ export class Game {
     if (station.type === 'pairs') return { ...base, rounds: pairsFor(PAIRS, this.random) };
     if (station.type === 'rocks') return { ...base, rounds: rocksFor(ROCKS, this.random, station.waves) };
     if (station.type === 'till') return { ...base, rounds: tillFor(this.random) };
-    if (station.type === 'boss') return this.nextClaims({ ...base, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
+    if (station.type === 'boss') return this.nextClaims({ ...base, pull: this.eased(station).win, slack: station.lose, rounds: station.rounds, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
 
     this.arm(number);
     const { missed = [], stars } = this.player.levels[number] ?? {};
@@ -217,8 +218,16 @@ export class Game {
 
   tries(number) { return this.player.levels[number]?.tries ?? 0; }
 
-  /** Extra coal after two losses in a row on the same station. */
+  /** From the second loss in a row at one station on. */
   gift(number) { return Math.min(2, Math.max(0, this.tries(number) - 1)); }
+
+  /** A station that has just beaten the player twice gives way a little: nobody is left at one for good. */
+  eased(station) {
+    const { number, type, coal, seconds, picks, win } = station;
+    const gift = this.gift(number);
+    const time = { seconds: seconds + EXTRA_SECONDS * gift };
+    return gift ? { ...station, ...{ yard: { coal: coal + gift }, rocks: { picks: picks + gift }, till: time, pairs: time, boss: { win: win - gift } }[type] } : station;
+  }
 
   yardRun(base) { return { ...base, seats: {}, log: [], marks: [], helped: false, brake: false, toolsUsed: 0, lastStop: null, visit: null, gold: 0, coins: 0 }; }
 
@@ -564,7 +573,7 @@ export class Game {
   }
 
   openBoss(run) {
-    const { win: pull, lose: slack, rounds } = STATIONS[run.number - 1];
+    const { pull, slack, rounds } = run;
     return { status: run.status, step: run.step, rope: run.rope, pull, slack, rounds, big: run.big, claims: run.said.map((c) => c.text), marks: run.marks };
   }
 
@@ -573,7 +582,7 @@ export class Game {
     const run = this.find(runId);
     if (run.last?.step === step) return this.net(run.last);
     if (run.status !== 'active' || step !== run.step) throw new GameError('step_mismatch', 'Eso ya lo dijo.');
-    const { win: pull, lose: slack, rounds } = STATIONS[run.number - 1];
+    const { pull, slack, rounds } = run;
     const answer = run.big ? run.said.findIndex((c) => c.lie) : run.said[0].lie ? 0 : 1;
     const right = choice === answer;
     const { key, lie } = run.said[run.big ? answer : 0];
@@ -605,7 +614,7 @@ export class Game {
   async finish(runId, { right, wrong }) {
     const run = this.find(runId);
     if (run.status !== 'active') return this.net({ result: run.result });
-    const station = STATIONS[run.number - 1];
+    const station = this.eased(STATIONS[run.number - 1]);
     Object.assign(run, { right, wrong });
     run.status = (station.type === 'rocks' ? wrong < station.picks : right >= station.goal) ? 'won' : 'lost';
     return this.net({ result: this.settle(run) });
@@ -660,7 +669,7 @@ export class Game {
     run.result = {
       kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins: coins + (run.coins ?? 0), firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, open: run.yard && !won ? [...new Set(run.yard.order.filter((slot) => !slot.full).map((slot) => slot.kind))] : [], right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
-      marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.type !== 'yard' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
+      marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.kind !== 'level' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
       next: won && run.kind === 'level' ? run.number + 1 : null, profile: this.profile(),
     };
     return run.result;
