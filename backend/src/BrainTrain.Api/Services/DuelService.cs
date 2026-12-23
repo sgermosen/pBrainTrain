@@ -288,7 +288,6 @@ public sealed class DuelService(
         var (lives, _, secs) = ProgressionLogic.ComputeLives(user.Lives, user.LivesUpdatedAtUtc, now, maxLives, regen);
 
         var questions = GameService.ParseIds(duel.QuestionIdsCsv)
-            .Where(snap.QuestionsById.ContainsKey)
             .Select(i => snap.QuestionsById[i].ToDto()).ToList();
 
         return new DuelStartResponse(ToDto(loaded, user.Id), session.Id, questions,

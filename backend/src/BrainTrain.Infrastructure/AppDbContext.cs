@@ -138,6 +138,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.CategoryId, x.IsActive, x.Difficulty });
             e.HasOne(x => x.Category).WithMany(c => c.Questions)
                 .HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+            // Of two edits at once, only one replaces the question.
+            e.Property(x => x.ReplacedById).IsConcurrencyToken();
+            e.HasOne(x => x.ReplacedBy).WithMany().HasForeignKey(x => x.ReplacedById).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Choice>(e =>

@@ -216,7 +216,7 @@ public sealed class GameService(
         foreach (var qid in servedIds)
         {
             if (!snap.QuestionsById.TryGetValue(qid, out var q))
-                continue; // switched off while the game was being played: it does not count
+                continue; // no longer in the database: there is nothing to grade it with
 
             answersByQuestion.TryGetValue(qid, out var choiceId);
             var wasCorrect = choiceId is not null && choiceId == q.CorrectChoiceId;

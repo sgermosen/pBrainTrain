@@ -122,8 +122,7 @@ public static class ExtrasEndpoints
             .Select(s => s.QuestionIdsCsv)
             .ToListAsync(ct);
         var seen = servedCsvs.SelectMany(GameService.ParseIds)
-            .Distinct()
-            .Where(snap.QuestionsById.ContainsKey)
+            .Intersect(snap.AllQuestionIds)
             .ToArray();
 
         var n = Math.Clamp(count ?? 40, 10, 80);

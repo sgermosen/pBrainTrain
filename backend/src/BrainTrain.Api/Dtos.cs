@@ -152,10 +152,13 @@ public sealed record AdminChoiceDto(string Text, bool IsCorrect);
 public sealed record AdminQuestionRequest(
     int CategoryId, QuestionType Type, int Difficulty, string Text,
     string Explanation, string? FunFact, List<AdminChoiceDto> Choices, string? ImagePath = null);
-/// <summary>ImagePath como se guarda y llega a la app en QuestionDto.ImageUrl ("img/q/…", relativa a la API).</summary>
+/// <summary>
+/// ImagePath as it is stored and reaches the app in QuestionDto.ImageUrl ("img/q/…", relative to the API).
+/// ReplacedById: the question that took the place of this one, which can no longer be edited or switched on.
+/// </summary>
 public sealed record AdminQuestionDto(
     int Id, int CategoryId, QuestionType Type, int Difficulty, string Text,
-    string Explanation, string? FunFact, bool IsActive, List<AdminChoiceDto> Choices, string? ImagePath);
+    string Explanation, string? FunFact, bool IsActive, List<AdminChoiceDto> Choices, string? ImagePath, int? ReplacedById);
 /// <summary>Imagen subida: ruta pública "/img/q/&lt;id&gt;.&lt;ext&gt;" para el ImagePath de la pregunta.</summary>
 public sealed record AdminImageUploadDto(string Path);
 /// <summary>Usuario para moderación. NameFlagged = su nombre actual no pasa la moderación (p. ej. de antes de existir).</summary>

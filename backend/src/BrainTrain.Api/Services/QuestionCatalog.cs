@@ -17,6 +17,11 @@ public sealed record CatalogQuestion(
         Choices.Select(c => new ChoiceDto(c.Id, c.Text)).ToList());
 }
 
+/// <summary>
+/// <paramref name="QuestionsById"/> has every question, also the ones switched off or replaced: the games that
+/// already have one are shown and graded with it. The lists of ids are what a new game can be served: the active
+/// questions of the active categories.
+/// </summary>
 public sealed record CatalogSnapshot(
     IReadOnlyList<CategoryDto> Categories,
     IReadOnlyDictionary<int, CatalogQuestion> QuestionsById,
@@ -24,9 +29,8 @@ public sealed record CatalogSnapshot(
     int[] AllQuestionIds);
 
 /// <summary>
-/// Catálogo completo de preguntas en memoria, refrescado periódicamente.
-/// El contenido del juego es pequeño y de solo lectura: servirlo desde RAM
-/// elimina el 90%+ de las consultas a la base de datos en el camino caliente.
+/// All the questions in memory, loaded again from time to time and after every change in the admin panel. The
+/// content is small and games only read it: serving it from RAM saves most of the queries of a game.
 /// </summary>
 public sealed class QuestionCatalog(
     IServiceScopeFactory scopeFactory, IMemoryCache cache, IOptions<GameOptions> options)
@@ -69,7 +73,6 @@ public sealed class QuestionCatalog(
             .ToListAsync(ct);
 
         var questions = await db.Questions.AsNoTracking()
-            .Where(q => q.IsActive)
             .Include(q => q.Choices)
             .ToListAsync(ct);
 
@@ -79,9 +82,11 @@ public sealed class QuestionCatalog(
                 q.Explanation, q.FunFact, q.ImagePath,
                 q.Choices.OrderBy(c => c.SortOrder).Select(c => new CatalogChoice(c.Id, c.Text, c.IsCorrect)).ToList()));
 
-        var byCategory = questions.GroupBy(q => q.CategoryId)
+        var activeCategories = categories.Select(c => c.Id).ToHashSet();
+        var playable = questions.Where(q => q.IsActive && activeCategories.Contains(q.CategoryId)).ToList();
+        var byCategory = playable.GroupBy(q => q.CategoryId)
             .ToDictionary(g => g.Key, g => g.Select(q => q.Id).ToArray());
 
-        return new CatalogSnapshot(categories, byId, byCategory, byId.Keys.ToArray());
+        return new CatalogSnapshot(categories, byId, byCategory, playable.Select(q => q.Id).ToArray());
     }
 }

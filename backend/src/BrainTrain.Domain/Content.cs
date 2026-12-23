@@ -45,6 +45,13 @@ public class Question
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// The question that took the place of this one, when an edit changed its options or which one is right.
+    /// This one stays switched off for the games that already have it: an id never changes meaning.
+    /// </summary>
+    public int? ReplacedById { get; set; }
+    public Question? ReplacedBy { get; set; }
+
     public ICollection<Choice> Choices { get; set; } = [];
 }
 

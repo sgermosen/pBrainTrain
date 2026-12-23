@@ -475,6 +475,10 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("ReplacedById")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<string>("SeedKey")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -488,6 +492,8 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReplacedById");
 
                     b.HasIndex("SeedKey")
                         .IsUnique();
@@ -815,7 +821,14 @@ namespace BrainTrain.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("BrainTrain.Domain.Question", "ReplacedBy")
+                        .WithMany()
+                        .HasForeignKey("ReplacedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Category");
+
+                    b.Navigation("ReplacedBy");
                 });
 
             modelBuilder.Entity("BrainTrain.Domain.RefreshToken", b =>

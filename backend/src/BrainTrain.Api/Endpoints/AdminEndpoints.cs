@@ -61,72 +61,64 @@ public static class AdminEndpoints
         g.MapPost("/questions", async (AdminQuestionRequest req, AppDbContext db, QuestionCatalog catalog,
             QuestionImageStore images, CancellationToken ct) =>
         {
-            var (imagePath, error) = Validate(req, images);
-            if (error is not null) return error;
+            var (valid, error) = Validate(req, images);
+            if (valid is null) return error!;
 
-            var question = new Question
-            {
-                CategoryId = req.CategoryId,
-                Type = req.Type,
-                Difficulty = Math.Clamp(req.Difficulty, 1, 5),
-                Text = req.Text.Trim(),
-                Explanation = req.Explanation.Trim(),
-                FunFact = string.IsNullOrWhiteSpace(req.FunFact) ? null : req.FunFact.Trim(),
-                ImagePath = imagePath,
-                IsActive = true
-            };
-            var order = 0;
-            foreach (var c in req.Choices)
-                question.Choices.Add(new Choice { Text = c.Text.Trim(), IsCorrect = c.IsCorrect, SortOrder = order++ });
+            var question = NewQuestion(valid);
             db.Questions.Add(question);
             await db.SaveChangesAsync(ct);
             catalog.Invalidate();
             return Results.Ok(ToDto(question));
         });
 
-        // PUT reemplaza la pregunta completa: sin ImagePath queda sin imagen.
-        g.MapPut("/questions/{id:int}", async (int id, AdminQuestionRequest req, AppDbContext db,
-            QuestionCatalog catalog, QuestionImageStore images, CancellationToken ct) =>
+        // Every field is sent: without ImagePath the question is left without image. An edit that makes it another
+        // question (QuestionEditRules) switches it off and answers the one that takes its place.
+        g.MapPut("/questions/{id:int}", (int id, AdminQuestionRequest req, AppDbContext db, QuestionCatalog catalog,
+            QuestionImageStore images, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
-            var (imagePath, error) = Validate(req, images);
-            if (error is not null) return error;
+            var (edited, error) = Validate(req, images);
+            if (edited is null) return error!;
 
             var question = await db.Questions.Include(q => q.Choices).FirstOrDefaultAsync(q => q.Id == id, ct);
             if (question is null) return Results.Problem(statusCode: 404, title: "question_not_found");
+            if (question.ReplacedById is not null) return AlreadyReplaced(question);
 
-            question.CategoryId = req.CategoryId;
-            question.Type = req.Type;
-            question.Difficulty = Math.Clamp(req.Difficulty, 1, 5);
-            question.Text = req.Text.Trim();
-            question.Explanation = req.Explanation.Trim();
-            question.FunFact = string.IsNullOrWhiteSpace(req.FunFact) ? null : req.FunFact.Trim();
-            question.ImagePath = imagePath;
-            db.Choices.RemoveRange(question.Choices);
-            question.Choices.Clear();
-            var order = 0;
-            foreach (var c in req.Choices)
-                question.Choices.Add(new Choice { Text = c.Text.Trim(), IsCorrect = c.IsCorrect, SortOrder = order++ });
+            if (QuestionEditRules.MatchChoices(question.Choices, edited.Choices) is { } choices)
+            {
+                Fill(question, edited);
+                for (var i = 0; i < choices.Count; i++)
+                    (choices[i].Text, choices[i].SortOrder) = (edited.Choices[i].Text, i);
+            }
+            else
+            {
+                var replacement = NewQuestion(edited);
+                replacement.IsActive = question.IsActive;
+                question.IsActive = false;
+                question.ReplacedBy = replacement;
+                question = replacement;
+            }
             await db.SaveChangesAsync(ct);
             catalog.Invalidate();
             return Results.Ok(ToDto(question));
-        });
+        }, ct));
 
         g.MapDelete("/questions/{id:int}", async (int id, AppDbContext db, QuestionCatalog catalog, CancellationToken ct) =>
         {
             var question = await db.Questions.FirstOrDefaultAsync(q => q.Id == id, ct);
             if (question is null) return Results.Problem(statusCode: 404, title: "question_not_found");
-            question.IsActive = false; // borrado suave: las partidas históricas no se rompen
+            question.IsActive = false; // never deleted: there are games that have it
             await db.SaveChangesAsync(ct);
             catalog.Invalidate();
             return Results.NoContent();
         });
 
-        // Reactivar una pregunta desactivada: vuelve al juego tal como estaba.
+        // Switches a question on again, just as it was.
         g.MapPost("/questions/{id:int}/activate", async (int id, AppDbContext db, QuestionCatalog catalog,
             CancellationToken ct) =>
         {
             var question = await db.Questions.Include(q => q.Choices).FirstOrDefaultAsync(q => q.Id == id, ct);
             if (question is null) return Results.Problem(statusCode: 404, title: "question_not_found");
+            if (question.ReplacedById is not null) return AlreadyReplaced(question);
             if (!question.IsActive)
             {
                 question.IsActive = true;
@@ -230,8 +222,8 @@ public static class AdminEndpoints
         IsPremium: u.PremiumUntilUtc > now, u.CreatedAtUtc, u.LastActivityDateUtc,
         NameFlagged: !NameModeration.IsAllowed(u.DisplayName));
 
-    /// <summary>Valida la pregunta y devuelve la ruta de imagen normalizada (o el error).</summary>
-    private static (string? ImagePath, IResult? Error) Validate(AdminQuestionRequest req, QuestionImageStore images)
+    /// <summary>The question ready to be stored (trimmed, the image path as the app gets it), or what is wrong with it.</summary>
+    private static (AdminQuestionRequest? Valid, IResult? Error) Validate(AdminQuestionRequest req, QuestionImageStore images)
     {
         if (string.IsNullOrWhiteSpace(req.Text) || string.IsNullOrWhiteSpace(req.Explanation))
             return (null, Results.Problem(statusCode: 400, title: "bad_question", detail: "Texto y explicación son obligatorios."));
@@ -239,10 +231,45 @@ public static class AdminEndpoints
             return (null, Results.Problem(statusCode: 400, title: "bad_choices",
                 detail: "Entre 2 y 4 opciones con exactamente una correcta."));
         var (imagePath, imageError) = images.NormalizeQuestionPath(req.ImagePath);
-        return imageError is null
-            ? (imagePath, null)
-            : (null, Results.Problem(statusCode: 400, title: "bad_image_path", detail: imageError));
+        if (imageError is not null)
+            return (null, Results.Problem(statusCode: 400, title: "bad_image_path", detail: imageError));
+
+        return (req with
+        {
+            Difficulty = Math.Clamp(req.Difficulty, 1, 5),
+            Text = req.Text.Trim(),
+            Explanation = req.Explanation.Trim(),
+            FunFact = string.IsNullOrWhiteSpace(req.FunFact) ? null : req.FunFact.Trim(),
+            Choices = req.Choices.Select(c => c with { Text = c.Text.Trim() }).ToList(),
+            ImagePath = imagePath
+        }, null);
     }
+
+    private static Question NewQuestion(AdminQuestionRequest valid)
+    {
+        var question = new Question
+        {
+            Choices = valid.Choices.Select((c, i) => new Choice { Text = c.Text, IsCorrect = c.IsCorrect, SortOrder = i }).ToList()
+        };
+        Fill(question, valid);
+        return question;
+    }
+
+    /// <summary>Everything but the options.</summary>
+    private static void Fill(Question question, AdminQuestionRequest valid)
+    {
+        question.CategoryId = valid.CategoryId;
+        question.Type = valid.Type;
+        question.Difficulty = valid.Difficulty;
+        question.Text = valid.Text;
+        question.Explanation = valid.Explanation;
+        question.FunFact = valid.FunFact;
+        question.ImagePath = valid.ImagePath;
+    }
+
+    private static IResult AlreadyReplaced(Question question) =>
+        Results.Problem(statusCode: 409, title: "question_replaced",
+            detail: $"La pregunta #{question.Id} fue reemplazada por la #{question.ReplacedById}: solo la conservan las partidas que ya la tenían.");
 
     private static IResult NoImage() =>
         Results.Problem(statusCode: 400, title: "no_file", detail: "Adjunta la imagen en el campo \"file\".");
@@ -253,5 +280,5 @@ public static class AdminEndpoints
     private static AdminQuestionDto ToDto(Question q) => new(
         q.Id, q.CategoryId, q.Type, q.Difficulty, q.Text, q.Explanation, q.FunFact, q.IsActive,
         q.Choices.OrderBy(c => c.SortOrder).Select(c => new AdminChoiceDto(c.Text, c.IsCorrect)).ToList(),
-        q.ImagePath);
+        q.ImagePath, q.ReplacedById);
 }

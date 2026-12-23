@@ -51,7 +51,13 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
   XP, nivel, monedas, racha, contadores agregados). El perfil completo se
   resuelve con **una lectura por clave primaria**: decisión clave para escalar.
 - **Category / Question / Choice** — contenido del juego (164 preguntas seed en
-  6 categorías, con `explanation` didáctica y `funFact`).
+  6 categorías, con `explanation` didáctica y `funFact`). Una partida o un
+  duelo guardan los ids de sus preguntas y se corrigen por los ids de las opciones,
+  así que **un id nunca cambia de significado**: al corregir textos en el panel se
+  edita la misma fila, con las mismas opciones; al añadir o quitar una opción, o
+  cambiar la correcta, se crea otra pregunta que toma su lugar (`ReplacedById`;
+  regla pura en `QuestionEditRules`) y la anterior queda desactivada, solo para las
+  partidas que ya la tenían.
 - **GameSession** — una fila por partida; las preguntas servidas van como CSV en
   la misma fila (sin tabla detalle → menos IO).
 - **UserCategoryStat** — agregado por usuario+categoría. Evita guardar cada
@@ -193,6 +199,8 @@ Presupuesto de recursos: con 1M de usuarios registrados y ~2–5% activos/día
 
 1. **Catálogo de preguntas 100% en RAM** (`QuestionCatalog`, refresco 15 min):
    servir preguntas y corregir partidas **no toca la base de datos** para el contenido.
+   Tiene todas por id, también las desactivadas (una partida abierta se corrige como
+   se sirvió); para partidas nuevas solo se eligen las activas de categorías activas.
 2. **Una fila por usuario** para el estado del juego → perfil/vidas = 1 SELECT por PK.
 3. **Agregados, no eventos**: contadores en `User` y `UserCategoryStat` en vez de
    una tabla de respuestas individuales.

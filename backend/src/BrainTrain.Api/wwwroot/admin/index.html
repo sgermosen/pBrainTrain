@@ -187,6 +187,7 @@
       <p class="hint">PNG, JPG o WebP de hasta 1 MB. Se sube al elegirla y se aplica al guardar la pregunta.</p>
       <label>Opciones (marca la correcta)</label>
       <div id="choices"></div>
+      <p class="hint">Puedes corregir los textos cuando quieras. Si cambias cuál es la correcta o el número de opciones, se crea una pregunta nueva que reemplaza a esta: las partidas que ya la tenían no cambian.</p>
       <div class="form-actions">
         <button id="save-btn" class="primary">Guardar</button>
         <button id="cancel-btn" class="ghost">Cancelar</button>
@@ -301,12 +302,12 @@ async function loadQuestions() {
           <span class="qid">#${q.id}</span>
           <span class="qstars" title="Dificultad ${q.difficulty}">${stars(q.difficulty)}</span>
           <span class="qtext ${q.isActive ? '' : 'inactive'}">${q.imagePath ? '<span class="qimg" title="Con imagen">🖼️ </span>' : ''}${esc(q.text)}</span>
-          <span class="qstate ${q.isActive ? 'on' : 'off'}">${q.isActive ? 'Activa' : 'Inactiva'}</span>
-          <span class="qbtns">
+          <span class="qstate ${q.isActive ? 'on' : 'off'}">${q.isActive ? 'Activa' : q.replacedById ? 'Reemplazada por #' + q.replacedById : 'Inactiva'}</span>
+          <span class="qbtns">${q.replacedById ? '' : `
             <button class="small edit" data-edit="${q.id}">✏️ Editar</button>
             ${q.isActive
               ? `<button class="small deactivate" data-del="${q.id}">🚫 Desactivar</button>`
-              : `<button class="small activate" data-act="${q.id}">♻️ Reactivar</button>`}
+              : `<button class="small activate" data-act="${q.id}">♻️ Reactivar</button>`}`}
           </span>
         </div>`).join('');
       box.querySelectorAll('[data-edit]').forEach(b =>
@@ -409,7 +410,7 @@ async function uploadImage() {
 /* ---------- Formulario crear/editar ---------- */
 function renderChoices(choices) {
   const isTF = $('f-type').value === 'TrueFalse';
-  const n = isTF ? 2 : 4;
+  const n = choices ? choices.length : isTF ? 2 : 4;
   const defaults = isTF ? ['Verdadero', 'Falso'] : ['', '', '', ''];
   $('choices').innerHTML = Array.from({ length: n }, (_, i) => {
     const c = choices && choices[i];
@@ -455,9 +456,12 @@ async function save() {
   if (body.choices.some(c => !c.text)) { msg('Completa el texto de todas las opciones.', 'error'); return; }
   btn.disabled = true;
   try {
-    if (editingId) await api('/api/admin/questions/' + editingId, { method: 'PUT', body: JSON.stringify(body) });
-    else await api('/api/admin/questions', { method: 'POST', body: JSON.stringify(body) });
-    msg(editingId ? 'Pregunta #' + editingId + ' actualizada.' : 'Pregunta creada.', 'ok');
+    const saved = editingId
+      ? await api('/api/admin/questions/' + editingId, { method: 'PUT', body: JSON.stringify(body) })
+      : await api('/api/admin/questions', { method: 'POST', body: JSON.stringify(body) });
+    msg(!editingId ? 'Pregunta creada.'
+      : saved.id === editingId ? 'Pregunta #' + editingId + ' actualizada.'
+      : 'La pregunta #' + saved.id + ' reemplaza a la #' + editingId + '. Las partidas que ya la tenían siguen con la anterior.', 'ok');
     closeEditor(); loadQuestions(); refreshStats();
   } catch (e) { msg(e.message, 'error'); if (e.status === 401) logout(); }
   finally { btn.disabled = false; }

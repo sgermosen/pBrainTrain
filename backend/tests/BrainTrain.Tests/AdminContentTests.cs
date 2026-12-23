@@ -64,11 +64,9 @@ public class AdminContentTests : IClassFixture<ApiFactory>
         Choices: [new AdminChoiceDto("3", true), new AdminChoiceDto("4", false)],
         ImagePath: imagePath);
 
-    private async Task<CatalogQuestion?> InCatalogAsync(int id)
-    {
-        var snap = await _factory.Services.GetRequiredService<QuestionCatalog>().GetAsync();
-        return snap.QuestionsById.GetValueOrDefault(id);
-    }
+    private ValueTask<CatalogSnapshot> CatalogAsync() => _factory.Services.GetRequiredService<QuestionCatalog>().GetAsync();
+
+    private async Task<bool> IsServedAsync(int id) => (await CatalogAsync()).AllQuestionIds.Contains(id);
 
     private static async Task AssertProblemAsync(HttpResponseMessage resp, HttpStatusCode status, string title)
     {
@@ -152,7 +150,7 @@ public class AdminContentTests : IClassFixture<ApiFactory>
 
         var created = await (await admin.PostJson("/api/admin/questions", Question(text, path))).ReadAs<AdminQuestionDto>();
         Assert.Equal(path.TrimStart('/'), created.ImagePath); // "img/q/…", como las del seed
-        Assert.Equal(created.ImagePath, (await InCatalogAsync(created.Id))?.ToDto().ImageUrl);
+        Assert.Equal(created.ImagePath, (await CatalogAsync()).QuestionsById[created.Id].ToDto().ImageUrl);
 
         var listed = await (await admin.GetAsync($"/api/admin/questions?page=0&search={Uri.EscapeDataString(text)}"))
             .ReadAs<List<AdminQuestionDto>>();
@@ -165,7 +163,7 @@ public class AdminContentTests : IClassFixture<ApiFactory>
         var without = await (await admin.PutAsJsonAsync($"/api/admin/questions/{created.Id}",
             Question(text, null), TestClientExtensions.Json)).ReadAs<AdminQuestionDto>();
         Assert.Null(without.ImagePath);
-        Assert.Null((await InCatalogAsync(created.Id))?.ImagePath);
+        Assert.Null((await CatalogAsync()).QuestionsById[created.Id].ImagePath);
     }
 
     [Theory]
@@ -186,16 +184,16 @@ public class AdminContentTests : IClassFixture<ApiFactory>
         var admin = Admin();
         var created = await (await admin.PostJson("/api/admin/questions",
             Question($"¿Reactivable {Guid.NewGuid():N}?", null))).ReadAs<AdminQuestionDto>();
-        Assert.NotNull(await InCatalogAsync(created.Id));
+        Assert.True(await IsServedAsync(created.Id));
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/questions/{created.Id}")).StatusCode);
-        Assert.Null(await InCatalogAsync(created.Id));
+        Assert.False(await IsServedAsync(created.Id));
 
         var activated = await (await admin.PostAsync($"/api/admin/questions/{created.Id}/activate", null))
             .ReadAs<AdminQuestionDto>();
         Assert.True(activated.IsActive);
         Assert.Equal(2, activated.Choices.Count);
-        Assert.NotNull(await InCatalogAsync(created.Id));
+        Assert.True(await IsServedAsync(created.Id));
 
         // Idempotente, y una que no existe → 404.
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/admin/questions/{created.Id}/activate", null)).StatusCode);
@@ -212,6 +210,7 @@ public class AdminContentTests : IClassFixture<ApiFactory>
         Assert.Contains("/api/admin/users", html);
         Assert.Contains("/reset-name", html);
         Assert.Contains("imagePath", html);
+        Assert.Contains("replacedById", html);
     }
 }
 
