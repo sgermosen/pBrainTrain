@@ -41,6 +41,7 @@ host.onBack = () => {
   else screen?.pause();
 };
 host.onSleep = (on) => sound.sleep(on || document.hidden);
+host.onLink = (hash) => { location.hash = hash; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) host.flush(); });
 document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 document.addEventListener('keydown', () => sound.unlock(), { capture: true });

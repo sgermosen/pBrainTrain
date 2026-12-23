@@ -3,7 +3,7 @@
 //
 // Messages are JSON in both directions.
 //   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what }, exit
-//   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }
+//   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }, link { hash }
 const KEY = 'braintrain.save';
 const ANSWER_MS = 2500;
 const SAVE_MS = 400;
@@ -37,6 +37,7 @@ export class Host {
     this.inside = inside;
     this.onBack = () => {};
     this.onSleep = () => {};
+    this.onLink = () => {};
     this.saved = null;
   }
 
@@ -51,16 +52,20 @@ export class Host {
         if (message.t === 'host') { this.greet(message); done(); }
         if (message.t === 'back') this.onBack();
         if (message.t === 'sleep') { if (message.on) this.flush(); this.onSleep(message.on); }
+        if (message.t === 'link') this.onLink(message.hash);
       });
-      setTimeout(done, ANSWER_MS);
+      setTimeout(() => { this.late = !this.platform; done(); }, ANSWER_MS);
     });
     try { await bridge(); this.ready = true; this.send('hello'); await answer; } catch { this.ready = false; }
     return this;
   }
 
   greet({ save, top = 0, bottom = 0, platform, version }) {
-    this.saved = newest(save ?? null, this.saved);
+    const own = local.get();
+    this.saved = newest(own, save ?? null);
     Object.assign(this, { platform, version });
+    // The answer came late and the game already runs on an older copy: start again, from the good one.
+    if (this.late && this.saved !== own) { local.set(this.saved); location.reload(); return; }
     document.documentElement.style.setProperty('--host-top', `${top}px`);
     document.documentElement.style.setProperty('--host-bottom', `${bottom}px`);
   }
