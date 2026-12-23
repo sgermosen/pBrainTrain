@@ -1,0 +1,114 @@
+// What surrounds the page: a browser, or the app that carries it in a web view. The game works in both. Inside the
+// app the shell keeps the progress, vibrates, shares and sends the back button.
+//
+// Messages are JSON in both directions.
+//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what }, exit
+//   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }
+const KEY = 'braintrain.save';
+const ANSWER_MS = 2500;
+const SAVE_MS = 400;
+const BUZZ = { light: 10, success: [14, 40, 22], error: [34, 50, 34] };
+
+const inside = location.hostname === '0.0.0.1';
+
+function bridge() {
+  return new Promise((done, fail) => {
+    const script = document.createElement('script');
+    script.src = '/_framework/hybridwebview.js';
+    script.onload = done;
+    script.onerror = fail;
+    document.head.append(script);
+  });
+}
+
+const local = {
+  get() { try { return localStorage.getItem(KEY); } catch { return null; } },
+  set(text) { try { localStorage.setItem(KEY, text); } catch { /* private mode: play without saving */ } },
+};
+
+/** Of two copies of the progress, the one that has been written more times. */
+function newest(a, b) {
+  const age = (text) => { try { return JSON.parse(text)?.saves ?? -1; } catch { return -1; } };
+  return age(a) >= age(b) ? a : b;
+}
+
+export class Host {
+  constructor() {
+    this.inside = inside;
+    this.onBack = () => {};
+    this.onSleep = () => {};
+    this.saved = null;
+  }
+
+  /** Waits for the shell to say hello. If it never does, the page plays with its own copy of the progress. */
+  async connect() {
+    this.saved = local.get();
+    if (!inside) return this;
+    const answer = new Promise((done) => {
+      window.addEventListener('HybridWebViewMessageReceived', (event) => {
+        let message;
+        try { message = JSON.parse(event.detail.message); } catch { return; }
+        if (message.t === 'host') { this.greet(message); done(); }
+        if (message.t === 'back') this.onBack();
+        if (message.t === 'sleep') { if (message.on) this.flush(); this.onSleep(message.on); }
+      });
+      setTimeout(done, ANSWER_MS);
+    });
+    try { await bridge(); this.ready = true; this.send('hello'); await answer; } catch { this.ready = false; }
+    return this;
+  }
+
+  greet({ save, top = 0, bottom = 0, platform, version }) {
+    this.saved = newest(save ?? null, this.saved);
+    Object.assign(this, { platform, version });
+    document.documentElement.style.setProperty('--host-top', `${top}px`);
+    document.documentElement.style.setProperty('--host-bottom', `${bottom}px`);
+  }
+
+  send(t, rest = {}) {
+    if (this.ready) window.HybridWebView.SendRawMessage(JSON.stringify({ t, ...rest }));
+  }
+
+  /** Where the game keeps its progress. The page always has a copy, so nothing is lost if the shell is slow. */
+  get store() {
+    return {
+      load: () => this.saved,
+      save: (text) => {
+        local.set(text);
+        this.waiting = text;
+        this.timer ??= setTimeout(() => this.flush(), SAVE_MS);
+      },
+    };
+  }
+
+  flush() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    if (this.waiting) this.send('save', { data: this.waiting });
+    this.waiting = null;
+  }
+
+  buzz(kind) {
+    if (this.ready) { this.send('haptic', { kind }); return; }
+    try { navigator.vibrate?.(BUZZ[kind]); } catch { /* not allowed before the first gesture */ }
+  }
+
+  get haptics() { return { light: () => this.buzz('light'), success: () => this.buzz('success'), error: () => this.buzz('error') }; }
+
+  /** The share sheet of the phone, then the clipboard. Tells which one worked. */
+  async share(text) {
+    if (this.ready) { this.send('share', { text }); return 'shared'; }
+    if (navigator.share) {
+      try { await navigator.share({ text }); return 'shared'; } catch (error) { if (error.name === 'AbortError') return 'cancelled'; }
+    }
+    try { await navigator.clipboard.writeText(text); return 'copied'; } catch { /* some embedded pages forbid it */ }
+    const box = document.createElement('textarea');
+    Object.assign(box.style, { position: 'fixed', opacity: '0' });
+    box.value = text;
+    document.body.append(box);
+    box.select();
+    const ok = document.execCommand('copy');
+    box.remove();
+    return ok ? 'copied' : 'failed';
+  }
+}

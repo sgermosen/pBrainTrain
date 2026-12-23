@@ -1,0 +1,141 @@
+import { Sound } from './audio/sound.js';
+import { Game } from './engine/game.js';
+import { Host } from './host.js';
+import { showArrival } from './ui/arrival.js';
+import { BossScreen } from './ui/boss-screen.js';
+import { MapScreen } from './ui/map-screen.js';
+import { RocksScreen } from './ui/rocks-screen.js';
+import { RushScreen } from './ui/rush-screen.js';
+import { closingSheet, confirmSheet, dailySheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
+import { squash } from './ui/squash.js';
+import { TitleScreen } from './ui/title-screen.js';
+import { YardScreen } from './ui/yard-screen.js';
+
+const SETTINGS = 'braintrain.settings';
+const SCREENS = { yard: YardScreen, line: YardScreen, pairs: RushScreen, till: RushScreen, rocks: RocksScreen, boss: BossScreen };
+
+const query = new URLSearchParams(location.search);
+const root = document.getElementById('app');
+const stage = document.getElementById('stage');
+const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || null;
+
+function remember(sound) {
+  try { localStorage.setItem(SETTINGS, JSON.stringify({ music: sound.music, effects: sound.effects })); } catch { /* private mode */ }
+}
+function settings() {
+  if (query.has('mute')) return { music: false, effects: false };
+  try { return JSON.parse(localStorage.getItem(SETTINGS)) ?? {}; } catch { return {}; }
+}
+
+const host = await new Host().connect();
+const sound = new Sound(settings());
+const { haptics } = host;
+const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 } : { store: host.store });
+const deps = { api, sound, haptics, link: meta('share-link'), share: (text) => host.share(text) };
+
+/** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
+host.onBack = () => {
+  if (root.querySelector('.sheet:not(.closing)')) root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  else if (screen instanceof MapScreen || screen instanceof TitleScreen) host.send('exit');
+  else if (screen?.finished) guard(() => openMap())();
+  else screen?.pause();
+};
+host.onSleep = (on) => sound.sleep(on || document.hidden);
+document.addEventListener('visibilitychange', () => { if (document.hidden) host.flush(); });
+document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+document.addEventListener('keydown', () => sound.unlock(), { capture: true });
+document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
+squash(document);
+
+let screen = null;
+
+/** The next screen covers the old one before it goes away, so there is never an empty frame. */
+function show(next) {
+  const old = screen;
+  screen = next;
+  stage.append(next.element);
+  if (!old) return;
+  next.element.classList.add('come');
+  setTimeout(() => { old.unmount?.(); old.element.remove(); next.element.classList.remove('come'); }, 420);
+}
+
+const sorry = (error, title = 'No pudimos salir') => {
+  if (!error.code) console.error(error);
+  confirmSheet(root, { title, text: error.code ? error.message : 'Revisa tu conexión y vuelve a intentarlo.', yes: 'Entendido' });
+};
+
+/** Runs an action of the interface; whatever goes wrong is told to the player. */
+const guard = (action) => async (...args) => {
+  sound.tap();
+  try { return await action(...args); } catch (error) { sorry(error); return null; }
+};
+
+async function openMap(focus) {
+  const journey = await api.journey();
+  const map = new MapScreen(journey, {
+    sound, haptics,
+    onPick: guard((level) => {
+      const onRide = () => ride({ kind: 'level', level: level.number });
+      if (map.journey.active?.level === level.number) onRide(); else ticketSheet(root, { level, onRide, ...map.journey, onBuy: guard(async (item) => { const { profile } = await api.buy({ item }); sound.coin(); map.refresh(await api.journey()); return profile; }) });
+    }),
+    onDaily: guard(() => { dailySheet(root, { daily: map.journey.daily, deps, onRide: () => ride({ kind: 'daily' }) }); }),
+    onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }) }); }),
+    onWeek: guard(() => { weekSheet(root, map.journey); }),
+    onTrain: guard(async () => {
+      const { steel } = await api.train();
+      trainSheet(root, {
+        journey: map.journey, steel,
+        onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
+        onClassic: host.inside ? () => host.send('open', { what: 'classic' }) : null,
+        onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
+      });
+    }),
+  });
+  show(map);
+  await map.mount(focus);
+  return map;
+}
+
+/** After a won ride: the train runs to the station that has just opened, and a long day ends there. */
+async function goOn(run, result) {
+  const map = await openMap(run.level.number);
+  if (result.firstWin && result.next) await map.travel(run.level.number, result.next, await api.journey());
+  if (result.closing) closingSheet(root, { profile: result.profile, teaser: map.journey.teaser, onDone: () => weekSheet(root, map.journey) });
+}
+
+/** A ride from the first question to the platform. */
+const ride = guard(async (what) => {
+  const run = await api.start(what);
+  const view = new SCREENS[run.type](run, {
+    ...deps,
+    pause: ({ onClose }) => pauseSheet(root, {
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(() => openMap()),
+      onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
+    }),
+    onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
+    onArrive: (result, current) => showArrival(current, result, { ...deps, onRetry: () => ride(what), onMap: guard(() => openMap()), onNext: guard(() => goOn(run, result)) }),
+  });
+  show(view);
+  await view.mount();
+});
+
+async function boot() {
+  await document.fonts?.ready;
+  const { active, current } = await api.journey();
+  if (current === 1 && !active && !query.has('map')) {
+    const title = new TitleScreen({ onPlay: () => ride({ kind: 'level', level: 1 }) });
+    show(title);
+    await title.mount();
+  } else {
+    await openMap();
+    if (active) {
+      const back = () => ride({ kind: active.kind, level: active.level });
+      confirmSheet(root, { title: 'Dejaste un viaje a medias', text: `Tu tren sigue en ${active.title}.`, yes: 'Seguir el viaje', no: 'Ahora no', onYes: back });
+    }
+  }
+  document.getElementById('boot')?.remove();
+  host.send('drawn');
+}
+
+window.game = { api, openMap, ride, get screen() { return screen; } };
+boot();

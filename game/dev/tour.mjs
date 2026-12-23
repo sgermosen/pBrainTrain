@@ -1,0 +1,211 @@
+// Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss] | daily | rematch | train | week …
+// TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
+import { openBrowser } from '../test/browser.mjs';
+
+const [out, size = '390x844', ...specs] = process.argv.slice(2);
+const [width, height] = size.split('x').map(Number);
+const { TEXT, CALM, PORT = 5180 } = process.env;
+const HOME = `http://localhost:${PORT}/?test=7&mute`;
+const RUN = 'game.api.find(game.screen.run.runId)';
+const browser = await openBrowser();
+
+/** One page with the game open and what is needed to play it. */
+async function player(spec) {
+  const page = await browser.page({ width, height, scale: 1.5 });
+  if (CALM) await page.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  if (TEXT) await page.call('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--text', '${TEXT}'))` });
+  const taken = new Set();
+  const shot = async (name) => {
+    if (taken.has(name)) return;
+    taken.add(name);
+    await page.shot(`${out}/${width}${TEXT ? '-big' : ''}${CALM ? '-calm' : ''}-${spec.replace(/\W/g, '-')}-${name}.png`);
+  };
+  return { page, shot, has: (selector) => page.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`) };
+}
+
+const arrived = 'document.querySelector(".desk h1")';
+
+/** Yards and rides with one siding. @param miss steps to answer wrong */
+async function playYard({ page, shot, has }, miss) {
+  for (let step = 0; step < 40; step++) {
+    await page.until(`${arrived} || document.querySelector(".swatch") || (game.screen.card && game.screen.card.open) || (!game.screen.busy && game.screen.mountedOnce !== ${step})`, 60000);
+    if (await has('.desk h1')) return;
+    if (await has('.swatch')) {
+      await page.pause(400);
+      await shot('4-inspector');
+      const good = await page.evaluate(`${RUN}.visit.options.indexOf(${RUN}.visit.right)`);
+      await page.tap(`.swatch:nth-child(${good + 1})`);
+      await page.pause(500);
+      await shot('4-inspector-right');
+      await page.until('!document.querySelector(".swatch")');
+      step -= 1;
+      continue;
+    }
+    if (!await page.evaluate('Boolean(game.screen.card && game.screen.card.open)')) {
+      await page.pause(step ? 350 : 700);
+      await shot(`2-yard-${step}`);
+      // What a rival brings back, then what the order asks for, then the first siding.
+      const lane = await page.evaluate(`(() => { const { lanes, order } = game.screen.state; const open = (kind) => order.some((s) => !s.full && s.kind === kind); const rank = ([w]) => !w ? 9 : w.free || w.again ? 0 : w.chest && open('chest') ? 1 : open(w.topic) ? 2 : 3; return lanes.map((l, i) => [rank(l), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1]; })()`);
+      await page.tap(`.siding:nth-child(${lane + 1})`);
+      await page.until('game.screen.card && game.screen.card.open');
+    }
+    const last = await page.evaluate('Boolean(game.screen.state.lastStop)');
+    await page.pause(200);
+    await shot(last ? '6-last-stop' : `3-card-${Math.min(step, 3)}`);
+    const right = await page.evaluate(`(() => { const run = ${RUN}; const wagon = run.lastStop ?? run.yard.lanes[game.screen.lane][0]; return run.seats[wagon.id].order.indexOf(0); })()`);
+    const wrong = miss(step, last);
+    // The fact stays on the screen until this script lets it go, so a slow machine cannot miss it.
+    await page.evaluate('(() => { const c = game.screen.card, tell = c.tell.bind(c); c.tell = (...a) => Promise.all([tell(...a), new Promise((r) => { window.release = r; })]); })()');
+    await page.tap(`.option[data-i="${wrong ? (right + 1) % 4 : right}"]`);
+    await page.until('document.querySelector(".fact, .why .btn")', 20000);
+    await page.pause(wrong ? 500 : 420);
+    const gold = await page.evaluate('Boolean(game.screen.state.train.at(-1)?.gold)');
+    await shot(wrong ? '5-wrong' : gold ? '5-gold' : '5-right');
+    if (gold) { await page.pause(900); await shot('5-gold-2'); }
+    if (wrong) await page.tap('.why .btn'); else { await page.evaluate('window.release()'); await page.pause(300); await page.evaluate('document.querySelector(".fact")?.closest(".card").dispatchEvent(new PointerEvent("pointerdown"))'); }
+    await page.until(`${arrived} || !document.querySelector(".fact, .why")`, 20000);
+  }
+}
+
+async function playRush({ page, shot }, miss) {
+  await page.until('game.screen.options && !game.screen.locked', 30000);
+  await page.evaluate('game.screen.rules = { ...game.screen.rules, right: 1100, wrong: 1700 }');
+  for (let step = 0; step < 40; step++) {
+    await page.until(`${arrived} || game.screen.over || (!game.screen.locked && game.screen.step === ${step})`, 20000);
+    if (await page.evaluate('Boolean(game.screen.over)')) break;
+    await shot(`2-rush-${step < 13 ? Math.min(step, 1) : 13}`);
+    const right = await page.evaluate(`game.screen.run.rounds[${step}].right`);
+    const wrong = miss(step);
+    await page.tap(`.rush-option:nth-child(${(wrong ? right + 1 : right) % await page.evaluate('game.screen.options.length') + 1})`);
+    await page.pause(250);
+    await shot(wrong ? '3-wrong' : '3-right');
+  }
+}
+
+async function playRocks({ page, shot }, miss) {
+  const waves = await page.evaluate('game.screen.run.rounds.length');
+  for (let wave = 0; wave < waves; wave++) {
+    await page.until(`${arrived} || (game.screen.wave === ${wave} && !game.screen.locked && document.querySelector(".rock"))`, 30000);
+    await page.pause(900);
+    await shot(`2-rocks-${wave}`);
+    const rocks = await page.evaluate(`game.screen.run.rounds[${wave}].rocks.map((r) => r.hit)`);
+    const order = rocks.map((hit, i) => [hit, i]).filter(([hit]) => hit);
+    if (miss(wave)) order.unshift([false, rocks.indexOf(false)]);
+    for (const [n, [hit, i]] of order.entries()) {
+      await page.tap(`.rock:nth-child(${i + 1})`);
+      await page.pause(120);
+      await shot(hit ? '3-crack' : '3-wrong');
+      if (n === 2) await shot('3-half');
+    }
+  }
+}
+
+async function playBoss({ page, shot }, miss) {
+  await page.until('document.querySelector(".boss-answers .btn")', 30000);
+  await page.pause(500);
+  await shot('1-hello');
+  await page.tap('.boss-answers .btn');
+  for (let step = 0; step < 12; step++) {
+    await page.until(`${arrived} || (!game.screen.locked && game.screen.state.step === ${step} && document.querySelector(".verdict, .boss-answers .option"))`, 30000);
+    if (await page.evaluate(`Boolean(${arrived})`)) return;
+    await page.pause(350);
+    const big = await page.evaluate('game.screen.state.big');
+    await shot(big ? '2-four' : '2-claim');
+    const answer = await page.evaluate(`(() => { const { said } = ${RUN}; return said.length > 1 ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1; })()`);
+    const wrong = miss(step);
+    await page.tap(`.boss-answers > :nth-child(${(wrong ? (answer + 1) % (big ? 4 : 2) : answer) + 1})`);
+    await page.until('document.querySelector(".boss-answers .btn")', 20000);
+    await page.pause(350);
+    await shot(wrong ? '3-fooled' : big ? '3-four-right' : '3-caught');
+    await page.tap('.boss-answers .btn');
+  }
+}
+
+async function play(me, { miss = () => false } = {}) {
+  const { page, shot } = me;
+  await page.until('game.screen.run && document.querySelector(".play")', 45000);
+  const type = await page.evaluate('game.screen.run.type');
+  await { yard: playYard, line: playYard, pairs: playRush, till: playRush, rocks: playRocks, boss: playBoss }[type](me, miss);
+  await page.until(arrived, 60000);
+  await page.pause(400);
+  await shot('7-arrival-0');
+  await page.pause(2600);
+  await shot('7-arrival');
+  if (await page.evaluate('(() => { const r = document.querySelector(".desk-roll"); if (r.scrollHeight <= r.clientHeight + 8) return false; r.scrollTop = r.scrollHeight; return true; })()')) { await page.pause(200); await shot('7-arrival-end'); }
+}
+
+const reach = (page, level, more = '') => page.evaluate(`(async () => { const p = game.api.player; for (let n = 1; n < ${level}; n++) p.levels[n] = { stars: 1 + (n % 3) }; ${more}; await game.openMap(); })()`);
+/** Facts that rivals took some days ago. */
+const debts = (n) => `const day = game.api.day(); game.api.bank.filter((q, i) => i % 41 === 0).slice(0, ${n}).forEach((q, i) => { p.facts[q.key] = { known: false, day: day - 3, rival: ['laguna', 'prisa', 'despiste', 'embuste', 'olvido'][i % 5], wins: i % 2, need: i % 5 === 3 ? 3 : 2, missDay: day - 3 - i, dueDay: day - 1, steelDay: null }; })`;
+
+async function tour(spec) {
+  const me = await player(spec);
+  const { page, shot } = me;
+  const [name, mode] = spec.split(':');
+  const miss = { lose: () => true, miss: (step, last) => step === 1 && !last, last: (step, last) => !last && step < 3 }[mode];
+  try {
+    if (name === 'first') {
+      await page.goto(HOME);
+      await page.until('document.querySelector(".title .btn")');
+      await page.pause(1600);
+      await shot('0-title');
+      await page.tap('.title .btn');
+      await play(me, { miss });
+      await page.tap('.cta .btn.sun');
+      await page.pause(3800);
+      await shot('8-map-after');
+      return;
+    }
+    await page.goto(`${HOME}&map`);
+    await page.until('document.querySelector(".node.now")');
+    if (['daily', 'rematch', 'week'].includes(name)) {
+      await reach(page, 6, name === 'daily' ? '' : `${debts(name === 'week' ? 3 : 7)}; for (const d of [0, 1, 3]) p.days.push(day - d)`);
+      await page.pause(900);
+      await shot('1-map');
+      await page.tap({ daily: '.extra.daily', rematch: '.extra.rematch', week: '.today' }[name]);
+      await page.until('document.querySelector(".sheet")');
+      await page.pause(500);
+      await shot('2-sheet');
+      if (name === 'week') return;
+      await page.tap('.sheet .btn.sun');
+      await play(me, { miss: miss ?? ((step) => step === 2) });
+      await page.tap('.cta .btn.sun');
+      await page.pause(1200);
+      await shot('8-map-after');
+    } else if (name === 'train') {
+      await reach(page, 6, `p.coins = 460; p.gold = 4; ${debts(6)}; game.api.bank.filter((q, i) => i % 53 === 7).slice(0, 5).forEach((q, i) => { p.facts[q.key] = { known: true, day: day - i, rival: null, wins: 2, need: 2, missDay: day - 12, dueDay: null, steelDay: day - i }; })`);
+      await page.pause(900);
+      await page.tap('.me');
+      await page.until('document.querySelector(".sheet.train")');
+      await page.pause(500);
+      await shot('1-train');
+      await page.evaluate('document.querySelector(".sheet.train").scrollTop = 9999');
+      await page.pause(200);
+      await shot('2-train-end');
+    } else {
+      if (name !== '1') await reach(page, Number(name));
+      await page.pause(900);
+      await shot('1-map');
+      await page.tap('.dock .btn');
+      await page.until('document.querySelector(".sheet.ticket")');
+      await page.pause(500);
+      await shot('1-ticket');
+      await page.tap('.sheet .btn.sun');
+      await play(me, { miss });
+      if (mode !== 'lose') { await page.tap('.cta .btn.sun'); await page.pause(3800); await shot('8-map-after'); }
+    }
+  } catch (error) {
+    await page.shot(`${out}/${width}-${spec.replace(/\W/g, '-')}-FAILED.png`).catch(() => {});
+    throw error;
+  } finally {
+    const scrolled = await page.evaluate('[...(window.scrolledTo ?? [])].join(" ")').catch(() => '');
+    console.log(spec, 'page errors:', page.errors.length ? page.errors : 'none', scrolled ? `| out of sight: ${scrolled}` : '');
+    await page.close();
+  }
+}
+
+await Promise.all((specs.length ? specs : ['first']).map(async (spec) => {
+  try { await tour(spec); console.log(spec, 'ok'); } catch (error) { console.log(spec, 'FAILED', error.message); process.exitCode = 1; }
+}));
+await browser.close();

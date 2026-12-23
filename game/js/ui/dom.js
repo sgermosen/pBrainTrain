@@ -1,0 +1,92 @@
+/** Creates an element. Strings become text nodes, so data can never inject markup; `svg` takes our own art. */
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === 'svg') el.innerHTML = value;
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else if (key === 'style') for (const [k, v] of Object.entries(value)) el.style.setProperty(k, v);
+    else if (key === 'class') el.className = value;
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+export const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+export const nextFrame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Restarts a CSS animation class. */
+export function pulse(el, name) {
+  el.classList.remove(name);
+  void el.offsetWidth;
+  el.classList.add(name);
+}
+
+const boxOf = (place) => (place instanceof Element ? place.getBoundingClientRect() : place);
+
+/** Sends a copy of some art from one place of the screen to another, along an arc. Places are elements or boxes. */
+export async function fly(root, art, from, to, { ms = 440, lift = 70 } = {}) {
+  if (reducedMotion()) return;
+  const [a, b, r] = [boxOf(from), boxOf(to), root.getBoundingClientRect()];
+  const el = h('span', { class: 'flying', svg: art, style: { width: `${b.width}px`, height: `${b.height}px` } });
+  const move = (x, y, scale) => `translate(${x - r.left - b.width / 2}px, ${y - r.top - b.height / 2}px) scale(${scale})`;
+  const [x0, y0, x1, y1] = [a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2];
+  root.append(el);
+  await el.animate([
+    { transform: move(x0, y0, a.width / b.width), easing: 'cubic-bezier(.3, .6, .6, 1)' },
+    { transform: move((x0 + x1) / 2, Math.min(y0, y1) - lift, 1.15), offset: 0.55, easing: 'cubic-bezier(.5, 0, .8, .5)' },
+    { transform: move(x1, y1, 1) }], { duration: ms }).finished.catch(() => {});
+  el.remove();
+}
+
+const live = () => document.getElementById('live');
+/** Says something to screen readers. */
+export const announce = (text) => { const el = live(); if (el) { el.textContent = ''; el.textContent = text; } };
+
+export const number = (n) => new Intl.NumberFormat('es-DO').format(n);
+
+/** Counts from one number to another on an element. */
+export function countUp(el, from, to, ms = 700, format = number) {
+  if (reducedMotion() || from === to) { el.textContent = format(to); return Promise.resolve(); }
+  const start = performance.now();
+  return new Promise((done) => {
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / ms);
+      el.textContent = format(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
+      if (t < 1) requestAnimationFrame(tick); else done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+/** Traps the focus inside a sheet and gives it back when it closes. */
+export function openSheet(root, sheet, { onClose } = {}) {
+  const before = document.activeElement;
+  const shade = h('div', { class: 'shade' });
+  const close = () => {
+    shade.remove();
+    sheet.classList.add('closing');
+    setTimeout(() => sheet.remove(), reducedMotion() ? 0 : 200);
+    root.removeEventListener('keydown', keys);
+    if (before && document.contains(before)) before.focus({ preventScroll: true });
+    onClose?.();
+  };
+  const keys = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key !== 'Tab') return;
+    const items = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];
+    if (!items.length) return;
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); items[0].focus(); }
+  };
+  shade.addEventListener('click', close);
+  root.addEventListener('keydown', keys);
+  root.append(shade, sheet);
+  sheet.querySelector('[data-focus]')?.focus({ preventScroll: true });
+  return close;
+}

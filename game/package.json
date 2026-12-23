@@ -1,0 +1,9 @@
+{
+  "name": "braintrain-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node dev/serve.mjs",
+    "test": "node --test test/"
+  }
+}

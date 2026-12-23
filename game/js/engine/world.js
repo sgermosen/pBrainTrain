@@ -1,0 +1,53 @@
+// Costa de Coco, station by station. Each one brings a single new thing. The boards were chosen with bots
+// (game/dev/bots.mjs) and test/world.test.js guards them: coal is the fewest questions of a flawless run plus the
+// spare, taking what the order asks for is enough to arrive, and thinking ahead is what earns the stars.
+//
+// lanes: wagons of each siding, front first (shorthand in core/yard.js). bag: what refills them.
+// ask: difficulty of the questions, 1 to 5. brave: a hard station, and it says so. inspector: Don Soleno comes.
+export const STATIONS = [
+  // Three of the same topic: the first golden wagon arrives before the first minute is over.
+  { number: 1, title: 'Boca de Coco', type: 'yard', ask: 1, coal: 5, spare: 2, need: { any: 3 }, lanes: ['S S S M W'],
+    says: ['chispa', 'Toca el vagón y responde. Así de fácil.', '¡Eres de los míos!'] },
+  { number: 2, title: 'Playa Acertijo', type: 'yard', ask: 1, coal: 6, spare: 2, need: { any: 4 }, lanes: ['S D M W', 'M W S D'],
+    says: ['tata', 'Mándame cuatro, mi amor, de lo que aparezca.', '¡Ay, qué rápido! Ven acá, que te sirvo un plato.'] },
+  { number: 3, title: 'El Cruce', type: 'yard', ask: 1, coal: 7, spare: 2, need: { musica: 3, any: 2 }, lanes: ['M M S D', 'M S D W', 'W M D S'],
+    says: ['guirero', 'Tres de Música seguidos, que se me enfría la fiesta.', '¡Ahora sí hay fiesta! ¡Suelta la güira!'] },
+  { number: 4, title: 'Paso de la Brisa', type: 'rocks', waves: 3, picks: 3,
+    says: ['soleno', 'Se cayó medio cerro. Quita solo lo que yo te diga.', 'Vía despejada. Lo anoto en mi libreta.'] },
+  { number: 5, title: 'Puerto Refrán', type: 'yard', ask: 1, coal: 8, spare: 2, need: { palabras: 3, sabor: 2 }, lanes: ['P P M S', 'S M W S', 'P M W W'], bag: 'P S M P S W', inspector: true,
+    says: ['refran', 'Palabra dada, palabra cargada.', 'A buen maquinista, pocas palabras bastan.'] },
+  { number: 6, title: 'Cayo Cuentas', type: 'till', goal: 8, seconds: 45, marks: [10, 12],
+    says: ['cajera', 'Aquí se cobra rápido. ¿Cuánto es?', '¿Y si te quedas con el turno de la tarde?'] },
+  { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['M S M M', 'S M S M', 'S M M S'], bag: 'M S M W M S', inspector: true,
+    says: ['diva', 'Yo solo viajo en vagón de oro, cariño.', 'Por fin alguien con clase.'] },
+  { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 1.6, coal: 7, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['D D S D', 'S D2 S W', 'W W D2 D'], bag: 'D W D S D',
+    says: ['manager', 'Cinco de Deporte y dos de Mundo, que hoy juega la selección.', '¡Jonrón! Te quiero en mi equipo.'] },
+  { number: 9, title: 'Expreso del Faro', type: 'pairs', goal: 10, seconds: 60, marks: [13, 16],
+    says: ['farero', 'Sesenta segundos. Después apago la luz.', 'Llegaste a tiempo. Ahora sí, a dormir.'] },
+  { number: 10, title: 'Cueva del Pirata', type: 'yard', ask: 1.2, coal: 8, spare: 2, need: { chest: 2 }, lanes: ['S M Wg D', 'M W S D', 'D S Mg W'], bag: 'S M D W', inspector: true,
+    says: ['pirata', 'Dos cofres. No mires dentro, que es mi merienda.', '¡Mis galletas! Digo… ¡mi tesoro!'] },
+  { number: 11, title: 'El Faro', type: 'yard', brave: true, ask: 1.6, coal: 6, spare: 1, need: { mundo: 3, musica: 3 }, lanes: ['W W S S', 'M W S W', 'W W2 M M'], bag: 'W M W M S', inspector: true,
+    says: ['capitana', 'Tres de Mundo y tres de Música, y así no me duermo en la guardia.', '¡A la orden! Guardia salvada.'] },
+  { number: 12, title: 'Gran Estación', type: 'boss', boss: 'embuste', win: 6, lose: 3, rounds: 10,
+    says: ['embuste', 'Yo nunca miento. Esa fue la primera.', 'Me voy… pero yo también gané, ¿eh?'] },
+];
+
+/** The same five questions for everybody, once a day. One of them, the player chooses which, counts as two. */
+export const DAILY = { title: 'Expreso del día', questions: 5, points: 6, hardest: 3 };
+
+/** Up to this station the sidings say why their wagon is a good choice; after that, choosing is the game. */
+export const HINTS_UNTIL = 4;
+
+/** Rides of a good day: a new station, a rematch or the daily express. */
+export const DAY_GOAL = 3;
+/** After this many the game itself says that it is enough for today. */
+export const DAY_LIMIT = 5;
+
+/** Each tool arrives as a gift with the problem that it solves. */
+export const TOOLS_FROM = { whistle: { station: 5, gift: 3 }, brake: { station: 8, gift: 2 }, shunt: { station: 10, gift: 2 } };
+export const TOOLS_PER_RUN = 2;
+export const PRICES = { whistle: 60, brake: 80, shunt: 50 };
+export const PAINTS = [
+  { key: 'uva', name: 'Uva', price: 0 }, { key: 'fresa', name: 'Fresa', price: 150 }, { key: 'menta', name: 'Menta', price: 250 },
+  { key: 'mango', name: 'Mango', price: 400 }, { key: 'cielo', name: 'Cielo', price: 600 }, { key: 'noche', name: 'Medianoche', price: 900 },
+];

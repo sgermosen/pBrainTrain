@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { chain, missing, openYard, perfectRun, shunt, standing, starsFor, take } from '../js/core/yard.js';
+
+const yard = (over = {}) => openYard({ lanes: ['M M M S', 'S D S', 'W M D'], coal: 7, spare: 2, need: { musica: 3, any: 2 }, ...over });
+const fronts = (state) => state.lanes.map((lane) => lane[0]?.topic);
+
+test('a question burns one coal, right or wrong', () => {
+  assert.equal(take(yard(), 0, true).coal, 6);
+  assert.equal(take(yard(), 0, false).coal, 6);
+});
+
+test('the order takes a wagon for its topic first, then for a free slot', () => {
+  let state = take(yard(), 1, true); // sabor has no slot of its own
+  assert.deepEqual(state.order.map((s) => s.full), [false, false, false, true, false]);
+  state = take(state, 0, true);
+  assert.deepEqual(state.order.map((s) => s.full), [true, false, false, true, false]);
+});
+
+test('three of a topic in a row melt into gold and give a coal back', () => {
+  let state = yard();
+  for (let i = 0; i < 3; i++) state = take(state, 0, true);
+  assert.equal(state.coal, 7 - 3 + 1);
+  assert.deepEqual(state.train, [{ topic: 'musica', gold: true }]);
+  assert.equal(chain(state.train), 0);
+});
+
+test('a miss in between does not break the row, another topic does', () => {
+  let state = take(take(yard({ lanes: ['M M M M', 'S S S', 'W W W'] }), 0, true), 1, false);
+  state = take(take(state, 0, true), 0, true);
+  assert.equal(state.train.filter((w) => w.gold).length, 1);
+  let mixed = take(take(yard(), 0, true), 1, true);
+  mixed = take(take(mixed, 0, true), 0, true);
+  assert.equal(mixed.train.filter((w) => w.gold).length, 0);
+});
+
+test('a double wagon counts as two for the order and for gold', () => {
+  const state = take(take(yard({ lanes: ['M2 S S', 'M S S', 'S S S'] }), 0, true), 1, true);
+  assert.equal(state.train.length, 1);
+  assert.equal(state.train[0].gold, true);
+  assert.equal(state.order.filter((s) => s.full).length, 3);
+  assert.equal(state.coal, 6);
+});
+
+test('a missed wagon comes back to the front of its siding after exactly two other questions, for its full value', () => {
+  let state = take(yard(), 0, false, { rival: 'prisa' });
+  const lost = state.away[0].wagon.id;
+  assert.equal(state.away[0].turns, 2);
+  state = take(state, 1, true);
+  assert.notEqual(state.lanes[0][0].id, lost);
+  state = take(state, 2, true);
+  assert.equal(state.lanes[0][0].id, lost);
+  assert.equal(state.lanes[0][0].rival, 'prisa');
+  assert.equal(state.away.length, 0);
+  const before = state.order.filter((s) => s.full).length;
+  assert.equal(take(state, 0, true).order.filter((s) => s.full).length, before + 1);
+});
+
+test('a wagon taken back from a rival burns no coal and fits anywhere, only when it is right', () => {
+  const debt = yard({ need: { musica: 1 } });
+  Object.assign(debt.lanes[1][0], { free: true, wild: true });
+  const won = take(debt, 1, true);
+  assert.deepEqual([won.coal, standing(won)], [7, 'won'], 'sabor has filled the place of musica');
+  const lost = take(debt, 1, false);
+  assert.equal(lost.coal, 6);
+  assert.deepEqual([lost.away[0].wagon.free, lost.away[0].wagon.wild], [false, false]);
+});
+
+test('chests are dug out from behind', () => {
+  let state = openYard({ lanes: ['S Mg', 'D Sg', 'W W'], coal: 8, spare: 2, need: { chest: 2 } });
+  assert.equal(missing(state), 2);
+  for (const lane of [0, 0, 1, 1]) state = take(state, lane, true);
+  assert.equal(standing(state), 'won');
+});
+
+test('the last chance needs one single piece missing, no coal and something missed', () => {
+  const short = openYard({ lanes: ['M M M M', 'S S S', 'W W W'], coal: 3, spare: 1, need: { any: 3 } });
+  let state = take(take(take(short, 0, true), 1, true), 2, false);
+  assert.equal(standing(state), 'last');
+  assert.equal(standing({ ...state, saved: true }), 'lost');
+  state = take(take(take(short, 0, true), 1, false), 2, false);
+  assert.equal(standing(state), 'lost');
+  const careless = openYard({ lanes: ['S S S', 'S S S', 'M M M'], coal: 2, spare: 1, need: { musica: 3 } });
+  assert.equal(standing(take(take(careless, 0, true), 2, true)), 'lost', 'choosing badly earns no second chance');
+});
+
+test('stars follow the coal that is left', () => {
+  assert.deepEqual([3, 2, 1, 0].map((coal) => starsFor({ coal, spare: 2 })), [3, 3, 2, 1]);
+  assert.deepEqual([1, 0].map((coal) => starsFor({ coal, spare: 1 })), [3, 2]);
+  assert.equal(starsFor({ coal: 5, spare: 2, saved: true }), 1);
+});
+
+test('the shunt sends the front wagon to the end and costs nothing', () => {
+  const state = shunt(yard(), 1);
+  assert.deepEqual(fronts(state), ['musica', 'deporte', 'mundo']);
+  assert.equal(state.coal, 7);
+  assert.equal(state.lanes[1].at(-1).topic, 'sabor');
+});
+
+test('sidings are refilled up to three wagons', () => {
+  const refill = (id) => ({ id, topic: 'deporte', double: false, chest: false });
+  let state = yard({ lanes: ['M M M', 'S S S', 'W W W'] });
+  for (let i = 0; i < 3; i++) state = take(state, 0, true, { refill });
+  assert.equal(state.lanes[0].length, 3);
+  assert.equal(new Set(state.lanes.flat().map((w) => w.id)).size, 9);
+});
+
+test('playing never changes the state it was given', () => {
+  const state = yard();
+  const copy = structuredClone(state);
+  take(state, 0, true);
+  take(state, 0, false);
+  shunt(state, 0);
+  assert.deepEqual(state, copy);
+});
+
+test('a flawless run uses gold when it can', () => {
+  assert.equal(perfectRun({ lanes: ['M M S', 'M S', 'S'], spare: 0, need: { musica: 3, any: 2 } }), 5);
+  assert.equal(perfectRun({ lanes: ['D2 D', 'S S', 'W W'], spare: 0, need: { deporte: 3 } }), 2);
+});
