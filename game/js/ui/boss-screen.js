@@ -78,7 +78,7 @@ export class BossScreen extends Stage {
     this.buttons[choice].classList.add('chosen');
     const [feedback] = await Promise.all([this.send(() => api.judge(this.run.runId, step, choice)), wait(420)]);
     if (this.gone || !feedback) return;
-    const { wasCorrect, answer, lie, why, state, result } = feedback;
+    const { wasCorrect, answer, lie, truth, why, state, result } = feedback;
     this.state = state;
     this.buttons.forEach((el, i) => { el.classList.add(i === answer ? 'right' : i === choice ? 'wrong' : 'dim'); el.disabled = true; });
     this.pull();
@@ -89,8 +89,8 @@ export class BossScreen extends Stage {
     else { sound.wrong(); haptics.error(); this.scene.shake = 1; setTimeout(() => sound.rival('embuste'), 500); }
     const verdict = big ? (wasCorrect ? '¡Esa era la mentira!' : 'La mentira era la verde') : lie ? '¡Era embuste!' : 'Era verdad';
     this.bubble.className = `boss-bubble ${wasCorrect ? 'good' : 'bad'}`;
-    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), h('p', {}, why), h('small', {}, wasCorrect ? `—${GROANS[step % GROANS.length]}` : `—${GLOATS[step % GLOATS.length]}`));
-    announce(`${wasCorrect ? 'Correcto' : 'Te engañó'}. ${verdict}. ${why}`);
+    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), ...(lie ? [h('p', { class: 'boss-truth' }, truth)] : []), h('p', {}, why), h('small', {}, wasCorrect ? `—${GROANS[step % GROANS.length]}` : `—${GLOATS[step % GLOATS.length]}`));
+    announce(`${wasCorrect ? 'Correcto' : 'Te engañó'}. ${verdict}. ${lie ? truth : ''} ${why}`);
     await new Promise((done) => {
       const next = h('button', { class: 'btn sun big', onclick: () => { sound.tap(); done(); } }, result ? (result.won ? '¡A la estación!' : 'Seguir') : 'Que siga hablando');
       setTimeout(() => { if (!this.gone) { this.answers.append(next); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); } }, reducedMotion() ? 100 : 500);

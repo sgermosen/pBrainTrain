@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -191,6 +191,22 @@ async function tour(spec) {
       await page.tap('.cta .btn');
       await page.pause(1200);
       await shot('8-map-after');
+    } else if (name === 'sheets') {
+      await reach(page, 6, `p.coins = 90; p.teaser = { key: 'mundo-cholula-cerro', day: game.api.day() }; ${debts(9)}; for (const d of [0, 1, 3]) p.days.push(day - d); p.today = { day, rides: 5, learned: 14, recovered: 2 }`);
+      const open = {
+        pause: `s.pauseSheet(root, { sound: { music: true, effects: false, tap() {} }, keeps: true, onRestart() {}, onExit() {}, onSettings() {} })`,
+        closing: `s.closingSheet(root, { profile: j.profile, teaser: j.teaser, onDone() {}, onStay() {} })`,
+        broken: `s.confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' })`,
+        halfway: `s.confirmSheet(root, { title: 'Dejaste un viaje a medias', text: 'Tu tren sigue en Pozo del Trueque.', yes: 'Seguir el viaje', no: 'Ahora no' })`,
+        tools: `s.ticketSheet(root, { ...j, level: { ...j.levels[7], news: { tool: 'brake', gift: 2 } }, onRide() {}, onBuy: async () => null })`,
+      };
+      for (const [key, code] of Object.entries(open)) {
+        await page.evaluate(`(async () => { const s = await import('/js/ui/sheets.js'); const root = document.getElementById('app'); const j = await game.api.journey(); ${code}; })()`);
+        await page.pause(600);
+        await shot(key);
+        await page.evaluate("document.querySelector('.sheet:not(.closing)').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+        await page.until("!document.querySelector('.sheet')");
+      }
     } else if (name === 'train') {
       await reach(page, 6, `p.coins = 460; p.gold = 4; ${debts(6)}; game.api.bank.filter((q, i) => i % 53 === 7).slice(0, 5).forEach((q, i) => { p.facts[q.key] = { known: true, day: day - i, rival: null, wins: 2, need: 2, missDay: day - 12, dueDay: null, steelDay: day - i }; })`);
       await page.pause(900);

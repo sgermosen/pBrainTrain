@@ -5,7 +5,7 @@ import { isCheck, isDue, isNew, learn, rivalFor } from '../core/memory.js';
 import { hash, pick, seeded, shuffled } from '../core/random.js';
 import { missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
-import { CLAIMS, PAIRS, QUESTIONS, ROCKS } from './content.js';
+import { PAIRS, QUESTIONS, ROCKS } from './content.js';
 import { packLine, packOne, pointsOf, unpack } from './dare.js';
 import { planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
@@ -171,7 +171,7 @@ export class Game {
     if (station.type === 'pairs') return { ...base, rounds: pairsFor(PAIRS, this.random) };
     if (station.type === 'rocks') return { ...base, rounds: rocksFor(ROCKS, this.random, station.waves) };
     if (station.type === 'till') return { ...base, rounds: tillFor(this.random) };
-    if (station.type === 'boss') return this.nextClaims({ ...base, step: 0, rope: 0, wrong: 0, used: [], missed: [], marks: [] });
+    if (station.type === 'boss') return this.nextClaims({ ...base, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
 
     this.arm(number);
     const { missed = [], stars } = this.player.levels[number] ?? {};
@@ -490,7 +490,9 @@ export class Game {
     const now = learn(before, { right, helped, day: today, rival });
     facts[key] = now;
     const steel = recovered && now.known;
-    if (steel) run.coins += COINS.steel;
+    // Paid at once: whoever leaves the run halfway keeps what they took back.
+    if (recovered) this.today().recovered += 1;
+    if (steel) { run.coins += COINS.steel; this.player.coins += COINS.steel; }
     run.log.push({ key, right, recovered });
     return { rival, recovered, steel, wins: now.wins, need: now.need };
   }
@@ -531,9 +533,13 @@ export class Game {
 
   /* ---------- Don Embuste ---------- */
 
+  /** The fight is a review in disguise: first what the player has missed, then what they have met, then easy news. */
   nextClaims(run) {
     const big = run.step % 4 === 3;
-    const said = claimsFor(CLAIMS, this.random, { big, heard: this.player.heard, used: run.used });
+    const { facts, heard } = this.player;
+    const said = claimsFor(this.bank.filter((q) => q.claim && (facts[q.key] || q.difficulty < 4)), this.random, {
+      big, heard, used: run.used, rank: (key) => (facts[key]?.rival ? 0 : facts[key] ? 1 : 2),
+    });
     const lie = said.find((c) => c.lie)?.key;
     if (lie) this.player.heard = [...this.player.heard.filter((key) => key !== lie), lie];
     return Object.assign(run, { big, said, used: [...run.used, ...said.map((c) => c.key)] });
@@ -552,18 +558,27 @@ export class Game {
     const { win: pull, lose: slack, rounds } = STATIONS[run.number - 1];
     const answer = run.big ? run.said.findIndex((c) => c.lie) : run.said[0].lie ? 0 : 1;
     const right = choice === answer;
-    const { why, lie } = run.said[run.big ? answer : 0];
+    const { key, lie } = run.said[run.big ? answer : 0];
+    const { claim, why } = this.byKey.get(key);
     run.rope += right ? (run.big ? 2 : 1) : -1;
-    if (!right) { run.wrong += 1; run.missed.push(run.said[run.big ? answer : 0].key); }
+    if (!right) { run.wrong += 1; this.believe(run, key); }
     run.marks.push(right);
     run.step += 1;
     if (run.rope >= pull) run.status = 'won';
     else if (run.rope <= -slack || run.step >= rounds) run.status = 'lost';
-    const feedback = { step, wasCorrect: right, answer, lie, why };
+    const feedback = { step, wasCorrect: right, answer, lie, truth: claim.truth, why };
     if (run.status === 'active') this.nextClaims(run); else feedback.result = this.settle(run);
     feedback.state = this.openBoss(run);
     run.last = feedback;
     return this.net(feedback);
+  }
+
+  /** What he makes the player believe leaves with him, and comes back on another day like any other miss. */
+  believe(run, key) {
+    const { facts } = this.player;
+    if (!facts[key]) this.today().learned += 1;
+    facts[key] = learn(facts[key], { right: false, day: this.day(), rival: 'embuste' });
+    run.log.push({ key, right: false, recovered: false });
   }
 
   /* ---------- Endings ---------- */
@@ -600,7 +615,7 @@ export class Game {
     const stars = this.starsOf(run);
     const before = p.levels[run.number]?.stars ?? 0;
     const firstWin = won && run.kind === 'level' && !before;
-    let coins = run.coins ?? 0;
+    let coins = 0;
     if (run.kind === 'level') {
       const wrong = [...new Set((run.log ?? []).filter((a) => !a.right).map((a) => a.key))];
       if (won) {
@@ -619,14 +634,13 @@ export class Game {
     if (!p.days.includes(this.day())) p.days = [...p.days, this.day()].slice(-400);
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
-    today.recovered += recovered;
     if (run.kind !== 'one') p.lastKind = run.kind;
     const counts = five || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY) || (won && run.kind === 'level' && STATIONS.every((s) => p.levels[s.number]?.stars));
     if (counts) today.rides += 1;
     if (today.rides >= DAY_GOAL && p.teaser?.day !== this.day()) p.teaser = this.promise();
 
     run.result = {
-      kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins, firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
+      kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins: coins + (run.coins ?? 0), firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
       marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.type !== 'yard' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
       next: won && run.kind === 'level' && run.number < STATIONS.length ? run.number + 1 : null, profile: this.profile(),
@@ -636,7 +650,6 @@ export class Game {
 
   /** What the player takes home from this run, what they missed first. */
   takeaways(run) {
-    if (run.type === 'boss') return CLAIMS.filter((c) => run.missed.includes(c.key)).map(({ topic, truth, why }) => ({ topic, text: '', right: truth, why, missed: true, recovered: false, steel: false, rival: null, dare: null }));
     const seen = new Map();
     for (const { key, right, recovered } of run.log ?? []) {
       const f = seen.get(key) ?? { missed: false, recovered: false };

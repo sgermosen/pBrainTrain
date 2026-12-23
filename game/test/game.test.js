@@ -10,10 +10,12 @@ import { STATIONS } from '../js/engine/world.js';
 const NOON = new Date(2026, 11, 23, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
 const READ = 9000;
+/** The real bank, with something for Don Embuste to say about every question. */
+const BANK = new Game().bank.map((q) => ({ ...q, claim: { truth: `Es verdad ${q.key}.`, lie: `Es mentira ${q.key}.` } }));
 
 function game({ seed = 7, day = 0, ...rest } = {}) {
   const clock = { at: NOON + day * DAY };
-  const api = new Game({ seed, now: () => clock.at, ...rest });
+  const api = new Game({ seed, now: () => clock.at, questions: BANK, ...rest });
   return { api, clock, later: (days) => { clock.at += days * DAY; } };
 }
 
@@ -173,6 +175,21 @@ test('a week later the rematch turns the wagon into steel', async () => {
   feedback = await reply(api, run, run.state, 0, true);
   assert.equal(feedback.steel, true);
   assert.deepEqual([feedback.result.profile.steel, feedback.result.profile.held], [1, 0]);
+});
+
+test('whoever leaves a run halfway keeps the coins of the steel won in it, once', async () => {
+  const { api } = game();
+  const keys = api.bank.filter((q) => q.topic === 'sabor').slice(0, 2).map((q) => q.key);
+  for (const key of keys) api.player.facts[key] = { ...lose(api.day() - 8, 'laguna'), wins: 1, dueDay: api.day() };
+  const run = await api.start({ kind: 'rematch' });
+  const { state, steel } = await reply(api, run, run.state, 0, true);
+  assert.equal(steel, true);
+  const { profile } = await api.abandon(run.runId);
+  assert.deepEqual([profile.coins, profile.steel, profile.today.recovered], [10, 1, 1]);
+
+  api.find(run.runId).status = 'active';
+  const { result } = await reply(api, run, state, 0, true);
+  assert.deepEqual([result.coins, result.recovered, result.profile.coins, result.profile.today.recovered], [20, 2, 20, 2]);
 });
 
 test('out of coal and one piece short, the question just learned is the last chance', async () => {
@@ -336,6 +353,52 @@ test('«Esta me ganó» carries one question, and what is not a link of ours is 
   const end = await reply(luis, one, one.state, 0, true);
   assert.deepEqual([end.result.kind, end.result.profile.today.rides, end.result.coins], ['one', 0, 0]);
   for (const text of ['', '#', '#reto=', '#esta=zzzz', '#reto=fz8.11011.1.aaaaaaaaaaaaaaaaaaaa', '#esta=<img>', `#${missed.dare}x`]) assert.equal(await luis.dare(text), null, text);
+});
+
+test('Don Embuste begins with what was missed, goes on with what was met, and leaves with what he makes you believe', async () => {
+  const { api, later } = game();
+  const keys = BANK.filter((q) => q.difficulty > 3).slice(0, 40).map((q) => q.key);
+  const missed = keys.slice(0, 3);
+  api.player.facts = Object.fromEntries(keys.map((key) => [key, missed.includes(key) ? lose(api.day(), 'laguna') : meet(api.day())]));
+  api.player.levels = Object.fromEntries(STATIONS.slice(0, -1).map((s) => [s.number, { stars: 1 }]));
+
+  const run = await api.start({ kind: 'level', level: STATIONS.length });
+  let { state } = run;
+  const said = [];
+  let last;
+  while (state.status === 'active') {
+    const now = api.find(run.runId);
+    said.push(...now.said.map((c) => c.key));
+    const answer = now.big ? now.said.findIndex((c) => c.lie) : now.said[0].lie ? 0 : 1;
+    const wrong = state.step === 1;
+    last = await api.judge(run.runId, state.step, wrong ? 1 - answer : answer);
+    if (wrong) { assert.match(last.truth, /^Es verdad/); said.believed = now.said[0].key; }
+    state = last.state;
+  }
+  assert.deepEqual([...said.slice(0, 3)].sort(), [...missed].sort(), 'what was missed goes first');
+  assert.ok(said.every((key) => keys.includes(key)), 'nothing that the player has not met');
+  const [fact] = last.result.facts;
+  assert.deepEqual([last.result.won, last.result.facts.length, fact.rival], [true, 1, 'embuste']);
+  later(1);
+  assert.ok(api.dueKeys().includes(said.believed), 'and it is in the next rematch');
+});
+
+test('a hundred fights against Don Embuste: never without a lie to tell, never one that is all truths', async () => {
+  const { api } = game({ seed: 5 });
+  api.player.levels = Object.fromEntries(STATIONS.map((s) => [s.number, { stars: 1 }]));
+  api.player.facts = Object.fromEntries(BANK.slice(0, 30).map((q) => [q.key, meet(api.day())]));
+  for (let fight = 0; fight < 100; fight++) {
+    const run = await api.start({ kind: 'level', level: STATIONS.length });
+    let { state } = run;
+    let lies = 0;
+    while (state.status === 'active') {
+      const { said, big } = api.find(run.runId);
+      assert.equal(said.filter((c) => c.lie).length, big ? 1 : Number(said[0].lie));
+      lies += said.filter((c) => c.lie).length;
+      ({ state } = await api.judge(run.runId, state.step, big ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1));
+    }
+    assert.ok(lies >= 1);
+  }
 });
 
 test('new questions in the bank change few daily rides', () => {
