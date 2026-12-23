@@ -121,9 +121,9 @@ export function perfectRun(level, limit = 9) {
   return Infinity;
 }
 
-/** The coal that would be left without one more miss, with the wagons in sight; null if they are not enough to finish. */
+/** The coal that would be left without one more miss, with the wagons in sight and the ones on their way back; null if they are not enough to finish. */
 export function coalAtBest(yard, sight = 3) {
-  let layer = [{ ...yard, away: [], lanes: yard.lanes.map((lane) => lane.slice(0, sight)) }];
+  let layer = [{ ...yard, lanes: yard.lanes.map((lane) => lane.slice(0, sight)) }];
   while (layer.length) {
     const next = new Map();
     let best = null;
@@ -135,7 +135,7 @@ export function coalAtBest(yard, sight = 3) {
         if (after.coal < 1) continue;
         // Ways that leave the same wagons, the same tail and the same order are one: the one with more coal.
         const tail = after.train.slice(-2).map((w) => (w.gold ? 'gold' : w.topic));
-        const key = [after.lanes.map((l) => l.length), tail, after.order.map((s) => Number(s.full))].join(';');
+        const key = [after.lanes.map((l) => l.map((w) => w.id)).join('/'), tail, after.order.map((s) => Number(s.full))].join(';');
         if (!(next.get(key)?.coal >= after.coal)) next.set(key, after);
       }
     }

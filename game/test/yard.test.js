@@ -128,4 +128,7 @@ test('the coal at best counts doubles, chests and the coal of the gold, and only
   assert.equal(left({ lanes: ['D Wg', 'M', 'S'], need: { mundo: 1, chest: 1 }, coal: 2 }), 0, 'the chest rides in what is asked for');
   assert.equal(left({ lanes: ['S S S W', 'M', 'D'], need: { mundo: 1 }, coal: 9 }), null, 'the fourth wagon cannot be seen');
   assert.equal(left({ lanes: ['S', 'M', 'W'], need: { any: 3 }, coal: 2 }), null);
+  const missed = take(yard({ lanes: ['S2 M W', 'D', 'P'], need: { any: 4 }, coal: 4 }), 0, false);
+  assert.equal(coalAtBest(missed), 0, 'the double that was missed comes back in time');
+  assert.equal(coalAtBest({ ...missed, away: [] }), null);
 });

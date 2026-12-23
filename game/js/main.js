@@ -47,6 +47,13 @@ async function wake() {
   if (journey.daily.day !== screen.journey.daily.day) screen.refresh(journey);
 }
 
+host.onElsewhere = () => {
+  root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
+  sound.music = sound.effects = false;
+  const title = new TitleScreen({ lead: 'Tu tren sigue en otra pestaña.', play: 'Seguir aquí', onPlay: () => location.reload() });
+  show(title);
+  title.mount();
+};
 host.onSleep = (on) => { sound.sleep(on || document.hidden); if (!on) wake(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) host.flush(); });
 document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });

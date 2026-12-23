@@ -208,6 +208,15 @@ test('out of coal and one piece short, the question just learned is the last cha
   assert.deepEqual([result.won, result.stars, result.saved], [true, 1, true]);
 });
 
+test('whoever knew everything and still fell short is told what the order was missing', async () => {
+  const { api } = game();
+  for (let n = 1; n < 7; n++) await pass(api, n);
+  const run = await api.start({ kind: 'level', level: 7 });
+  // Always right, never two of the same topic in a row while there is another one: no golden wagon.
+  const { result } = await playYard(api, run, ({ lanes, train }) => ({ lane: Math.max(0, lanes.findIndex(([w]) => w && w.topic !== train.at(-1)?.topic)), right: true }));
+  assert.deepEqual([result.won, result.wrong, result.open], [false, 0, ['gold']]);
+});
+
 test('losing costs nothing: the same station waits with what was missed at the front, and later with more coal', async () => {
   const { api } = game();
   await pass(api, 1);

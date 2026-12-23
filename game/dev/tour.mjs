@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets | tabs …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -173,6 +173,28 @@ async function tour(spec) {
       await shot('1-link');
       await page.tap('.sheet .btn.sun');
       await play(me, { miss: miss ?? (() => false), double: name === 'dare' ? 1 : null });
+      return;
+    }
+    if (name === 'tabs') {
+      // The same player in two tabs: the older one gives way, and takes the progress of the other when it is asked back.
+      const own = `http://localhost:${PORT}/?mute&map`;
+      await page.goto(own);
+      await page.until('document.querySelector(".node.now")');
+      const other = await browser.page({ width, height, scale: 1.5, beside: page });
+      await other.goto(own);
+      await other.until('document.querySelector(".node.now")');
+      await page.until('document.querySelector(".title .btn")');
+      await page.pause(900);
+      await shot('1-elsewhere');
+      await other.evaluate('(async () => { const p = game.api.player; p.levels[1] = { stars: 3 }; p.coins = 125; await game.api.journey(); })()');
+      await page.tap('.title .btn');
+      await page.until('document.querySelector(".node.now")');
+      await page.pause(900);
+      await shot('2-back');
+      const coins = await page.evaluate('game.api.player.coins');
+      if (coins !== 125) throw new Error(`The progress of the other tab was lost: ${coins} coins`);
+      await other.until('document.querySelector(".title .btn")');
+      if (other.errors.length) throw new Error(other.errors.join(' | '));
       return;
     }
     await page.goto(`${HOME}&map`);

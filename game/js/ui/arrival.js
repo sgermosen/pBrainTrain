@@ -54,10 +54,13 @@ const WON = {
   pairs: ({ right }) => `${right} aciertos antes de que se apagara la luz.`,
 };
 
+/** Whoever knew everything and still fell short needs a plan, not an answer. */
+const plan = (open) => `Las acertaste todas. ${open.includes('gold') ? 'Te faltó el oro: tres iguales, uno detrás del otro.' : open.includes('chest') ? 'Te faltó sacar los cofres: mira quién viene detrás.' : 'Elige la vía por lo que falta en el pedido.'}`;
+
 function lost({ level }, result) {
-  const { type, short, gift } = result;
+  const { type, short, gift, open, wrong } = result;
   const [title, text] = {
-    yard: () => [`Te ${short === 1 ? 'faltó' : 'faltaron'} ${plural(short, 'vagón', 'vagones')}`, short === 1 ? 'Estuviste a nada. Lo que fallaste te espera al frente, y ya sabes la respuesta.' : 'Lo que fallaste te espera al frente, y ahora ya sabes la respuesta.'],
+    yard: () => [`Te ${short === 1 ? 'faltó' : 'faltaron'} ${plural(short, 'vagón', 'vagones')}`, `${short === 1 ? 'Estuviste a nada. ' : ''}${wrong ? 'Lo que fallaste te espera al frente, y ya sabes la respuesta.' : plan(open)}`],
     boss: () => ['Don Embuste ganó esta vez', 'Las mentiras que ya oíste no las puede repetir.'],
     rocks: () => ['Se rompieron los picos', 'Aquí no hay prisa: lee cada piedra antes de tocarla.'],
     till: () => [`Te ${level.goal - result.right === 1 ? 'faltó' : 'faltaron'} ${plural(level.goal - result.right, 'cliente', 'clientes')}`, 'Redondea primero y ajusta después: es más rápido.'],

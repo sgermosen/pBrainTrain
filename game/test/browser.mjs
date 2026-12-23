@@ -56,9 +56,10 @@ export async function openBrowser() {
   };
   return {
     endpoint,
-    async page({ width = 390, height = 844, scale = 2, touch = true } = {}) {
+    /** @param beside another page, to be a second tab that shares its storage */
+    async page({ width = 390, height = 844, scale = 2, touch = true, beside = null } = {}) {
       // A context of its own: nothing is shared with other pages, and none of them is ever in the background.
-      const { browserContextId } = await send('Target.createBrowserContext');
+      const { browserContextId } = beside ?? await send('Target.createBrowserContext');
       contexts.add(browserContextId);
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -80,7 +81,7 @@ export async function openBrowser() {
         return result.value;
       };
       const page = {
-        errors, call, evaluate, pause,
+        errors, call, evaluate, pause, browserContextId,
         goto: async (url) => { await call('Page.navigate', { url }); await hurry(); await page.until('document.readyState === "complete"', 60000); },
         until: async (expression, timeout = 30000) => {
           const end = Date.now() + timeout;
