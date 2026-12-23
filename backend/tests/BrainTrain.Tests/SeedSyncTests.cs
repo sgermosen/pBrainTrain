@@ -128,21 +128,28 @@ public class SeedSyncTests
         var admin = factory.CreateClient();
         admin.DefaultRequestHeaders.Add("X-Admin-Key", AdminKey);
 
-        int editedId = 0, disabledId = 0;
+        Question first = null!;
+        int editedId = 0, disabledId = 0, replacedId = 0;
         await WithDbAsync(factory, async db =>
         {
-            editedId = (await db.Questions.SingleAsync(q => q.Text == FirstQuestionText)).Id;
+            first = await db.Questions.AsNoTracking().Include(q => q.Choices).SingleAsync(q => q.Text == FirstQuestionText);
+            editedId = first.Id;
             disabledId = (await db.Questions.OrderBy(q => q.Id).Skip(5).FirstAsync()).Id;
+            replacedId = (await db.Questions.OrderBy(q => q.Id).Skip(6).FirstAsync()).Id;
             await db.Achievements.Where(a => a.Code == "primera_partida")
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Name, "Nombre del admin"));
         });
 
-        var put = await admin.PutAsJsonAsync($"/api/admin/questions/{editedId}", new AdminQuestionRequest(
-            CategoryId: 1, QuestionType.MultipleChoice, Difficulty: 2, Text: "Texto nuevo del admin",
-            Explanation: "Explicación nueva.", FunFact: null,
-            Choices: [new AdminChoiceDto("Sí", true), new AdminChoiceDto("No", false), new AdminChoiceDto("Tal vez", false)]),
-            TestClientExtensions.Json);
-        Assert.True(put.IsSuccessStatusCode);
+        async Task<int> EditAsync(int id, List<AdminChoiceDto> choices) =>
+            (await (await admin.PutAsJsonAsync($"/api/admin/questions/{id}", new AdminQuestionRequest(
+                CategoryId: 1, QuestionType.MultipleChoice, Difficulty: 2, Text: "Texto nuevo del admin",
+                Explanation: "Explicación nueva.", FunFact: null, choices), TestClientExtensions.Json)).ReadAs<AdminQuestionDto>()).Id;
+
+        // With its own options, corrected, it is the same question. With others, one that takes its place.
+        Assert.Equal(editedId, await EditAsync(editedId,
+            first.Choices.OrderBy(c => c.SortOrder).Select(c => new AdminChoiceDto(c.Text + " (revisada)", c.IsCorrect)).ToList()));
+        Assert.NotEqual(replacedId, await EditAsync(replacedId,
+            [new AdminChoiceDto("Sí", true), new AdminChoiceDto("No", false), new AdminChoiceDto("Tal vez", false)]));
         Assert.True((await admin.DeleteAsync($"/api/admin/questions/{disabledId}")).IsSuccessStatusCode);
 
         Assert.Equal(new SeedResult(0, 0, 0, 0), await ReseedAsync(factory));
@@ -151,10 +158,11 @@ public class SeedSyncTests
         {
             var edited = await db.Questions.SingleAsync(q => q.Id == editedId);
             Assert.Equal("Texto nuevo del admin", edited.Text);
-            Assert.Equal(FirstQuestionKey, edited.SeedKey); // el PUT del admin conserva la clave
+            Assert.Equal(FirstQuestionKey, edited.SeedKey); // an edit keeps the key
             Assert.False((await db.Questions.SingleAsync(q => q.Id == disabledId)).IsActive);
+            Assert.False((await db.Questions.SingleAsync(q => q.Id == replacedId)).IsActive);
             Assert.Equal("Nombre del admin", (await db.Achievements.SingleAsync(a => a.Code == "primera_partida")).Name);
-            Assert.Equal(SeedQuestions, await db.Questions.CountAsync());
+            Assert.Equal(SeedQuestions + 1, await db.Questions.CountAsync()); // the one that took the place of another
         });
     }
 
