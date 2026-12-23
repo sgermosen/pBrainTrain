@@ -93,7 +93,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | POST | `/api/v1/focus/complete` | ✔ | Sesión de enfoque: XP simbólico (10, tope 30/día), cuenta racha |
 | GET | `/api/v1/practice/pack` | ✔ | Pack de práctica offline CON respuestas (no da XP → feedback instantáneo seguro) |
 | GET | `/api/v1/paypal/config` | — | Config pública del portal (client-id) |
-| POST | `/api/v1/duels` (`/join`, `/random`, `/mine`) | ✔ | Duelos 1v1: mismas preguntas, código de 6 letras o rival al azar; +20 XP al ganador |
+| POST | `/api/v1/duels` (`/join`, `/random`, `/mine`) | ✔ | Duelos 1v1: mismas preguntas, código de 6 letras (sale en `/mine` cuando el retador ya jugó) o rival al azar; +20 XP al ganador |
 | GET/POST | `/api/v1/quests` / `{code}/claim` | ✔ | 3 misiones diarias deterministas con cofres (contadores en la fila del usuario) |
 | GET/POST | `/api/v1/avatars` / `buy` | ✔ | Tienda de avatares premium con monedas (cosméticos, no pay-to-win) |
 | GET | `/api/v1/me/skills` | ✔ | Radar de precisión por categoría (perfil cerebral) |
@@ -154,7 +154,10 @@ petición cambió lo mismo a la vez o porque falló la base: se puede repetir ta
   al reclamar (monedas + XP). Cero tablas nuevas.
 - **Duelos 1v1 asíncronos**: mismas 7 preguntas para ambos, por código
   compartible o emparejamiento aleatorio (pool de duelos públicos). Cuestan 1
-  vida, +20 XP al ganador. La partida reutiliza el flujo del quiz.
+  vida, +20 XP al ganador. La partida reutiliza el flujo del quiz. **El retador
+  juega primero**: hasta que envía su partida nadie puede entrar, ni por código ni
+  al azar, y ni él ve el código. Si otra cuenta pudiera entrar y enviar antes,
+  recibiría las respuestas correctas y se las podría pasar.
 - **Test inicial de calibración**: 10 preguntas variadas, gratis y una sola vez;
   siembra `UserCategoryStat` (dificultad adaptativa afinada desde el minuto 1) y
   alimenta el radar de habilidades del perfil.

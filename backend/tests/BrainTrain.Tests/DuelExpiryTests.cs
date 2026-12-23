@@ -2,13 +2,11 @@ using System.Net;
 using BrainTrain.Api;
 using BrainTrain.Api.Services;
 using BrainTrain.Domain;
-using BrainTrain.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace BrainTrain.Tests;
 
-/// <summary>A5 (unidad): reglas puras de expiración y abandono.</summary>
+/// <summary>The pure rules of expiry and abandonment.</summary>
 public class DuelRulesTests
 {
     private static readonly DateTime Now = new(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc);
@@ -20,7 +18,7 @@ public class DuelRulesTests
     {
         Status = status,
         CreatedAtUtc = Now - createdAgo,
-        ChallengerUserId = 1, // un retador real (null = borró su cuenta, ver DuelDeletedPlayerRulesTests)
+        ChallengerUserId = 1, // null = deleted their account, see DuelDeletedPlayerRulesTests
         ChallengerScore = challengerScore,
         OpponentUserId = joinedAgo is null ? null : 2,
         OpponentJoinedAtUtc = joinedAgo is null ? null : Now - joinedAgo,
@@ -42,28 +40,25 @@ public class DuelRulesTests
         Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.WaitingOpponent, TimeSpan.FromMinutes(5))));
         Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.WaitingOpponent, TimeSpan.FromHours(47), challengerScore: 4)));
         Assert.Equal(DuelVerdict.Expire, Eval(Duel(DuelStatus.WaitingOpponent, TimeSpan.FromHours(49), challengerScore: 4)));
-        // El retador nunca envió y ya pasó su ventana: nadie podrá jugarlo de forma justa.
+        // The challenger can no longer submit: nobody will ever be able to join.
         Assert.Equal(DuelVerdict.Expire, Eval(Duel(DuelStatus.WaitingOpponent, TimeSpan.FromMinutes(61))));
-        Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.WaitingOpponent, Window))); // justo en el límite aún vale
+        Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.WaitingOpponent, Window))); // the limit itself is in time
     }
 
     [Fact]
     public void EnCurso()
     {
+        // The challenger always has a score here: nobody could join before.
         var created = TimeSpan.FromMinutes(90);
-        // Ambos enviaron → se completa normal.
+        // Both have submitted.
         Assert.Equal(DuelVerdict.Complete, Eval(Duel(DuelStatus.InProgress, created, 5, TimeSpan.FromMinutes(10), 3)));
-        // El rival no envió en su ventana → pierde por abandono.
+        Assert.Equal(DuelVerdict.Complete, Eval(Duel(DuelStatus.InProgress, created, 5, TimeSpan.FromMinutes(61), 3)));
+        // The rival did not submit within their window: loses.
         Assert.Equal(DuelVerdict.OpponentAbandoned, Eval(Duel(DuelStatus.InProgress, created, 5, TimeSpan.FromMinutes(61))));
-        // El retador no envió en su ventana y el rival sí → el retador pierde.
-        Assert.Equal(DuelVerdict.ChallengerAbandoned, Eval(Duel(DuelStatus.InProgress, created, null, TimeSpan.FromMinutes(30), 4)));
-        // Ninguno envió → expira sin bono.
-        Assert.Equal(DuelVerdict.Expire, Eval(Duel(DuelStatus.InProgress, created, null, TimeSpan.FromMinutes(61))));
-        // Alguien sigue dentro de su ventana → se espera.
-        Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, created, null, TimeSpan.FromMinutes(30))));
-        Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, TimeSpan.FromMinutes(30), null, TimeSpan.FromMinutes(61))));
+        // The rival still can.
         Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, created, 5, TimeSpan.FromMinutes(30))));
-        // Los duelos en curso no expiran por el plazo de espera.
+        Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, created, 5, Window)));
+        // The limit of the wait for a rival no longer matters.
         Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, TimeSpan.FromDays(3), 5, TimeSpan.FromMinutes(5))));
     }
 }
@@ -75,62 +70,47 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
 
     public DuelExpiryTests(ApiFactory factory) => _factory = factory;
 
-    private static async Task<Dictionary<int, int>> CorrectChoicesAsync(ApiFactory factory, IEnumerable<int> questionIds)
+    private static async Task<HttpClient> GuestAsync(ApiFactory factory, string? name = null)
     {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var ids = questionIds.ToArray();
-        return await db.Choices.AsNoTracking()
-            .Where(c => ids.Contains(c.QuestionId) && c.IsCorrect)
-            .ToDictionaryAsync(c => c.QuestionId, c => c.Id);
+        var client = factory.CreateClient();
+        await client.NewGuestAsync(name);
+        return client;
     }
 
-    private static async Task<HttpResponseMessage> SubmitAsync(ApiFactory factory, HttpClient client, DuelStartResponse start, int correctCount)
+    /// <summary>A duel that its challenger has already played.</summary>
+    private async Task<(HttpClient Challenger, DuelDto Duel)> PlayedDuelAsync(int correct = 0)
     {
-        var correct = await CorrectChoicesAsync(factory, start.Questions.Select(q => q.Id));
-        var answers = start.Questions.Select((q, i) => new SubmitAnswer(q.Id, i < correctCount ? correct[q.Id] : null)).ToList();
-        return await client.PostJson($"/api/v1/game/{start.SessionId}/submit", new SubmitGameRequest(answers));
+        var challenger = await GuestAsync(_factory, "Retadora");
+        return (challenger, await challenger.PlayNewDuelAsync(_factory, correct));
     }
 
-    private static async Task<ProfileDto> MeAsync(HttpClient client) =>
-        await (await client.GetAsync("/api/v1/me")).ReadAs<ProfileDto>();
-
-    private static async Task<DuelDto> MineAsync(HttpClient client, Guid duelId) =>
-        (await (await client.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>()).First(d => d.Id == duelId);
-
-    private async Task<(HttpClient Client, DuelStartResponse Start)> CreatePrivateDuelAsync()
+    private async Task<(HttpClient Rival, DuelStartResponse Start)> JoinAsync(DuelDto duel)
     {
-        var client = _factory.CreateClient();
-        await client.NewGuestAsync("Retadora");
-        var start = await (await client.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-        return (client, start);
+        var rival = await GuestAsync(_factory, "Rival");
+        return (rival, await (await rival.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>());
     }
 
-    private async Task<(HttpClient Client, DuelStartResponse Start)> JoinAsync(string code)
-    {
-        var client = _factory.CreateClient();
-        await client.NewGuestAsync("Rival");
-        var start = await (await client.PostJson("/api/v1/duels/join", new DuelJoinRequest(code))).ReadAs<DuelStartResponse>();
-        return (client, start);
-    }
+    private static Task<Duel> RowAsync(ApiFactory factory, Guid duelId) =>
+        factory.WithDbAsync(db => db.Duels.AsNoTracking().SingleAsync(d => d.Id == duelId));
+
+    private async Task<HttpStatusCode> LateSubmitAsync(HttpClient client, DuelStartResponse start) =>
+        (await client.SubmitGameAsync(start.SessionId, await _factory.AnswersAsync(start.Questions, 7))).StatusCode;
 
     [Fact]
     public async Task EsperandoRivalMasDe48h_Expira_SinBonoNiReembolso_YNoSePuedeUnir()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
-        Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(_factory, c1, start, 4)).StatusCode);
-        var userId = (await MeAsync(c1)).Id;
+        var (c1, played) = await PlayedDuelAsync(correct: 4);
+        var userId = (await c1.MeAsync()).Id;
         var before = await _factory.UserRowAsync(userId);
         _factory.Clock.Advance(TimeSpan.FromHours(49));
 
-        var c2 = _factory.CreateClient();
-        await c2.NewGuestAsync();
-        var join = await c2.PostJson("/api/v1/duels/join", new DuelJoinRequest(start.Duel.Code));
+        var c2 = await GuestAsync(_factory);
+        var join = await c2.JoinDuelAsync(played.Code);
         Assert.Equal(HttpStatusCode.Conflict, join.StatusCode);
         Assert.Equal("duel_expired", (await join.ReadProblemAsync()).Title);
-        Assert.Equal(5, (await MeAsync(c2)).Lives.Current); // joining an expired duel costs no life
+        Assert.Equal(5, (await c2.MeAsync()).Lives.Current); // joining an expired duel costs no life
 
-        var duel = await MineAsync(c1, start.Duel.Id);
+        var duel = await c1.DuelAsync(played.Id);
         Assert.Equal(DuelStatus.Expired, duel.Status);
         Assert.Equal(4, duel.MyScore);
         var after = await _factory.UserRowAsync(userId); // the row: after 49 h the profile shows every life regenerated
@@ -140,123 +120,114 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task RetadorQueNoEnviaSinRival_ExpiraAlPasarSuVentana()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
+        var c1 = await GuestAsync(_factory);
+        var start = await c1.CreateDuelAsync();
         _factory.Clock.Advance(TimeSpan.FromMinutes(61));
 
-        var c2 = _factory.CreateClient();
-        await c2.NewGuestAsync();
-        var join = await c2.PostJson("/api/v1/duels/join", new DuelJoinRequest(start.Duel.Code));
-        Assert.Equal("duel_expired", (await join.ReadProblemAsync()).Title);
-        Assert.Equal(DuelStatus.Expired, (await MineAsync(c1, start.Duel.Id)).Status);
+        Assert.Equal(HttpStatusCode.Gone, await LateSubmitAsync(c1, start));
+        var duel = await c1.DuelAsync(start.Duel.Id);
+        Assert.Equal((DuelStatus.Expired, null), (duel.Status, duel.Code));
     }
 
     [Fact]
     public async Task RivalQueNoEnvia_PierdePorAbandono_YElRetadorGanaElBono()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
-        Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(_factory, c1, start, 3)).StatusCode);
-        var (c2, join) = await JoinAsync(start.Duel.Code);
+        var (c1, played) = await PlayedDuelAsync(correct: 3);
+        var (c2, join) = await JoinAsync(played);
         _factory.Clock.Advance(TimeSpan.FromMinutes(61));
-        var before = await MeAsync(c1);
+        var before = await c1.MeAsync();
 
-        var duel = await MineAsync(c1, start.Duel.Id);
+        var duel = await c1.DuelAsync(played.Id);
         Assert.Equal(DuelStatus.Complete, duel.Status);
         Assert.Equal(3, duel.MyScore);
         Assert.Equal(0, duel.TheirScore);
-        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await MeAsync(c1)).Xp);
+        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await c1.MeAsync()).Xp);
 
         // Listing it again does not pay the bonus again.
-        await MineAsync(c1, start.Duel.Id);
-        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await MeAsync(c1)).Xp);
+        await c1.DuelAsync(played.Id);
+        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await c1.MeAsync()).Xp);
 
         // The rival cannot submit any more (the same window as session_expired) and sees the defeat.
-        Assert.Equal(HttpStatusCode.Gone, (await SubmitAsync(_factory, c2, join, 7)).StatusCode);
-        var theirs = await MineAsync(c2, start.Duel.Id);
+        Assert.Equal(HttpStatusCode.Gone, await LateSubmitAsync(c2, join));
+        var theirs = await c2.DuelAsync(played.Id);
         Assert.Equal(0, theirs.MyScore);
         Assert.Equal(3, theirs.TheirScore);
     }
 
     [Fact]
-    public async Task RetadorQueNoEnvia_PierdePorAbandono_CuandoElRivalEnvia()
+    public async Task RivalQueGana_CobraElBonoAlEnviar_AunqueLaVentanaDelRetadorHayaPasado()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
+        var (_, played) = await PlayedDuelAsync(correct: 1);
         _factory.Clock.Advance(TimeSpan.FromMinutes(31));
-        var (c2, join) = await JoinAsync(start.Duel.Code);
-        _factory.Clock.Advance(TimeSpan.FromMinutes(30)); // the challenger is out of time, the rival is not
-        var before = await MeAsync(c2);
+        var (c2, join) = await JoinAsync(played);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(30)); // each window starts with their own game
+        var before = await c2.MeAsync();
 
-        var resp = await SubmitAsync(_factory, c2, join, 2);
-        var result = await resp.ReadAs<GameResultDto>();
+        var result = await c2.PlayDuelAsync(_factory, join, correct: 2);
         var achievementsXp = result.UnlockedAchievements.Sum(a => a.XpReward); // the first game unlocks some
         Assert.Equal(before.Xp + result.XpEarned + achievementsXp + DuelService.WinnerBonusXp, result.Profile.Xp);
 
-        var duel = await MineAsync(c2, start.Duel.Id);
+        var duel = await c2.DuelAsync(played.Id);
         Assert.Equal(DuelStatus.Complete, duel.Status);
         Assert.Equal(2, duel.MyScore);
-        Assert.Equal(0, duel.TheirScore);
-        Assert.Equal(HttpStatusCode.Gone, (await SubmitAsync(_factory, c1, start, 7)).StatusCode);
+        Assert.Equal(1, duel.TheirScore);
     }
 
     [Fact]
     public async Task NadieEnvia_Expira_SinBono()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
-        var (c2, _) = await JoinAsync(start.Duel.Code);
-        _factory.Clock.Advance(TimeSpan.FromMinutes(61));
-        var xp1 = (await MeAsync(c1)).Xp;
-        var xp2 = (await MeAsync(c2)).Xp;
+        using var factory = new ApiFactory(); // its own public pool
+        var c1 = await GuestAsync(factory);
+        var c2 = await GuestAsync(factory);
+        var start = await (await c1.RandomDuelAsync()).ReadAs<DuelStartResponse>();
+        factory.Clock.Advance(TimeSpan.FromMinutes(61));
 
-        Assert.Equal(DuelStatus.Expired, (await MineAsync(c2, start.Duel.Id)).Status);
-        Assert.Equal(DuelStatus.Expired, (await MineAsync(c1, start.Duel.Id)).Status);
-        Assert.Equal(xp1, (await MeAsync(c1)).Xp);
-        Assert.Equal(xp2, (await MeAsync(c2)).Xp);
+        // Whoever looks for a rival closes the ones that nobody will ever play.
+        var other = await (await c2.RandomDuelAsync()).ReadAs<DuelStartResponse>();
+        Assert.NotEqual(start.Duel.Id, other.Duel.Id);
+        Assert.Equal(DuelStatus.Expired, (await RowAsync(factory, start.Duel.Id)).Status);
+        Assert.Equal((0, 0), ((await c1.MeAsync()).Xp, (await c2.MeAsync()).Xp));
     }
 
     [Fact]
     public async Task EnviosSimultaneos_QueDejaronAmbosPuntajes_SeCierranAlListar()
     {
-        var (c1, start) = await CreatePrivateDuelAsync();
-        var (c2, _) = await JoinAsync(start.Duel.Code);
-        using (var scope = _factory.Services.CreateScope())
-        {
-            // What a race leaves: each submission wrote only its own column and neither closed the duel.
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await db.Duels.Where(d => d.Id == start.Duel.Id).ExecuteUpdateAsync(s => s
-                .SetProperty(d => d.ChallengerScore, 2)
-                .SetProperty(d => d.OpponentScore, 6));
-        }
-        var before = await MeAsync(c2);
+        var (c1, played) = await PlayedDuelAsync(correct: 2);
+        var (c2, _) = await JoinAsync(played);
+        // Both scores in a duel that nobody has closed.
+        await _factory.WithDbAsync(db => db.Duels.Where(d => d.Id == played.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.OpponentScore, 6)));
+        var before = await c2.MeAsync();
 
-        var duel = await MineAsync(c1, start.Duel.Id);
+        var duel = await c1.DuelAsync(played.Id);
         Assert.Equal(DuelStatus.Complete, duel.Status);
-        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await MeAsync(c2)).Xp);
+        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await c2.MeAsync()).Xp);
     }
 
     [Fact]
     public async Task EmparejamientoAleatorio_NuncaTomaVencidosNiPropios()
     {
         using var factory = new ApiFactory(); // its own public pool: no duels of other tests
-        var c1 = factory.CreateClient();
-        await c1.NewGuestAsync();
-        var stale = await (await c1.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
-        Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(factory, c1, stale, 1)).StatusCode);
+        var c1 = await GuestAsync(factory);
+        var stale = await (await c1.RandomDuelAsync()).ReadAs<DuelStartResponse>();
+        await c1.PlayDuelAsync(factory, stale, correct: 1);
         factory.Clock.Advance(TimeSpan.FromHours(49));
 
         // Nobody is matched with themselves: this creates another duel.
-        var own = await (await c1.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
+        var own = await (await c1.RandomDuelAsync()).ReadAs<DuelStartResponse>();
         Assert.NotEqual(stale.Duel.Id, own.Duel.Id);
         Assert.Equal(DuelStatus.WaitingOpponent, own.Duel.Status);
+        await c1.PlayDuelAsync(factory, own);
+        var another = await (await c1.RandomDuelAsync()).ReadAs<DuelStartResponse>();
+        Assert.True(another.Duel.IAmChallenger); // not even now that it can be joined
 
         // Another player joins the open one, not the expired one.
-        var c2 = factory.CreateClient();
-        await c2.NewGuestAsync();
-        var matched = await (await c2.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
+        var c2 = await GuestAsync(factory);
+        var matched = await (await c2.RandomDuelAsync()).ReadAs<DuelStartResponse>();
         Assert.Equal(own.Duel.Id, matched.Duel.Id);
         Assert.Equal(DuelStatus.InProgress, matched.Duel.Status);
 
         // Matching has already marked the old one as Expired in the database.
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Equal(DuelStatus.Expired, (await db.Duels.AsNoTracking().FirstAsync(d => d.Id == stale.Duel.Id)).Status);
+        Assert.Equal(DuelStatus.Expired, (await RowAsync(factory, stale.Duel.Id)).Status);
     }
 }

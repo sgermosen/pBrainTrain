@@ -43,14 +43,8 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
         await SubmitAllCorrectAsync(client, start.SessionId, start.Questions);
     }
 
-    private static async Task<DuelStartResponse> CreateDuelAsync(HttpClient client) =>
-        await (await client.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-
-    private static async Task<DuelStartResponse> JoinDuelAsync(HttpClient client, string code) =>
-        await (await client.PostJson("/api/v1/duels/join", new DuelJoinRequest(code))).ReadAs<DuelStartResponse>();
-
-    private static async Task<DuelDto> MineAsync(HttpClient client, Guid duelId) =>
-        (await (await client.GetAsync("/api/v1/duels/mine")).ReadAs<List<DuelDto>>()).Single(d => d.Id == duelId);
+    private static async Task<DuelStartResponse> JoinDuelAsync(HttpClient client, DuelDto duel) =>
+        await (await client.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
 
     private static Task<HttpResponseMessage> DeleteAccountAsync(HttpClient client, string? password) =>
         client.PostJson("/api/v1/me/delete", new DeleteAccountRequest(password));
@@ -179,41 +173,39 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task EnLosDuelosDeLosDemas_QuedaComoJugadorEliminado()
     {
-        // Retador que se borra.
+        // The challenger deletes the account.
         var ana = await GuestClientAsync("Ana");
         var beto = await GuestClientAsync("Beto");
-        var duel = await CreateDuelAsync(ana);
-        await SubmitAllCorrectAsync(ana, duel.SessionId, duel.Questions);
-        var joined = await JoinDuelAsync(beto, duel.Duel.Code);
+        var duel = await ana.PlayNewDuelAsync(_factory, correct: 7);
+        var joined = await JoinDuelAsync(beto, duel);
         await SubmitAllCorrectAsync(beto, joined.SessionId, joined.Questions);
-        Assert.Equal(DuelStatus.Complete, (await MineAsync(beto, duel.Duel.Id)).Status);
+        Assert.Equal(DuelStatus.Complete, (await beto.DuelAsync(duel.Id)).Status);
 
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(ana, null)).StatusCode);
-        var seenByBeto = await MineAsync(beto, duel.Duel.Id);
+        var seenByBeto = await beto.DuelAsync(duel.Id);
         Assert.Equal(DisplayNames.DeletedPlayer, seenByBeto.ChallengerName);
         Assert.Equal("Beto", seenByBeto.OpponentName);
         Assert.False(seenByBeto.IAmChallenger);
         Assert.Equal(DuelStatus.Complete, seenByBeto.Status);
-        Assert.Equal(duel.Questions.Count, seenByBeto.MyScore);
-        Assert.Equal(duel.Questions.Count, seenByBeto.TheirScore);
+        Assert.Equal(duel.TotalCount, seenByBeto.MyScore);
+        Assert.Equal(duel.TotalCount, seenByBeto.TheirScore);
 
-        // Rival que se borra.
+        // The rival deletes the account.
         var caro = await GuestClientAsync("Caro");
         var dani = await GuestClientAsync("Dani");
-        var duel2 = await CreateDuelAsync(caro);
-        await SubmitAllCorrectAsync(caro, duel2.SessionId, duel2.Questions);
-        var joined2 = await JoinDuelAsync(dani, duel2.Duel.Code);
+        var duel2 = await caro.PlayNewDuelAsync(_factory, correct: 7);
+        var joined2 = await JoinDuelAsync(dani, duel2);
         await SubmitAllCorrectAsync(dani, joined2.SessionId, joined2.Questions);
 
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(dani, null)).StatusCode);
-        var seenByCaro = await MineAsync(caro, duel2.Duel.Id);
+        var seenByCaro = await caro.DuelAsync(duel2.Id);
         Assert.Equal("Caro", seenByCaro.ChallengerName);
         Assert.Equal(DisplayNames.DeletedPlayer, seenByCaro.OpponentName);
         Assert.True(seenByCaro.IAmChallenger);
 
-        // Si después se borra el otro, el duelo ya no es de nadie y desaparece.
+        // When the other one does it too, the duel is nobody's and disappears.
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(caro, null)).StatusCode);
-        Assert.False(await WithDbAsync(db => db.Duels.AnyAsync(d => d.Id == duel2.Duel.Id)));
+        Assert.False(await WithDbAsync(db => db.Duels.AnyAsync(d => d.Id == duel2.Id)));
     }
 
     [Fact]
@@ -221,36 +213,33 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
     {
         var ana = await GuestClientAsync("Ana");
         var beto = await GuestClientAsync("Beto");
-        var duel = await CreateDuelAsync(ana); // Ana nunca envía su partida
-        var joined = await JoinDuelAsync(beto, duel.Duel.Code);
+        var duel = await ana.PlayNewDuelAsync(_factory, correct: 3);
+        var joined = await JoinDuelAsync(beto, duel);
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(ana, null)).StatusCode);
 
-        var before = await (await beto.GetAsync("/api/v1/me")).ReadAs<ProfileDto>();
+        var before = await beto.MeAsync();
         var result = await SubmitAllCorrectAsync(beto, joined.SessionId, joined.Questions);
         Assert.Equal(before.Xp + result.XpEarned + result.UnlockedAchievements.Sum(a => a.XpReward) + DuelService.WinnerBonusXp,
-            result.Profile.Xp); // el bono del duelo llega con el envío (los logros también suman XP)
+            result.Profile.Xp); // the bonus comes with the submission (the achievements give XP too)
 
-        var seen = await MineAsync(beto, duel.Duel.Id);
+        var seen = await beto.DuelAsync(duel.Id);
         Assert.Equal(DuelStatus.Complete, seen.Status);
-        Assert.Equal(0, seen.TheirScore);
+        Assert.Equal(3, seen.TheirScore); // Ana had played: her score still counts
         Assert.Equal(DisplayNames.DeletedPlayer, seen.ChallengerName);
     }
 
     [Fact]
-    public async Task DueloEnCurso_SiElRivalSeBorra_ElRetadorGanaAlEnviar()
+    public async Task DueloEnCurso_SiElRivalSeBorra_ElRetadorGana()
     {
         var ana = await GuestClientAsync("Ana");
         var beto = await GuestClientAsync("Beto");
-        var duel = await CreateDuelAsync(ana);
-        await JoinDuelAsync(beto, duel.Duel.Code); // Beto nunca envía
+        var duel = await ana.PlayNewDuelAsync(_factory);
+        await JoinDuelAsync(beto, duel); // and never submits
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(beto, null)).StatusCode);
 
-        var before = await (await ana.GetAsync("/api/v1/me")).ReadAs<ProfileDto>();
-        var result = await SubmitAllCorrectAsync(ana, duel.SessionId, duel.Questions);
-        Assert.Equal(before.Xp + result.XpEarned + result.UnlockedAchievements.Sum(a => a.XpReward) + DuelService.WinnerBonusXp,
-            result.Profile.Xp); // el bono del duelo llega con el envío (los logros también suman XP)
-
-        var seen = await MineAsync(ana, duel.Duel.Id);
+        var before = await ana.MeAsync();
+        var seen = await ana.DuelAsync(duel.Id); // without waiting for the end of Beto's window
+        Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await ana.MeAsync()).Xp);
         Assert.Equal(DuelStatus.Complete, seen.Status);
         Assert.Equal(0, seen.TheirScore);
         Assert.Equal(DisplayNames.DeletedPlayer, seen.OpponentName);
@@ -260,25 +249,26 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
     public async Task DueloEsperandoRival_DelQueSeBorra_DesapareceYNoSePuedeUnir()
     {
         var ana = await GuestClientAsync();
-        var duel = await CreateDuelAsync(ana);
+        var duel = await ana.PlayNewDuelAsync(_factory);
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAccountAsync(ana, null)).StatusCode);
-        Assert.False(await WithDbAsync(db => db.Duels.AnyAsync(d => d.Id == duel.Duel.Id)));
+        Assert.False(await WithDbAsync(db => db.Duels.AnyAsync(d => d.Id == duel.Id)));
 
-        var join = await (await GuestClientAsync()).PostJson("/api/v1/duels/join", new DuelJoinRequest(duel.Duel.Code));
+        var join = await (await GuestClientAsync()).JoinDuelAsync(duel.Code);
         Assert.Equal(HttpStatusCode.NotFound, join.StatusCode);
     }
 
     [Fact]
     public async Task EmparejamientoAleatorio_NoOfreceDuelosSinRetador()
     {
-        // Un duelo público que perdió a su retador por fuera del borrado normal (datos viejos).
+        // A public duel that lost its challenger in another way than the normal deletion (old data).
         var ana = await GuestClientAsync();
-        var open = await (await ana.PostJson("/api/v1/duels", new DuelCreateRequest(true))).ReadAs<DuelStartResponse>();
+        var open = await ana.CreateDuelAsync(openToPublic: true);
+        await ana.PlayDuelAsync(_factory, open);
         await WithDbAsync(db => db.Duels.Where(d => d.Id == open.Duel.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.ChallengerUserId, (long?)null)));
 
         var beto = await GuestClientAsync();
-        var matched = await (await beto.PostAsync("/api/v1/duels/random", null)).ReadAs<DuelStartResponse>();
+        var matched = await (await beto.RandomDuelAsync()).ReadAs<DuelStartResponse>();
         Assert.NotEqual(open.Duel.Id, matched.Duel.Id);
         Assert.Equal(DuelStatus.Expired, (await WithDbAsync(db => db.Duels.AsNoTracking().SingleAsync(d => d.Id == open.Duel.Id))).Status);
     }
@@ -300,7 +290,7 @@ public class AccountDeletionTests : IClassFixture<ApiFactory>
     }
 }
 
-/// <summary>B1 (unidad): un jugador que borró su cuenta ya no puede enviar su partida del duelo.</summary>
+/// <summary>The rules of duels when a player deleted their account: they can no longer submit.</summary>
 public class DuelDeletedPlayerRulesTests
 {
     private static readonly DateTime Now = new(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc);
@@ -309,11 +299,11 @@ public class DuelDeletedPlayerRulesTests
 
     private static DuelVerdict Eval(Duel d) => DuelRules.Evaluate(d, Now, Waiting, Window);
 
-    private static Duel InProgress(long? challenger, int? challengerScore, long? opponent, int? opponentScore) => new()
+    private static Duel InProgress(long? challenger, int challengerScore, long? opponent, int? opponentScore) => new()
     {
         Status = DuelStatus.InProgress,
-        CreatedAtUtc = Now.AddMinutes(-10), // ambos dentro de su ventana
-        OpponentJoinedAtUtc = Now.AddMinutes(-5),
+        CreatedAtUtc = Now.AddMinutes(-10),
+        OpponentJoinedAtUtc = Now.AddMinutes(-5), // within their window
         ChallengerUserId = challenger,
         ChallengerScore = challengerScore,
         OpponentUserId = opponent,
@@ -321,27 +311,26 @@ public class DuelDeletedPlayerRulesTests
     };
 
     [Fact]
-    public void RetadorBorrado_ElRivalGanaEnCuantoEnvia()
+    public void RetadorBorrado_SuPuntajeCuenta()
     {
-        Assert.Equal(DuelVerdict.None, Eval(InProgress(null, null, 2, null)));            // el rival aún juega
-        Assert.Equal(DuelVerdict.ChallengerAbandoned, Eval(InProgress(null, null, 2, 5)));
-        Assert.Equal(DuelVerdict.Complete, Eval(InProgress(null, 3, 2, 5)));              // había enviado: cuenta su puntaje
+        Assert.Equal(DuelVerdict.None, Eval(InProgress(null, 3, 2, null))); // the rival is still playing
+        Assert.Equal(DuelVerdict.Complete, Eval(InProgress(null, 3, 2, 5)));
     }
 
     [Fact]
-    public void RivalBorrado_ElRetadorGanaEnCuantoEnvia()
+    public void RivalBorrado_PierdeSinEsperarSuVentana()
     {
-        Assert.Equal(DuelVerdict.None, Eval(InProgress(1, null, null, null)));
         Assert.Equal(DuelVerdict.OpponentAbandoned, Eval(InProgress(1, 4, null, null)));
+        Assert.Equal(DuelVerdict.Complete, Eval(InProgress(1, 4, null, 5))); // had submitted: their score counts
     }
 
     [Fact]
-    public void BorradoYElOtroSinEnviarFueraDeSuVentana_Expira()
+    public void RetadorBorrado_YRivalFueraDeSuVentana_SeCompleta()
     {
-        var duel = InProgress(null, null, 2, null);
+        var duel = InProgress(null, 3, 2, null);
         duel.CreatedAtUtc = Now.AddMinutes(-200);
         duel.OpponentJoinedAtUtc = Now.AddMinutes(-90);
-        Assert.Equal(DuelVerdict.Expire, Eval(duel));
+        Assert.Equal(DuelVerdict.OpponentAbandoned, Eval(duel));
     }
 
     [Fact]
@@ -364,7 +353,7 @@ public class DuelDeletedPlayerRulesTests
     [Fact]
     public void ToDto_MuestraJugadorEliminado_SoloSiHabiaJugador()
     {
-        var waiting = new Duel { Status = DuelStatus.WaitingOpponent, ChallengerUserId = 1, Challenger = new User { DisplayName = "Ana" } };
+        var waiting = new Duel { Status = DuelStatus.WaitingOpponent, ChallengerUserId = 1, ChallengerScore = 4, Challenger = new User { DisplayName = "Ana" } };
         Assert.Null(DuelService.ToDto(waiting, 1).OpponentName);
 
         var orphan = new Duel { Status = DuelStatus.Complete, OpponentUserId = 2, Opponent = new User { DisplayName = "Beto" } };

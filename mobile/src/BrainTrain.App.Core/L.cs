@@ -412,6 +412,10 @@ public static class L
         "Código {0} — esperando rival. ¡Compártelo!",
         "Code {0} — waiting for a rival. Share it!",
         "Código {0} — esperando um rival. Compartilhe!"), code);
+    public static string Duel_StatusNotPlayedYet => T(
+        "El código llega cuando termines tu partida.",
+        "You get the code when you finish your game.",
+        "O código chega quando você terminar sua partida.");
     public static string Duel_StatusYourTurn => T("¡Te toca jugar!", "Your turn to play!", "Sua vez de jogar!");
     public static string Duel_StatusWaitingRival => T("Esperando que tu rival termine…", "Waiting for your rival to finish…", "Esperando seu rival terminar…");
     public static string Duel_StatusWon(int mine, int theirs) => string.Format(Culture, T(

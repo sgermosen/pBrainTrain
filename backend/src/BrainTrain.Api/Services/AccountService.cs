@@ -11,10 +11,10 @@ namespace BrainTrain.Api.Services;
 /// misiones del día, la racha, las vidas y los avatares comprados viven en la fila del usuario.
 ///
 /// Decisiones:
-///  • Duelos: los que ya no tienen a nadie más (esperando rival, o cuyo rival también se borró)
-///    se borran. En los de otro jugador, el borrado queda en null y el otro lo ve como
-///    "Jugador eliminado"; si estaba en curso, <see cref="DuelRules"/> lo da por fuera de su
-///    ventana: el rival gana al enviar su partida (o expira si tampoco la envía).
+///  • Duels: the ones without anybody else (waiting for a rival, or whose rival deleted the account too) are
+///    deleted. In the others the player becomes null and the other one sees "Jugador eliminado". If it was in
+///    progress, a deleted rival loses it at once (<see cref="DuelRules"/>); the score of a deleted challenger,
+///    who had already played, still counts.
 ///  • Recibos de pago: se conservan anonimizados (UserId = null). No guardan datos personales
 ///    (producto, id de transacción de la tienda, hash del recibo, fecha y lo otorgado) y hacen
 ///    falta para que esa misma compra no se pueda canjear de nuevo en otra cuenta y para la

@@ -110,8 +110,9 @@ public sealed record MinigameSubmitRequest(string Code, int Score, int DurationM
 public sealed record MinigameResultDto(int XpEarned, int CoinsEarned, int DailyXpRemaining, StreakDto Streak, ProfileDto Profile);
 
 // ---------- Duelos 1v1 ----------
+/// <summary>Code: null until the challenger has played their game, because nobody can join before that.</summary>
 public sealed record DuelDto(
-    Guid Id, string Code, string Status, string ChallengerName, string? OpponentName,
+    Guid Id, string? Code, string Status, string ChallengerName, string? OpponentName,
     int? MyScore, int? TheirScore, bool IAmChallenger, int TotalCount, DateTime CreatedAtUtc);
 public sealed record DuelStartResponse(DuelDto Duel, Guid SessionId, List<QuestionDto> Questions, LivesDto Lives);
 public sealed record DuelCreateRequest(bool OpenToPublic);

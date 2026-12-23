@@ -217,8 +217,9 @@ public class DuelLinkE2ETests(BackendFixture backend) : IClassFixture<BackendFix
         await duels1.LoadCommand.ExecuteAsync(null);
         var waiting = duels1.Duels.First(d => d.Status == "WaitingOpponent");
         await duels1.ShareCodeCommand.ExecuteAsync(waiting);
+        Assert.NotNull(waiting.Code);
 
-        // {ApiBaseUrl}d/{CODE} en su propia línea (las apps de chat la convierten en enlace).
+        // {ApiBaseUrl}d/{CODE} on its own line (chat apps turn it into a link).
         Assert.EndsWith($"\nhttp://localhost/d/{waiting.Code}", share.LastShared);
         Assert.Contains(waiting.Code, share.LastShared);
         // El código real del servidor cabe en el enlace braintrain://duel/{CODE} que abre la app.

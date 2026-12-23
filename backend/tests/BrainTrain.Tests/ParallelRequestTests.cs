@@ -325,10 +325,9 @@ public class ParallelRequestTests : IClassFixture<ApiFactory>
     public async Task DuelBonus_ReachesAWinnerWhoIsPlayingSomethingElse()
     {
         var (winner, _) = await GuestAsync();
-        var created = await (await winner.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
-        await (await winner.SubmitGameAsync(created.SessionId, await _factory.AnswersAsync(created.Questions, 7))).ReadAs<GameResultDto>();
+        var duel = await winner.PlayNewDuelAsync(_factory, correct: 7);
         var (rival, _) = await GuestAsync();
-        var joined = await (await rival.PostJson("/api/v1/duels/join", new DuelJoinRequest(created.Duel.Code))).ReadAs<DuelStartResponse>();
+        var joined = await (await rival.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
         var rivalAnswers = await _factory.AnswersAsync(joined.Questions, 2);
         var game = await (await winner.StartGameAsync()).ReadAs<StartGameResponse>();
         var answers = await _factory.AnswersAsync(game.Questions, 5);
@@ -348,13 +347,11 @@ public class ParallelRequestTests : IClassFixture<ApiFactory>
     public async Task TwoRivalsForOneDuel_OneGetsIn_AndTheOtherKeepsTheirLife()
     {
         var (challenger, _) = await GuestAsync();
-        var created = await (await challenger.PostJson("/api/v1/duels", new DuelCreateRequest(false))).ReadAs<DuelStartResponse>();
+        var duel = await challenger.PlayNewDuelAsync(_factory);
         var (first, _) = await GuestAsync();
         var (second, _) = await GuestAsync();
 
-        var joins = await RaceAsync(
-            () => first.PostJson("/api/v1/duels/join", new DuelJoinRequest(created.Duel.Code)),
-            () => second.PostJson("/api/v1/duels/join", new DuelJoinRequest(created.Duel.Code)));
+        var joins = await RaceAsync(() => first.JoinDuelAsync(duel.Code), () => second.JoinDuelAsync(duel.Code));
 
         Assert.Equal(1, joins.Count(r => r.StatusCode == HttpStatusCode.OK));
         await AssertRejectedAsync(Rejected(joins), HttpStatusCode.Conflict, "duel_taken");

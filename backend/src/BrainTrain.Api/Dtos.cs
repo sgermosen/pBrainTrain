@@ -121,9 +121,10 @@ public sealed record PayPalCreateOrderRequest(string ProductId);
 public sealed record PayPalCreateOrderResponse(string OrderId);
 public sealed record PayPalCaptureRequest(string OrderId);
 
-// ---------- Duelos ----------
+// ---------- Duels ----------
+/// <summary>Code: null until the challenger has played, because nobody can join before that.</summary>
 public sealed record DuelDto(
-    Guid Id, string Code, DuelStatus Status, string ChallengerName, string? OpponentName,
+    Guid Id, string? Code, DuelStatus Status, string ChallengerName, string? OpponentName,
     int? MyScore, int? TheirScore, bool IAmChallenger, int TotalCount, DateTime CreatedAtUtc);
 public sealed record DuelStartResponse(DuelDto Duel, Guid SessionId, IReadOnlyList<QuestionDto> Questions, LivesDto Lives);
 public sealed record DuelCreateRequest(bool OpenToPublic);

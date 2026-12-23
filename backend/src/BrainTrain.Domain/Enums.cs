@@ -22,8 +22,8 @@ public enum DuelStatus
     Complete = 2,
 
     /// <summary>
-    /// Cerrado sin resultado: nadie aceptó el reto a tiempo, o ningún jugador envió su partida
-    /// dentro de la ventana de sesión. No otorga bono.
+    /// Closed without a result or a bonus: the challenger did not submit their game in time, or nobody took the
+    /// challenge.
     /// </summary>
     Expired = 3
 }
