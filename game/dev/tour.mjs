@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss] | daily | rematch | train | week …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -26,8 +26,8 @@ async function player(spec) {
 
 const arrived = 'document.querySelector(".desk h1")';
 
-/** Yards and rides with one siding. @param miss steps to answer wrong */
-async function playYard({ page, shot, has }, miss) {
+/** Yards and rides with one siding. @param miss steps to answer wrong @param double the step that counts as two */
+async function playYard({ page, shot, has }, miss, double) {
   for (let step = 0; step < 40; step++) {
     await page.until(`${arrived} || document.querySelector(".swatch") || (game.screen.card && game.screen.card.open) || (!game.screen.busy && game.screen.mountedOnce !== ${step})`, 60000);
     if (await has('.desk h1')) return;
@@ -53,6 +53,7 @@ async function playYard({ page, shot, has }, miss) {
     const last = await page.evaluate('Boolean(game.screen.state.lastStop)');
     await page.pause(200);
     await shot(last ? '6-last-stop' : `3-card-${Math.min(step, 3)}`);
+    if (step === double) { await page.tap('.tool-double'); await page.pause(200); await shot('3-double'); }
     const right = await page.evaluate(`(() => { const run = ${RUN}; const wagon = run.lastStop ?? run.yard.lanes[game.screen.lane][0]; return run.seats[wagon.id].order.indexOf(0); })()`);
     const wrong = miss(step, last);
     // The fact stays on the screen until this script lets it go, so a slow machine cannot miss it.
@@ -77,7 +78,10 @@ async function playRush({ page, shot }, miss) {
     await shot(`2-rush-${step < 13 ? Math.min(step, 1) : 13}`);
     const right = await page.evaluate(`game.screen.run.rounds[${step}].right`);
     const wrong = miss(step);
-    await page.tap(`.rush-option:nth-child(${(wrong ? right + 1 : right) % await page.evaluate('game.screen.options.length') + 1})`);
+    try { await page.tap(`.rush-option:nth-child(${(wrong ? right + 1 : right) % await page.evaluate('game.screen.options.length') + 1})`); } catch (error) {
+      if (await page.evaluate(`Boolean(game.screen.over || ${arrived})`)) break; // the time ran out under the finger
+      throw error;
+    }
     await page.pause(250);
     await shot(wrong ? '3-wrong' : '3-right');
   }
@@ -122,11 +126,11 @@ async function playBoss({ page, shot }, miss) {
   }
 }
 
-async function play(me, { miss = () => false } = {}) {
+async function play(me, { miss = () => false, double = null } = {}) {
   const { page, shot } = me;
   await page.until('game.screen.run && document.querySelector(".play")', 45000);
   const type = await page.evaluate('game.screen.run.type');
-  await { yard: playYard, line: playYard, pairs: playRush, till: playRush, rocks: playRocks, boss: playBoss }[type](me, miss);
+  await { yard: playYard, line: playYard, pairs: playRush, till: playRush, rocks: playRocks, boss: playBoss }[type](me, miss, double);
   await page.until(arrived, 60000);
   await page.pause(400);
   await shot('7-arrival-0');
@@ -143,7 +147,7 @@ async function tour(spec) {
   const me = await player(spec);
   const { page, shot } = me;
   const [name, mode] = spec.split(':');
-  const miss = { lose: () => true, miss: (step, last) => step === 1 && !last, last: (step, last) => !last && step < 3 }[mode];
+  const miss = { lose: () => true, miss: (step, last) => step === 1 && !last, last: (step) => step === 0 }[mode];
   try {
     if (name === 'first') {
       await page.goto(HOME);
@@ -157,20 +161,34 @@ async function tour(spec) {
       await shot('8-map-after');
       return;
     }
+    if (name === 'dare' || name === 'one') {
+      // The link is made by another player with the same bank, as it would arrive in a chat.
+      await page.goto(`${HOME}&map`);
+      await page.until('document.querySelector(".node.now")');
+      const tail = await page.evaluate(`(async () => { const { packLine, packOne } = await import('/js/engine/dare.js'); return ${name === 'one'} ? packOne('mundo-cholula-cerro') : packLine({ day: game.api.day(), marks: [true, false, true, true, true], doubleAt: 3 }, game.api.dailyKeys()); })()`);
+      await page.goto('about:blank');
+      await page.goto(`${HOME}#${tail}`);
+      await page.until('document.querySelector(".sheet")');
+      await page.pause(700);
+      await shot('1-link');
+      await page.tap('.sheet .btn.sun');
+      await play(me, { miss: miss ?? (() => false), double: name === 'dare' ? 1 : null });
+      return;
+    }
     await page.goto(`${HOME}&map`);
     await page.until('document.querySelector(".node.now")');
     if (['daily', 'rematch', 'week'].includes(name)) {
       await reach(page, 6, name === 'daily' ? '' : `${debts(name === 'week' ? 3 : 7)}; for (const d of [0, 1, 3]) p.days.push(day - d)`);
       await page.pause(900);
       await shot('1-map');
-      await page.tap({ daily: '.extra.daily', rematch: '.extra.rematch', week: '.today' }[name]);
+      await page.tap({ daily: '.extra.daily', rematch: '.dock .btn', week: '.today' }[name]);
       await page.until('document.querySelector(".sheet")');
       await page.pause(500);
       await shot('2-sheet');
       if (name === 'week') return;
       await page.tap('.sheet .btn.sun');
-      await play(me, { miss: miss ?? ((step) => step === 2) });
-      await page.tap('.cta .btn.sun');
+      await play(me, { miss: miss ?? ((step) => step === 2), double: name === 'daily' ? 1 : null });
+      await page.tap('.cta .btn');
       await page.pause(1200);
       await shot('8-map-after');
     } else if (name === 'train') {
@@ -180,7 +198,7 @@ async function tour(spec) {
       await page.until('document.querySelector(".sheet.train")');
       await page.pause(500);
       await shot('1-train');
-      await page.evaluate('document.querySelector(".sheet.train").scrollTop = 9999');
+      await page.evaluate('document.querySelector(".sheet-roll").scrollTop = 9999');
       await page.pause(200);
       await shot('2-train-end');
     } else {
@@ -192,6 +210,8 @@ async function tour(spec) {
       await page.pause(500);
       await shot('1-ticket');
       await page.tap('.sheet .btn.sun');
+      // Four of coal for four wagons and one miss: it ends one wagon short, which is what the last stop needs.
+      if (mode === 'last') { await page.until('game.screen.run && document.querySelector(".sidings")', 45000); await page.evaluate(`(() => { ${RUN}.yard.coal = 4; game.screen.state.coal = 4; game.screen.draw(); })()`); }
       await play(me, { miss });
       if (mode !== 'lose') { await page.tap('.cta .btn.sun'); await page.pause(3800); await shot('8-map-after'); }
     }

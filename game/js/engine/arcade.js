@@ -3,7 +3,8 @@
 import { pick, shuffled } from '../core/random.js';
 
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-const label = (value, unit) => (unit === 'año' ? String(value) : unit === '°' ? `${Math.abs(value).toFixed(0)}° ${value >= 0 ? 'norte' : 'sur'}` : `${count.format(value)} ${unit}`);
+/** A row may bring its own words for what is shown after answering: a date, for example. */
+const label = ([, value, words], unit) => words ?? (unit === 'año' ? String(value) : unit === '°' ? `${Math.abs(value).toFixed(0)}° ${value >= 0 ? 'norte' : 'sur'}` : `${count.format(value)} ${unit}`);
 
 /** Every pair of rows whose difference nobody can argue with. */
 function clearPairs({ rows, gap, apart }) {
@@ -26,15 +27,16 @@ export function pairsFor(tables, random, { rounds = 3, each = 12 } = {}) {
       pair.forEach(([name]) => used.set(name, (used.get(name) ?? 0) + 1));
       const [left, right] = shuffled(pair, random);
       const first = table.least ? left[1] < right[1] : left[1] > right[1];
-      fresh.push({ ask: table.ask, options: [left[0], right[0]], notes: [left, right].map(([, value]) => label(value, table.unit)), values: table.gap ? [left[1], right[1]] : null, right: first ? 0 : 1 });
+      fresh.push({ ask: table.ask, options: [left[0], right[0]], notes: [left, right].map((row) => label(row, table.unit)), values: table.gap ? [left[1], right[1]] : null, right: first ? 0 : 1 });
     }
     return fresh;
   });
 }
 
 export function rocksFor(sets, random, waves) {
-  return shuffled(sets, random).slice(0, waves).map(({ ask, yes, no }, wave) => ({
-    ask, rocks: shuffled([...shuffled(yes, random).slice(0, 4).map((text) => ({ text, hit: true })), ...shuffled(no, random).slice(0, 2 + Math.min(wave, 1)).map((text) => ({ text, hit: false }))], random),
+  const some = (texts, count, hit, notes) => shuffled(texts, random).slice(0, count).map((text) => ({ text, hit, note: notes?.[text] ?? null }));
+  return shuffled(sets, random).slice(0, waves).map(({ ask, yes, no, notes }, wave) => ({
+    ask, rocks: shuffled([...some(yes, 4, true, notes), ...some(no, 2 + Math.min(wave, 1), false, notes)], random),
   }));
 }
 

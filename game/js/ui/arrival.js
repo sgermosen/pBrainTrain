@@ -6,7 +6,7 @@ import { goldWagon, lump } from '../art/yard.js';
 import { dayStrip } from './day.js';
 import { announce, fly, h, number, pulse, reducedMotion, wait } from './dom.js';
 import { RIVALS } from './rivals.js';
-import { shareStrip } from './share.js';
+import { shareOne, shareStrip, versusTable } from './share.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const lit = () => svg(star(), { x: -17, y: -17, w: 34, h: 34 });
@@ -16,26 +16,26 @@ const prize = (art, box, text) => h('li', {}, h('span', { svg: svg(art, box) }),
 const cta = (...buttons) => h('footer', { class: 'cta' }, buttons);
 const place = ({ title, type }) => (type === 'boss' ? `la ${title}` : title);
 
-/** One fact on a line: the answer first, the reason one tap away. */
-function fact({ topic, text, right, why, recovered, steel, rival: holder }) {
+/** One fact on a line: the answer first, the reason one tap away. What beat the player can beat somebody else too. */
+function fact(it, deps, open = false) {
+  const { topic, text, right, why, missed, recovered, steel, rival: holder, dare } = it;
   const { base, dark, icon: emblem } = FLAVORS[topic];
-  return h('details', { class: 'fact-line', style: { '--c': base, '--cd': dark } },
+  return h('details', { class: 'fact-line', open, style: { '--c': base, '--cd': dark } },
     h('summary', {}, h('span', { class: 'fact-icon', svg: svg(icon(emblem, '#fff', 3), { x: -13, y: -13, w: 26, h: 26 }) }), h('span', { class: 'fact-words' }, h('b', {}, right), text ? h('small', {}, text) : null),
-      holder ? h('span', { class: 'fact-holder', svg: svg(rival(holder), RIVAL_BOX) }) : recovered ? h('i', { class: 'fact-back' }, steel ? 'de acero' : 'recuperado') : null),
-    h('p', {}, why));
+      recovered ? h('i', { class: 'fact-back' }, steel ? 'de acero' : 'recuperado') : missed && holder ? h('span', { class: 'fact-holder', svg: svg(rival(holder), RIVAL_BOX) }) : null),
+    h('p', {}, why), missed && dare ? shareOne(it, deps) : null);
 }
 
-const learned = (facts, title) => (facts.length ? h('section', { class: 'learned' }, h('h2', {}, title), facts.map(fact)) : null);
+const learned = (facts, title, deps) => (facts.length ? h('section', { class: 'learned' }, h('h2', {}, title), facts.map((f) => fact(f, deps))) : null);
 
 /** Who comes back tomorrow with what was missed, and what it takes to keep it. */
 function held(facts) {
   const lostOnes = facts.filter((f) => f.missed && f.rival);
   const keepers = [...new Set(lostOnes.map((f) => f.rival))];
   if (!keepers.length) return null;
-  const many = lostOnes.length > 1;
   const names = keepers.map((k) => RIVALS[k].name).join(keepers.length === 2 ? ' y ' : ', ');
   return h('div', { class: 'held' }, h('span', { svg: svg(rival(keepers[0]), RIVAL_BOX) }),
-    h('p', {}, `${names} ${keepers.length === 1 ? 'vuelve' : 'vuelven'} mañana con ${plural(lostOnes.length, 'vagón', 'vagones')}. ${many ? 'Gánales' : 'Gánale'} dos días distintos y ${many ? 'son tuyos' : 'es tuyo'}.`.replace('Gánales', keepers.length > 1 ? 'Gánales' : 'Gánale')));
+    h('p', {}, `${names} ${keepers.length === 1 ? 'vuelve' : 'vuelven'} mañana con ${plural(lostOnes.length, 'vagón', 'vagones')}. ${keepers.length > 1 ? 'Gánales' : 'Gánale'} dos días distintos y ${lostOnes.length > 1 ? 'son tuyos' : 'es tuyo'}.`));
 }
 
 /** Whoever asked for the order says thanks. */
@@ -68,26 +68,31 @@ function lost({ level }, result) {
 
 /** What to say and show for each way a run can end. */
 function views(run, result, { onNext, onRetry, onMap, ...deps }) {
-  const { kind, won, facts, recovered, marks } = result;
+  const { kind, won, facts, recovered, marks, points, best, versus } = result;
   const go = (text, onclick) => h('button', { class: 'btn sun big', onclick }, text);
   const quiet = h('button', { class: 'btn quiet', onclick: onMap }, 'Volver al mapa');
-  if (kind === 'daily') {
-    const right = marks.filter(Boolean).length;
-    return { title: right === marks.length ? '¡Tren completo!' : `${result.points} de ${result.best} vagones`, face: right > marks.length / 2 ? 'joy' : 'happy',
-      body: [shareStrip(result, deps), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas')], foot: [h('button', { class: 'btn soft', onclick: onMap }, 'Volver al mapa')] };
+  if (kind === 'one') {
+    const [it] = facts;
+    return { title: it.missed ? 'A ti también te ganó' : '¡Tú sí la sabías!', face: it.missed ? 'oops' : 'joy',
+      body: [h('p', { class: 'arrival-note' }, it.missed ? 'Ya son dos. Pásala y que caiga el siguiente.' : 'Pásala, a ver quién más.'), fact({ ...it, dare: null }, deps, true), shareOne(it, deps, 'btn sun big')], foot: [h('button', { class: 'btn soft', onclick: onMap }, 'Subir al tren')] };
+  }
+  if (kind === 'daily' || kind === 'duel') {
+    const title = !versus ? (points === best ? '¡Tren completo!' : `${points} de ${best} vagones`) : points > versus.points ? `¡Ganaste ${points} a ${versus.points}!` : points === versus.points ? `¡Empate a ${points}!` : `Te ganó ${versus.points} a ${points}`;
+    return { title, face: versus && points < versus.points ? 'oops' : marks.filter(Boolean).length > marks.length / 2 ? 'joy' : 'happy',
+      body: [versus ? versusTable(result, versus) : null, shareStrip(result, deps), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps)], foot: [h('button', { class: 'btn soft', onclick: onMap }, 'Volver al mapa')] };
   }
   if (kind === 'rematch') {
     const steel = facts.filter((f) => f.steel).length;
     return { title: recovered ? `¡${plural(recovered, 'vagón recuperado', 'vagones recuperados')}!` : 'Hoy ganaron ellos', face: recovered ? 'joy' : 'oops',
-      body: [h('p', { class: 'arrival-note' }, steel ? `${steel === 1 ? 'Uno ya es' : `${steel} ya son`} de acero: lo acertaste en días distintos.` : recovered ? 'Vuelven en unos días, a ver si de verdad te los quedaste.' : 'Vuelven mañana. Esta vez con la respuesta fresca.'), prizes(result), dayStrip(result.profile), learned(facts, 'Lo que jugaste')], foot: [go('Volver al mapa', onMap)] };
+      body: [h('p', { class: 'arrival-note' }, steel ? `${steel === 1 ? 'Uno ya es' : `${steel} ya son`} de acero: lo acertaste en días distintos.` : recovered ? 'Vuelven en unos días, a ver si de verdad te los quedaste.' : 'Vuelven mañana. Esta vez con la respuesta fresca.'), prizes(result), dayStrip(result.profile), learned(facts, 'Lo que jugaste', deps)], foot: [go('Volver al mapa', onMap)] };
   }
   if (!won) {
     const [title, text] = lost(run, result);
-    return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), learned(facts.filter((f) => f.missed), 'Para la próxima')], foot: [go('Otra vez', onRetry), quiet] };
+    return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), learned(facts.filter((f) => f.missed), 'Para la próxima', deps)], foot: [go('Otra vez', onRetry), quiet] };
   }
   const note = WON[result.type](result);
   return { title: result.type === 'boss' ? '¡Le ganaste a Don Embuste!' : `¡Llegaste a ${place(run.level)}!`, stars: true,
-    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas')], foot: [go(result.next ? 'Seguir el viaje' : 'Volver al mapa', onNext)] };
+    body: [note ? h('p', { class: 'arrival-note' }, note) : null, thanks(run.level.says), prizes(result), dayStrip(result.profile), held(facts), learned(facts, 'Lo que te llevas', deps)], foot: [go(result.next ? 'Seguir el viaje' : 'Volver al mapa', onNext)] };
 }
 
 /** Fills the platform of a finished run. */
@@ -100,6 +105,7 @@ export async function showArrival(stage, result, deps) {
     h('div', { class: 'desk-roll' }, heading, body), cta(foot));
   heading.focus({ preventScroll: true });
   announce(`${title} ${stars ? `${plural(result.stars, 'estrella', 'estrellas')} de 3.` : ''}`);
+  if (!result.won || !stars) stage.hud.classList.add('gone');
   if (!result.won) return;
   sound.win();
   await wait(reducedMotion() ? 0 : 420);
