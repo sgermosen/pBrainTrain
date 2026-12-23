@@ -53,6 +53,8 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 **/Properties/launchSettings.json
+# The README relies on this one: port 5116 and the Development environment. It holds no secrets.
+!backend/src/BrainTrain.Api/Properties/launchSettings.json
 
 # StyleCop
 StyleCopReport.xml
