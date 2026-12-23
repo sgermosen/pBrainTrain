@@ -4,7 +4,9 @@
 Crea imágenes de conteo/atención (formas dispersas) donde la respuesta es
 conocida por construcción, y emite el seed JSON con la respuesta correcta.
 
-Uso:  python3 tools/generate_image_questions.py
+Requisitos: Pillow (python -m pip install -r tools/requirements.txt) y un Chromium, que se
+detecta solo (CHROMIUM_PATH, Playwright o Chrome/Edge del sistema; ver tools/chromium_render.py).
+Uso:  python tools/generate_image_questions.py   (o python3; en Windows también py)
 Salida:
   backend/src/BrainTrain.Api/wwwroot/img/q/p{n}.png   (640×420)
   backend/src/BrainTrain.Api/Data/Seed/questions.images.es.json
@@ -13,31 +15,24 @@ import json
 import math
 import os
 import random
-import subprocess
-import tempfile
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chromium_render import ChromiumNotFoundError, find_chromium, screenshot_html  # noqa: E402
 
 W, H = 640, 420
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 IMG_OUT = os.path.join(ROOT, "backend", "src", "BrainTrain.Api", "wwwroot", "img", "q")
 SEED_OUT = os.path.join(ROOT, "backend", "src", "BrainTrain.Api", "Data", "Seed", "questions.images.es.json")
-CHROMIUM = "/ms-playwright/chromium"
 
 rng = random.Random(4801)
 
 
 def render(svg_body, out_png):
-    html = (f'<!DOCTYPE html><html><head><style>*{{margin:0}}</style></head>'
+    html = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{{margin:0}}</style></head>'
             f'<body><svg width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">'
             f'<rect width="{W}" height="{H}" fill="#F7F5FF"/>{svg_body}</svg></body></html>')
-    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
-        f.write(html)
-        path = f.name
-    subprocess.run([CHROMIUM, "--headless=new", "--no-sandbox", "--hide-scrollbars",
-                    f"--screenshot={out_png}", f"--window-size={W},{H + 160}", f"file://{path}"],
-                   check=True, capture_output=True)
-    os.unlink(path)
-    from PIL import Image
-    Image.open(out_png).crop((0, 0, W, H)).convert("RGB").save(out_png, optimize=True)
+    screenshot_html(html, out_png, W, H)
 
 
 def scatter_positions(n, min_dist=52):
@@ -124,7 +119,6 @@ def odd_color_question(idx):
         for c in range(cols):
             x = 70 + c * 100
             y = 60 + r * 100
-            is_odd = r == odd_r and c == rng.randint(0, cols - 1) if False else False
             body.append(circle(x, y, 30, base))
     # coloca el distinto en una celda concreta
     odd_c = rng.randint(0, cols - 1)
@@ -147,6 +141,11 @@ def odd_color_question(idx):
 
 
 if __name__ == "__main__":
+    try:
+        browser = find_chromium()
+    except ChromiumNotFoundError as error:
+        sys.exit(str(error))
+    print(f"Chromium ({browser.source}): {browser.path}")
     os.makedirs(IMG_OUT, exist_ok=True)
     questions = []
     questions.append(count_shapes_question(1, "triángulos", triangle, [circle, square]))
@@ -158,6 +157,7 @@ if __name__ == "__main__":
     questions.append(odd_color_question(7))
     questions.append(odd_color_question(8))
 
-    with open(SEED_OUT, "w") as f:
+    # UTF-8 y saltos LF explícitos: en Windows el modo texto usaría cp1252 y CRLF.
+    with open(SEED_OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"questions": questions}, f, ensure_ascii=False, indent=2)
     print(f"{SEED_OUT}: {len(questions)} preguntas con imagen")

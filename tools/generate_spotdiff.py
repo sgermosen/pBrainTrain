@@ -5,20 +5,23 @@ Cada escena es un SVG plano dibujado por código (cero copyright). La variante
 aplica 5 modificaciones puntuales; las coordenadas normalizadas de cada
 diferencia se emiten a un archivo C# para que el motor las valide.
 
-Uso:  python3 tools/generate_spotdiff.py
+Requisitos: Pillow (python -m pip install -r tools/requirements.txt) y un Chromium, que se
+detecta solo (CHROMIUM_PATH, Playwright o Chrome/Edge del sistema; ver tools/chromium_render.py).
+Uso:  python tools/generate_spotdiff.py   (o python3; en Windows también py)
 Salida:
   mobile/src/BrainTrain.App/Resources/Images/spotdiff{n}{a,b}.png  (720x480)
   mobile/src/BrainTrain.App.Core/Minigames/SpotDiffScenes.g.cs
 """
 import os
-import subprocess
-import tempfile
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chromium_render import ChromiumNotFoundError, find_chromium, screenshot_html  # noqa: E402
 
 W, H = 720, 480
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 IMG_OUT = os.path.join(ROOT, "mobile", "src", "BrainTrain.App", "Resources", "Images")
 CS_OUT = os.path.join(ROOT, "mobile", "src", "BrainTrain.App.Core", "Minigames", "SpotDiffScenes.g.cs")
-CHROMIUM = "/ms-playwright/chromium"
 
 
 def sun(x, y, r, color="#FFD54F", rays=True):
@@ -189,7 +192,7 @@ def scene_space(variant):
     e.append(planet(600, 90, 28, "#FF8A65" if not variant else "#4DB6AC", ring=False))  # dif 2: color planeta chico
     e.append(rocket(360, 240, window_color="#B3E5FC" if not variant else "#FFF59D"))    # dif 3: ventana del cohete
     e.append(alien(560, 380, antennas=2 if not variant else 1))                       # dif 4: antena del alien
-    moon = f'<circle cx="130" cy="380" r="34" fill="#ECEFF1"/><circle cx="118" cy="370" r="7" fill="#CFD8DC"/><circle cx="142" cy="390" r="9" fill="#CFD8DC"/>'
+    moon = '<circle cx="130" cy="380" r="34" fill="#ECEFF1"/><circle cx="118" cy="370" r="7" fill="#CFD8DC"/><circle cx="142" cy="390" r="9" fill="#CFD8DC"/>'
     crater = '<circle cx="132" cy="366" r="5" fill="#CFD8DC"/>'
     e.append(moon + ("" if variant else crater))                                      # dif 5: cráter de la luna
     diffs = [(150 / W, 130 / H), (600 / W, 90 / H), (360 / W, 216 / H), (576 / W, 342 / H), (132 / W, 368 / H)]
@@ -200,24 +203,17 @@ SCENES = [("Parque", scene_park), ("Playa", scene_beach), ("Espacio", scene_spac
 
 
 def render(svg_body, out_png):
-    html = (f'<!DOCTYPE html><html><head><style>*{{margin:0}}</style></head>'
+    html = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{{margin:0}}</style></head>'
             f'<body><svg width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">{svg_body}</svg></body></html>')
-    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
-        f.write(html)
-        path = f.name
-    # Chromium recorta ~90 px del alto de viewport en --screenshot: se renderiza
-    # con margen extra y se recorta al tamaño exacto con Pillow.
-    subprocess.run([CHROMIUM, "--headless=new", "--no-sandbox", "--hide-scrollbars",
-                    f"--screenshot={out_png}", f"--window-size={W},{H + 160}",
-                    f"file://{path}"],
-                   check=True, capture_output=True)
-    os.unlink(path)
-    from PIL import Image
-    img = Image.open(out_png)
-    img.crop((0, 0, W, H)).convert("RGB").save(out_png, optimize=True)
+    screenshot_html(html, out_png, W, H)
 
 
 if __name__ == "__main__":
+    try:
+        browser = find_chromium()
+    except ChromiumNotFoundError as error:
+        sys.exit(str(error))
+    print(f"Chromium ({browser.source}): {browser.path}")
     os.makedirs(IMG_OUT, exist_ok=True)
     cs_scenes = []
     for i, (name, builder) in enumerate(SCENES, start=1):
@@ -239,6 +235,7 @@ if __name__ == "__main__":
           "    public static readonly IReadOnlyList<SpotDiffScene> All =\n    [\n"
           + "\n".join(cs_scenes) +
           "\n    ];\n}\n")
-    with open(CS_OUT, "w") as f:
+    # UTF-8 y saltos LF explícitos: en Windows el modo texto usaría cp1252 y CRLF.
+    with open(CS_OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(cs)
     print(f"SpotDiffScenes.g.cs: {len(SCENES)} escenas")
