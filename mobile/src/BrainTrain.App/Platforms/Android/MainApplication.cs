@@ -4,7 +4,13 @@ using BrainTrain.App.Platforms.Android;
 
 namespace BrainTrain.App;
 
+// The development API is plain HTTP on the host (10.0.2.2) and Android 9+ blocks that by default.
+// Release builds stay HTTPS only.
+#if DEBUG
+[Application(UsesCleartextTraffic = true)]
+#else
 [Application]
+#endif
 public class MainApplication : MauiApplication
 {
 	public MainApplication(IntPtr handle, JniHandleOwnership ownership)

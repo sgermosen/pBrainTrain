@@ -83,13 +83,13 @@ public sealed class MauiHaptics : IHaptics
     public void Click()
     {
         try { HapticFeedback.Default.Perform(HapticFeedbackType.Click); }
-        catch (FeatureNotSupportedException) { }
+        catch (Exception e) when (e is FeatureNotSupportedException or PermissionException) { }
     }
 
     public void Success()
     {
         try { HapticFeedback.Default.Perform(HapticFeedbackType.LongPress); }
-        catch (FeatureNotSupportedException) { }
+        catch (Exception e) when (e is FeatureNotSupportedException or PermissionException) { }
     }
 }
 
