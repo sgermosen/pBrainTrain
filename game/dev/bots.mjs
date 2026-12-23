@@ -127,10 +127,13 @@ function guess(order, tail) {
   return -coal - (order >> CHEST_AT) * SEEK.chest;
 }
 
-/** Never better than this: every wagon useful, every three in a row and every double of the board still to come. */
+/**
+ * No plan is better than this: every wagon useful, every three in a row and every double of the board still to come.
+ * Half a double can be left over, and in a row it counts all the same.
+ */
 function dream(order, tail, { single, double, doubles }) {
-  const wagons = wagonsLeft(order, tail), pairs = Math.min(doubles, wagons >> 1);
-  return Math.floor(((tail & 3) + wagons) / 3) - Math.max((wagons - 2 * pairs) * single + pairs * double, order >> CHEST_AT);
+  const wagons = wagonsLeft(order, tail), pairs = Math.min(doubles, wagons >> 1), halves = Math.min(doubles, wagons);
+  return Math.floor(((tail & 3) + wagons + halves) / 3) - Math.max((wagons - 2 * pairs) * single + pairs * double, order >> CHEST_AT);
 }
 
 /** Plans and choices already made. They depend only on what is in sight, so they serve any run of the same board and player. */
@@ -153,13 +156,20 @@ function keep(place, title, value) {
   return value;
 }
 
-/** The coal that the rest of the order takes, less the coal of the golden wagons, with the best order of the wagons in sight. */
+/**
+ * The coal that the rest of the order takes, less the coal of the golden wagons, with the best order of the wagons in
+ * sight. It looks first at the siding that the order asks for: a good plan at once leaves the others out of the question.
+ */
 function plan(at, game) {
   if (known(at, 2 * game.id)) return plans[slot];
   const place = slot, title = name;
   const order = stack[at + ORDER], tail = stack[at + TAIL];
   let best = guess(order, tail);
-  if (order) for (let lane = 0; lane < 3; lane++) best = Math.max(best, after(at, lane, game, best));
+  if (order) {
+    const start = follower(at, game);
+    best = Math.max(best, after(at, start, game, best));
+    for (let lane = 0; lane < 3; lane++) if (lane !== start) best = Math.max(best, after(at, lane, game, best));
+  }
   return keep(place, title, best);
 }
 
@@ -181,10 +191,12 @@ function thinker(at, game) {
   for (let i = 0; i < SIZE; i++) stack[eyes + i] = i < 3 ? stack[at + i] & IN_SIGHT : stack[at + i];
   if (known(eyes, 2 * game.id + 1)) return plans[slot];
   const place = slot, title = name;
+  const hope = dream(stack[eyes + ORDER], stack[eyes + TAIL], game);
   let best = 0, most = -Infinity;
   for (let lane = 0; lane < game.sidings; lane++) {
     const right = game.chance[stack[eyes + lane] & WAGON];
     const won = move(eyes, lane, true, 0) + plan(next, game);
+    if (right * won + (1 - right) * hope <= most) continue;
     move(eyes, lane, false, 0);
     const value = right * won + (1 - right) * plan(next, game);
     if (value > most + 1e-9) { most = value; best = lane; }
@@ -238,7 +250,7 @@ function gameOf(board, { player = 'adult', weak = null } = {}) {
   kept.set(key, {
     id: ++games, letters, wagonOf, chance, cost, sidings: lanes.length, bag: bagOf(board).map(wagonOf),
     lanes: lanes.map((lane) => lane.split(' ').reduceRight((all, code) => all << 6 | wagonOf(code), 0)),
-    single: Math.min(...cost.filter((_, wagon) => !(wagon & DOUBLE))), double: Math.min(...cost.filter((_, wagon) => wagon & DOUBLE)), doubles: lanes.join().split('2').length - 1,
+    single: Math.min(SEEK.any, ...cost.filter((_, wagon) => !(wagon & DOUBLE))), double: Math.min(...cost.filter((_, wagon) => wagon & DOUBLE)), doubles: lanes.join().split('2').length - 1,
     order: letters.reduce((all, letter, i) => all + ((need[TOPICS[letter]] ?? 0) << 3 * (i + 1)), (need.any ?? 0) + ((need.gold ?? 0) << GOLD_AT) + ((need.chest ?? 0) << CHEST_AT)),
   });
   return kept.get(key);
@@ -254,8 +266,10 @@ const codeOf = (wagon, { letters }) => letters[(wagon & TOPIC) - 1] + (wagon & D
 
 /** Below this chance a run is followed to its end but no longer split in two. */
 const CRUMB = 0.005;
-/** Bags that settle a percentage to a point or less. Who thinks lives on the wagons in sight; who does not, on luck. */
-const BAGS = { thinker: 4, follower: 12, casual: 16, random: 48, favourite: 48, first: 8, middle: 8, last: 8 };
+/** Bags that settle a percentage to a point or two. Who thinks lives on the wagons in sight; who does not, on luck. */
+const BAGS = { thinker: 2, follower: 24, casual: 24, random: 48, favourite: 48, first: 16, middle: 16, last: 16 };
+/** For the guards, that check many boards every time: half the bags, and the points that so few can take or give. */
+export const QUICK = { times: 1 / 2, slack: 3 };
 
 /**
  * Plays a board to the end in every way, at the first try, without tools or extra coal.
@@ -263,7 +277,7 @@ const BAGS = { thinker: 4, follower: 12, casual: 16, random: 48, favourite: 48, 
  * @returns percentages of arrivals, of three and of two stars, of runs with a golden wagon, and the median of questions
  */
 export function measure(board, { player, weak, way = 'follower', times = 1, seed = 1 } = {}) {
-  const bags = times * BAGS[way];
+  const bags = Math.ceil(times * BAGS[way]);
   const game = gameOf(board, { player, weak });
   const { chance, bag, letters } = game;
   const choose = WAYS[way];
@@ -370,7 +384,8 @@ export function trace(board, way, { seed = 1, player } = {}) {
 
 /**
  * Plays a board with everybody and tells what it does not keep: following the order is enough to arrive, thinking
- * ahead is what earns the stars (and in a brave yard, the way in), and neither luck nor a single siding does it.
+ * ahead is what earns the stars (and in a brave yard, the way in), neither luck nor a single siding does it, and
+ * nothing in sight is a trap for whoever looks one wagon behind.
  * @param options.slack points that the luck of a few bags may take away
  * @returns [] for a good board
  */
@@ -387,12 +402,14 @@ export function broken(board, { times, slack = 0 } = {}) {
     ...(board.brave ? [
       ['a follower, arrivals', follower.arrive, 65, 85],
       ['a thinker, arrivals', thinker.arrive, 65, 85],
+      ['a look behind, arrivals', casual.arrive, 60],
       ['thinking instead of following, arrivals', thinker.arrive - follower.arrive, 10],
       ['thinking instead of a look behind, arrivals', thinker.arrive - casual.arrive, 5],
       ['a child who follows, arrivals', play('follower', { player: 'child' }).arrive, 45],
       ...topics.map((weak) => [`a thinker weak in ${TOPICS[weak]}, arrivals`, play('thinker', { weak }).arrive, 55]),
     ] : [
       ['a follower, arrivals', follower.arrive, 85],
+      ['a look behind, arrivals', casual.arrive, 80],
       ['thinking instead of following, 3 stars', thinker.three - follower.three, 20],
       ['thinking instead of a look behind, 3 stars', thinker.three - casual.three, 10],
     ]),
