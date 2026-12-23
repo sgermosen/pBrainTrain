@@ -5,21 +5,23 @@ using BrainTrain.Api;
 using BrainTrain.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BrainTrain.Tests;
 
 /// <summary>
-/// Levanta la API completa (seed incluido) contra una base SQLite temporal única.
+/// Levanta la API completa (seed incluido) contra una base temporal única por fábrica: SQLite o,
+/// si existe la variable BT_TEST_POSTGRES, una base PostgreSQL propia creada con MigrateAsync
+/// (ver <see cref="TestDatabase"/>). La base se borra al desechar la fábrica.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
     /// <summary>Clave del panel admin en las pruebas (32+ caracteres, como exige AdminKeyPolicy).</summary>
     public const string AdminKey = "test-admin-key-0123456789abcdef-0123456789";
 
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"braintrain-test-{Guid.NewGuid():N}.db");
+    /// <summary>La base de esta fábrica (SQLite o PostgreSQL).</summary>
+    public TestDatabase Database { get; } = new();
 
     /// <summary>Carpeta temporal de las imágenes subidas desde el admin (no ensucia wwwroot del repo).</summary>
     public string ImagesPath { get; } = Path.Combine(Path.GetTempPath(), $"braintrain-img-{Guid.NewGuid():N}");
@@ -36,10 +38,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        var settings = new Dictionary<string, string?>
+        var settings = new Dictionary<string, string?>(Database.Settings)
         {
-            ["ConnectionStrings:Sqlite"] = $"Data Source={_dbPath}",
-            ["Database:Provider"] = "sqlite",
             ["Database:SeedOnStartup"] = "true",
             ["Game:MinSessionSeconds"] = "0",
             ["RateLimiting:GlobalPerMinute"] = "100000",
@@ -68,10 +68,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        // El pool de Microsoft.Data.Sqlite deja el archivo abierto y en Windows no se puede
-        // borrar: sin esto cada corrida dejaba sus bases de prueba en %TEMP%.
-        SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
-        try { File.Delete(_dbPath); } catch { /* best effort */ }
+        // Con la API ya apagada: borra la base (SQLite: el archivo; PostgreSQL: DROP DATABASE).
+        Database.Drop();
         try { if (Directory.Exists(ImagesPath)) Directory.Delete(ImagesPath, recursive: true); } catch { /* best effort */ }
     }
 }
