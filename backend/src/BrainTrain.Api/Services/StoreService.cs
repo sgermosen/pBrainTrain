@@ -110,8 +110,11 @@ public sealed class StoreService(
         }
         catch (DbUpdateException)
         {
-            // Carrera con el índice único (Platform, TransactionId): otro request canjeó primero.
-            throw new GameError(409, "duplicate_receipt", "Esta compra ya fue canjeada.");
+            // Only a stored receipt is a duplicate: on that answer the app closes the purchase in the
+            // store and never sends it again. With any other error the purchase must stay open.
+            db.ChangeTracker.Clear();
+            await ThrowIfRedeemedAsync(platform, transactionId, ct);
+            throw;
         }
 
         return new PurchaseResponse(product.Lives, product.Coins, ProfileMapper.ToDto(user, _game, now));

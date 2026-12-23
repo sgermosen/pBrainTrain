@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BrainTrain.Api;
 using BrainTrain.Api.Services;
+using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,6 +33,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Correos "enviados" por la API (sender falso): de aquí sacan las pruebas los códigos.</summary>
     public FakeEmailSender Emails { get; } = new();
+
+    /// <summary>Hooks on the database calls of the API: forced races, failed saves, interleaved reads.</summary>
+    public DatabaseProbe Probe { get; } = new();
 
     /// <summary>false = sin sender falso: queda el SMTP real sin configurar (email_not_configured).</summary>
     protected virtual bool UseFakeEmail => true;
@@ -59,6 +64,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             cfg.AddInMemoryCollection(settings));
         builder.ConfigureServices(s =>
         {
+            s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(Probe.Interceptors));
             s.AddSingleton<IPayPalGateway>(new FakePayPalGateway());
             if (UseFakeEmail)
                 s.AddSingleton<IEmailSender>(Emails);

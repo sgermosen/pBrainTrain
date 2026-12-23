@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BrainTrain.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BrainTrain.Api.Endpoints;
 
@@ -54,7 +55,10 @@ public static class EndpointHelpers
         title: e.Code,
         detail: e.Message);
 
-    /// <summary>Convierte GameError en ProblemDetails uniformes para toda la API.</summary>
+    /// <summary>
+    /// Every error of the API as ProblemDetails: title = code, detail = the text the player sees. A
+    /// save that failed stored nothing, so the client may send the same request again: 409 try_again.
+    /// </summary>
     public static async Task GameErrorMiddleware(HttpContext ctx, RequestDelegate next)
     {
         try
@@ -63,13 +67,32 @@ public static class EndpointHelpers
         }
         catch (GameError e)
         {
-            ctx.Response.StatusCode = e.Status;
-            await ctx.Response.WriteAsJsonAsync(new ProblemDetails
-            {
-                Status = e.Status,
-                Title = e.Code,
-                Detail = e.Message
-            });
+            await WriteAsync(ctx, e);
         }
+        catch (Exception e) when (!ctx.Response.HasStarted && IsFailedSave(e))
+        {
+            ctx.RequestServices.GetRequiredService<ILogger<GameError>>()
+                .LogError(e, "{Method} {Path} could not save its changes", ctx.Request.Method, ctx.Request.Path);
+            ctx.Response.Headers.RetryAfter = "1";
+            await WriteAsync(ctx, new GameError(409, "try_again",
+                "No pudimos guardar los cambios. Espera unos segundos y vuelve a intentarlo."));
+        }
+    }
+
+    private static Task WriteAsync(HttpContext ctx, GameError e)
+    {
+        ctx.Response.StatusCode = e.Status;
+        return ctx.Response.WriteAsJsonAsync(new ProblemDetails { Status = e.Status, Title = e.Code, Detail = e.Message });
+    }
+
+    /// <summary>Npgsql wraps the DbUpdateException of a transient error (deadlock, timeout) in another exception.</summary>
+    private static bool IsFailedSave(Exception? e)
+    {
+        for (; e is not null; e = e.InnerException)
+        {
+            if (e is DbUpdateException)
+                return true;
+        }
+        return false;
     }
 }
