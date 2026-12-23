@@ -489,7 +489,8 @@ Environment=PayPal__Mode=sandbox     # cambia a "live" al salir a producción
 
 El backend trae la integración FCM HTTP v1 completa (`FcmPushSender`) y un
 barrido diario que avisa a quien tiene la **racha en riesgo** (jugó ayer, hoy
-no). Para activarlo:
+no; el día cambia a medianoche de Santo Domingo). La hora del aviso va en UTC:
+23 son las 7 p.m. en Santo Domingo. Para activarlo:
 
 1. https://console.firebase.google.com → crea el proyecto y agrega la app
    Android (`com.sgrysoft.braintrain`); descarga `google-services.json` para la app.

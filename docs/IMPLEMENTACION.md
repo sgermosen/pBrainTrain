@@ -98,25 +98,34 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | GET | `/health` | — | Health check para monitoreo |
 
 Errores uniformes como `ProblemDetails` (`title` = código estable, `detail` = mensaje humano).
+`try_again` (409 con `Retry-After`) es el de cualquier operación que no se pudo guardar, porque otra
+petición cambió lo mismo a la vez o porque falló la base: se puede repetir tal cual.
 
 ### 3.3 Reglas de gamificación (fórmulas)
 
 - **Niveles:** XP acumulado para nivel *n* = `50·n·(n−1)` → 100, 300, 600, 1000…
   (progreso rápido al inicio, aspiracional después).
 - **XP por respuesta:** `10 × dificultad (1–5)`. Bonus: partida perfecta +25 XP
-  +5 🪙; reto diario +50 XP +10 🪙; subir de nivel +20 🪙 por nivel.
+  +5 🪙; reto diario +50 XP +10 🪙; subir de nivel +20 🪙 por nivel, venga de donde
+  venga el XP (partidas, entrenamiento, enfoque, misiones, logros o duelos). Todo
+  premio pasa por `RewardService` (reglas puras en `RewardRules`): suma, sube de
+  nivel y desbloquea en cadena los logros que se completen.
+- **Día del juego:** cambia para todos a medianoche de Santo Domingo
+  (`Game:DayOffsetHours`, −4 h respecto a UTC) y lo decide solo `GameClock`. Por él
+  se rigen la racha, las misiones, los topes diarios, el reto y la semana de la liga.
 - **Vidas (combustible):** máx. 5, regeneración perezosa 1 cada 30 min
   (calculada al leer, sin cron). Las compradas pueden superar el máximo (no caducan,
   pero por encima del tope no regeneran). Recarga con 100 monedas ganadas jugando.
-- **Racha:** crece al completar actividad un día consecutivo (UTC); el reto
+- **Racha:** crece al completar actividad en días del juego consecutivos; el reto
   diario no gasta vidas precisamente para que la racha siempre sea alcanzable.
 - **Dificultad adaptativa:** el selector de preguntas centra la dificultad según
   la precisión histórica del jugador (empieza fácil; sube al 88%+ de acierto).
   Muestreo ponderado gaussiano — variedad garantizada.
 - **Reto diario determinista:** mismas 7 preguntas para todo el mundo cada día
-  (semilla = fecha), rejugable socialmente ("¿cuánto sacaste hoy?").
-- **Liga semanal:** `WeeklyXp` con reinicio perezoso al cambiar de semana (lunes UTC);
-  sin jobs nocturnos.
+  (semilla = fecha), rejugable socialmente ("¿cuánto sacaste hoy?"). Cuenta para el
+  día en que se sirvió, aunque se termine pasada la medianoche.
+- **Liga semanal:** `WeeklyXp` con reinicio perezoso al cambiar de semana (el lunes a
+  medianoche de Santo Domingo); sin jobs nocturnos.
 - **Premium (no pay-to-win):** `PremiumUntilUtc` en la fila del usuario. Beneficios
   de *conveniencia*: sin anuncios, 8 vidas máx. y regeneración cada 20 min. Cero
   multiplicadores de XP: el leaderboard sigue siendo justo. Se otorga por días
@@ -211,6 +220,18 @@ Todo en `appsettings.json` (sin secretos) sobrescribible por variables de entorn
 `Database:Provider` (`sqlite`|`postgres`), `ConnectionStrings__Postgres`,
 `Jwt__Key`, `Game:*` (todas las reglas del juego son ajustables sin recompilar),
 `Store:Products` (catálogo IAP), `RateLimiting:*`.
+
+### 3.8 Escribir la fila del jugador (`Users`)
+
+Casi todo cambia esa fila, y un jugador puede mandar dos peticiones a la vez. Para que
+una no borre lo que guardó la otra:
+
+- `User.Version` es un token de concurrencia: sube en cada guardado, y guardar sobre una
+  fila que ya cambió falla. `ExecuteUpdate` no lo sabe: ahí hay que subirla a mano.
+- Toda operación que escribe `Users` va dentro de `ConcurrencyRetry.RunAsync`, que la
+  repite entera desde su primera lectura (5 intentos). Por eso **lee primero la fila del
+  jugador**, y deja fuera las llamadas de red (tiendas, PayPal).
+- Lo que ni así se pueda guardar responde `try_again`.
 
 ---
 
@@ -338,6 +359,9 @@ curl -X POST http://localhost:5116/api/v1/auth/guest \
 cd mobile/src/BrainTrain.App
 dotnet build -f net10.0-android -t:Run
 ```
+
+Las migraciones son de PostgreSQL. La base local (SQLite) nace con el esquema del modelo y no
+se actualiza: tras un cambio de esquema se borra `braintrain-dev.db` y se vuelve a arrancar.
 
 ## 7. Limitaciones conocidas y siguientes pasos
 
