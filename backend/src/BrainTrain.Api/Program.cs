@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BrainTrain.Api;
 using BrainTrain.Api.Endpoints;
@@ -76,7 +77,13 @@ builder.Services.AddAuthorization();
 
 // ---------- Serialización JSON con source generators (menos CPU y memoria) ----------
 builder.Services.ConfigureHttpJsonOptions(o =>
-    o.SerializerOptions.TypeInfoResolverChain.Insert(0, ApiJsonContext.Default));
+{
+    o.SerializerOptions.TypeInfoResolverChain.Insert(0, ApiJsonContext.Default);
+    // Enums travel by name. Without this a number was taken as one, even if it is not the value of any.
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+});
+// What cannot be read gets the same answer everywhere (GameErrorMiddleware), and not an empty 400 in production.
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 
 // ---------- Caches ----------
 builder.Services.AddMemoryCache();

@@ -106,6 +106,8 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 Errores uniformes como `ProblemDetails` (`title` = código estable, `detail` = mensaje humano).
 `try_again` (409 con `Retry-After`) es el de cualquier operación que no se pudo guardar, porque otra
 petición cambió lo mismo a la vez o porque falló la base: se puede repetir tal cual.
+`bad_request` (400) es el de una petición que no se pudo leer: sin cuerpo, mal formada o con un valor que
+no existe. Los enums viajan por su nombre, nunca por su número, y uno obligatorio que falte no se adivina.
 
 ### 3.3 Reglas de gamificación (fórmulas)
 

@@ -61,7 +61,7 @@ public static class AdminEndpoints
         g.MapPost("/questions", async (AdminQuestionRequest req, AppDbContext db, QuestionCatalog catalog,
             QuestionImageStore images, CancellationToken ct) =>
         {
-            var (valid, error) = Validate(req, images);
+            var (valid, error) = await ValidateAsync(req, db, images, ct);
             if (valid is null) return error!;
 
             var question = NewQuestion(valid);
@@ -76,7 +76,7 @@ public static class AdminEndpoints
         g.MapPut("/questions/{id:int}", (int id, AdminQuestionRequest req, AppDbContext db, QuestionCatalog catalog,
             QuestionImageStore images, CancellationToken ct) => ConcurrencyRetry.RunAsync(db, async () =>
         {
-            var (edited, error) = Validate(req, images);
+            var (edited, error) = await ValidateAsync(req, db, images, ct);
             if (edited is null) return error!;
 
             var question = await db.Questions.Include(q => q.Choices).FirstOrDefaultAsync(q => q.Id == id, ct);
@@ -223,13 +223,18 @@ public static class AdminEndpoints
         NameFlagged: !NameModeration.IsAllowed(u.DisplayName));
 
     /// <summary>The question ready to be stored (trimmed, the image path as the app gets it), or what is wrong with it.</summary>
-    private static (AdminQuestionRequest? Valid, IResult? Error) Validate(AdminQuestionRequest req, QuestionImageStore images)
+    private static async Task<(AdminQuestionRequest? Valid, IResult? Error)> ValidateAsync(
+        AdminQuestionRequest req, AppDbContext db, QuestionImageStore images, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.Text) || string.IsNullOrWhiteSpace(req.Explanation))
             return (null, Results.Problem(statusCode: 400, title: "bad_question", detail: "Texto y explicación son obligatorios."));
-        if (req.Choices is not { Count: >= 2 and <= 4 } || req.Choices.Count(c => c.IsCorrect) != 1)
+        if (req.Choices is not { Count: >= 2 and <= 4 }
+            || req.Choices.Any(c => string.IsNullOrWhiteSpace(c?.Text))
+            || req.Choices.Count(c => c.IsCorrect) != 1)
             return (null, Results.Problem(statusCode: 400, title: "bad_choices",
-                detail: "Entre 2 y 4 opciones con exactamente una correcta."));
+                detail: "Entre 2 y 4 opciones con texto y exactamente una correcta."));
+        if (!await db.Categories.AnyAsync(c => c.Id == req.CategoryId, ct))
+            return (null, Results.Problem(statusCode: 400, title: "bad_category", detail: "Esa categoría no existe."));
         var (imagePath, imageError) = images.NormalizeQuestionPath(req.ImagePath);
         if (imageError is not null)
             return (null, Results.Problem(statusCode: 400, title: "bad_image_path", detail: imageError));

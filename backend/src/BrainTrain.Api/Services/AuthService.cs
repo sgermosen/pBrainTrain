@@ -54,13 +54,10 @@ public sealed class AuthService(
 
     public async Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct)
     {
-        var email = req.Email.Trim().ToLowerInvariant();
+        var email = NormalizeEmail(req.Email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-        if (user?.PasswordHash is null ||
-            Hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
-        {
+        if (user is null || !PasswordMatches(user, req.Password))
             throw new GameError(401, "bad_credentials", "Correo o contraseña incorrectos.");
-        }
         return await IssueAsync(user, ct);
     }
 
