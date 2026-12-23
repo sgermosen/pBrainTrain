@@ -68,7 +68,7 @@ public class DuelRulesTests
     }
 }
 
-/// <summary>A5 (integración): expiración y abandono perezosos al listar, unirse, emparejar y enviar.</summary>
+/// <summary>Duels expire and are abandoned lazily: when they are listed, joined, matched or played.</summary>
 public class DuelExpiryTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
@@ -90,32 +90,6 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
         var correct = await CorrectChoicesAsync(factory, start.Questions.Select(q => q.Id));
         var answers = start.Questions.Select((q, i) => new SubmitAnswer(q.Id, i < correctCount ? correct[q.Id] : null)).ToList();
         return await client.PostJson($"/api/v1/game/{start.SessionId}/submit", new SubmitGameRequest(answers));
-    }
-
-    /// <summary>"Viaja en el tiempo": la partida del retador (y la creación del duelo) empezó hace <paramref name="ago"/>.</summary>
-    private static async Task AgeChallengerAsync(ApiFactory factory, Guid duelId, TimeSpan ago)
-    {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var duel = await db.Duels.FirstAsync(d => d.Id == duelId);
-        var at = DateTime.UtcNow - ago;
-        duel.CreatedAtUtc = at;
-        await db.GameSessions.Where(s => s.DuelId == duelId && s.UserId == duel.ChallengerUserId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.StartedAtUtc, at));
-        await db.SaveChangesAsync();
-    }
-
-    /// <summary>La partida del rival empezó hace <paramref name="ago"/>.</summary>
-    private static async Task AgeOpponentAsync(ApiFactory factory, Guid duelId, TimeSpan ago)
-    {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var duel = await db.Duels.FirstAsync(d => d.Id == duelId);
-        var at = DateTime.UtcNow - ago;
-        duel.OpponentJoinedAtUtc = at;
-        await db.GameSessions.Where(s => s.DuelId == duelId && s.UserId == duel.OpponentUserId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.StartedAtUtc, at));
-        await db.SaveChangesAsync();
     }
 
     private static async Task<ProfileDto> MeAsync(HttpClient client) =>
@@ -145,29 +119,29 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
     {
         var (c1, start) = await CreatePrivateDuelAsync();
         Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(_factory, c1, start, 4)).StatusCode);
-        var before = await MeAsync(c1);
-        await AgeChallengerAsync(_factory, start.Duel.Id, TimeSpan.FromHours(49));
+        var userId = (await MeAsync(c1)).Id;
+        var before = await _factory.UserRowAsync(userId);
+        _factory.Clock.Advance(TimeSpan.FromHours(49));
 
         var c2 = _factory.CreateClient();
         await c2.NewGuestAsync();
         var join = await c2.PostJson("/api/v1/duels/join", new DuelJoinRequest(start.Duel.Code));
         Assert.Equal(HttpStatusCode.Conflict, join.StatusCode);
         Assert.Equal("duel_expired", (await join.ReadProblemAsync()).Title);
-        Assert.Equal(5, (await MeAsync(c2)).Lives.Current); // unirse a un vencido no cobra vida
+        Assert.Equal(5, (await MeAsync(c2)).Lives.Current); // joining an expired duel costs no life
 
         var duel = await MineAsync(c1, start.Duel.Id);
         Assert.Equal(DuelStatus.Expired, duel.Status);
         Assert.Equal(4, duel.MyScore);
-        var after = await MeAsync(c1);
-        Assert.Equal(before.Xp, after.Xp);                     // sin bono
-        Assert.Equal(before.Lives.Current, after.Lives.Current); // la vida no se reembolsa
+        var after = await _factory.UserRowAsync(userId); // the row: after 49 h the profile shows every life regenerated
+        Assert.Equal((before.Xp, before.Lives), (after.Xp, after.Lives)); // no bonus and no refund
     }
 
     [Fact]
     public async Task RetadorQueNoEnviaSinRival_ExpiraAlPasarSuVentana()
     {
         var (c1, start) = await CreatePrivateDuelAsync();
-        await AgeChallengerAsync(_factory, start.Duel.Id, TimeSpan.FromMinutes(61));
+        _factory.Clock.Advance(TimeSpan.FromMinutes(61));
 
         var c2 = _factory.CreateClient();
         await c2.NewGuestAsync();
@@ -182,7 +156,7 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
         var (c1, start) = await CreatePrivateDuelAsync();
         Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(_factory, c1, start, 3)).StatusCode);
         var (c2, join) = await JoinAsync(start.Duel.Code);
-        await AgeOpponentAsync(_factory, start.Duel.Id, TimeSpan.FromMinutes(61));
+        _factory.Clock.Advance(TimeSpan.FromMinutes(61));
         var before = await MeAsync(c1);
 
         var duel = await MineAsync(c1, start.Duel.Id);
@@ -191,11 +165,11 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
         Assert.Equal(0, duel.TheirScore);
         Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await MeAsync(c1)).Xp);
 
-        // Releer no vuelve a dar el bono.
+        // Listing it again does not pay the bonus again.
         await MineAsync(c1, start.Duel.Id);
         Assert.Equal(before.Xp + DuelService.WinnerBonusXp, (await MeAsync(c1)).Xp);
 
-        // El rival ya no puede enviar (la misma ventana de session_expired) y ve su derrota.
+        // The rival cannot submit any more (the same window as session_expired) and sees the defeat.
         Assert.Equal(HttpStatusCode.Gone, (await SubmitAsync(_factory, c2, join, 7)).StatusCode);
         var theirs = await MineAsync(c2, start.Duel.Id);
         Assert.Equal(0, theirs.MyScore);
@@ -206,13 +180,14 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
     public async Task RetadorQueNoEnvia_PierdePorAbandono_CuandoElRivalEnvia()
     {
         var (c1, start) = await CreatePrivateDuelAsync();
+        _factory.Clock.Advance(TimeSpan.FromMinutes(31));
         var (c2, join) = await JoinAsync(start.Duel.Code);
-        await AgeChallengerAsync(_factory, start.Duel.Id, TimeSpan.FromMinutes(61)); // el rival sigue en su ventana
+        _factory.Clock.Advance(TimeSpan.FromMinutes(30)); // the challenger is out of time, the rival is not
         var before = await MeAsync(c2);
 
         var resp = await SubmitAsync(_factory, c2, join, 2);
         var result = await resp.ReadAs<GameResultDto>();
-        var achievementsXp = result.UnlockedAchievements.Sum(a => a.XpReward); // 1.ª partida: logros con XP
+        var achievementsXp = result.UnlockedAchievements.Sum(a => a.XpReward); // the first game unlocks some
         Assert.Equal(before.Xp + result.XpEarned + achievementsXp + DuelService.WinnerBonusXp, result.Profile.Xp);
 
         var duel = await MineAsync(c2, start.Duel.Id);
@@ -227,8 +202,7 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
     {
         var (c1, start) = await CreatePrivateDuelAsync();
         var (c2, _) = await JoinAsync(start.Duel.Code);
-        await AgeChallengerAsync(_factory, start.Duel.Id, TimeSpan.FromHours(2));
-        await AgeOpponentAsync(_factory, start.Duel.Id, TimeSpan.FromMinutes(61));
+        _factory.Clock.Advance(TimeSpan.FromMinutes(61));
         var xp1 = (await MeAsync(c1)).Xp;
         var xp2 = (await MeAsync(c2)).Xp;
 
@@ -245,7 +219,7 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
         var (c2, _) = await JoinAsync(start.Duel.Code);
         using (var scope = _factory.Services.CreateScope())
         {
-            // Lo que deja una carrera: cada envío escribió solo su columna y ninguno cerró el duelo.
+            // What a race leaves: each submission wrote only its own column and neither closed the duel.
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await db.Duels.Where(d => d.Id == start.Duel.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.ChallengerScore, 2)
@@ -261,26 +235,26 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task EmparejamientoAleatorio_NuncaTomaVencidosNiPropios()
     {
-        using var factory = new ApiFactory(); // pool público propio: sin duelos de otras pruebas
+        using var factory = new ApiFactory(); // its own public pool: no duels of other tests
         var c1 = factory.CreateClient();
         await c1.NewGuestAsync();
         var stale = await (await c1.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
         Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(factory, c1, stale, 1)).StatusCode);
-        await AgeChallengerAsync(factory, stale.Duel.Id, TimeSpan.FromHours(49));
+        factory.Clock.Advance(TimeSpan.FromHours(49));
 
-        // El propio jugador no se empareja consigo mismo: crea otro.
+        // Nobody is matched with themselves: this creates another duel.
         var own = await (await c1.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
         Assert.NotEqual(stale.Duel.Id, own.Duel.Id);
         Assert.Equal(DuelStatus.WaitingOpponent, own.Duel.Status);
 
-        // Otro jugador entra al vigente, no al vencido.
+        // Another player joins the open one, not the expired one.
         var c2 = factory.CreateClient();
         await c2.NewGuestAsync();
         var matched = await (await c2.PostJson("/api/v1/duels/random", new { })).ReadAs<DuelStartResponse>();
         Assert.Equal(own.Duel.Id, matched.Duel.Id);
         Assert.Equal(DuelStatus.InProgress, matched.Duel.Status);
 
-        // El emparejamiento ya dejó marcado el vencido como Expired en la base.
+        // Matching has already marked the old one as Expired in the database.
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.Equal(DuelStatus.Expired, (await db.Duels.AsNoTracking().FirstAsync(d => d.Id == stale.Duel.Id)).Status);

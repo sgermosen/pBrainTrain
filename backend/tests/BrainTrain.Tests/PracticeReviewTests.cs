@@ -34,14 +34,6 @@ public class PracticeReviewTests : IClassFixture<ApiFactory>
         return start;
     }
 
-    private async Task ResetCooldownAsync(long userId)
-    {
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Users.Where(u => u.Id == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PracticePackAtUtc, DateTime.UtcNow.AddMinutes(-3)));
-    }
-
     [Fact]
     public async Task SinPartidasCompletadas_DevuelveVacio_YNoGastaElCupo()
     {
@@ -86,7 +78,7 @@ public class PracticeReviewTests : IClassFixture<ApiFactory>
     public async Task UnPackCadaDosMinutos()
     {
         var client = _factory.CreateClient();
-        var auth = await client.NewGuestAsync();
+        await client.NewGuestAsync();
         await PlayAsync(client, GameMode.Quick);
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/practice/pack")).StatusCode);
@@ -97,8 +89,7 @@ public class PracticeReviewTests : IClassFixture<ApiFactory>
         var retryAfter = int.Parse(limited.Headers.GetValues("Retry-After").Single());
         Assert.InRange(retryAfter, 1, 120);
 
-        // Pasados los 2 minutos vuelve a poder.
-        await ResetCooldownAsync(auth.Profile.Id);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(2));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/practice/pack")).StatusCode);
     }
 
@@ -106,8 +97,8 @@ public class PracticeReviewTests : IClassFixture<ApiFactory>
     public async Task LaCantidadVaDe10a80_EntreLasVistas()
     {
         var client = _factory.CreateClient();
-        var auth = await client.NewGuestAsync();
-        await PlayAsync(client, GameMode.Calibration); // 10 preguntas distintas
+        await client.NewGuestAsync();
+        await PlayAsync(client, GameMode.Calibration); // 10 different questions
         await PlayAsync(client, GameMode.Quick);
 
         var few = await (await client.GetAsync("/api/v1/practice/pack?count=5")).ReadAs<PracticePackDto>();
@@ -115,7 +106,7 @@ public class PracticeReviewTests : IClassFixture<ApiFactory>
         Assert.Equal(10, few.Questions.Count);                 // mínimo 10
         Assert.Equal(10, few.Questions.Select(q => q.Id).Distinct().Count());
 
-        await ResetCooldownAsync(auth.Profile.Id);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(2));
         var many = await (await client.GetAsync("/api/v1/practice/pack?count=500")).ReadAs<PracticePackDto>();
         Assert.Equal(Math.Min(80, many.AvailableCount), many.Questions.Count); // máximo 80, sin pasar de las vistas
     }
