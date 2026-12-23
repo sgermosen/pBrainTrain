@@ -60,8 +60,14 @@ public sealed partial class GamePage : ContentPage, IGameShell
             s_playing = null;
     }
 
-    /// <summary>The back button, while the game is on top.</summary>
-    public void Back() => _bridge?.Back();
+    /// <summary>The back button, while the game is on top. With a notice in its place there is nobody to ask.</summary>
+    public void Back()
+    {
+        if (_web is null)
+            LeaveApp();
+        else
+            _bridge?.Back();
+    }
 
     /// <summary>A link opened the app; its tail (<c>#reto=…</c>, <c>#esta=…</c>) is for the page.</summary>
     public void Follow(string hash) => _bridge?.Follow(hash);

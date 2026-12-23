@@ -265,7 +265,28 @@ una no borre lo que guardó la otra:
     "TEST-OK" solo en dev). Producción: Google Play Billing / StoreKit
     (pasos exactos en PUBLICACION.md).
 
-### 4.2 Pantallas
+### 4.2 El juego dentro de la app
+
+La app abre directo en el juego de `game/` (HTML5). La carpeta entra en el paquete tal cual,
+sin `dev/` ni `test/` (`MauiAsset` en `BrainTrain.App.csproj`): no se copia nada a mano.
+
+- **Una sola página, siempre viva.** `Host/GamePage` es la única raíz del Shell. Las pantallas
+  de la primera versión (4.3) se apilan encima cuando la página las pide, y al volver el juego
+  sigue donde estaba. Si Android mata el proceso que la dibuja, la app la vuelve a construir.
+- **La conversación** es JSON en los dos sentidos; el contrato está arriba de `game/js/host.js`.
+  Del lado de la app vive en `BrainTrain.App.Core/Host`, sin MAUI y con pruebas: `PageMessage`,
+  `HostMessage` y `GameBridge`.
+- **El progreso** es del teléfono: `files/progress/progress.json` y su copia anterior
+  (`ProgressFiles`, `ProgressKeeper`). La página cuenta sus guardados (`saves`), y la app nunca
+  pone una copia con menos encima de una con más. Una página que borre el progreso tiene que
+  seguir la cuenta, no volver a cero.
+- **La página no sale de sus archivos**: la política de contenido de `game/index.html` y, en
+  Android, `GameWebViewHandler`.
+- **Motor web mínimo**: `WebEngine.Oldest`. Con uno más viejo, un aviso lleva a la tienda a
+  actualizar Android System WebView.
+- En Debug, la página se inspecciona desde Chrome (`chrome://inspect`).
+
+### 4.3 Pantallas de la primera versión
 
 | Pantalla | Ruta | Qué hace |
 |---|---|---|
@@ -281,9 +302,9 @@ una no borre lo que guardó la otra:
 | 2048 | `game2048` | Motor clásico 4×4 con swipe; "cobrar XP" en cualquier momento |
 | Cálculo Rápido | `mathsprint` | 60 s de operaciones con dificultad progresiva (sin negativos) |
 | Sopa de Letras | `wordsearch` | Cuadrícula 10×10, selección por 2 toques, 8 direcciones |
-| Onboarding | `//onboarding` | Nombre + avatar y **jugar en <10 segundos** como invitado |
+| Onboarding | `//game/onboarding` | Nombre + avatar y **jugar en <10 segundos** como invitado |
 | Auth | `auth` | Login / registro / ascenso de invitado |
-| Home | `//home` | Vidas, racha, monedas, nivel con barra, **reto del día** destacado, partida rápida, categorías |
+| Home | `//game/home` | Vidas, racha, monedas, nivel con barra, **reto del día** destacado, partida rápida, categorías |
 | Quiz | `quiz` | 1 pregunta a la vez, temporizador de 25 s, lock-in de respuesta |
 | Resultados | `results` | Celebración proporcional, XP/monedas, logros desbloqueados y **repaso didáctico con la lógica de cada respuesta** |
 | Perfil | `profile` | Estadísticas, precisión, avatar |
@@ -292,13 +313,13 @@ una no borre lo que guardó la otra:
 | Tienda | `store` | Recarga con monedas + paquetes IAP |
 | Ajustes | `settings` | Recordatorio diario (hora configurable), cuenta, sesión |
 
-### 4.3 Decisión de diseño: feedback al final, no por pregunta
+### 4.4 Decisión de diseño: feedback al final, no por pregunta
 
 El cliente **no conoce** las respuestas correctas durante la partida (anti-trampas
 y menor payload). El refuerzo llega al final: puntaje, celebración y el repaso
 pregunta-a-pregunta con explicaciones — que es donde ocurre el aprendizaje real.
 
-### 4.4 Psicología de gamificación aplicada (y dónde vive)
+### 4.5 Psicología de gamificación aplicada (y dónde vive)
 
 | Mecánica | Implementación |
 |---|---|
@@ -391,4 +412,4 @@ se actualiza: tras un cambio de esquema se borra `braintrain-dev.db` y se vuelve
    `DeviceToken` ya existe para sumar FCM/APNs después.
 5. **iOS**: el código es multiplataforma pero el binario iOS debe compilarse en Mac.
 6. Ideas de v2: modo duelo asíncrono, preguntas con imagen (`_Resources/` tiene
-   material), más minijuegos (ver §4.5), packs por temporada, sonidos/haptics.
+   material), más minijuegos (ver §4.3), packs por temporada, sonidos/haptics.
