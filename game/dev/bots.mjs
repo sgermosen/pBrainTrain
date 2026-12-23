@@ -219,23 +219,29 @@ function chanceAt(levels, level) {
 }
 
 let games = 0;
+const opened = new WeakMap();
 /**
+ * A board seen by a player. It is kept, and with it the plans that have been made for it.
  * @param options.player one of PLAYERS, or three chances of their own
  * @param options.weak letter of a topic that the player does not follow
  */
 function gameOf(board, { player = 'adult', weak = null } = {}) {
+  const kept = opened.get(board) ?? new Map(), key = `${player} ${weak}`;
+  opened.set(board, kept);
+  if (kept.has(key)) return kept.get(key);
   const { lanes, need, ask = 1 } = board;
   const letters = [...new Set([...lanes.join(' ').split(' '), ...bagOf(board), ...Object.keys(need).flatMap((kind) => LETTER[kind] ?? [])].map((code) => code[0]))];
   const wagonOf = (code) => letters.indexOf(code[0]) + 1 + (code.includes('2') ? DOUBLE : 0) + (code.includes('g') ? CHEST : 0);
   const levels = PLAYERS[player] ?? player;
   const chance = Float64Array.from({ length: WAGON + 1 }, (_, wagon) => (wagon & SEEN ? SEEN_BEFORE : letters[(wagon & TOPIC) - 1] === weak ? WEAK : chanceAt(levels, ask + (wagon & DOUBLE ? 1 : 0))));
   const cost = chance.map((right) => 1 + MISS * (1 - right));
-  return {
+  kept.set(key, {
     id: ++games, letters, wagonOf, chance, cost, sidings: lanes.length, bag: bagOf(board).map(wagonOf),
     lanes: lanes.map((lane) => lane.split(' ').reduceRight((all, code) => all << 6 | wagonOf(code), 0)),
     single: Math.min(...cost.filter((_, wagon) => !(wagon & DOUBLE))), double: Math.min(...cost.filter((_, wagon) => wagon & DOUBLE)), doubles: lanes.join().split('2').length - 1,
     order: letters.reduce((all, letter, i) => all + ((need[TOPICS[letter]] ?? 0) << 3 * (i + 1)), (need.any ?? 0) + ((need.gold ?? 0) << GOLD_AT) + ((need.chest ?? 0) << CHEST_AT)),
-  };
+  });
+  return kept.get(key);
 }
 
 function open(game) {
@@ -265,23 +271,18 @@ export function measure(board, { player, weak, way = 'follower', times = 1, seed
   const lengths = new Float64Array(64);
   let refills;
 
-  function walk(at, { coal, asked, missed, golds }, weight) {
-    const order = stack[at + ORDER];
+  function walk(at, coal, missed, weight) {
+    const asked = at / SIZE, order = stack[at + ORDER];
     if (order && coal > 0) {
-      const lane = choose(at, game);
-      const right = chance[stack[at + lane] & WAGON];
-      const go = (well, part) => {
-        const gold = move(at, lane, well, refills[asked]);
-        walk(at + SIZE, { coal: coal - 1 + gold, asked: asked + 1, missed: missed || !well, golds: golds + gold }, part);
-      };
-      if (weight < CRUMB) { go(game.random() < right, weight); return; }
-      go(true, weight * right);
-      go(false, weight * (1 - right));
+      const lane = choose(at, game), right = chance[stack[at + lane] & WAGON], refill = refills[asked];
+      const both = weight >= CRUMB, well = both || game.random() < right;
+      if (well) walk(at + SIZE, coal - 1 + move(at, lane, true, refill), missed, both ? weight * right : weight);
+      if (both || !well) walk(at + SIZE, coal - 1 + move(at, lane, false, refill), true, both ? weight * (1 - right) : weight);
       return;
     }
     const lastStop = order && missed && piecesLeft(at) === 1;
     lengths[asked + (lastStop ? 1 : 0)] += weight;
-    if (golds) sum.gold += weight;
+    if (coal + asked > board.coal) sum.gold += weight;
     if (lastStop) sum.arrive += weight * SEEN_BEFORE;
     if (order) return;
     sum.arrive += weight;
@@ -293,7 +294,7 @@ export function measure(board, { player, weak, way = 'follower', times = 1, seed
     game.liked = b % letters.length + 1;
     refills = Array.from({ length: 40 }, () => bag[Math.floor(game.random() * bag.length)]);
     open(game);
-    walk(0, { coal: board.coal, asked: 0, missed: false, golds: 0 }, 1);
+    walk(0, board.coal, false, 1);
   }
   let median = 0;
   for (let half = 0; half + lengths[median] < bags / 2; median++) half += lengths[median];
@@ -316,6 +317,19 @@ export function fewest(board, most = 9) {
   open(game);
   for (let questions = 1; questions <= most; questions++) if (finds(0, questions)) return questions;
   return Infinity;
+}
+
+/** The most coal that a flawless run can leave with the wagons of the board, in `most` questions or fewer. */
+export function richest(board, most = 7) {
+  const game = gameOf(board);
+  const best = (at, questions) => {
+    if (!stack[at + ORDER]) return 0;
+    let coal = -Infinity;
+    if (questions) for (let lane = 0; lane < game.sidings; lane++) if (stack[at + lane] & WAGON) coal = Math.max(coal, move(at, lane, true, 0) - 1 + best(at + SIZE, questions - 1));
+    return coal;
+  };
+  open(game);
+  return board.coal + best(0, most);
 }
 
 /**
