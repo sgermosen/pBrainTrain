@@ -1,5 +1,7 @@
 using BrainTrain.App.Core;
+using BrainTrain.App.Core.Host;
 using BrainTrain.App.Core.ViewModels;
+using BrainTrain.App.Host;
 using BrainTrain.App.Pages;
 using BrainTrain.App.Services;
 using Microsoft.Extensions.Logging;
@@ -41,6 +43,7 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             })
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<GameWebView, GameWebViewHandler>())
             .ConfigureLifecycleEvents(events =>
             {
 #if IOS || MACCATALYST
@@ -61,6 +64,13 @@ public static class MauiProgram
 #endif
 
         var services = builder.Services;
+
+        // ---------- The game ----------
+        // It starts to read the progress as soon as it exists, while the web view gets ready.
+        services.AddSingleton(_ => new ProgressKeeper(
+            new ProgressFiles(Path.Combine(FileSystem.AppDataDirectory, "progress")),
+            e => System.Diagnostics.Debug.WriteLine($"[Game] Could not save the progress: {e.Message}")));
+        services.AddTransient<GamePage>();
 
         // ---------- Núcleo ----------
         services.AddSingleton<ITokenStore, SecureStorageTokenStore>();

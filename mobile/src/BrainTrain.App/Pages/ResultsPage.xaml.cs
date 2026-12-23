@@ -1,3 +1,4 @@
+using BrainTrain.App.Core.Host;
 using BrainTrain.App.Core.ViewModels;
 
 namespace BrainTrain.App.Pages;
@@ -20,7 +21,7 @@ public partial class ResultsPage : ContentPage
 
     protected override bool OnBackButtonPressed()
     {
-        _ = Shell.Current.GoToAsync("//home");
+        _ = Shell.Current.GoToAsync(ClassicRoutes.Home);
         return true;
     }
 }

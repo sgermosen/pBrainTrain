@@ -1,11 +1,12 @@
 using BrainTrain.App.Core;
+using BrainTrain.App.Core.Host;
 
 namespace BrainTrain.App.Services;
 
 public sealed class ShellNavigationService : INavigationService
 {
     public Task GoToAsync(string route) =>
-        MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(route));
+        MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(ClassicRoutes.OverTheGame(route)));
 
     public Task GoBackAsync() =>
         MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(".."));

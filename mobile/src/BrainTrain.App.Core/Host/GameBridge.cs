@@ -8,6 +8,9 @@ public interface IGameShell
     /// <summary>Hands a message to the page.</summary>
     void Post(string message);
 
+    /// <summary>The page has a screen that can be seen. It comes again when the page has to load again.</summary>
+    void Shown();
+
     void Vibrate(Buzz kind);
     void Share(string text);
 
@@ -109,6 +112,7 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
         {
             case PageMessage.Drawn:
                 _drawn = true;
+                shell.Shown();
                 PassLink();
                 break;
             case PageMessage.Haptic haptic:

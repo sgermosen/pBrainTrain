@@ -31,6 +31,7 @@
                     Command="{Binding PlayAsGuestCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource Invert}}" />
             <Button Text="{x:Static core:L.Onboarding_HaveAccount}" Style="{StaticResource SecondaryButton}"
                     Command="{Binding GoToLoginCommand}" />
+            <Button Text="{x:Static core:L.Classic_BackToGame}" Style="{StaticResource LinkButton}" Clicked="BackToGame" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </VerticalStackLayout>

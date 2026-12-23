@@ -24,12 +24,45 @@ public static class AdBanner
 }
 
 #if ADMOB
-/// <summary>
-/// Configuración de AdMob para una app que usan niños. Se aplica antes de inicializar el SDK
-/// (MainActivity en Android, AppDelegate en iOS).
-/// </summary>
+/// <summary>AdMob for an app that children use.</summary>
 public static class AdMobSetup
 {
+#if ANDROID
+    private static WeakReference<MauiAppCompatActivity>? s_startedOn;
+#else
+    private static bool s_started;
+#endif
+
+    /// <summary>
+    /// Starts the SDK, before the first old page opens and not with the app: it talks to Google's servers, and the game
+    /// has no ads. On Android it holds on to the activity, so a new activity needs it again.
+    /// </summary>
+    public static void Start()
+    {
+#if ANDROID
+        if (Platform.CurrentActivity is not MauiAppCompatActivity activity || (s_startedOn?.TryGetTarget(out var last) == true && last == activity))
+            return;
+        s_startedOn = new(activity);
+        ApplyChildDirectedSettings();
+        CrossMauiMTAdmob.Current.Init(activity, BuildConfig.AdMobAppId,
+            license: License,
+            tagForUnderAgeOfConsent: true,
+            initialiseConsentAtStartup: ConsentAvailable,
+            debugMode: DebugMode);
+#else
+        if (s_started)
+            return;
+        s_started = true;
+        ApplyChildDirectedSettings();
+        CrossMauiMTAdmob.Current.Init(
+            license: License,
+            tagForUnderAgeOfConsent: true,
+            initialiseConsentAtStartup: ConsentAvailable,
+            debugMode: DebugMode,
+            handleTrackingAuthorization: false); // no tracking (ATT) in an app that children use
+#endif
+    }
+
     /// <summary>
     /// Licencia de Plugin.MauiMTAdmob (opcional, -p:AdMobLicense). El formulario de consentimiento UMP
     /// del plugin solo funciona con licencia; sin ella las solicitudes salen igual marcadas como
@@ -45,7 +78,7 @@ public static class AdMobSetup
     public const bool DebugMode = false;
 #endif
 
-    public static void ApplyChildDirectedSettings()
+    private static void ApplyChildDirectedSettings()
     {
         var ads = CrossMauiMTAdmob.Current;
         ads.TagForChildDirectedTreatment = MTTagForChildDirectedTreatment.TagForChildDirectedTreatmentTrue;

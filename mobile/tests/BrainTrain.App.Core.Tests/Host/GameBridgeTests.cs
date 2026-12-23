@@ -14,6 +14,7 @@ public class GameBridgeTests : ProgressFolder
         public Queue<Action> Ui { get; } = new();
 
         public void Post(string message) => Told.Add(message);
+        public void Shown() => Done.Add("shown");
         public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
         public void Share(string text) => Done.Add($"share {text}");
         public void OpenClassic() => Done.Add("classic");
@@ -45,7 +46,7 @@ public class GameBridgeTests : ProgressFolder
 
     private void Say(string message) { _bridge.Receive(message); _phone.RunUi(); }
 
-    private void Start() { SayHello(); Say("""{"t":"drawn"}"""); _phone.Told.Clear(); }
+    private void Start() { SayHello(); Say("""{"t":"drawn"}"""); _phone.Told.Clear(); _phone.Done.Clear(); }
 
     private JsonElement Last => JsonDocument.Parse(_phone.Told[^1]).RootElement;
 
@@ -117,7 +118,7 @@ public class GameBridgeTests : ProgressFolder
         Say("""{"t":"drawn"}""");
         _bridge.Back();
         Assert.Equal(HostMessage.Back, _phone.Told[^1]);
-        Assert.Equal(2, _phone.Done.Count);
+        Assert.Equal(["leave", "leave", "shown"], _phone.Done);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using BrainTrain.App.Core;
+using BrainTrain.App.Core.Host;
 using BrainTrain.App.Core.ViewModels;
 
 namespace BrainTrain.App.Pages;
@@ -13,6 +14,8 @@ public partial class OnboardingPage : ContentPage
         BindingContext = _vm = vm;
         BuildAvatarRow();
     }
+
+    private async void BackToGame(object? sender, EventArgs e) => await Shell.Current.GoToAsync(ClassicRoutes.Game);
 
     private void BuildAvatarRow()
     {

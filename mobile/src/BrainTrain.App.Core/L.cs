@@ -23,6 +23,21 @@ public static class L
     /// <summary>Formato de los números enteros que llevan algunos textos (igual en los tres idiomas).</summary>
     private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.InvariantCulture;
 
+    // ---------- The game, when the phone cannot show it ----------
+    public static string Game_OldEngineTitle => T("Tu teléfono necesita una actualización", "Your phone needs an update", "Seu celular precisa de uma atualização");
+    public static string Game_OldEngineText => T(
+        "El juego se dibuja con «Android System WebView», una pieza de Android, y la de este teléfono es muy vieja o está apagada.\n\nActualízala en la tienda y vuelve: tu progreso te espera.",
+        "The game is drawn by “Android System WebView”, a part of Android, and the one on this phone is too old or turned off.\n\nUpdate it in the store and come back: your progress is waiting for you.",
+        "O jogo é desenhado pelo “Android System WebView”, uma parte do Android, e o deste celular é muito antigo ou está desligado.\n\nAtualize na loja e volte: seu progresso espera por você.");
+    public static string Game_OldEngineButton => T("Actualizar en la tienda", "Update it in the store", "Atualizar na loja");
+    public static string Game_StoppedTitle => T("El juego se detuvo", "The game stopped", "O jogo parou");
+    public static string Game_StoppedText => T(
+        "Tu progreso está guardado. Si vuelve a pasar, cierra otras apps: al teléfono le falta memoria.",
+        "Your progress is saved. If it happens again, close other apps: the phone is short of memory.",
+        "Seu progresso está salvo. Se acontecer de novo, feche outros apps: falta memória no celular.");
+    public static string Game_StoppedButton => T("Volver a abrirlo", "Open it again", "Abrir de novo");
+    public static string Classic_BackToGame => T("← Volver al juego", "← Back to the game", "← Voltar ao jogo");
+
     // ---------- Onboarding ----------
     public static string App_Slogan => T(
         "Acertijos, lógica y preguntas capciosas.\nEntrena tu ingenio jugando.",

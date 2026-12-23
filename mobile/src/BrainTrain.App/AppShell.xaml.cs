@@ -1,25 +1,35 @@
 using BrainTrain.App.Core;
+using BrainTrain.App.Core.Host;
+using BrainTrain.App.Host;
 using BrainTrain.App.Pages;
 
 namespace BrainTrain.App;
 
+/// <summary>
+/// The game is the root of the app and stays alive under everything else. The pages of the first version (account,
+/// duels, the other games) go over it, and only when somebody asks for them.
+/// </summary>
 public partial class AppShell : Shell
 {
     private readonly ApiClient _api;
+    private readonly PurchaseRedeemer _purchases;
     private readonly DuelInviteInbox _invites;
 
-    /// <summary>Ya terminó la navegación de arranque (sesión guardada → Home).</summary>
-    private bool _started;
+    /// <summary>The stored session, being read or already read.</summary>
+    private Task? _session;
 
-    /// <summary>Se está mostrando el aviso de sesión vencida.</summary>
+    /// <summary>The notice of the expired session is on the screen.</summary>
     private bool _sessionExpiredShown;
 
-    public AppShell(ApiClient api, PurchaseRedeemer purchases, DuelInviteInbox invites)
+    public AppShell(GamePage game, ApiClient api, PurchaseRedeemer purchases, DuelInviteInbox invites)
     {
         InitializeComponent();
         _api = api;
+        _purchases = purchases;
         _invites = invites;
 
+        Routing.RegisterRoute("onboarding", typeof(OnboardingPage));
+        Routing.RegisterRoute("home", typeof(HomePage));
         Routing.RegisterRoute("auth", typeof(AuthPage));
         Routing.RegisterRoute("quiz", typeof(QuizPage));
         Routing.RegisterRoute("results", typeof(ResultsPage));
@@ -47,40 +57,53 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("breathe", typeof(BreathingPage));
         Routing.RegisterRoute("focusscience", typeof(FocusSciencePage));
 
-        // Si hay sesión guardada, entra directo al juego.
-        Dispatcher.Dispatch(async () =>
+        Game.Content = game;
+        game.ClassicAsked += () => _ = OpenClassicAsync();
+        game.Drawn += () => _ = RestoreSessionAsync();
+    }
+
+    /// <summary>Whoever played the first version keeps the account. The game does not need it, so it waits for its first screen.</summary>
+    private Task RestoreSessionAsync()
+    {
+        return _session ??= Restore();
+
+        async Task Restore()
         {
-            await api.InitializeAsync();
-            if (api.HasSession)
+            try
             {
-                // Si un enlace de duelo abrió la app, OnNavigated sigue de Home a Duelos.
-                await GoToAsync("//home");
-                // Compras pagadas que quedaron sin canjear (app cerrada o sin red a mitad de la compra):
-                // se acreditan ya, sin esperar a que el usuario vuelva a la tienda (Play reembolsa a los 3 días
-                // las compras que no se consumen). Nunca lanza.
-                _ = purchases.RecoverUnfinishedAsync();
+                await _api.InitializeAsync();
             }
-            _started = true;
-        });
+            catch (Exception e)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Session] Could not read it: {e.Message}");
+            }
+            // Purchases that were paid and never redeemed (the app closed, no network) are redeemed now, without waiting
+            // for the player to visit the store: Play refunds what is not consumed in 3 days. It never throws.
+            if (_api.HasSession)
+                _ = _purchases.RecoverUnfinishedAsync();
+        }
+    }
+
+    private async Task OpenClassicAsync()
+    {
+        await RestoreSessionAsync();
+        if (CurrentPage is GamePage)
+            await TryGoToAsync(_api.HasSession ? ClassicRoutes.Home : ClassicRoutes.Welcome);
     }
 
     /// <summary>
-    /// El servidor ya no acepta la sesión (contraseña cambiada, sesiones cerradas en otro dispositivo o
-    /// cuenta borrada desde la web): de vuelta a la entrada, con un aviso, en vez de quedarse con errores.
+    /// The server no longer accepts the session (another password, sessions closed from another device, the account
+    /// deleted on the web): the old pages go back to their entrance with a notice. The game goes on without one.
     /// </summary>
     internal void OnSessionExpired() => Dispatcher.Dispatch(async () =>
     {
-        if (_sessionExpiredShown)
-            return; // varias peticiones pueden descubrirlo a la vez: un solo aviso
+        if (_sessionExpiredShown || CurrentPage is GamePage)
+            return; // several requests may find out at once: a single notice
         _sessionExpiredShown = true;
         try
         {
-            await GoToAsync("//onboarding");
-            await DisplayAlertAsync(L.Auth_TitleLogin, L.Session_Expired, L.Common_GotIt);
-        }
-        catch (Exception e)
-        {
-            System.Diagnostics.Debug.WriteLine($"[Sesión] No se pudo volver a la entrada: {e.Message}");
+            if (await TryGoToAsync(ClassicRoutes.Welcome))
+                await DisplayAlertAsync(L.Auth_TitleLogin, L.Session_Expired, L.Common_GotIt);
         }
         finally
         {
@@ -89,16 +112,18 @@ public partial class AppShell : Shell
     });
 
     /// <summary>
-    /// Llegó un enlace braintrain://duel/{CODE} con la app abierta (<see cref="Services.DeepLinkRouter"/>).
-    /// Con sesión abre Duelos ya, o carga el código si Duelos está a la vista. En plena partida no
-    /// interrumpe (ya se gastó la vida): Duelos se abre al volver a Home. Sin sesión, Home lo abre al entrar.
+    /// A link braintrain://duel/{CODE} arrived (<see cref="Services.DeepLinkRouter"/>). It opens Duels, or gives it the
+    /// code if it is already there. It does not interrupt an old game (its life is already spent): Duels opens on the way
+    /// back to Home. Without a session it leads to the entrance, and Home opens it afterwards.
     /// </summary>
-    internal void OnDuelInviteArrived()
+    internal async void OnDuelInviteArrived()
     {
-        if (!_started || !_api.HasSession)
-            return;
+        await RestoreSessionAsync();
         switch (CurrentPage)
         {
+            case GamePage when !_api.HasSession:
+                await TryGoToAsync(ClassicRoutes.Welcome);
+                break;
             case DuelsPage duels:
                 duels.ShowPendingInvite();
                 break;
@@ -108,7 +133,8 @@ public partial class AppShell : Shell
                 OpenDuels("duels");
                 break;
             default:
-                OpenDuels("//home/duels");
+                if (_api.HasSession)
+                    OpenDuels(ClassicRoutes.Home + "/duels");
                 break;
         }
     }
@@ -116,8 +142,7 @@ public partial class AppShell : Shell
     protected override void OnNavigated(ShellNavigatedEventArgs args)
     {
         base.OnNavigated(args);
-        // De vuelta en Home (al arrancar, al iniciar sesión o al terminar una partida): si un enlace dejó
-        // un duelo pendiente, ahora sí se abre Duelos.
+        // Back in Home (after logging in or finishing a game): if a link left a duel waiting, now is the time.
         if (CurrentPage is HomePage)
             OpenDuels("duels");
     }
@@ -125,18 +150,28 @@ public partial class AppShell : Shell
     private void OpenDuels(string route)
     {
         if (!_invites.TryClaimRoute())
-            return; // no hay código pendiente, o ya se está abriendo Duelos para él
+            return; // there is no code waiting, or Duels is already opening for it
         Dispatcher.Dispatch(async () =>
         {
-            try
-            {
-                await GoToAsync(route);
-            }
-            catch (Exception e)
-            {
-                _invites.ReleaseRoute(); // el código sigue pendiente: Home lo vuelve a intentar
-                System.Diagnostics.Debug.WriteLine($"[Enlaces] No se pudo abrir Duelos: {e.Message}");
-            }
+            if (!await TryGoToAsync(route))
+                _invites.ReleaseRoute(); // the code is still waiting: Home tries again
         });
+    }
+
+    private async Task<bool> TryGoToAsync(string route)
+    {
+#if ADMOB
+        Services.AdMobSetup.Start();
+#endif
+        try
+        {
+            await GoToAsync(route);
+            return true;
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Shell] Could not go to {route}: {e.Message}");
+            return false;
+        }
     }
 }

@@ -12,6 +12,9 @@
         <ScrollView>
             <VerticalStackLayout Padding="20,32,20,24" Spacing="16">
 
+                <Button Text="{x:Static core:L.Classic_BackToGame}" Style="{StaticResource LinkButton}" HorizontalOptions="Start"
+                        Clicked="BackToGame" />
+
                 <!-- Barra superior: avatar, nombre y estado -->
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
                     <Button Grid.Column="0" x:Name="AvatarButton" Text="🦊" FontSize="24"

@@ -19,6 +19,9 @@
 		-->
 		<MauiVersion>10.0.120</MauiVersion>
 
+		<!-- The game lives in a HybridWebView. Full trimming and AOT take it out unless the app says that it uses it. -->
+		<MauiHybridWebViewSupported>true</MauiHybridWebViewSupported>
+
 		<!-- Display name -->
 		<ApplicationTitle>BrainTrain</ApplicationTitle>
 
@@ -132,8 +135,8 @@
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#6C4DF4" />
 
-		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#6C4DF4" BaseSize="128,128" />
+		<!-- Splash Screen: the color of the loading screen of the game (GamePage.BootColor), so that nothing flashes between them. -->
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#6C4DFF" BaseSize="128,128" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
@@ -143,6 +146,9 @@
 
 		<!-- Raw Assets -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+
+		<!-- The game: the same files that any web server can serve, without what only its development needs. -->
+		<MauiAsset Include="..\..\..\game\**" Exclude="..\..\..\game\dev\**;..\..\..\game\test\**;..\..\..\game\README.md;..\..\..\game\package.json" LogicalName="game/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
