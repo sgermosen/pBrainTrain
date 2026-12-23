@@ -65,7 +65,7 @@ public static class MauiProgram
         // ---------- Núcleo ----------
         services.AddSingleton<ITokenStore, SecureStorageTokenStore>();
         services.AddSingleton(sp => new ApiClient(
-            new HttpClient { BaseAddress = ApiBaseUrl, Timeout = TimeSpan.FromSeconds(20) },
+            new HttpClient(CreateApiHandler()) { BaseAddress = ApiBaseUrl, Timeout = TimeSpan.FromSeconds(20) },
             sp.GetRequiredService<ITokenStore>()));
         services.AddSingleton<GameFlow>();
         services.AddSingleton<INavigationService, ShellNavigationService>();
@@ -184,4 +184,12 @@ public static class MauiProgram
 
         return builder.Build();
     }
+
+    /// <summary>In Debug the API runs on the developer's own machine: a proxy set on the device must not get in the way.</summary>
+    private static HttpClientHandler CreateApiHandler() => new()
+    {
+#if DEBUG
+        UseProxy = false,
+#endif
+    };
 }
