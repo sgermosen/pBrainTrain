@@ -1,5 +1,6 @@
 using BrainTrain.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace BrainTrain.Infrastructure;
 
@@ -23,37 +24,50 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        TruncateTimestampsToMicroseconds();
+        PrepareChangedRows();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        TruncateTimestampsToMicroseconds();
+        PrepareChangedRows();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    /// <summary>
-    /// PostgreSQL guarda las fechas con precisión de microsegundos y .NET las lleva en décimas de
-    /// microsegundo. Sin esto, la fecha que la API devuelve justo después de guardar (la que quedó en
-    /// memoria) no coincidía con la misma fecha releída de la base: p. ej. el PremiumUntilUtc de una
-    /// compra y el de su reintento idempotente diferían en menos de 1 µs. Por eso, antes de guardar,
-    /// las fechas nuevas o modificadas se truncan a microsegundos en la entidad misma: memoria y base
-    /// quedan idénticas, en PostgreSQL (producción) y en SQLite (dev/pruebas).
-    /// </summary>
-    private void TruncateTimestampsToMicroseconds()
+    private void PrepareChangedRows()
     {
-        foreach (var entry in ChangeTracker.Entries()) // incluye DetectChanges
+        foreach (var entry in ChangeTracker.Entries()) // includes DetectChanges
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified))
                 continue;
-            foreach (var property in entry.Properties)
-            {
-                if (entry.State == EntityState.Modified && !property.IsModified)
-                    continue;
-                if (property.CurrentValue is DateTime value && value.Ticks % TimeSpan.TicksPerMicrosecond != 0)
-                    property.CurrentValue = new DateTime(value.Ticks - value.Ticks % TimeSpan.TicksPerMicrosecond, value.Kind);
-            }
+            if (entry is { Entity: User, State: EntityState.Modified })
+                AdvanceVersion(entry);
+            TruncateTimestampsToMicroseconds(entry);
+        }
+    }
+
+    /// <summary>Counts from the version that was read, so a second save after a failed one does not skip a number.</summary>
+    private static void AdvanceVersion(EntityEntry user)
+    {
+        var version = user.Property(nameof(User.Version));
+        version.CurrentValue = (int)version.OriginalValue! + 1;
+    }
+
+    /// <summary>
+    /// PostgreSQL stores dates with microsecond precision and .NET carries tenths of a microsecond.
+    /// Without this, the date the API returned right after saving (the one in memory) was not the date
+    /// read back later: the PremiumUntilUtc of a purchase and the one of its idempotent retry differed
+    /// by less than 1 µs. Truncating the entity itself keeps memory and database identical, in
+    /// PostgreSQL (production) and in SQLite (development and tests).
+    /// </summary>
+    private static void TruncateTimestampsToMicroseconds(EntityEntry entry)
+    {
+        foreach (var property in entry.Properties)
+        {
+            if (entry.State == EntityState.Modified && !property.IsModified)
+                continue;
+            if (property.CurrentValue is DateTime value && value.Ticks % TimeSpan.TicksPerMicrosecond != 0)
+                property.CurrentValue = new DateTime(value.Ticks - value.Ticks % TimeSpan.TicksPerMicrosecond, value.Kind);
         }
     }
 
@@ -63,6 +77,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<User>(e =>
         {
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.Property(x => x.Email).HasMaxLength(256);
             e.Property(x => x.DisplayName).HasMaxLength(40);
             e.Property(x => x.AvatarCode).HasMaxLength(24);
@@ -172,6 +187,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Duel>(e =>
         {
             e.Property(x => x.Id).ValueGeneratedNever();
+            // Only one request moves a duel to its next status: one rival gets in, one bonus is paid.
+            e.Property(x => x.Status).IsConcurrencyToken();
             e.Property(x => x.Code).HasMaxLength(8);
             e.Property(x => x.QuestionIdsCsv).HasMaxLength(400);
             e.HasIndex(x => x.Code).IsUnique();

@@ -10,6 +10,13 @@ public class User
 {
     public long Id { get; set; }
 
+    /// <summary>
+    /// Concurrency token: every save that changes the row adds 1, and a save based on an older version
+    /// fails instead of erasing what another request wrote. AppDbContext does both for tracked rows;
+    /// ExecuteUpdate goes around it, so it has to add the 1 itself.
+    /// </summary>
+    public int Version { get; set; }
+
     /// <summary>Null para cuentas de invitado.</summary>
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }

@@ -321,6 +321,7 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasColumnType("character varying(400)");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TotalCount")
@@ -655,6 +656,10 @@ namespace BrainTrain.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("TotalCorrect")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<DateOnly>("WeekStartUtc")

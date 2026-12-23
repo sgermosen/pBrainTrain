@@ -64,6 +64,14 @@ public class TestDatabaseTests
         }
     }
 
+    /// <summary>A model change without its migration shows up here too, without a PostgreSQL server.</summary>
+    [Fact]
+    public void Migrations_MatchTheModel()
+    {
+        using var db = new DesignTimeDbContextFactory().CreateDbContext([]);
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [Fact]
     public void Al_desechar_la_fabrica_se_borra_su_base()
     {

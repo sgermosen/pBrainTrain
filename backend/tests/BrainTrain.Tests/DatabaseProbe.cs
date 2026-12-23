@@ -1,5 +1,5 @@
 using System.Data.Common;
-using Microsoft.EntityFrameworkCore;
+using BrainTrain.Infrastructure;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BrainTrain.Tests;
@@ -51,7 +51,7 @@ public sealed class DatabaseProbe
     public RaceGate TransactionRace { get; } = new();
 
     /// <summary>Runs before each save; if it throws, the save fails and nothing is written.</summary>
-    public Func<DbContext, Task>? OnSaving { get; set; }
+    public Func<AppDbContext, Task>? OnSaving { get; set; }
 
     /// <summary>Runs before each query, with its SQL.</summary>
     public Func<string, Task>? OnReading { get; set; }
@@ -64,7 +64,7 @@ public sealed class DatabaseProbe
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (probe.OnSaving is { } hook)
-                await hook(eventData.Context!);
+                await hook((AppDbContext)eventData.Context!);
             await probe.SaveRace.PassAsync(cancellationToken);
             return result;
         }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BrainTrain.Api.Services;
+using BrainTrain.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,10 +70,12 @@ public static class EndpointHelpers
         {
             await WriteAsync(ctx, e);
         }
-        catch (Exception e) when (!ctx.Response.HasStarted && IsFailedSave(e))
+        catch (Exception e) when (!ctx.Response.HasStarted && (ConcurrencyRetry.IsConflict(e) || IsFailedSave(e)))
         {
-            ctx.RequestServices.GetRequiredService<ILogger<GameError>>()
-                .LogError(e, "{Method} {Path} could not save its changes", ctx.Request.Method, ctx.Request.Path);
+            // Losing every try to other requests is bad luck; any other error needs somebody to look at it.
+            ctx.RequestServices.GetRequiredService<ILogger<GameError>>().Log(
+                ConcurrencyRetry.IsConflict(e) ? LogLevel.Warning : LogLevel.Error, e,
+                "{Method} {Path} could not save its changes", ctx.Request.Method, ctx.Request.Path);
             ctx.Response.Headers.RetryAfter = "1";
             await WriteAsync(ctx, new GameError(409, "try_again",
                 "No pudimos guardar los cambios. Espera unos segundos y vuelve a intentarlo."));
