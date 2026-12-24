@@ -139,11 +139,36 @@ public class DayBoundaryTests : IClassFixture<ApiFactory>
         var result = await (await client.SubmitGameAsync(game.SessionId, new SubmitGameRequest([]))).ReadAs<GameResultDto>();
 
         Assert.Equal(new StreakDto(2, 2, false), result.Streak); // Sunday and Monday; Tuesday is still to be played
+        var row = await _factory.UserRowAsync(userId);
+        Assert.Equal((new DateOnly(2026, 12, 8), 1), (row.QuestDateUtc, row.SessionsToday)); // for the quests it is a game of Tuesday
         Assert.False((await (await client.GetAsync("/api/v1/daily")).ReadAs<DailyStatusDto>()).Completed);
         Assert.Equal(new StreakDto(3, 3, true), (await client.PlayAsync(_factory, mode: GameMode.Daily)).Streak);
         var days = await _factory.WithDbAsync(db => db.DailyChallengeEntries.AsNoTracking()
             .Where(d => d.UserId == userId).OrderBy(d => d.DateUtc).Select(d => d.DateUtc).ToListAsync());
         Assert.Equal([new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 8)], days);
+    }
+
+    [Fact]
+    public async Task TwoGamesOfOneDaily_FinishedAfterMidnight_CountOnce()
+    {
+        GoTo(7, 23, 50);
+        var (client, userId) = await GuestAsync();
+        var game = await (await client.StartGameAsync(GameMode.Daily)).ReadAs<StartGameResponse>();
+        var twin = Guid.NewGuid(); // what two starts at the same instant leave
+        await _factory.WithDbAsync(async db =>
+        {
+            var open = await db.GameSessions.AsNoTracking().SingleAsync(s => s.Id == game.SessionId);
+            open.Id = twin;
+            db.GameSessions.Add(open);
+            return await db.SaveChangesAsync();
+        });
+
+        GoTo(8, 0, 5);
+        await (await client.SubmitGameAsync(game.SessionId, new SubmitGameRequest([]))).ReadAs<GameResultDto>();
+        var again = await client.SubmitGameAsync(twin, new SubmitGameRequest([]));
+
+        Assert.Equal((HttpStatusCode.Conflict, "daily_done"), (again.StatusCode, (await again.ReadProblemAsync()).Title));
+        Assert.Equal(1, (await _factory.UserRowAsync(userId)).DailyChallengesCompleted);
     }
 
     [Fact]
@@ -201,6 +226,19 @@ public class DayBoundaryTests : IClassFixture<ApiFactory>
         Assert.Equal((0, 0), (training.XpEarned, focus.XpEarned));
         Assert.Equal((9, true), (focus.Streak.Current, focus.Streak.ActiveToday));
         Assert.True((await client.MeAsync()).Streak.ActiveToday);
+    }
+
+    [Fact]
+    public async Task AFocusSessionStoredForTomorrow_CompletesTheQuestOfToday()
+    {
+        GoTo(1, 21);
+        var (client, userId) = await GuestAsync();
+        var day = Enumerable.Range(1, 28).Select(d => new DateOnly(2026, 12, d))
+            .First(d => QuestService.TodayQuests(userId, d).Any(q => q.Code == "q_focus1"));
+        GoTo(day.Day, 21);
+        await _factory.EditUserAsync(userId, s => s.SetProperty(u => u.FocusDateUtc, day.AddDays(1)));
+
+        Assert.True((await client.QuestsAsync()).Single(q => q.Code == "q_focus1").Completed);
     }
 
     [Fact]
