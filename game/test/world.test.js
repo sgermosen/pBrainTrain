@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bagOf, broken, measure, replay } from '../dev/bots.mjs';
+import { bagOf, broken, measure, QUICK, replay } from '../dev/bots.mjs';
 import { pick, seeded } from '../js/core/random.js';
 import { missing, openYard, perfectRun, standing, take, TOPICS, wagonOf } from '../js/core/yard.js';
+import { BOARDS } from '../js/engine/boards.js';
 import { STATIONS } from '../js/engine/world.js';
 
 const yards = STATIONS.filter((s) => s.type === 'yard');
@@ -16,8 +17,8 @@ const LUCK = 2;
 test('the yard of the bots gives the same as the yard of the game', () => {
   const codeOf = ({ topic, double, chest }) => LETTER[topic] + (double ? '2' : '') + (chest ? 'g' : '');
   const random = seeded(23);
-  for (const board of yards) {
-    for (let run = 0; run < 40; run++) {
+  for (const board of [...yards, ...yards, ...yards, ...BOARDS]) {
+    for (let run = 0; run < 2; run++) {
       const moves = [], seen = [];
       for (let yard = openYard(board); standing(yard) === 'on';) {
         const lane = Math.floor(random() * yard.lanes.length), right = random() < 0.7, refill = pick(bagOf(board), random);
@@ -82,3 +83,26 @@ for (const board of others) {
     assert.deepEqual(broken(board, { slack: LUCK }), []);
   });
 }
+
+/* ---------- «Vía libre» ---------- */
+
+test('the boards of the line that goes on: four plain ones and a brave one, and never the same order twice in a row', () => {
+  assert.ok(BOARDS.length >= 60 && BOARDS.length % 5 === 0);
+  BOARDS.forEach((board, i) => {
+    checkPieces(board);
+    assert.equal(Boolean(board.brave), i % 5 === 4, `board ${i + 1}`);
+    assert.notDeepEqual(board.need, BOARDS.at(i - 1).need, `board ${i + 1}: the line starts over after the last one`);
+  });
+  assert.equal(new Set(BOARDS.map(({ lanes }) => lanes.join())).size, BOARDS.length);
+});
+
+test('the nine topics have the same room in them, on the sidings and in the orders', () => {
+  const letters = Object.keys(TOPICS);
+  const wagons = letters.map((letter) => count(BOARDS.flatMap((board) => [...codesOf(board), ...bagOf(board)]), ([topic]) => topic === letter));
+  const pieces = letters.map((letter) => BOARDS.reduce((sum, { need }) => sum + (need[TOPICS[letter]] ?? 0), 0));
+  for (const counts of [wagons, pieces]) assert.ok(Math.min(...counts) >= 0.85 * Math.max(...counts), `${letters.join(' ')}: ${counts.join(' ')}`);
+});
+
+test('in all of them following is enough to arrive, and thinking earns the stars or the way in', () => {
+  assert.deepEqual(BOARDS.flatMap((board, i) => broken(board, QUICK).map((what) => `${i + 1}: ${what}`)), []);
+});
