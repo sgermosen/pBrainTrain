@@ -238,6 +238,7 @@ const NUMBERS = new URL('../test/board-numbers.json', import.meta.url);
 /** Plays the boards that have no numbers yet, and forgets those that are gone. It writes after each one: they can be many. */
 function writeNumbers() {
   const before = existsSync(NUMBERS) ? JSON.parse(readFileSync(NUMBERS, 'utf8')) : {};
+  const write = (numbers) => writeFileSync(NUMBERS, `{\n${Object.entries(numbers).map(([key, runs]) => `${JSON.stringify(key)}: ${JSON.stringify(runs)}`).join(',\n')}\n}\n`);
   const boards = [...STATIONS.filter(({ type, number }) => type === 'yard' && number > 2), ...BOARDS];
   const now = {};
   for (const board of boards) {
@@ -247,8 +248,9 @@ function writeNumbers() {
     const of = playedOn(board);
     now[name] = Object.fromEntries(Object.keys(runsOf(board)).map((run) => [run, of(run)]));
     console.log(name, broken(board, of).join('; ') || 'good');
-    writeFileSync(NUMBERS, `{\n${Object.entries({ ...before, ...now }).map(([key, runs]) => `${JSON.stringify(key)}: ${JSON.stringify(runs)}`).join(',\n')}\n}\n`);
+    write({ ...before, ...now });
   }
+  write(now);
 }
 
 const [what, file, ...rest] = process.argv.slice(2);
