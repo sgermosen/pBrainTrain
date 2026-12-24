@@ -161,6 +161,25 @@ public class PayPalCreditTests : IClassFixture<ApiFactory>
         await AssertCreditedOnceAsync(client, orderId);
     }
 
+    [Fact]
+    public async Task AChargeThatPayPalDoesNotShowYet_IsNotGivenUpForLost()
+    {
+        var (client, _, orderId) = await ApprovedOrderAsync();
+        await PayPal.CaptureOrderAsync(orderId, default); // charged, and the answer never got here
+        PayPal.ShowsOldOrders = true;
+        try
+        {
+            await AssertProblemAsync(HttpStatusCode.BadGateway, "paypal_unavailable", await CaptureAsync(client, orderId));
+        }
+        finally
+        {
+            PayPal.ShowsOldOrders = false;
+        }
+
+        await (await CaptureAsync(client, orderId)).ReadAs<PurchaseResponse>();
+        await AssertCreditedOnceAsync(client, orderId);
+    }
+
     // ------------------------------------------------------------------ what is not charged
 
     [Theory]
