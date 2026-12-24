@@ -16,11 +16,13 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---------- Logging: Serilog, ruido de framework a Warning ----------
+// ---------- Logging: Serilog, without the noise of the framework ----------
+// HttpClient would write the address of every call, which holds the purchase tokens of Google and the device tokens of Apple.
 builder.Host.UseSerilog((ctx, cfg) => cfg
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("System.Net.Http.HttpClient", Serilog.Events.LogEventLevel.Warning)
     .WriteTo.Console());
 
 // ---------- Opciones ----------

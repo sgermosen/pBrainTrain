@@ -15,8 +15,8 @@
 | Acceso a datos | EF Core 10 (SQLite dev / PostgreSQL prod) | `backend/src/BrainTrain.Infrastructure` |
 | App móvil | .NET MAUI (Android; iOS listo para compilar en Mac) | `mobile/src/BrainTrain.App` |
 | Lógica móvil compartida | net10.0 + CommunityToolkit.Mvvm | `mobile/src/BrainTrain.App.Core` |
-| Pruebas backend | xUnit (54 pruebas: unitarias + integración HTTP) | `backend/tests/BrainTrain.Tests` |
-| Pruebas móviles | xUnit (49 pruebas: motores + ViewModels E2E contra la API real) | `mobile/tests/BrainTrain.App.Core.Tests` |
+| Pruebas backend | xUnit (unitarias + integración HTTP) | `backend/tests/BrainTrain.Tests` |
+| Pruebas móviles | xUnit (motores + ViewModels E2E contra la API real) | `mobile/tests/BrainTrain.App.Core.Tests` |
 
 Los proyectos antiguos (`Jmo.*`, Xamarin/XF, netcoreapp3.1) quedan como referencia
 histórica y están **reemplazados** por `backend/` y `mobile/`.
@@ -66,7 +66,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 - **DailyChallengeEntry** — PK compuesta (usuario, fecha): imposible repetir el reto.
 - **PurchaseReceipt** — índice único (plataforma, transactionId): anti-replay.
 - **RefreshToken** — solo hash SHA-256, rotación en cada refresh.
-- **DeviceToken** — tokens push para futuro FCM/APNs.
+- **DeviceToken** — tokens push de FCM (Android) y APNs (iOS).
 
 ### 3.2 Endpoints (v1)
 
@@ -86,6 +86,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | GET | `/api/v1/leaderboard/weekly` | opcional | Top 50 + mi posición |
 | GET | `/api/v1/store/catalog` | — | OutputCache 5 min (incluye productos Premium) |
 | POST | `/api/v1/store/purchase` | ✔ | Verificación de recibo + anti-replay |
+| POST | `/api/v1/store/notifications/google` / `apple` | secreto de la URL / firma de Apple | Reembolsos de las tiendas: retiran lo acreditado o anulan lo que aún no se canjeó |
 | POST | `/api/v1/store/refill-with-coins` | ✔ | Economía blanda: monedas → vidas |
 | POST | `/api/v1/ads/reward-life` | ✔ | Rewarded ad → +1 vida (tope 5/día) |
 | GET | `/api/v1/minigames` | — | Catálogo de minijuegos (OutputCache) |
@@ -101,7 +102,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | POST | `/api/v1/paypal/create-order` | ✔ | Crea orden PayPal server-side |
 | POST | `/api/v1/paypal/capture` | ✔ | Valida monto/usuario, cobra la orden y acredita |
 | POST | `/api/v1/paypal/webhook` | firma de PayPal | Avisos de PayPal: acredita el cobro que quedó sin acreditar y retira lo reembolsado o negado |
-| GET | `/portal` | — | Portal web de pagos (PayPal JS SDK) |
+| GET | `/portal` | — | Portal web de pagos (PayPal JS SDK). Se entra con la contraseña o con un código de la app (`/api/v1/auth/portal-code`, `portal-login`) |
 | GET | `/health` | — | Health check para monitoreo |
 
 Errores uniformes como `ProblemDetails` (`title` = código estable, `detail` = mensaje humano).
@@ -170,7 +171,7 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   service account); `StreakReminderService` avisa una vez al día a quien tiene
   la racha en riesgo. Deshabilitado salvo configuración explícita.
 - **Práctica offline**: `GET /practice/pack` entrega preguntas CON respuesta y
-  explicación de las últimas 50 partidas del jugador (no otorga XP, así que
+  explicación de las últimas 50 partidas terminadas del jugador (no otorga XP, así que
   exponerlas es seguro); la app las cachea en local y ofrece feedback instantáneo
   por pregunta — funciona sin internet.
 - **Preguntas con imagen**: `Question.ImagePath` + imágenes de percepción
@@ -262,9 +263,8 @@ una no borre lo que guardó la otra:
   - `SecureStorageTokenStore` — tokens en Keystore/Keychain.
   - `AndroidReminderScheduler` — recordatorio diario nativo (AlarmManager +
     BroadcastReceiver + reprogramación tras reinicio). Sin dependencias externas.
-  - `SandboxPurchaser` — compras sandbox para desarrollo (el backend valida
-    "TEST-OK" solo en dev). Producción: Google Play Billing / StoreKit
-    (pasos exactos en PUBLICACION.md).
+  - `StorePurchaser` — compras con Google Play Billing / StoreKit. En Debug,
+    `SandboxPurchaser` (el backend acepta "TEST-OK" solo en desarrollo).
 
 ### 4.2 El juego dentro de la app
 
@@ -358,7 +358,7 @@ pregunta-a-pregunta con explicaciones — que es donde ocurre el aprendizaje rea
 
 ---
 
-## 4.5 Inspiración y qué tomamos de cada app
+## 4.6 Inspiración y qué tomamos de cada app
 
 | Referencia | Qué adoptamos |
 |---|---|
@@ -380,17 +380,17 @@ pasos con patrón de cara objetivo y timer de speedcubing con Ao5).
 
 Ideas restantes para una v2: "Solve in 30s", ilusiones ópticas con explicación
 perceptual, más escenas de diferencias (solo re-ejecutar el script con escenas
-nuevas), duelos asíncronos 1v1, packs por temporada.
+nuevas), packs por temporada.
 
 ## 5. Pruebas (cómo ejecutarlas)
 
 ```bash
-# Backend: 54 pruebas (progresión, selección de preguntas, y flujo HTTP
-# completo: auth, partidas, vidas, tienda, reto diario, liga, premium,
-# rewarded ads, minijuegos con topes y PayPal con gateway simulado)
+# Backend: progresión, selección de preguntas y flujo HTTP completo (auth, partidas,
+# vidas, tienda, reto diario, liga, duelos, premium, rewarded ads, minijuegos con topes),
+# con PayPal, Google Play, el App Store y AdMob simulados
 cd backend && dotnet test
 
-# Móvil: 49 pruebas — motores de los 7 minijuegos, respiración/enfoque y E2E de los
+# Móvil: motores de los 7 minijuegos, respiración/enfoque y E2E de los
 # ViewModels reales contra el backend real en memoria (partida completa,
 # sin vidas → tienda, compra sandbox, premium, vida por anuncio, reto diario,
 # recordatorios, upgrade de cuenta, auto-refresh de token)
@@ -402,7 +402,8 @@ node --test backend/tests/portal/order.test.js
 ```
 
 Las dos suites de .NET usan SQLite temporal con el seed completo: cada corrida
-ejercita también la carga de contenido real.
+ejercita también la carga de contenido real. La del backend usa PostgreSQL, y prueba
+las migraciones, si existe la variable `BT_TEST_POSTGRES`: CI corre las dos.
 
 ## 6. Correr todo en local
 
@@ -425,15 +426,12 @@ se actualiza: tras un cambio de esquema se borra `braintrain-dev.db` y se vuelve
 
 ## 7. Limitaciones conocidas y siguientes pasos
 
-1. **Billing real**: la tienda funciona end-to-end en sandbox; falta conectar
-   Google Play Billing/StoreKit y el verificador de recibos de producción
-   (interfaz lista: `IPurchaseVerifier`; pasos en PUBLICACION.md §2.6 y §4).
-2. **AdMob real**: `IAdService` y el flujo rewarded→vida están completos con el
-   sandbox; la integración AdMob de producción está documentada en PUBLICACION.md §6.
-3. **PayPal**: integración real implementada (Orders v2 + portal); solo requiere
-   credenciales (`PayPal__ClientId/Secret`) — PUBLICACION.md §7.3.
-4. **Push remoto**: los recordatorios son locales (no requieren servidor);
-   `DeviceToken` ya existe para sumar FCM/APNs después.
+1. **Compras en las tiendas**: la app, la verificación de recibos y los reembolsos están
+   hechos; faltan los productos y las credenciales de cada tienda — PUBLICACION.md §2.5, §3.4 y §4.
+2. **AdMob**: hecho; faltan sus IDs y activar la verificación del servidor — PUBLICACION.md §6.
+3. **PayPal**: hecho (Orders v2, portal y avisos); faltan las credenciales y el webhook
+   (`PayPal__ClientId`, `PayPal__Secret`, `PayPal__WebhookId`) — PUBLICACION.md §7.3.
+4. **Push**: hecho (FCM y APNs); faltan sus credenciales — PUBLICACION.md §8.1. El
+   recordatorio diario de la app es local y no las necesita.
 5. **iOS**: el código es multiplataforma pero el binario iOS debe compilarse en Mac.
-6. Ideas de v2: modo duelo asíncrono, preguntas con imagen (`_Resources/` tiene
-   material), más minijuegos (ver §4.3), packs por temporada, sonidos/haptics.
+6. Ideas de v2: más minijuegos (ver §4.6), packs por temporada.

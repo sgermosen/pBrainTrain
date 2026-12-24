@@ -117,6 +117,13 @@ public sealed class StoreService(
         return new PurchaseResponse(product.Lives, product.Coins, ToDto(user, now));
     }
 
+    /// <summary>To be called before a charge: a session outlives, for up to an hour, the account it belongs to.</summary>
+    public async Task RequirePlayerAsync(long userId, CancellationToken ct)
+    {
+        if (!await db.Users.AnyAsync(u => u.Id == userId, ct))
+            throw new GameError(401, "user_not_found", "Usuario no encontrado.");
+    }
+
     /// <summary>
     /// Credits a verified product at most ONCE per (platform, transaction): if this player already got it,
     /// answers what was granted then without adding it again (retries, lost answers, requests at the same

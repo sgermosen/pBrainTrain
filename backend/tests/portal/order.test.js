@@ -53,7 +53,8 @@ test('an order that cannot be settled now is still there for later', async () =>
   assert.equal(orders.next(), undefined);
 });
 
-for (const code of ['bad_order', 'unknown_product', 'wrong_user', 'amount_mismatch', 'paypal_not_completed', 'duplicate_receipt'])
+for (const code of ['bad_order', 'unknown_product', 'wrong_user', 'user_not_found', 'amount_mismatch', 'paypal_not_completed',
+  'duplicate_receipt'])
   test(`${code} ends the order`, async () => {
     const { orders, capture, sent } = approved(answer(402, code));
     await assert.rejects(orders.settle(capture), { code });

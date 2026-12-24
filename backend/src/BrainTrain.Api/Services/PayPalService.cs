@@ -8,16 +8,16 @@ using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Services;
 
-/// <summary>Cómo terminó el pedido de captura de una orden a PayPal.</summary>
+/// <summary>How the capture of an order ended.</summary>
 public enum PayPalCaptureOutcome
 {
-    /// <summary>Capturada ahora; la respuesta trae la orden.</summary>
+    /// <summary>Captured now; the answer brings the order.</summary>
     Completed,
-    /// <summary>ORDER_ALREADY_CAPTURED: ya estaba capturada (reintento o captura anterior sin respuesta).</summary>
+    /// <summary>ORDER_ALREADY_CAPTURED: a retry, or an earlier capture whose answer got lost.</summary>
     AlreadyCaptured,
-    /// <summary>No se sabe cómo terminó (5xx, timeout): PayPal pudo capturarla igual; hay que consultarla.</summary>
+    /// <summary>The answer does not say it (5xx, 409, timeout, no details): it may be charged, so the order has to be asked for.</summary>
     Unknown,
-    /// <summary>Rechazada: tarjeta declinada, orden inexistente o sin aprobar, etc.</summary>
+    /// <summary>Refused: card declined, an order that does not exist or was not approved, and so on.</summary>
     Failed
 }
 
@@ -80,16 +80,18 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
     private DateTime _tokenExpiresUtc;
     private readonly SemaphoreSlim _tokenGate = new(1, 1);
 
+    private string? UsableToken => _token is { } token && _tokenExpiresUtc > DateTime.UtcNow.AddMinutes(1) ? token : null;
+
     private async Task<string> GetTokenAsync(CancellationToken ct)
     {
-        if (_token is not null && _tokenExpiresUtc > DateTime.UtcNow.AddMinutes(1))
-            return _token;
+        if (UsableToken is { } usable)
+            return usable;
 
         await _tokenGate.WaitAsync(ct);
         try
         {
-            if (_token is not null && _tokenExpiresUtc > DateTime.UtcNow.AddMinutes(1))
-                return _token;
+            if (UsableToken is { } renewed)
+                return renewed;
 
             using var req = new HttpRequestMessage(HttpMethod.Post, $"{_opt.BaseUrl}/v1/oauth2/token")
             {
@@ -101,9 +103,10 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
             using var resp = await http.SendAsync(req, ct);
             resp.EnsureSuccessStatusCode();
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            _token = doc.RootElement.GetProperty("access_token").GetString()!;
+            var token = doc.RootElement.GetProperty("access_token").GetString()!;
             _tokenExpiresUtc = DateTime.UtcNow.AddSeconds(doc.RootElement.GetProperty("expires_in").GetInt32());
-            return _token;
+            _token = token;
+            return token;
         }
         finally
         {
@@ -111,9 +114,19 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         }
     }
 
-    public async Task<string> CreateOrderAsync(decimal amount, string currency, string description, string customId, CancellationToken ct)
+    /// <summary>Sends with the access token. If PayPal refuses it, the next call asks for another one.</summary>
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
     {
         var token = await GetTokenAsync(ct);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var resp = await http.SendAsync(req, ct);
+        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            Interlocked.CompareExchange(ref _token, null, token); // not the one that another call has already renewed
+        return resp;
+    }
+
+    public async Task<string> CreateOrderAsync(decimal amount, string currency, string description, string customId, CancellationToken ct)
+    {
         var body = JsonSerializer.Serialize(new
         {
             intent = "CAPTURE",
@@ -132,9 +145,8 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")
         };
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        using var resp = await http.SendAsync(req, ct);
+        using var resp = await SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
         return doc.RootElement.GetProperty("id").GetString()!;
@@ -142,26 +154,23 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
 
     public async Task<PayPalCaptureResult> CaptureOrderAsync(string orderId, CancellationToken ct)
     {
-        var token = await GetTokenAsync(ct);
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{_opt.BaseUrl}/v2/checkout/orders/{Uri.EscapeDataString(orderId)}/capture")
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json")
         };
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        req.Headers.Add("Prefer", "return=representation"); // by default PayPal may answer only an id and a status
 
-        using var resp = await http.SendAsync(req, ct);
+        using var resp = await SendAsync(req, ct);
         var json = await resp.Content.ReadAsStringAsync(ct);
         if (resp.IsSuccessStatusCode)
-        {
-            var order = ParseOrder(json);
-            return new PayPalCaptureResult(order.IsCompleted ? PayPalCaptureOutcome.Completed : PayPalCaptureOutcome.Failed, order);
-        }
+            return ParseOrder(json) is { IsCompleted: true, CustomId: not null } order
+                ? new PayPalCaptureResult(PayPalCaptureOutcome.Completed, order)
+                : new PayPalCaptureResult(PayPalCaptureOutcome.Unknown, null);
         if (HasIssue(json, "ORDER_ALREADY_CAPTURED"))
             return new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null);
-        // Error del lado de PayPal o de la red intermedia: la captura pudo haberse hecho igual.
-        if ((int)resp.StatusCode >= 500 || resp.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests)
-            return new PayPalCaptureResult(PayPalCaptureOutcome.Unknown, null);
-        return new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null);
+        // Only these refuse the charge. A 409, for example, is another capture of the same order that is still running.
+        var refused = resp.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity;
+        return new PayPalCaptureResult(refused ? PayPalCaptureOutcome.Failed : PayPalCaptureOutcome.Unknown, null);
     }
 
     public async Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct) =>
@@ -170,11 +179,8 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
     /// <summary>The body of a resource; null if it does not exist.</summary>
     private async Task<string?> GetAsync(string path, CancellationToken ct)
     {
-        var token = await GetTokenAsync(ct);
         using var req = new HttpRequestMessage(HttpMethod.Get, _opt.BaseUrl + path);
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        using var resp = await http.SendAsync(req, ct);
+        using var resp = await SendAsync(req, ct);
         if (resp.StatusCode == HttpStatusCode.NotFound)
             return null;
         resp.EnsureSuccessStatusCode();
@@ -183,7 +189,6 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
 
     public async Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct)
     {
-        var token = await GetTokenAsync(ct);
         // El evento va tal cual llegó, sin volver a serializarlo: PayPal verifica la firma sobre él.
         var body = Jose.Json(w =>
         {
@@ -200,14 +205,10 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         {
             Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }
         };
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        using var resp = await http.SendAsync(req, ct);
+        using var resp = await SendAsync(req, ct);
         if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-        {
-            _token = null; // credenciales vencidas o revocadas: el próximo intento pide otro token
-            throw new HttpRequestException($"PayPal rechazó las credenciales: HTTP {(int)resp.StatusCode}", null, resp.StatusCode);
-        }
+            throw new HttpRequestException($"PayPal refused the credentials: HTTP {(int)resp.StatusCode}", null, resp.StatusCode);
         if ((int)resp.StatusCode is >= 400 and < 500)
             return false; // encabezados o firma mal formados
         resp.EnsureSuccessStatusCode();
@@ -370,6 +371,7 @@ public sealed class PayPalCheckoutService(
         var product = ProductFor(userId, order);
         if (order.Status != "COMPLETED")
         {
+            await store.RequirePlayerAsync(userId, ct);
             order = await ChargeAsync(orderId);
             product = ProductFor(userId, order); // what was charged is what counts: an order can be changed until then
         }
@@ -403,7 +405,7 @@ public sealed class PayPalCheckoutService(
         return purchase.Product;
     }
 
-    /// <summary>Captures the order. If PayPal does not say how it ended (5xx, network), or it already was, asks for the order.</summary>
+    /// <summary>Captures the order. If the answer does not say what was charged, or it already was, asks for the order.</summary>
     private async Task<PayPalOrder> ChargeAsync(string orderId)
     {
         PayPalCaptureResult capture;
@@ -421,11 +423,8 @@ public sealed class PayPalCheckoutService(
         if (capture.Outcome == PayPalCaptureOutcome.Failed)
             throw NotCompleted();
 
-        var order = await LookUpAsync(orderId, CancellationToken.None);
-        if (order is { IsCompleted: true })
-            return order;
-        // A capture without an answer may still go through, so it cannot be given up for lost.
-        throw capture.Outcome == PayPalCaptureOutcome.Unknown ? Unavailable() : NotCompleted();
+        // Until the order shows as captured the charge may still appear, so it cannot be given up for lost.
+        return await LookUpAsync(orderId, CancellationToken.None) is { Status: "COMPLETED" } order ? order : throw Unavailable();
     }
 
     private async Task<PayPalOrder?> LookUpAsync(string orderId, CancellationToken ct)
