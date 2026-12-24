@@ -6,6 +6,8 @@ import { announce, h, peek, pulse, reducedMotion, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 const BOX = { x: -48, y: -124, w: 98, h: 132 };
+/** Lower than this he is a green spot. */
+const SMALLEST = 48;
 /** What he says about his own words, once the player has judged them. */
 const REPLIES = {
   caught: ['¡Me agarraste!', '¿Cómo lo supiste?', 'Bueno… casi era verdad.', '¡Shhh, no lo digas tan alto!'],
@@ -45,7 +47,13 @@ export class BossScreen extends Stage {
     announce('Don Embuste: yo nunca miento. Esa fue la primera.');
   }
 
-  resized() { peek(this.roll); }
+  resized() { this.fit(); }
+
+  /** What stays under the edge is announced, and Don Embuste steps aside when the words leave him no room. */
+  fit() {
+    peek(this.roll);
+    this.face.classList.toggle('tiny', this.face.clientHeight < SMALLEST);
+  }
 
   mood(mood) { this.face.innerHTML = svg(embuste(mood), BOX); pulse(this.face, 'jump'); }
 
@@ -80,7 +88,7 @@ export class BossScreen extends Stage {
     }
     this.answers.replaceChildren(...this.buttons);
     this.roll.scrollTop = 0;
-    peek(this.roll);
+    this.fit();
     pulse(this.answers, 'enter');
     announce(`${turn}. ${big ? `Gran embuste. Una es mentira: ${claims.join(' ')}` : `Don Embuste dice: ${claims[0]}`}`);
   }
@@ -111,10 +119,11 @@ export class BossScreen extends Stage {
     this.face.hidden = big;
     this.ring.classList.add('told');
     this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), h('p', { class: 'boss-truth' }, truth), h('p', {}, why), h('small', {}, `—${said[step % said.length]}`));
+    this.fit();
     announce(`${wasCorrect ? 'Correcto' : 'No era así'}. ${verdict} ${truth} ${why}`);
     await new Promise((done) => {
       const next = h('button', { class: 'btn sun big', onclick: () => { sound.tap(); done(); } }, result ? (result.won ? '¡A la estación!' : 'Seguir') : 'Que siga hablando');
-      setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; peek(this.roll); next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
+      setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; this.fit(); next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
     });
     if (this.gone) return;
     if (result) this.finish(result); else this.say();
