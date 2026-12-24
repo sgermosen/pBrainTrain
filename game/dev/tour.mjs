@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets | tabs | broken …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -106,10 +106,10 @@ async function playRocks({ page, shot }, miss) {
 }
 
 async function playBoss({ page, shot }, miss) {
-  await page.until('document.querySelector(".boss-answers .btn")', 30000);
+  await page.until('document.querySelector(".boss-foot .btn")', 30000);
   await page.pause(500);
   await shot('1-hello');
-  await page.tap('.boss-answers .btn');
+  await page.tap('.boss-foot .btn');
   for (let step = 0; step < 12; step++) {
     await page.until(`${arrived} || (!game.screen.locked && game.screen.state.step === ${step} && document.querySelector(".verdict, .boss-answers .option"))`, 30000);
     if (await page.evaluate(`Boolean(${arrived})`)) return;
@@ -119,10 +119,10 @@ async function playBoss({ page, shot }, miss) {
     const answer = await page.evaluate(`(() => { const { said } = ${RUN}; return said.length > 1 ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1; })()`);
     const wrong = miss(step);
     await page.tap(`.boss-answers > :nth-child(${(wrong ? (answer + 1) % (big ? 4 : 2) : answer) + 1})`);
-    await page.until('document.querySelector(".boss-answers .btn")', 20000);
+    await page.until('document.querySelector(".boss-foot .btn")', 20000);
     await page.pause(350);
     await shot(wrong ? '3-fooled' : big ? '3-four-right' : '3-caught');
-    await page.tap('.boss-answers .btn');
+    await page.tap('.boss-foot .btn');
   }
 }
 
@@ -173,6 +173,53 @@ async function tour(spec) {
       await shot('1-link');
       await page.tap('.sheet .btn.sun');
       await play(me, { miss: miss ?? (() => false), double: name === 'dare' ? 1 : null });
+      return;
+    }
+    if (name === 'tabs') {
+      // The same player in two tabs: the older one gives way, and takes the progress of the other when it is asked back.
+      const own = `http://localhost:${PORT}/?mute&map`;
+      await page.goto(own);
+      await page.until('document.querySelector(".node.now")');
+      const other = await browser.page({ width, height, scale: 1.5, beside: page });
+      await other.goto(own);
+      await other.until('document.querySelector(".node.now")');
+      await page.until('document.querySelector(".title .btn")');
+      await page.pause(900);
+      await shot('1-elsewhere');
+      await other.evaluate('(async () => { const p = game.api.player; p.levels[1] = { stars: 3 }; p.coins = 125; await game.api.journey(); })()');
+      await page.tap('.title .btn');
+      await page.until('document.querySelector(".node.now")');
+      await page.pause(900);
+      await shot('2-back');
+      const coins = await page.evaluate('game.api.player.coins');
+      if (coins !== 125) throw new Error(`The progress of the other tab was lost: ${coins} coins`);
+      await other.until('document.querySelector(".title .btn")');
+      if (other.errors.length) throw new Error(other.errors.join(' | '));
+      return;
+    }
+    if (name === 'broken') {
+      // Something breaks in the middle of a ride: the page starts again and the ride goes on. The second time, the ride is let go.
+      const breakIt = async (title, picture) => {
+        await page.evaluate(`(async () => { const { run } = game.screen; const { yard } = game.api.find(run.runId); await game.api.answer(run.runId, { step: yard.step, lane: 0, option: 0, elapsedMs: 9000 }); game.screen.drawFoot = () => { throw new TypeError('broken on purpose'); }; Promise.resolve().then(() => game.screen.draw()); })()`);
+        await page.until(`document.querySelector('.sheet')?.textContent.includes(${JSON.stringify(title)})`, 45000);
+        await page.pause(600);
+        await shot(picture);
+      };
+      await page.goto(`http://localhost:${PORT}/?mute&map`);
+      await page.until('document.querySelector(".node.now")');
+      await page.evaluate("(async () => { const p = game.api.player; p.levels[1] = p.levels[2] = { stars: 3 }; await game.openMap(); game.ride({ kind: 'level', level: 3 }); })()");
+      const riding = 'window.game?.screen?.run && document.querySelector(".siding .plate")';
+      await page.until(riding, 45000);
+      await breakIt('Algo se trabó en la vía', '1-once');
+      await page.tap('.sheet .btn.sun');
+      await page.until(riding, 45000);
+      await page.pause(900);
+      await shot('2-goes-on');
+      await breakIt('Ese viaje se perdió', '3-twice');
+      await page.tap('.sheet .btn');
+      const left = await page.evaluate('(async () => JSON.stringify([(await game.api.journey()).active, game.api.player.levels[2].stars]))()');
+      if (left !== '[null,3]') throw new Error(`After breaking twice: ${left}`);
+      page.errors.splice(0, page.errors.length, ...page.errors.filter((text) => !text.includes('broken on purpose')));
       return;
     }
     await page.goto(`${HOME}&map`);

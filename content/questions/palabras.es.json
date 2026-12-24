@@ -3,240 +3,748 @@
     "key": "palabras-cerdos-vuelen",
     "difficulty": 1,
     "text": "En inglés dicen «cuando los cerdos vuelen». ¿Y en español?",
-    "options": ["Cuando la rana eche pelos", "Cuando el río suene", "Cuando cante el gallo", "Cuando el gato no esté"],
+    "options": [
+      "Cuando la rana eche pelos",
+      "Cuando el río suene",
+      "Cuando cante el gallo",
+      "Cuando el gato no esté"
+    ],
     "why": "Los franceses esperan a que las gallinas tengan dientes, y los rusos, a que un cangrejo silbe en la montaña.",
-    "back": { "text": "«Te pago cuando la rana eche pelos». ¿Cuándo te van a pagar?", "options": ["Nunca", "En primavera", "A fin de mes", "Cuando llueva"] },
+    "back": {
+      "text": "«Te pago cuando la rana eche pelos». ¿Cuándo te van a pagar?",
+      "options": [
+        "Nunca",
+        "En primavera",
+        "A fin de mes",
+        "Cuando llueva"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, lo imposible pasa «cuando los cerdos vuelen».",
+      "lie": "En inglés, lo imposible pasa «cuando las vacas vuelen»."
+    },
     "countries": [],
-    "sources": ["https://en.wikipedia.org/wiki/List_of_idioms_of_improbability", "https://omniglot.com/language/idioms/flyingpigs.php", "https://www.speakinglatino.com/word/esto-sera-cuando-la-rana-eche-pelo"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/List_of_idioms_of_improbability",
+      "https://omniglot.com/language/idioms/flyingpigs.php",
+      "https://www.speakinglatino.com/word/esto-sera-cuando-la-rana-eche-pelo"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-pajaro-madrugador",
     "difficulty": 1,
     "text": "En inglés, el pájaro madrugador se come el gusano. ¿Y en español?",
-    "options": ["Al que madruga, Dios lo ayuda", "Más vale pájaro en mano…", "Pájaro que comió, voló", "Cría cuervos y verás"],
+    "options": [
+      "Al que madruga, Dios lo ayuda",
+      "Más vale pájaro en mano…",
+      "Pájaro que comió, voló",
+      "Cría cuervos y verás"
+    ],
     "why": "Para el que se queda en la cama también hay refrán: no por mucho madrugar amanece más temprano.",
-    "back": { "text": "Al que madruga, Dios lo ayuda. Y en inglés, ¿qué se gana?", "options": ["Un gusano", "Un centavo", "Un café", "Una manzana"] },
+    "back": {
+      "text": "Al que madruga, Dios lo ayuda. Y en inglés, ¿qué se gana?",
+      "options": [
+        "Un gusano",
+        "Un centavo",
+        "Un café",
+        "Una manzana"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, el pájaro que madruga se lleva un gusano.",
+      "lie": "En inglés, el pájaro que madruga se lleva una migaja."
+    },
     "countries": [],
-    "sources": ["https://quillbot.com/es/blog/vocabulario/a-quien-madruga-dios-le-ayuda/", "https://matadornetwork.com/es/los-22-refranes-mas-contradictorios-del-espanol/"],
+    "sources": [
+      "https://quillbot.com/es/blog/vocabulario/a-quien-madruga-dios-le-ayuda/",
+      "https://matadornetwork.com/es/los-22-refranes-mas-contradictorios-del-espanol/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-siete-vidas",
     "difficulty": 1,
     "text": "En español el gato tiene siete vidas. ¿Y en inglés?",
-    "options": ["Nueve", "Cinco", "Ocho", "Diez"],
+    "options": [
+      "Nueve",
+      "Cinco",
+      "Ocho",
+      "Diez"
+    ],
     "why": "Es el mismo gato: al cruzar la frontera gana dos.",
-    "back": { "text": "En inglés el gato tiene nueve vidas. ¿Cuántas le damos nosotros?", "options": ["Siete", "Cinco", "Seis", "Diez"] },
+    "back": {
+      "text": "En inglés el gato tiene nueve vidas. ¿Cuántas le damos nosotros?",
+      "options": [
+        "Siete",
+        "Cinco",
+        "Seis",
+        "Diez"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, el gato tiene nueve vidas.",
+      "lie": "En inglés, el gato tiene siete vidas."
+    },
     "countries": [],
-    "sources": ["https://www.lanacion.com.ar/lifestyle/mascotas/los-gatos-tienen-7-o-9-vidas-la-historia-detras-del-mito-nid05072024", "https://www.eltiempo.com/vida/mascotas/los-gatos-realmente-tienen-7-vidas-la-verdad-y-el-motivo-de-esa-creencia-852485"],
+    "sources": [
+      "https://www.lanacion.com.ar/lifestyle/mascotas/los-gatos-tienen-7-o-9-vidas-la-historia-detras-del-mito-nid05072024",
+      "https://www.eltiempo.com/vida/mascotas/los-gatos-realmente-tienen-7-vidas-la-verdad-y-el-motivo-de-esa-creencia-852485"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-bueno-telefono",
     "difficulty": 1,
     "text": "Llamas por teléfono y contestan: «¿Bueno?». ¿A qué país llamaste?",
-    "options": ["México", "Argentina", "Chile", "Colombia"],
+    "options": [
+      "México",
+      "Argentina",
+      "Chile",
+      "Colombia"
+    ],
     "why": "Cuentan que es de cuando la operadora preguntaba si la línea estaba buena. En Italia contestan «pronto»: listo.",
-    "back": { "text": "Llamas a una casa en la Ciudad de México. ¿Qué te contestan?", "options": ["«¿Bueno?»", "«¿Aló?»", "«¿Oigo?»", "«¿Pronto?»"] },
-    "countries": ["MX"],
-    "sources": ["https://www.mexicodesconocido.com.mx/bueno-la-historia-de-por-que-en-mexico-contestamos-asi-el-telefono.html", "https://www.xatakamovil.com/movil-y-sociedad/italia-contestan-al-telefono-diciendo-pronto-para-entender-motivo-hay-que-remontarse-a-inicios-telefonia"],
+    "back": {
+      "text": "Llamas a una casa en la Ciudad de México. ¿Qué te contestan?",
+      "options": [
+        "«¿Bueno?»",
+        "«¿Aló?»",
+        "«¿Oigo?»",
+        "«¿Pronto?»"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En México contestan el teléfono diciendo «¿Bueno?».",
+      "lie": "En Argentina contestan el teléfono diciendo «¿Bueno?»."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.mexicodesconocido.com.mx/bueno-la-historia-de-por-que-en-mexico-contestamos-asi-el-telefono.html",
+      "https://www.xatakamovil.com/movil-y-sociedad/italia-contestan-al-telefono-diciendo-pronto-para-entender-motivo-hay-que-remontarse-a-inicios-telefonia"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-tristes-tigres",
     "difficulty": 1,
     "text": "En el trabalenguas, ¿qué tragaban los tres tristes tigres?",
-    "options": ["Trigo", "Tréboles", "Truchas", "Trapos"],
+    "options": [
+      "Trigo",
+      "Tréboles",
+      "Truchas",
+      "Trapos"
+    ],
     "why": "Los tigres no comen trigo. Con razón estaban tristes.",
-    "back": { "text": "¿Cómo estaban los tres tigres que tragaban trigo?", "options": ["Tristes", "Tranquilos", "Traviesos", "Trasnochados"] },
+    "back": {
+      "text": "¿Cómo estaban los tres tigres que tragaban trigo?",
+      "options": [
+        "Tristes",
+        "Tranquilos",
+        "Traviesos",
+        "Trasnochados"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los tres tristes tigres tragaban trigo.",
+      "lie": "Los tres tristes tigres tragaban truchas."
+    },
     "countries": [],
-    "sources": ["https://quillbot.com/es/blog/lenguas-y-evolucion-del-lenguaje/trabalenguas/", "https://journeys.dartmouth.edu/folklorearchive/2018/11/13/spanish-tongue-twister-tres-tristes-tigres/"],
+    "sources": [
+      "https://quillbot.com/es/blog/lenguas-y-evolucion-del-lenguaje/trabalenguas/",
+      "https://journeys.dartmouth.edu/folklorearchive/2018/11/13/spanish-tongue-twister-tres-tristes-tigres/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-camaron-dormido",
     "difficulty": 1,
     "text": "¿Qué refrán habla de un marisco con sueño?",
-    "options": ["Camarón que se duerme…", "El pez grande se come…", "A río revuelto…", "Por la boca muere el pez"],
-    "why": "Se lo lleva la corriente. En inglés lo dicen sin marisco: «si te duermes, pierdes».",
-    "back": { "text": "Al camarón que se duerme, ¿qué se lo lleva?", "options": ["La corriente", "El pescador", "El tiburón", "La red"] },
+    "options": [
+      "Camarón que se duerme…",
+      "El pez grande se come…",
+      "A río revuelto…",
+      "Por la boca muere el pez"
+    ],
+    "why": "En inglés lo dicen sin marisco: «si te duermes, pierdes». Aquí, por lo menos, te lleva la corriente.",
+    "back": {
+      "text": "Al camarón que se duerme, ¿qué se lo lleva?",
+      "options": [
+        "La corriente",
+        "El pescador",
+        "El tiburón",
+        "La red"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dice el dicho: camarón que se duerme se lo lleva la corriente.",
+      "lie": "Dice el dicho: camarón que se duerme se lo lleva el pescador."
+    },
     "countries": [],
-    "sources": ["https://elimparcial.com/locurioso/2024/09/18/camaron-que-se-duerme-se-lo-lleva-la-corriente-conoce-el-significado-y-el-origen-de-este-refran", "https://www.spanishdict.com/translate/Camar%C3%B3n%20que%20se%20duerme%20se%20lo%20lleva%20la%20corriente"],
+    "sources": [
+      "https://elimparcial.com/locurioso/2024/09/18/camaron-que-se-duerme-se-lo-lleva-la-corriente-conoce-el-significado-y-el-origen-de-este-refran",
+      "https://www.spanishdict.com/translate/Camar%C3%B3n%20que%20se%20duerme%20se%20lo%20lleva%20la%20corriente"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-caballo-regalado",
     "difficulty": 1,
     "text": "En idioma de abogado: «Al equino obsequiado no se le hará examen dental». ¿Qué refrán es?",
-    "options": ["A caballo regalado…", "En boca cerrada…", "Por la boca muere el pez", "El que da y quita…"],
-    "why": "Los dientes del caballo delatan su edad: mirárselos es como buscarle la etiqueta del precio al regalo.",
-    "back": { "text": "¿Qué delata un caballo cuando le miras los dientes?", "options": ["Su edad", "Su raza", "Su carácter", "Su velocidad"] },
+    "options": [
+      "A caballo regalado…",
+      "En boca cerrada…",
+      "Por la boca muere el pez",
+      "El que da y quita…"
+    ],
+    "why": "Quien compra un caballo le revisa la boca, no sea que le vendan un abuelo. Hacérselo al regalado es como buscarle la etiqueta del precio.",
+    "back": {
+      "text": "¿Qué delata un caballo cuando le miras los dientes?",
+      "options": [
+        "Su edad",
+        "Su raza",
+        "Su carácter",
+        "Su velocidad"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La edad de un caballo se calcula mirándole los dientes.",
+      "lie": "La edad de un caballo se calcula mirándole las orejas."
+    },
     "countries": [],
-    "sources": ["https://billiken.lat/interesante/https-billiken-lat-p38376/", "https://oncubanews.com/opinion/columnas/atalaya/perro-que-ladra-no-muerde"],
+    "sources": [
+      "https://billiken.lat/interesante/https-billiken-lat-p38376/",
+      "https://oncubanews.com/opinion/columnas/atalaya/perro-que-ladra-no-muerde",
+      "https://www.msdvetmanual.com/es/propietarios-de-caballos/trastornos-digestivos-de-los-caballos/desarrollo-dental-de-los-caballos"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-perro-ladra",
     "difficulty": 1,
     "text": "Adivina el refrán: 🐶 🔊 🦷 ❌",
-    "options": ["Perro que ladra no muerde", "A otro perro con ese hueso", "Perro no come perro", "Muerto el perro, se acabó la rabia"],
+    "options": [
+      "Perro que ladra no muerde",
+      "A otro perro con ese hueso",
+      "Perro no come perro",
+      "Muerto el perro, se acabó la rabia"
+    ],
     "why": "Mejor no lo compruebes: el perro no se sabe el refrán.",
-    "back": { "text": "Según el refrán, ¿cuál es el perro que no muerde?", "options": ["El que ladra", "El que duerme", "El que come", "El que es viejo"] },
+    "back": {
+      "text": "Según el refrán, ¿cuál es el perro que no muerde?",
+      "options": [
+        "El que ladra",
+        "El que duerme",
+        "El que come",
+        "El que es viejo"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
-    "sources": ["https://billiken.lat/saber-mas/perro-que-ladra-no-muerde-que-significa-y-cual-es-el-origen-del-famoso-refran/", "https://www.lifeder.com/significado-perro-que-ladra-no-muerde/"],
+    "sources": [
+      "https://billiken.lat/saber-mas/perro-que-ladra-no-muerde-que-significa-y-cual-es-el-origen-del-famoso-refran/",
+      "https://www.lifeder.com/significado-perro-que-ladra-no-muerde/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-guagua-chile",
     "difficulty": 1,
     "text": "Una chilena te escribe: «Voy tarde, la guagua no para de llorar». ¿Quién llora?",
-    "options": ["Su bebé", "El chofer del autobús", "Su perrita", "Su suegra"],
+    "options": [
+      "Su bebé",
+      "El chofer del autobús",
+      "Su perrita",
+      "Su suegra"
+    ],
     "why": "En el Caribe la guagua te lleva a ti; en Chile, tú la cargas a ella.",
-    "back": { "text": "En Santo Domingo, ¿qué haces con una guagua?", "options": ["Te montas", "Le cambias el pañal", "Le das de comer", "La sacas a pasear"] },
-    "countries": ["CL", "PE", "BO", "DO", "CU", "PR"],
-    "sources": ["https://dle.rae.es/guagua", "https://www.asale.org/damer/guagua", "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"],
+    "back": {
+      "text": "En Santo Domingo, ¿qué haces con una guagua?",
+      "options": [
+        "Te montas",
+        "Le cambias el pañal",
+        "Le das de comer",
+        "La sacas a pasear"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Chile, una guagua es un bebé.",
+      "lie": "En Chile, una guagua es un autobús."
+    },
+    "countries": [
+      "CL",
+      "PE",
+      "BO",
+      "DO",
+      "CU",
+      "PR"
+    ],
+    "sources": [
+      "https://dle.rae.es/guagua",
+      "https://www.asale.org/damer/guagua",
+      "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-klk-dominicano",
     "difficulty": 2,
     "text": "Un dominicano te escribe: «klk». ¿Qué te dice?",
-    "options": ["¿Qué tal?", "¡Qué risa!", "Estoy ocupado", "Te quiero mucho"],
+    "options": [
+      "¿Qué tal?",
+      "¡Qué risa!",
+      "Estoy ocupado",
+      "Te quiero mucho"
+    ],
     "why": "Es «¿qué lo que?» exprimido hasta dejarlo en tres letras y ninguna vocal.",
-    "back": { "text": "¿Cómo saluda por el celular un joven dominicano?", "options": ["klk", "jsjs", "ntp", "tqm"] },
-    "countries": ["DO"],
-    "sources": ["https://eldia.com.do/ya-tu-sabe-diccionario-dominicano/", "https://casadecampoliving.com/dominican-english-dictionary-klk/"],
+    "back": {
+      "text": "¿Cómo saluda por el celular un joven dominicano?",
+      "options": [
+        "klk",
+        "jsjs",
+        "ntp",
+        "tqm"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Dominicana, «klk» quiere decir «¿qué tal?».",
+      "lie": "En Dominicana, «klk» quiere decir «¡qué risa!»."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://eldia.com.do/ya-tu-sabe-diccionario-dominicano/",
+      "https://casadecampoliving.com/dominican-english-dictionary-klk/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-chin-dominicano",
     "difficulty": 2,
     "text": "«Dame un chin», te pide un dominicano. ¿Cuánto quiere?",
-    "options": ["Un poquito", "La mitad", "Una docena", "Todo"],
-    "why": "En México pedirían «tantito». Lo peligroso es cuando vuelve por otro chin.",
-    "back": { "text": "Un dominicano quiere probar tu postre. ¿Qué te pide?", "options": ["Un chin", "Un chele", "Un boche", "Una chichigua"] },
-    "countries": ["DO", "PR"],
-    "sources": ["https://dle.rae.es/chin", "https://www.asale.org/damer/chin", "https://www.laprensani.com/2025/03/08/opinion/3444471-un-chin"],
+    "options": [
+      "Un poquito",
+      "La mitad",
+      "Una docena",
+      "Todo"
+    ],
+    "why": "En México pedirían «tantito». Lo peligroso es cuando vuelven por otro chin.",
+    "back": {
+      "text": "Un dominicano quiere probar tu postre. ¿Qué te pide?",
+      "options": [
+        "Un chin",
+        "Un chele",
+        "Un boche",
+        "Una chichigua"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Dominicana, un chin es un poquito.",
+      "lie": "En Dominicana, un chin es un montón."
+    },
+    "countries": [
+      "DO",
+      "PR"
+    ],
+    "sources": [
+      "https://dle.rae.es/chin",
+      "https://www.asale.org/damer/chin",
+      "https://www.laprensani.com/2025/03/08/opinion/3444471-un-chin"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-ahorita-caribe",
     "difficulty": 2,
     "text": "Un dominicano te dice: «Ahorita llego». ¿Cuándo llega?",
-    "options": ["Más tarde", "En este momento", "Mañana temprano", "Ya está en la puerta"],
+    "options": [
+      "Más tarde",
+      "En este momento",
+      "Mañana temprano",
+      "Ya está en la puerta"
+    ],
     "why": "En el Caribe, «ahorita» es una promesa sin reloj. Si es urgente, pide un «ahora mismo».",
-    "back": { "text": "En Santo Domingo, ¿cómo se dice «más tarde»?", "options": ["Ahorita", "Ya mismo", "Al tiro", "En seguida"] },
-    "countries": ["DO", "PR", "CU"],
-    "sources": ["https://www.rae.es/dpd/ahorita", "https://www.asale.org/damer/ahorita"],
+    "back": {
+      "text": "En Santo Domingo, ¿cómo se dice «más tarde»?",
+      "options": [
+        "Ahorita",
+        "Ya mismo",
+        "Al tiro",
+        "En seguida"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Santo Domingo, «ahorita llego» es «llego más tarde».",
+      "lie": "En Santo Domingo, «ahorita llego» es «ya estoy llegando»."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "CU"
+    ],
+    "sources": [
+      "https://www.rae.es/dpd/ahorita",
+      "https://www.asale.org/damer/ahorita"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-chapulin",
     "difficulty": 2,
     "text": "¿Qué animal es un chapulín?",
-    "options": ["Un saltamontes", "Una abeja", "Una lagartija", "Un escarabajo"],
+    "options": [
+      "Un saltamontes",
+      "Una abeja",
+      "Una lagartija",
+      "Un escarabajo"
+    ],
     "why": "Por eso el Chapulín Colorado lleva antenas. A los de verdad, en Oaxaca, los tuestan y se los comen con limón.",
-    "back": { "text": "En México, ¿cómo le dicen al saltamontes?", "options": ["Chapulín", "Jicote", "Ajolote", "Cenzontle"] },
-    "countries": ["MX"],
-    "sources": ["https://dle.rae.es/chapul%C3%ADn", "https://en.wikipedia.org/wiki/Chapulines"],
+    "back": {
+      "text": "En México, ¿cómo le dicen al saltamontes?",
+      "options": [
+        "Chapulín",
+        "Jicote",
+        "Ajolote",
+        "Cenzontle"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En México, un chapulín es un saltamontes.",
+      "lie": "En México, un chapulín es un escarabajo."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/chapul%C3%ADn",
+      "https://en.wikipedia.org/wiki/Chapulines"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-ojos-no-ven",
     "difficulty": 1,
     "text": "Adivina el refrán: 👀 ❌ 💔 ❌",
-    "options": ["Ojos que no ven…", "Ojo por ojo…", "En tierra de ciegos…", "A ojo de buen cubero"],
-    "why": "…corazón que no siente. Por eso en enero nadie abre la cuenta del banco.",
-    "back": { "text": "Ojos que no ven, corazón que no…", "options": ["Siente", "Miente", "Llora", "Late"] },
+    "options": [
+      "Ojos que no ven…",
+      "Ojo por ojo…",
+      "En tierra de ciegos…",
+      "A ojo de buen cubero"
+    ],
+    "why": "El corazón ni se entera. Por eso en enero nadie abre la cuenta del banco.",
+    "back": {
+      "text": "Ojos que no ven, corazón que no…",
+      "options": [
+        "Siente",
+        "Miente",
+        "Llora",
+        "Late"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dice el refrán: ojos que no ven, corazón que no siente.",
+      "lie": "Dice el refrán: ojos que no ven, corazón que no miente."
+    },
     "countries": [],
-    "sources": ["https://quillbot.com/es/blog/vocabulario/refranes-espanoles/", "https://www.inmsol.com/spanish-proverbs/ojos-que-no-ven-corazon-que-no-siente/"],
+    "sources": [
+      "https://quillbot.com/es/blog/vocabulario/refranes-espanoles/",
+      "https://www.inmsol.com/spanish-proverbs/ojos-que-no-ven-corazon-que-no-siente/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-autobus-nombres",
     "difficulty": 1,
     "text": "Una mexicana te escribe: «Ya voy en el camión». ¿En qué viene?",
-    "options": ["En autobús", "En una mudanza", "En una grúa", "En un tractor"],
-    "why": "En Buenos Aires vendría en colectivo y en Santiago de Chile, en micro. Cuando pasa lleno, en todos lados le gritan lo mismo.",
-    "back": { "text": "¿Cómo le dicen al autobús en la Ciudad de México?", "options": ["Camión", "Bondi", "Buseta", "Flota"] },
-    "countries": ["MX", "AR", "CL"],
-    "sources": ["https://dle.rae.es/cami%C3%B3n", "https://www.asale.org/damer/cami%C3%B3n", "https://www.asale.org/damer/colectivo", "https://www.asale.org/damer/micro"],
+    "options": [
+      "En autobús",
+      "En una mudanza",
+      "En una grúa",
+      "En un tractor"
+    ],
+    "why": "En Buenos Aires es el colectivo y en Santiago de Chile, la micro. Cuando pasa lleno, en todos lados le gritan lo mismo.",
+    "back": {
+      "text": "¿Cómo le dicen al autobús en la Ciudad de México?",
+      "options": [
+        "Camión",
+        "Bondi",
+        "Buseta",
+        "Flota"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En México le dicen «camión» al autobús.",
+      "lie": "En México le dicen «bondi» al autobús."
+    },
+    "countries": [
+      "MX",
+      "AR",
+      "CL"
+    ],
+    "sources": [
+      "https://dle.rae.es/cami%C3%B3n",
+      "https://www.asale.org/damer/cami%C3%B3n",
+      "https://www.asale.org/damer/colectivo",
+      "https://www.asale.org/damer/micro"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-padrisima",
     "difficulty": 1,
     "text": "Un mexicano ve tu casa y dice: «¡Está padrísima!». ¿Qué le pareció?",
-    "options": ["Buenísima", "Viejísima", "Grandísima", "Carísima"],
-    "why": "Y al gran amigo le dice «carnal», como a un hermano. En México todo queda en familia.",
-    "back": { "text": "¿Cómo dice un mexicano que algo es buenísimo?", "options": ["Está padre", "Está tío", "Está abuelo", "Está primo"] },
-    "countries": ["MX"],
-    "sources": ["https://dle.rae.es/padr%C3%ADsimo", "https://www.asale.org/damer/carnal"],
+    "options": [
+      "Buenísima",
+      "Viejísima",
+      "Grandísima",
+      "Carísima"
+    ],
+    "why": "Y al gran amigo le dicen «carnal», como a un hermano. En México todo queda en familia.",
+    "back": {
+      "text": "¿Cómo dice un mexicano que algo es buenísimo?",
+      "options": [
+        "Está padre",
+        "Está tío",
+        "Está abuelo",
+        "Está primo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En México, lo que está «padre» está buenísimo.",
+      "lie": "En México, lo que está «padre» está viejísimo."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/padr%C3%ADsimo",
+      "https://www.asale.org/damer/carnal"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-amigo-nombres",
     "difficulty": 1,
     "text": "Cuate, parce, asere, causa… ¿Qué son?",
-    "options": ["Amigos", "Bailes", "Monedas", "Sombreros"],
+    "options": [
+      "Amigos",
+      "Bailes",
+      "Monedas",
+      "Sombreros"
+    ],
     "why": "En náhuatl, «cuate» era mellizo. Un gran amigo es eso, pero con otra mamá.",
-    "back": { "text": "A un amigo, en Cuba le dicen «asere» y en Colombia, «parce». ¿Y en México?", "options": ["Cuate", "Causa", "Pibe", "Chamo"] },
-    "countries": ["MX", "CO", "CU", "PE"],
-    "sources": ["https://dle.rae.es/cuate", "https://www.asale.org/damer/parcero"],
+    "back": {
+      "text": "A un amigo, en Cuba le dicen «asere» y en Colombia, «parce». ¿Y en México?",
+      "options": [
+        "Cuate",
+        "Causa",
+        "Pibe",
+        "Chamo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Para un mexicano, un cuate es un gran amigo.",
+      "lie": "Para un mexicano, un cuate es un cuñado."
+    },
+    "countries": [
+      "MX",
+      "CO",
+      "CU",
+      "PE"
+    ],
+    "sources": [
+      "https://dle.rae.es/cuate",
+      "https://www.asale.org/damer/parcero"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-chisme-nombres",
     "difficulty": 2,
     "text": "Bochinche, chambre, cahuín… ¿Qué son?",
-    "options": ["Chismes", "Bailes", "Pájaros", "Juegos"],
+    "options": [
+      "Chismes",
+      "Bailes",
+      "Pájaros",
+      "Juegos"
+    ],
     "why": "Y en todos los países empiezan igual: «Yo no soy chismoso, pero…».",
-    "back": { "text": "¿Cómo le dicen al chisme en Santo Domingo y en Puerto Rico?", "options": ["Bochinche", "Cahuín", "Chambre", "Cotilleo"] },
-    "countries": ["DO", "PR", "PA", "SV", "CL"],
-    "sources": ["https://www.asale.org/damer/bochinche", "https://dle.rae.es/cahu%C3%ADn"],
+    "back": {
+      "text": "¿Cómo le dicen al chisme en Santo Domingo y en Puerto Rico?",
+      "options": [
+        "Bochinche",
+        "Cahuín",
+        "Chambre",
+        "Cotilleo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Puerto Rico, un bochinche es un chisme.",
+      "lie": "En Puerto Rico, un bochinche es un aguacero."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "PA",
+      "SV",
+      "CL"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/bochinche",
+      "https://dle.rae.es/cahu%C3%ADn"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-bendicion",
     "difficulty": 2,
     "text": "¿Con qué palabra saluda un dominicano a su abuela?",
-    "options": ["«Bendición»", "«Permiso»", "«Provecho»", "«Salud»"],
+    "options": [
+      "«Bendición»",
+      "«Permiso»",
+      "«Provecho»",
+      "«Salud»"
+    ],
     "why": "Hasta que ella no contesta «Dios te bendiga», no hay conversación. Y da igual que el nieto tenga cincuenta años.",
-    "back": { "text": "«¡Bendición, mami!». ¿Qué está haciendo ese dominicano?", "options": ["Saludando", "Rezando", "Estornudando", "Cantando"] },
-    "countries": ["DO", "PR", "VE"],
-    "sources": ["https://es.wikipedia.org/wiki/Saludo", "https://eldia.com.do/el-saludo-herramienta-importante-para-iniciar-el-dia-2/", "https://acento.com.do/opinion/amor-filial-versus-intra-violencia-8360543.html", "https://folklore.usc.edu/minor-genre-folk-gesture/"],
+    "back": {
+      "text": "«¡Bendición, mami!». ¿Qué está haciendo ese dominicano?",
+      "options": [
+        "Saludando",
+        "Rezando",
+        "Estornudando",
+        "Cantando"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un dominicano saluda a su abuela diciendo «Bendición».",
+      "lie": "Un dominicano saluda a su abuela diciendo «Provecho»."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "VE"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Saludo",
+      "https://eldia.com.do/el-saludo-herramienta-importante-para-iniciar-el-dia-2/",
+      "https://acento.com.do/opinion/amor-filial-versus-intra-violencia-8360543.html",
+      "https://folklore.usc.edu/minor-genre-folk-gesture/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-tinto-colombia",
     "difficulty": 2,
     "text": "En Bogotá, a las ocho de la mañana, te ofrecen un tinto. ¿Qué te sirven?",
-    "options": ["Un café negro", "Una copa de vino", "Un jugo de uva", "Un té helado"],
+    "options": [
+      "Un café negro",
+      "Una copa de vino",
+      "Un jugo de uva",
+      "Un té helado"
+    ],
     "why": "Si quieres el otro, hay que llamarlo «vino tinto», con nombre y apellido.",
-    "back": { "text": "¿Cómo pides un café negro en Colombia?", "options": ["Un tinto", "Un cortado", "Un guayoyo", "Un mate"] },
-    "countries": ["CO"],
-    "sources": ["https://dle.rae.es/tinto", "https://www.asale.org/damer/tinto", "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"],
+    "back": {
+      "text": "¿Cómo pides un café negro en Colombia?",
+      "options": [
+        "Un tinto",
+        "Un cortado",
+        "Un guayoyo",
+        "Un mate"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Colombia, si pides un tinto, te traen café.",
+      "lie": "En Colombia, si pides un tinto, te traen vino."
+    },
+    "countries": [
+      "CO"
+    ],
+    "sources": [
+      "https://dle.rae.es/tinto",
+      "https://www.asale.org/damer/tinto",
+      "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-bluetooth",
     "difficulty": 2,
     "text": "¿A quién le debe su nombre el Bluetooth?",
-    "options": ["A un rey vikingo", "A un dentista", "A una ballena azul", "A un cantante"],
+    "options": [
+      "A un rey vikingo",
+      "A un dentista",
+      "A una ballena azul",
+      "A un cantante"
+    ],
     "why": "Harald Diente Azul unió a Dinamarca y Noruega. El logo son sus dos iniciales en letras vikingas.",
-    "back": { "text": "¿Qué tiene tu celular con el apodo de un rey vikingo?", "options": ["El Bluetooth", "La pantalla", "El cargador", "La linterna"] },
+    "back": {
+      "text": "¿Qué tiene tu celular con el apodo de un rey vikingo?",
+      "options": [
+        "El Bluetooth",
+        "La pantalla",
+        "El cargador",
+        "La linterna"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El Bluetooth se llama así por un rey vikingo.",
+      "lie": "El Bluetooth se llama así por una ballena azul."
+    },
     "countries": [],
-    "sources": ["https://bluetooth.com/about-us/bluetooth-origin/", "https://www.smithsonianmag.com/smart-news/why-is-bluetooth-called-bluetooth-hint-vikings-16270647/"],
+    "sources": [
+      "https://bluetooth.com/about-us/bluetooth-origin/",
+      "https://www.smithsonianmag.com/smart-news/why-is-bluetooth-called-bluetooth-hint-vikings-16270647/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-animal-al-reves",
     "difficulty": 2,
     "text": "¿Qué palabra sale si lees «animal» de atrás para adelante?",
-    "options": ["Lámina", "Manila", "Milana", "Lamida"],
+    "options": [
+      "Lámina",
+      "Manila",
+      "Milana",
+      "Lamida"
+    ],
     "why": "Ahora prueba con «reconocer». Te esperamos aquí.",
-    "back": { "text": "¿Qué se esconde en «lámina» si la lees al revés?", "options": ["Animal", "Manila", "Camina", "Alemán"] },
+    "back": {
+      "text": "¿Qué se esconde en «lámina» si la lees al revés?",
+      "options": [
+        "Animal",
+        "Manila",
+        "Camina",
+        "Alemán"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Animal» al revés se lee «lámina».",
+      "lie": "«Animal» al revés se lee «Manila»."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -245,317 +753,990 @@
     "key": "palabras-gato-japones",
     "difficulty": 2,
     "text": "En Japón, ¿qué animal dice «nyan, nyan»?",
-    "options": ["El gato", "El perro", "El pato", "La vaca"],
+    "options": [
+      "El gato",
+      "El perro",
+      "El pato",
+      "La vaca"
+    ],
     "why": "El perro japonés dice «wan, wan» y la rana, «kero, kero». A ellos nadie les ha preguntado.",
-    "back": { "text": "¿Cómo maúlla un gato en japonés?", "options": ["Nyan, nyan", "Wan, wan", "Kero, kero", "Guau, guau"] },
+    "back": {
+      "text": "¿Cómo maúlla un gato en japonés?",
+      "options": [
+        "Nyan, nyan",
+        "Wan, wan",
+        "Kero, kero",
+        "Guau, guau"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En japonés, el gato dice «nyan».",
+      "lie": "En japonés, el perro dice «nyan»."
+    },
     "countries": [],
-    "sources": ["https://www.nippon.com/es/japan-topics/b05615/", "https://en.wikibooks.org/wiki/Japanese/Vocabulary/Onomatopoeia"],
+    "sources": [
+      "https://www.nippon.com/es/japan-topics/b05615/",
+      "https://en.wikibooks.org/wiki/Japanese/Vocabulary/Onomatopoeia"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-pololo-chile",
     "difficulty": 2,
     "text": "Una chilena te presenta a su pololo. ¿Quién es?",
-    "options": ["Su novio", "Su perro", "Su hermano menor", "Su peluquero"],
+    "options": [
+      "Su novio",
+      "Su perro",
+      "Su hermano menor",
+      "Su peluquero"
+    ],
     "why": "En Chile también se llama así un insecto que zumba y da vueltas alrededor. Cualquier parecido…",
-    "back": { "text": "¿Cómo le dicen al novio en Chile?", "options": ["Pololo", "Cabro", "Huaso", "Cuico"] },
-    "countries": ["CL"],
-    "sources": ["https://dle.rae.es/pololo", "https://www.asale.org/damer/pololo"],
+    "back": {
+      "text": "¿Cómo le dicen al novio en Chile?",
+      "options": [
+        "Pololo",
+        "Cabro",
+        "Huaso",
+        "Cuico"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Chile, tu pololo es tu novio.",
+      "lie": "En Chile, tu pololo es tu perro."
+    },
+    "countries": [
+      "CL"
+    ],
+    "sources": [
+      "https://dle.rae.es/pololo",
+      "https://www.asale.org/damer/pololo"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-hipopotamo-griego",
     "difficulty": 2,
     "text": "¿Qué quiere decir «hipopótamo» en griego?",
-    "options": ["Caballo de río", "Cerdo de agua", "Boca enorme", "Vaca de barro"],
+    "options": [
+      "Caballo de río",
+      "Cerdo de agua",
+      "Boca enorme",
+      "Vaca de barro"
+    ],
     "why": "Los griegos vieron un caballo. Sus parientes vivos más cercanos, en realidad, son las ballenas.",
-    "back": { "text": "¿A qué animal llamaron los griegos «caballo de río»?", "options": ["Al hipopótamo", "Al cocodrilo", "Al rinoceronte", "Al búfalo"] },
+    "back": {
+      "text": "¿A qué animal llamaron los griegos «caballo de río»?",
+      "options": [
+        "Al hipopótamo",
+        "Al cocodrilo",
+        "Al rinoceronte",
+        "Al búfalo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En griego, «hipopótamo» es «caballo de río».",
+      "lie": "En griego, «hipopótamo» es «cerdo de río»."
+    },
     "countries": [],
-    "sources": ["https://en.wikipedia.org/wiki/Hippopotamus", "https://www.scientificamerican.com/article/rooting-the-river-horse/"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hippopotamus",
+      "https://www.scientificamerican.com/article/rooting-the-river-horse/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-circo-polaco",
     "difficulty": 2,
     "text": "Un polaco te dice: «No es mi circo, no son mis monos». ¿Qué quiere decir?",
-    "options": ["No es asunto mío", "No me hace gracia", "Se me perdió algo", "Ya me voy a casa"],
+    "options": [
+      "No es asunto mío",
+      "No me hace gracia",
+      "Se me perdió algo",
+      "Ya me voy a casa"
+    ],
     "why": "Guárdala para el próximo pleito en el grupo de la familia.",
-    "back": { "text": "En Polonia, el que no se mete dice: «No es mi circo, no son mis…».", "options": ["Monos", "Payasos", "Leones", "Elefantes"] },
+    "back": {
+      "text": "En Polonia, el que no se mete dice: «No es mi circo, no son mis…».",
+      "options": [
+        "Monos",
+        "Payasos",
+        "Leones",
+        "Elefantes"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Polonia, «no es mi circo» quiere decir «no es asunto mío».",
+      "lie": "En Polonia, «no es mi circo» quiere decir «no me da risa»."
+    },
     "countries": [],
-    "sources": ["https://notesfrompoland.com/2020/01/11/monkeys-windmills-and-sausages-six-of-the-best-polish-idioms/", "https://www.theidioms.com/not-my-circus-not-my-monkeys"],
+    "sources": [
+      "https://notesfrompoland.com/2020/01/11/monkeys-windmills-and-sausages-six-of-the-best-polish-idioms/",
+      "https://www.theidioms.com/not-my-circus-not-my-monkeys"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-capibara-nombres",
     "difficulty": 2,
     "text": "Carpincho, chigüiro, ronsoco… ¿Qué animal es?",
-    "options": ["El capibara", "El armadillo", "El oso hormiguero", "El mapache"],
+    "options": [
+      "El capibara",
+      "El armadillo",
+      "El oso hormiguero",
+      "El mapache"
+    ],
     "why": "Cambia de nombre en cada frontera. Al capibara, como todo lo demás, le da igual.",
-    "back": { "text": "¿Cómo le dicen al capibara en Argentina?", "options": ["Carpincho", "Chigüiro", "Ronsoco", "Coipo"] },
-    "countries": ["AR", "UY", "CO", "VE", "PE"],
-    "sources": ["https://www.rae.es/tdhle/capibara", "https://billiken.lat/naturaleza/cual-es-la-diferencia-entre-capibara-y-carpincho/"],
+    "back": {
+      "text": "¿Cómo le dicen al capibara en Argentina?",
+      "options": [
+        "Carpincho",
+        "Chigüiro",
+        "Ronsoco",
+        "Coipo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El carpincho y el capibara son el mismo animal.",
+      "lie": "El carpincho y el coipo son el mismo animal."
+    },
+    "countries": [
+      "AR",
+      "UY",
+      "CO",
+      "VE",
+      "PE"
+    ],
+    "sources": [
+      "https://www.rae.es/tdhle/capibara",
+      "https://billiken.lat/naturaleza/cual-es-la-diferencia-entre-capibara-y-carpincho/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-pagar-pana",
     "difficulty": 2,
     "text": "¿Con cuál de estas NO puedes pagar la cuenta?",
-    "options": ["Pana", "Lana", "Guita", "Plata"],
-    "why": "Un pana es un amigo. Aunque, si es de los buenos, a veces también paga.",
-    "back": { "text": "En México es «lana» y en Argentina, «guita». ¿Qué es?", "options": ["El dinero", "El frío", "El sueño", "La suerte"] },
-    "countries": ["MX", "AR", "VE", "EC"],
-    "sources": ["https://dle.rae.es/guita", "https://www.asale.org/damer/pana"],
+    "options": [
+      "Pana",
+      "Lana",
+      "Guita",
+      "Plata"
+    ],
+    "why": "Un pana de verdad a veces también paga: para eso están los amigos.",
+    "back": {
+      "text": "En México es «lana» y en Argentina, «guita». ¿Qué es?",
+      "options": [
+        "El dinero",
+        "El frío",
+        "El sueño",
+        "La suerte"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Venezuela, un pana es un amigo.",
+      "lie": "En Venezuela, un pana es un billete."
+    },
+    "countries": [
+      "MX",
+      "AR",
+      "VE",
+      "EC"
+    ],
+    "sources": [
+      "https://dle.rae.es/guita",
+      "https://www.asale.org/damer/pana"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-torta-mexico",
     "difficulty": 2,
     "text": "En México pides una torta para tu cumpleaños. ¿Qué te llega?",
-    "options": ["Un sándwich", "Un pastel de crema", "Una tortilla", "Un flan"],
+    "options": [
+      "Un sándwich",
+      "Un pastel de crema",
+      "Una tortilla",
+      "Un flan"
+    ],
     "why": "El de las velitas allá se llama «pastel». Y en España, cuidado: una «torta» también es una bofetada.",
-    "back": { "text": "En la Ciudad de México, ¿qué es una «torta»?", "options": ["Un pan relleno", "Un pastel con velas", "Una tortilla grande", "Un dulce de leche"] },
-    "countries": ["MX"],
-    "sources": ["https://dle.rae.es/torta", "https://www.asale.org/damer/torta", "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"],
+    "back": {
+      "text": "En la Ciudad de México, ¿qué es una «torta»?",
+      "options": [
+        "Un pan relleno",
+        "Un pastel con velas",
+        "Una tortilla grande",
+        "Un dulce de leche"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En México, una torta es un sándwich.",
+      "lie": "En México, una torta es un pastel."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/torta",
+      "https://www.asale.org/damer/torta",
+      "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-tamal-hojas",
     "difficulty": 2,
     "text": "En México, al que nace para tamal, del cielo le caen…",
-    "options": ["Las hojas", "Los frijoles", "Las ollas", "Las cucharas"],
+    "options": [
+      "Las hojas",
+      "Los frijoles",
+      "Las ollas",
+      "Las cucharas"
+    ],
     "why": "Y al que nace para martillo, los clavos. En el cielo hay de todo.",
-    "back": { "text": "«Del cielo le caen las hojas», dicen en México. ¿Para qué nació?", "options": ["Para tamal", "Para árbol", "Para escoba", "Para poeta"] },
-    "countries": ["MX"],
-    "sources": ["https://cvc.cervantes.es/LENGUA/paremia/pdf/007/003_arora.pdf", "https://www.culturagenial.com/es/dichos-mexicanos/"],
+    "back": {
+      "text": "«Del cielo le caen las hojas», dicen en México. ¿Para qué nació?",
+      "options": [
+        "Para tamal",
+        "Para árbol",
+        "Para escoba",
+        "Para poeta"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dicen que al que nace para tamal, del cielo le caen las hojas.",
+      "lie": "Dicen que al que nace para tamal, del cielo le caen las ollas."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://cvc.cervantes.es/LENGUA/paremia/pdf/007/003_arora.pdf",
+      "https://www.culturagenial.com/es/dichos-mexicanos/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-ponerse-guapo",
     "difficulty": 3,
     "text": "Una dominicana te avisa: «Mi mamá se puso guapa». ¿Qué pasó?",
-    "options": ["Se enojó", "Se arregló", "Se curó", "Se casó"],
-    "why": "Y si le contestas que le queda bien, se pone más guapa todavía.",
-    "back": { "text": "¿Qué hace un dominicano cuando «se pone guapo»?", "options": ["Se enoja", "Se peina", "Se esconde", "Se enamora"] },
-    "countries": ["DO"],
-    "sources": ["https://www.asale.org/damer/poner", "https://kaikki.org/dictionary/Spanish/meaning/g/gu/guapo.html"],
+    "options": [
+      "Se enojó",
+      "Se arregló",
+      "Se curó",
+      "Se casó"
+    ],
+    "why": "Y si a mamá le dices que le queda bien, se pone más guapa todavía.",
+    "back": {
+      "text": "¿Qué hace un dominicano cuando «se pone guapo»?",
+      "options": [
+        "Se enoja",
+        "Se peina",
+        "Se esconde",
+        "Se enamora"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Dominicana, ponerse guapo es enojarse.",
+      "lie": "En Dominicana, ponerse guapo es arreglarse."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/poner",
+      "https://kaikki.org/dictionary/Spanish/meaning/g/gu/guapo.html"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-pedir-bola",
     "difficulty": 3,
     "text": "Un dominicano te pide «una bola». ¿Qué quiere?",
-    "options": ["Que lo lleves en tu carro", "Que le compres un helado", "Que le prestes una pelota", "Que le regales un chicle"],
+    "options": [
+      "Que lo lleves en tu carro",
+      "Que le compres un helado",
+      "Que le prestes una pelota",
+      "Que le regales un chicle"
+    ],
     "why": "En Cuba piden «botella»; en Venezuela, «cola»; en México, «aventón». El carro siempre es ajeno.",
-    "back": { "text": "En una carretera de Cuba, ¿qué pide el que pide «botella»?", "options": ["Que lo lleven", "Agua fría", "Un refresco", "Gasolina"] },
-    "countries": ["DO", "CU", "VE", "MX"],
-    "sources": ["https://dle.rae.es/bola", "https://hoy.com.do/opinion/de-bolas-de-boleros-y-de-canicas_632914.html"],
+    "back": {
+      "text": "En una carretera de Cuba, ¿qué pide el que pide «botella»?",
+      "options": [
+        "Que lo lleven",
+        "Agua fría",
+        "Un refresco",
+        "Gasolina"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Dominicana, pedir bola es pedir que te lleven.",
+      "lie": "En Dominicana, pedir bola es pedir un helado."
+    },
+    "countries": [
+      "DO",
+      "CU",
+      "VE",
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/bola",
+      "https://hoy.com.do/opinion/de-bolas-de-boleros-y-de-canicas_632914.html"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-chichigua",
     "difficulty": 4,
     "text": "En Santo Domingo, ¿qué hace un niño con una chichigua?",
-    "options": ["La vuela", "La baila", "La infla", "La pinta"],
-    "why": "Es su cometa: en México, papalote; en Argentina, barrilete; en Chile, volantín. El viento es el mismo.",
-    "back": { "text": "En México la cometa es «papalote». ¿Y en Santo Domingo?", "options": ["Chichigua", "Volantín", "Papagayo", "Pandorga"] },
-    "countries": ["DO", "MX", "AR", "CL"],
-    "sources": ["https://dle.rae.es/chichigua", "https://www.asale.org/damer/chichigua", "https://www.bbva.com/es/yolollamo-barrilete-volantin-piscucha-asi-llaman-cometas-mundo/", "https://www.asale.org/damer/volant%C3%ADn"],
+    "options": [
+      "La vuela",
+      "La baila",
+      "La infla",
+      "La pinta"
+    ],
+    "why": "Así le dicen a la cometa. En México es papalote; en Argentina, barrilete; en Chile, volantín. El viento es el mismo.",
+    "back": {
+      "text": "En México la cometa es «papalote». ¿Y en Santo Domingo?",
+      "options": [
+        "Chichigua",
+        "Volantín",
+        "Papagayo",
+        "Pandorga"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Santo Domingo, los niños vuelan chichiguas.",
+      "lie": "En Santo Domingo, los niños bailan chichiguas."
+    },
+    "countries": [
+      "DO",
+      "MX",
+      "AR",
+      "CL"
+    ],
+    "sources": [
+      "https://dle.rae.es/chichigua",
+      "https://www.asale.org/damer/chichigua",
+      "https://www.bbva.com/es/yolollamo-barrilete-volantin-piscucha-asi-llaman-cometas-mundo/",
+      "https://www.asale.org/damer/volant%C3%ADn"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-calimete",
     "difficulty": 3,
     "text": "En Santo Domingo te traen el refresco «con calimete». ¿Con qué viene?",
-    "options": ["Un tubito para sorber", "Una rodaja de limón", "Un vaso con hielo", "Una servilleta"],
+    "options": [
+      "Un tubito para sorber",
+      "Una rodaja de limón",
+      "Un vaso con hielo",
+      "Una servilleta"
+    ],
     "why": "Popote en México, pitillo en Colombia, bombilla en Chile, sorbeto en Puerto Rico. El refresco sabe igual.",
-    "back": { "text": "Popote, pitillo, cañita, calimete… ¿Para qué sirven?", "options": ["Para sorber", "Para revolver", "Para pinchar", "Para destapar"] },
-    "countries": ["DO", "MX", "CO", "CL", "PR"],
-    "sources": ["https://www.asale.org/damer/calimete", "https://acento.com.do/opinion/calimete-8506495.html", "https://www.speakinglatino.com/spanish-language-words-for-drinking-straw/"],
+    "back": {
+      "text": "Popote, pitillo, cañita, calimete… ¿Para qué sirven?",
+      "options": [
+        "Para sorber",
+        "Para revolver",
+        "Para pinchar",
+        "Para destapar"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Dominicana, un calimete es un tubito para sorber.",
+      "lie": "En Dominicana, un calimete es una rodaja de limón."
+    },
+    "countries": [
+      "DO",
+      "MX",
+      "CO",
+      "CL",
+      "PR"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/calimete",
+      "https://acento.com.do/opinion/calimete-8506495.html",
+      "https://www.speakinglatino.com/spanish-language-words-for-drinking-straw/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-napa",
     "difficulty": 2,
     "text": "Compras doce limones en el Caribe y pides «la ñapa». ¿Qué quieres?",
-    "options": ["Uno más, gratis", "Una bolsa", "El recibo", "Que te los corten"],
+    "options": [
+      "Uno más, gratis",
+      "Una bolsa",
+      "El recibo",
+      "Que te los corten"
+    ],
     "why": "La palabra es quechua y viajó lejos: en Nueva Orleans la piden a la francesa, «lagniappe».",
-    "back": { "text": "¿Qué le pides al vendedor para que te regale un limón más?", "options": ["La ñapa", "El vuelto", "La funda", "El recibo"] },
-    "countries": ["DO", "PR", "VE", "CO"],
-    "sources": ["https://www.asale.org/damer/%C3%B1apa", "https://en.wikipedia.org/wiki/Lagniappe"],
+    "back": {
+      "text": "¿Qué le pides al vendedor para que te regale un limón más?",
+      "options": [
+        "La ñapa",
+        "El vuelto",
+        "La funda",
+        "El recibo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el Caribe, la ñapa es lo que te dan de más, gratis.",
+      "lie": "En el Caribe, la ñapa es el recibo de la compra."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "VE",
+      "CO"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/%C3%B1apa",
+      "https://en.wikipedia.org/wiki/Lagniappe"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-falta-de-pan",
     "difficulty": 3,
     "text": "A falta de pan, en México hay tortillas. ¿Y en el Caribe?",
-    "options": ["Casabe", "Mangú", "Batata", "Yuca frita"],
+    "options": [
+      "Casabe",
+      "Mangú",
+      "Batata",
+      "Yuca frita"
+    ],
     "why": "Es el pan de los taínos: ya estaba en la mesa cuando llegaron los barcos con el trigo.",
-    "back": { "text": "«A falta de pan, casabe», dicen en el Caribe. ¿Y en México?", "options": ["Tortillas", "Tamales", "Totopos", "Elotes"] },
-    "countries": ["DO", "CU", "MX"],
-    "sources": ["https://acento.com.do/actualidad/el-casabe-tradicion-sabor-legado-culinario-y-patrimonio-cultural-9431789.html", "https://dominicancooking.com/food-expressions-spanish", "https://www.asale.org/damer/casabe"],
+    "back": {
+      "text": "«A falta de pan, casabe», dicen en el Caribe. ¿Y en México?",
+      "options": [
+        "Tortillas",
+        "Tamales",
+        "Totopos",
+        "Elotes"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el Caribe dicen: «A falta de pan, casabe».",
+      "lie": "En el Caribe dicen: «A falta de pan, mangú»."
+    },
+    "countries": [
+      "DO",
+      "CU",
+      "MX"
+    ],
+    "sources": [
+      "https://acento.com.do/actualidad/el-casabe-tradicion-sabor-legado-culinario-y-patrimonio-cultural-9431789.html",
+      "https://dominicancooking.com/food-expressions-spanish",
+      "https://www.asale.org/damer/casabe"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-mono-colombia",
     "difficulty": 3,
     "text": "En Medellín, a tu amigo le dicen «el mono». ¿Cómo es él?",
-    "options": ["Rubio", "Travieso", "Peludo", "Chistoso"],
+    "options": [
+      "Rubio",
+      "Travieso",
+      "Peludo",
+      "Chistoso"
+    ],
     "why": "En México sería «güero»; en Venezuela, «catire», y en Guatemala, «canche». En la peluquería, tinte número 8.",
-    "back": { "text": "¿Cómo le dicen a un rubio en Colombia?", "options": ["Mono", "Güero", "Canche", "Chele"] },
-    "countries": ["CO"],
-    "sources": ["https://dle.rae.es/mono", "https://www.asale.org/damer/mono", "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"],
+    "back": {
+      "text": "¿Cómo le dicen a un rubio en Colombia?",
+      "options": [
+        "Mono",
+        "Güero",
+        "Canche",
+        "Chele"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Colombia, si te dicen «mono», es que eres rubio.",
+      "lie": "En Colombia, si te dicen «mono», es que eres peludo."
+    },
+    "countries": [
+      "CO"
+    ],
+    "sources": [
+      "https://dle.rae.es/mono",
+      "https://www.asale.org/damer/mono",
+      "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-rayita-enie",
     "difficulty": 3,
     "text": "Al principio, ¿qué era la rayita de la ñ?",
-    "options": ["Otra n, chiquita", "Un acento", "Una i acostada", "Un adorno árabe"],
+    "options": [
+      "Otra n, chiquita",
+      "Un acento",
+      "Una i acostada",
+      "Un adorno árabe"
+    ],
     "why": "Los monjes copiaban a mano y, para ahorrar pergamino, montaban una n encima de la otra. «Año» era «anno».",
-    "back": { "text": "Antes de la ñ, ¿cómo escribían «año» los monjes?", "options": ["Anno", "Anio", "Agno", "Anyo"] },
+    "back": {
+      "text": "Antes de la ñ, ¿cómo escribían «año» los monjes?",
+      "options": [
+        "Anno",
+        "Anio",
+        "Agno",
+        "Anyo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La rayita de la ñ empezó siendo otra n, chiquita.",
+      "lie": "La rayita de la ñ empezó siendo un adorno árabe."
+    },
     "countries": [],
-    "sources": ["https://www.eldebate.com/cultura/20250616/simbolo-espanol-nacio-ahorro_305110.html", "https://www.t13.cl/noticia/tendencias/cual-es-origen-letra-n-y-otras-lenguas-utilizan"],
+    "sources": [
+      "https://www.eldebate.com/cultura/20250616/simbolo-espanol-nacio-ahorro_305110.html",
+      "https://www.t13.cl/noticia/tendencias/cual-es-origen-letra-n-y-otras-lenguas-utilizan"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-risa-tailandesa",
     "difficulty": 3,
     "text": "Un tailandés te contesta «55555». ¿Qué te está diciendo?",
-    "options": ["Jajajaja", "Llámame", "No entiendo", "Nota perfecta"],
+    "options": [
+      "Jajajaja",
+      "Llámame",
+      "No entiendo",
+      "Nota perfecta"
+    ],
     "why": "En tailandés el cinco se dice «ha». No se lo mandes a un chino: a él le suena a llanto.",
-    "back": { "text": "¿Cómo se ríe por mensaje un tailandés?", "options": ["55555", "kkkkk", "wwwww", "jsjsjs"] },
+    "back": {
+      "text": "¿Cómo se ríe por mensaje un tailandés?",
+      "options": [
+        "55555",
+        "kkkkk",
+        "wwwww",
+        "jsjsjs"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Tailandia, «55555» es una carcajada.",
+      "lie": "En Tailandia, «55555» es una nota perfecta."
+    },
     "countries": [],
-    "sources": ["https://blog.duolingo.com/laughter-in-different-languages", "https://www.fluentu.com/blog/chinese/chinese-internet-slang/", "https://restofworld.org/2023/how-people-laugh-online/"],
+    "sources": [
+      "https://blog.duolingo.com/laughter-in-different-languages",
+      "https://www.fluentu.com/blog/chinese/chinese-internet-slang/",
+      "https://restofworld.org/2023/how-people-laugh-online/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-suena-espanol",
     "difficulty": 4,
     "text": "Cuando algo le parece sospechoso, un alemán dice que le suena a…",
-    "options": ["Español", "Chino", "Griego", "Ruso"],
+    "options": [
+      "Español",
+      "Chino",
+      "Griego",
+      "Ruso"
+    ],
     "why": "Nosotros, cuando no entendemos nada, culpamos al chino. A alguien le tenía que tocar.",
-    "back": { "text": "¿A qué idioma le echan la culpa los alemanes cuando algo les parece raro?", "options": ["Al español", "Al francés", "Al turco", "Al italiano"] },
+    "back": {
+      "text": "¿A qué idioma le echan la culpa los alemanes cuando algo les parece raro?",
+      "options": [
+        "Al español",
+        "Al francés",
+        "Al turco",
+        "Al italiano"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "A un alemán, lo sospechoso le suena a español.",
+      "lie": "A un alemán, lo sospechoso le suena a chino."
+    },
     "countries": [],
-    "sources": ["https://www.duden.de/rechtschreibung/spanisch", "https://languagelog.ldc.upenn.edu/nll/?p=29892"],
+    "sources": [
+      "https://www.duden.de/rechtschreibung/spanisch",
+      "https://languagelog.ldc.upenn.edu/nll/?p=29892"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-salchicha-alemana",
     "difficulty": 3,
     "text": "Un alemán te dice: «Me es salchicha». ¿Qué quiere decir?",
-    "options": ["Que le da igual", "Que tiene hambre", "Que está cansado", "Que le salió barato"],
+    "options": [
+      "Que le da igual",
+      "Que tiene hambre",
+      "Que está cansado",
+      "Que le salió barato"
+    ],
     "why": "Nosotros, para lo mismo, nos fuimos a la verdura: me importa un pepino.",
-    "back": { "text": "Lo que a nosotros nos importa un pepino, ¿qué es para un alemán?", "options": ["Una salchicha", "Una papa", "Un repollo", "Un pretzel"] },
+    "back": {
+      "text": "Lo que a nosotros nos importa un pepino, ¿qué es para un alemán?",
+      "options": [
+        "Una salchicha",
+        "Una papa",
+        "Un repollo",
+        "Un pretzel"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si algo le da igual, un alemán dice que le es salchicha.",
+      "lie": "Si algo le da igual, un alemán dice que le es pepino."
+    },
     "countries": [],
-    "sources": ["https://www.thelocal.de/20230606/german-phrase-of-the-day-das-ist-mir-wurst", "https://www.lingoda.com/blog/en/sausage-vocabulary-in-german/"],
+    "sources": [
+      "https://www.thelocal.de/20230606/german-phrase-of-the-day-das-ist-mir-wurst",
+      "https://www.lingoda.com/blog/en/sausage-vocabulary-in-german/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-conejo-frances",
     "difficulty": 3,
     "text": "Un francés te cuenta que le «pusieron un conejo». ¿Qué le pasó?",
-    "options": ["Lo dejaron plantado", "Le hicieron un truco", "Lo invitaron a cenar", "Le dieron un regalo"],
+    "options": [
+      "Lo dejaron plantado",
+      "Le hicieron un truco",
+      "Lo invitaron a cenar",
+      "Le dieron un regalo"
+    ],
     "why": "Nosotros dejamos plantas y ellos, conejos. El café se enfría igual.",
-    "back": { "text": "Nosotros te dejamos plantado. ¿Qué te «ponen» los franceses?", "options": ["Un conejo", "Un gato", "Un sapo", "Un caracol"] },
+    "back": {
+      "text": "Nosotros te dejamos plantado. ¿Qué te «ponen» los franceses?",
+      "options": [
+        "Un conejo",
+        "Un gato",
+        "Un sapo",
+        "Un caracol"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Francia, si te dejan plantado, te «ponen un conejo».",
+      "lie": "En Francia, si te dejan plantado, te «ponen un sapo»."
+    },
     "countries": [],
-    "sources": ["https://www.thelocal.fr/20190902/french-expression-of-the-day-poser-un-lapin", "https://www.expressio.fr/expressions/poser-un-lapin"],
+    "sources": [
+      "https://www.thelocal.fr/20190902/french-expression-of-the-day-poser-un-lapin",
+      "https://www.expressio.fr/expressions/poser-un-lapin"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-trabajo-tortura",
     "difficulty": 3,
     "text": "¿De dónde viene la palabra «trabajo»?",
-    "options": ["De un aparato de tortura", "De una fiesta de cosecha", "De un caballo de carga", "De una moneda de plata"],
+    "options": [
+      "De un aparato de tortura",
+      "De una fiesta de cosecha",
+      "De un caballo de carga",
+      "De una moneda de plata"
+    ],
     "why": "Se llamaba «tripalium»: tres palos donde amarraban al castigado. El lunes ya lo sospechábamos.",
-    "back": { "text": "El «tripalium» romano servía para castigar. ¿Qué palabra nos dejó?", "options": ["Trabajo", "Tribunal", "Trampa", "Tropa"] },
+    "back": {
+      "text": "El «tripalium» romano servía para castigar. ¿Qué palabra nos dejó?",
+      "options": [
+        "Trabajo",
+        "Tribunal",
+        "Trampa",
+        "Tropa"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «trabajo» viene de un aparato de tortura.",
+      "lie": "La palabra «trabajo» viene de una fiesta de cosecha."
+    },
     "countries": [],
-    "sources": ["https://dle.rae.es/trabajar", "https://en.wikipedia.org/wiki/Tripalium"],
+    "sources": [
+      "https://dle.rae.es/trabajar",
+      "https://en.wikipedia.org/wiki/Tripalium"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-esquisito-brasil",
     "difficulty": 3,
     "text": "Un brasileño prueba tu guiso y dice: «¡Que esquisito!». ¿Le gustó?",
-    "options": ["No: le supo raro", "Sí: le encantó", "Sí: quiere repetir", "No: está muy frío"],
-    "why": "En portugués, «esquisito» es raro. Si de verdad le gusta, dirá «delicioso», igual que tú.",
-    "back": { "text": "¿Cómo te dice un brasileño que algo le parece raro?", "options": ["Esquisito", "Gostoso", "Legal", "Bacana"] },
-    "countries": ["BR"],
-    "sources": ["https://www.dicio.com.br/esquisito/", "https://cursa.app/es/articulo/falsos-amigos-entre-el-espanol-y-el-portugues-palabras-que-parecen-iguales-pero"],
+    "options": [
+      "No: le supo raro",
+      "Sí: le encantó",
+      "Sí: quiere repetir",
+      "No: está muy frío"
+    ],
+    "why": "Si le gusta, un brasileño dice «delicioso», igual que tú. Si oyes «esquisito», ve buscando la sal.",
+    "back": {
+      "text": "¿Cómo te dice un brasileño que algo le parece raro?",
+      "options": [
+        "Esquisito",
+        "Gostoso",
+        "Legal",
+        "Bacana"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Brasil, «esquisito» quiere decir raro.",
+      "lie": "En Brasil, «esquisito» quiere decir rico."
+    },
+    "countries": [
+      "BR"
+    ],
+    "sources": [
+      "https://www.dicio.com.br/esquisito/",
+      "https://cursa.app/es/articulo/falsos-amigos-entre-el-espanol-y-el-portugues-palabras-que-parecen-iguales-pero"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-cancha-quechua",
     "difficulty": 3,
     "text": "El fútbol llegó de Inglaterra. ¿Y la palabra «cancha»?",
-    "options": ["De los Andes", "De España", "De Italia", "De África"],
+    "options": [
+      "De los Andes",
+      "De España",
+      "De Italia",
+      "De África"
+    ],
     "why": "En quechua, «kancha» era un patio cercado. Los ingleses pusieron la pelota y nosotros, dónde jugar.",
-    "back": { "text": "¿En qué idioma nació la palabra «cancha»?", "options": ["En quechua", "En inglés", "En guaraní", "En latín"] },
-    "countries": ["PE", "BO", "EC"],
-    "sources": ["https://dle.rae.es/cancha", "https://billiken.lat/interesante/cual-es-el-origen-de-la-palabra-cancha/"],
+    "back": {
+      "text": "¿En qué idioma nació la palabra «cancha»?",
+      "options": [
+        "En quechua",
+        "En inglés",
+        "En guaraní",
+        "En latín"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «cancha» viene del quechua.",
+      "lie": "La palabra «cancha» viene del inglés."
+    },
+    "countries": [
+      "PE",
+      "BO",
+      "EC"
+    ],
+    "sources": [
+      "https://dle.rae.es/cancha",
+      "https://billiken.lat/interesante/cual-es-el-origen-de-la-palabra-cancha/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-google-error",
     "difficulty": 3,
     "text": "¿De dónde salió el nombre de Google?",
-    "options": ["De un error al escribir", "Del apellido de un dueño", "De un personaje de cómic", "Del perro de la oficina"],
+    "options": [
+      "De un error al escribir",
+      "Del apellido de un dueño",
+      "De un personaje de cómic",
+      "Del perro de la oficina"
+    ],
     "why": "Buscaban «googol», un 1 con cien ceros. Uno lo tecleó mal, el nombre estaba libre y así se quedó.",
-    "back": { "text": "Google iba a llamarse como un número. ¿Cuál?", "options": ["Un 1 con cien ceros", "El número pi", "Un millón de millones", "El cero absoluto"] },
+    "back": {
+      "text": "Google iba a llamarse como un número. ¿Cuál?",
+      "options": [
+        "Un 1 con cien ceros",
+        "El número pi",
+        "Un millón de millones",
+        "El cero absoluto"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El nombre de Google salió de un error al escribir.",
+      "lie": "El nombre de Google salió del apellido de un dueño."
+    },
     "countries": [],
-    "sources": ["https://graphics.stanford.edu/~dk/google_name_origin.html", "https://en.wikipedia.org/wiki/History_of_Google"],
+    "sources": [
+      "https://graphics.stanford.edu/~dk/google_name_origin.html",
+      "https://en.wikipedia.org/wiki/History_of_Google"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-abecedario-letras",
     "difficulty": 3,
     "text": "En 2010, dos se bajaron del abecedario español. ¿Cuáles?",
-    "options": ["La ch y la ll", "La k y la w", "La ñ y la rr", "La x y la h"],
+    "options": [
+      "La ch y la ll",
+      "La k y la w",
+      "La ñ y la rr",
+      "La x y la h"
+    ],
     "why": "Eran dos letras viajando con un solo boleto. Desde entonces quedan 27.",
-    "back": { "text": "¿Cuántas letras tiene hoy el abecedario español?", "options": ["27", "28", "29", "30"] },
+    "back": {
+      "text": "¿Cuántas letras tiene hoy el abecedario español?",
+      "options": [
+        "27",
+        "28",
+        "29",
+        "30"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En 2010, la ch y la ll se bajaron del abecedario.",
+      "lie": "En 2010, la k y la w se bajaron del abecedario."
+    },
     "countries": [],
-    "sources": ["https://www.rae.es/espanol-al-dia/exclusion-de-ch-y-ll-del-abecedario", "https://www.asale.org/sites/default/files/Principales_novedades_de_la_Ortografia_de_la_lengua_espanola.pdf"],
+    "sources": [
+      "https://www.rae.es/espanol-al-dia/exclusion-de-ch-y-ll-del-abecedario",
+      "https://www.asale.org/sites/default/files/Principales_novedades_de_la_Ortografia_de_la_lengua_espanola.pdf"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-regala-cafe",
     "difficulty": 2,
     "text": "En Bogotá un cliente pide: «¿Me regala un café?». ¿Qué quiere?",
-    "options": ["Comprarlo", "Que sea gratis", "Cambiarlo por otro", "Que se lo calienten"],
+    "options": [
+      "Comprarlo",
+      "Que sea gratis",
+      "Cambiarlo por otro",
+      "Que se lo calienten"
+    ],
     "why": "Es pura cortesía. Si el mesero lo tomara al pie de la letra, el negocio quebraba en una semana.",
-    "back": { "text": "En Colombia, el que pide «¿me regala un café?»…", "options": ["Piensa pagarlo", "No trae dinero", "Está de cumpleaños", "Es el dueño"] },
-    "countries": ["CO"],
-    "sources": ["https://www.eltiempo.com/cultura/gente/colombianadas-cosas-que-solo-suceden-en-colombia-640977", "https://www.infobae.com/colombia/2025/02/05/me-regalas-se-usa-para-pedir-algo-estas-son-las-tres-expresiones-que-turista-espanol-adopto-tras-su-viaje-por-colombia/", "https://blogs.transparent.com/spanish/?p=9715"],
+    "back": {
+      "text": "En Colombia, el que pide «¿me regala un café?»…",
+      "options": [
+        "Piensa pagarlo",
+        "No trae dinero",
+        "Está de cumpleaños",
+        "Es el dueño"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Colombia, el que pide «¿me regala un café?» lo paga.",
+      "lie": "En Colombia, el que pide «¿me regala un café?» no lo paga."
+    },
+    "countries": [
+      "CO"
+    ],
+    "sources": [
+      "https://www.eltiempo.com/cultura/gente/colombianadas-cosas-que-solo-suceden-en-colombia-640977",
+      "https://www.infobae.com/colombia/2025/02/05/me-regalas-se-usa-para-pedir-algo-estas-son-las-tres-expresiones-que-turista-espanol-adopto-tras-su-viaje-por-colombia/",
+      "https://blogs.transparent.com/spanish/?p=9715"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-polera-pollera",
     "difficulty": 3,
     "text": "Tres son camisetas. ¿Cuál es una falda?",
-    "options": ["Pollera", "Polera", "Playera", "Remera"],
-    "why": "En Chile la polera es una camiseta. Si la invitación dice «ven en polera», léela dos veces.",
-    "back": { "text": "En Chile, ¿dónde te pones una «polera»?", "options": ["En el torso", "En la cintura", "En los pies", "En la cabeza"] },
-    "countries": ["CL", "AR", "MX"],
-    "sources": ["https://dle.rae.es/polera", "https://www.asale.org/damer/pollera", "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"],
+    "options": [
+      "Pollera",
+      "Polera",
+      "Playera",
+      "Remera"
+    ],
+    "why": "Con una sola letra más, la polera se vuelve pollera, o sea, falda. Si la invitación dice «ven en polera», léela dos veces.",
+    "back": {
+      "text": "En Chile, ¿dónde te pones una «polera»?",
+      "options": [
+        "En el torso",
+        "En la cintura",
+        "En los pies",
+        "En la cabeza"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Chile, una polera es una camiseta.",
+      "lie": "En Chile, una polera es una falda."
+    },
+    "countries": [
+      "CL",
+      "AR",
+      "MX"
+    ],
+    "sources": [
+      "https://dle.rae.es/polera",
+      "https://www.asale.org/damer/pollera",
+      "https://www.t13.cl/noticia/feed-bbc/tendencias/dia-del-idioma-el-diccionario-creado-por-bbc-mundo-y-sus-lectores-para-entendernos-mejor-en"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-robot-teatro",
     "difficulty": 3,
     "text": "«Robot» salió de una palabra checa. ¿Qué quería decir?",
-    "options": ["Trabajo forzado", "Hombre de metal", "Máquina que piensa", "Muñeco con motor"],
+    "options": [
+      "Trabajo forzado",
+      "Hombre de metal",
+      "Máquina que piensa",
+      "Muñeco con motor"
+    ],
     "why": "La estrenó una obra de teatro. Con razón, en las películas, los robots siempre se rebelan.",
-    "back": { "text": "¿Dónde apareció por primera vez la palabra «robot»?", "options": ["En una obra de teatro", "En una fábrica de autos", "En una película muda", "En una juguetería"] },
+    "back": {
+      "text": "¿Dónde apareció por primera vez la palabra «robot»?",
+      "options": [
+        "En una obra de teatro",
+        "En una fábrica de autos",
+        "En una película muda",
+        "En una juguetería"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «robot» viene de «trabajo forzado».",
+      "lie": "La palabra «robot» viene de «hombre de metal»."
+    },
     "countries": [],
-    "sources": ["https://thereader.mitpress.mit.edu/origin-word-robot-rur", "https://www.sciencefriday.com/segments/the-origin-of-the-word-robot/"],
+    "sources": [
+      "https://thereader.mitpress.mit.edu/origin-word-robot-rur",
+      "https://www.sciencefriday.com/segments/the-origin-of-the-word-robot/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-palindromo-yoga",
     "difficulty": 3,
     "text": "¿Cuál de estas frases se lee igual al revés?",
-    "options": ["Yo hago yoga hoy", "Ana lava la lana", "Amo a mi mamá", "Oso come coco"],
+    "options": [
+      "Yo hago yoga hoy",
+      "Ana lava la lana",
+      "Amo a mi mamá",
+      "Oso come coco"
+    ],
     "why": "«Luz azul» también. Ahora no vas a poder ver un letrero sin leerlo al revés.",
-    "back": { "text": "¿Cuál de estas NO se lee igual al revés?", "options": ["Ana come nueces", "Luz azul", "Yo hago yoga hoy", "Anita lava la tina"] },
+    "back": {
+      "text": "¿Cuál de estas NO se lee igual al revés?",
+      "options": [
+        "Ana come nueces",
+        "Luz azul",
+        "Yo hago yoga hoy",
+        "Anita lava la tina"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Yo hago yoga hoy» se lee igual al revés.",
+      "lie": "«Ana lava la lana» se lee igual al revés."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -564,242 +1745,888 @@
     "key": "palabras-coche-guatemala",
     "difficulty": 3,
     "text": "En Guatemala te sirven «coche» en el almuerzo. ¿Qué vas a comer?",
-    "options": ["Cerdo", "Pollo", "Pescado", "Cabra"],
-    "why": "Tranquilo: el de cuatro ruedas allá se llama «carro».",
-    "back": { "text": "¿Qué ruido hace un «coche» en Guatemala?", "options": ["Oinc, oinc", "Piii, piii", "Muu, muu", "Cuac, cuac"] },
-    "countries": ["GT"],
-    "sources": ["https://www.asale.org/damer/coche", "https://dle.rae.es/coche"],
+    "options": [
+      "Cerdo",
+      "Pollo",
+      "Pescado",
+      "Cabra"
+    ],
+    "why": "Tranquilo: ese coche hace «oinc». El de cuatro ruedas allá se llama «carro».",
+    "back": {
+      "text": "¿Qué ruido hace un «coche» en Guatemala?",
+      "options": [
+        "Oinc, oinc",
+        "Piii, piii",
+        "Muu, muu",
+        "Cuac, cuac"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Guatemala, si te sirven coche, es cerdo.",
+      "lie": "En Guatemala, si te sirven coche, es pollo."
+    },
+    "countries": [
+      "GT"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/coche",
+      "https://dle.rae.es/coche"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-taco-chile",
     "difficulty": 3,
     "text": "En Santiago de Chile llegas tarde «por un taco». ¿Qué te pasó?",
-    "options": ["Había mucho tráfico", "Paraste a comer", "Te quedaste dormido", "Perdiste las llaves"],
+    "options": [
+      "Había mucho tráfico",
+      "Paraste a comer",
+      "Te quedaste dormido",
+      "Perdiste las llaves"
+    ],
     "why": "En México un taco también te hace llegar tarde, pero con mejor sabor.",
-    "back": { "text": "¿Cómo le dicen en Chile a un embotellamiento?", "options": ["Taco", "Trancón", "Trancadera", "Tapón"] },
-    "countries": ["CL"],
-    "sources": ["https://www.asale.org/damer/taco", "https://www.theclinic.cl/2024/09/10/entender-el-estres-por-el-taco-si-700-mil-autos-saldran-por-fiestas/"],
+    "back": {
+      "text": "¿Cómo le dicen en Chile a un embotellamiento?",
+      "options": [
+        "Taco",
+        "Trancón",
+        "Trancadera",
+        "Tapón"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Chile, al tráfico atascado le dicen «taco».",
+      "lie": "En México, al tráfico atascado le dicen «taco»."
+    },
+    "countries": [
+      "CL"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/taco",
+      "https://www.theclinic.cl/2024/09/10/entender-el-estres-por-el-taco-si-700-mil-autos-saldran-por-fiestas/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-canoa-diccionario",
     "difficulty": 4,
     "text": "¿Qué palabra americana llegó primero a un diccionario de español?",
-    "options": ["Canoa", "Chocolate", "Maíz", "Tabaco"],
+    "options": [
+      "Canoa",
+      "Chocolate",
+      "Maíz",
+      "Tabaco"
+    ],
     "why": "Colón se la oyó a los taínos en 1492, y en unos tres años ya estaba en el diccionario de Nebrija. Iba remando rápido.",
-    "back": { "text": "¿De quiénes era la palabra «canoa»?", "options": ["De los taínos", "De los aztecas", "De los incas", "De los mayas"] },
-    "countries": ["DO", "CU", "PR"],
-    "sources": ["https://laopinion.com/2019/02/01/por-que-el-taino-caribeno-fue-el-idioma-que-mayor-huella-dejo-en-el-espanol", "https://www.primerahora.com/opinion/prof-gabriel-paizy/columnas/el-primer-americanismo"],
+    "back": {
+      "text": "¿De quiénes era la palabra «canoa»?",
+      "options": [
+        "De los taínos",
+        "De los aztecas",
+        "De los incas",
+        "De los mayas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Canoa» fue la primera palabra americana en un diccionario.",
+      "lie": "«Maíz» fue la primera palabra americana en un diccionario."
+    },
+    "countries": [
+      "DO",
+      "CU",
+      "PR"
+    ],
+    "sources": [
+      "https://laopinion.com/2019/02/01/por-que-el-taino-caribeno-fue-el-idioma-que-mayor-huella-dejo-en-el-espanol",
+      "https://www.primerahora.com/opinion/prof-gabriel-paizy/columnas/el-primer-americanismo"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-musculo-raton",
     "difficulty": 4,
     "text": "¿Qué animal se esconde en la palabra «músculo»?",
-    "options": ["Un ratón", "Un toro", "Una mula", "Un oso"],
-    "why": "En latín es «ratoncito»: a alguien le pareció que el bíceps corría bajo la piel. El gimnasio está lleno de ratones.",
-    "back": { "text": "Para los romanos, ¿qué animal era un «musculus»?", "options": ["Un ratoncito", "Un torito", "Una mula", "Un mosquito"] },
+    "options": [
+      "Un ratón",
+      "Un toro",
+      "Una mula",
+      "Un oso"
+    ],
+    "why": "En latín, «musculus» es ratoncito: a alguien le pareció que el bíceps corría bajo la piel. El gimnasio está lleno de ratones.",
+    "back": {
+      "text": "Para los romanos, ¿qué animal era un «musculus»?",
+      "options": [
+        "Un ratoncito",
+        "Un torito",
+        "Una mula",
+        "Un mosquito"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «músculo» viene de «ratoncito».",
+      "lie": "La palabra «músculo» viene de «torito»."
+    },
     "countries": [],
-    "sources": ["https://dle.rae.es/m%C3%BAsculo", "https://en.wiktionary.org/wiki/musculus", "https://www.etymonline.com/es/word/muscle"],
+    "sources": [
+      "https://dle.rae.es/m%C3%BAsculo",
+      "https://en.wiktionary.org/wiki/musculus",
+      "https://www.etymonline.com/es/word/muscle"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-chao-esclavo",
     "difficulty": 4,
     "text": "«Chao» nació en Venecia de una frase muy educada. ¿Cuál?",
-    "options": ["«Soy tu esclavo»", "«Vuelve pronto»", "«Dios te guarde»", "«Buen viaje»"],
+    "options": [
+      "«Soy tu esclavo»",
+      "«Vuelve pronto»",
+      "«Dios te guarde»",
+      "«Buen viaje»"
+    ],
     "why": "Era pura cortesía, como «a sus órdenes». Mejor no se lo cuentes a tu jefe.",
-    "back": { "text": "¿Qué despedida empezó siendo «soy tu esclavo»?", "options": ["Chao", "Adiós", "Bye", "Hasta luego"] },
+    "back": {
+      "text": "¿Qué despedida empezó siendo «soy tu esclavo»?",
+      "options": [
+        "Chao",
+        "Adiós",
+        "Bye",
+        "Hasta luego"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Chao» empezó siendo «soy tu esclavo».",
+      "lie": "«Chao» empezó siendo «vuelve pronto»."
+    },
     "countries": [],
-    "sources": ["https://www.babbel.com/en/magazine/origin-of-ciao", "https://italymagazine.com/dual-language/origins-word-ciao"],
+    "sources": [
+      "https://www.babbel.com/en/magazine/origin-of-ciao",
+      "https://italymagazine.com/dual-language/origins-word-ciao"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-adolescente-latin",
     "difficulty": 4,
     "text": "En latín, ¿quién es un «adolescente»?",
-    "options": ["El que está creciendo", "El que adolece de todo", "El que no hace caso", "El que duerme mucho"],
+    "options": [
+      "El que está creciendo",
+      "El que adolece de todo",
+      "El que no hace caso",
+      "El que duerme mucho"
+    ],
     "why": "De ahí salió también «adulto»: el que ya terminó de crecer. En teoría.",
-    "back": { "text": "Según el latín, ¿quién es un «adulto»?", "options": ["El que ya creció", "El que manda", "El que trabaja", "El que paga"] },
+    "back": {
+      "text": "Según el latín, ¿quién es un «adulto»?",
+      "options": [
+        "El que ya creció",
+        "El que manda",
+        "El que trabaja",
+        "El que paga"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La palabra «adolescente» viene de crecer.",
+      "lie": "La palabra «adolescente» viene de adolecer."
+    },
     "countries": [],
-    "sources": ["https://www.etymonline.com/es/word/adolescent", "https://en.wiktionary.org/wiki/adolescens", "https://www.rae.es/tdhle/adulto"],
+    "sources": [
+      "https://www.etymonline.com/es/word/adolescent",
+      "https://en.wiktionary.org/wiki/adolescens",
+      "https://www.rae.es/tdhle/adulto"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-ok-chiste",
     "difficulty": 4,
     "text": "¿De dónde salió la palabra «OK»?",
-    "options": ["De un chiste de periódico", "De un parte de guerra", "De una señal de tren", "De un rey escocés"],
+    "options": [
+      "De un chiste de periódico",
+      "De un parte de guerra",
+      "De una señal de tren",
+      "De un rey escocés"
+    ],
     "why": "En 1839, en Boston, estaba de moda abreviar mal a propósito: «oll korrect», todo correcto. Pasó la moda y quedó el OK.",
-    "back": { "text": "¿Qué abreviaba el primer «OK», mal escrito a propósito?", "options": ["Todo correcto", "Cero muertos", "Orden cumplida", "Muy amable"] },
+    "back": {
+      "text": "¿Qué abreviaba el primer «OK», mal escrito a propósito?",
+      "options": [
+        "Todo correcto",
+        "Cero muertos",
+        "Orden cumplida",
+        "Muy amable"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "«OK» nació como un chiste en un periódico.",
+      "lie": "«OK» nació como «cero muertos» en la guerra."
+    },
     "countries": [],
-    "sources": ["https://www.merriam-webster.com/wordplay/the-hilarious-history-of-ok-okay", "https://www.mentalfloss.com/language/words/whats-real-origin-ok"],
+    "sources": [
+      "https://www.merriam-webster.com/wordplay/the-hilarious-history-of-ok-okay",
+      "https://www.mentalfloss.com/language/words/whats-real-origin-ok"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-borborigmo",
     "difficulty": 4,
     "text": "En plena reunión, con todos callados, suena un borborigmo. ¿Qué sonó?",
-    "options": ["Una barriga", "Un celular", "Una silla", "Un estornudo"],
+    "options": [
+      "Una barriga",
+      "Un celular",
+      "Una silla",
+      "Un estornudo"
+    ],
     "why": "Es el nombre elegante del ruido de tripas. Ya puedes pedir disculpas con clase.",
-    "back": { "text": "¿Cuál es el nombre elegante del ruido de tripas?", "options": ["Borborigmo", "Gorgojo", "Murmullo", "Barrunto"] },
+    "back": {
+      "text": "¿Cuál es el nombre elegante del ruido de tripas?",
+      "options": [
+        "Borborigmo",
+        "Gorgojo",
+        "Murmullo",
+        "Barrunto"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un borborigmo es un ruido de la barriga.",
+      "lie": "Un borborigmo es un ruido de la garganta."
+    },
     "countries": [],
-    "sources": ["https://www.cun.es/diccionario-medico/terminos/borborigmo", "https://www.tuasaude.com/es/borborigmos-ruidos-intestinales/"],
+    "sources": [
+      "https://www.cun.es/diccionario-medico/terminos/borborigmo",
+      "https://www.tuasaude.com/es/borborigmos-ruidos-intestinales/"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-canguro-cuento",
     "difficulty": 4,
     "text": "«Canguro» viene de una lengua de Australia. ¿Qué quería decir?",
-    "options": ["Ese mismo animal", "No te entiendo", "Salta muy lejos", "Bolsa con patas"],
+    "options": [
+      "Ese mismo animal",
+      "No te entiendo",
+      "Salta muy lejos",
+      "Bolsa con patas"
+    ],
     "why": "Lo del «no te entiendo» es un cuento: en los años setenta un antropólogo fue, preguntó y lo desmintió.",
-    "back": { "text": "¿Qué cuento falso se repite sobre la palabra «canguro»?", "options": ["Que era «no te entiendo»", "Que era «bienvenido»", "Que era «rata gigante»", "Que era «corre»"] },
+    "back": {
+      "text": "¿Qué cuento falso se repite sobre la palabra «canguro»?",
+      "options": [
+        "Que era «no te entiendo»",
+        "Que era «bienvenido»",
+        "Que era «rata gigante»",
+        "Que era «corre»"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En Australia, «canguro» quería decir eso mismo: canguro.",
+      "lie": "En Australia, «canguro» quería decir «no te entiendo»."
+    },
     "countries": [],
-    "sources": ["https://www.macquariedictionary.com.au/the-origin-of-kangaroo-getting-to-the-bottom-of-an-australian-furphy/", "https://www.scmp.com/magazines/post-magazine/short-reads/article/2157919/myth-busting-where-word-kangaroo-really-came", "https://www.wordorigins.org/big-list-entries/kangaroo"],
+    "sources": [
+      "https://www.macquariedictionary.com.au/the-origin-of-kangaroo-getting-to-the-bottom-of-an-australian-furphy/",
+      "https://www.scmp.com/magazines/post-magazine/short-reads/article/2157919/myth-busting-where-word-kangaroo-really-came",
+      "https://www.wordorigins.org/big-list-entries/kangaroo"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-procrastinar-dia",
     "difficulty": 4,
     "text": "¿Qué día se esconde en la palabra «procrastinar»?",
-    "options": ["Mañana", "Ayer", "Lunes", "Domingo"],
+    "options": [
+      "Mañana",
+      "Ayer",
+      "Lunes",
+      "Domingo"
+    ],
     "why": "En latín, «cras» es mañana. Ibas a averiguarlo, pero lo dejaste para después.",
-    "back": { "text": "En latín, «cras» es mañana. ¿Qué palabra nos dejó?", "options": ["Procrastinar", "Crucigrama", "Crustáceo", "Cráter"] },
+    "back": {
+      "text": "En latín, «cras» es mañana. ¿Qué palabra nos dejó?",
+      "options": [
+        "Procrastinar",
+        "Crucigrama",
+        "Crustáceo",
+        "Cráter"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En «procrastinar» se esconde el «mañana» del latín.",
+      "lie": "En «procrastinar» se esconde el «ayer» del latín."
+    },
     "countries": [],
-    "sources": ["https://dle.rae.es/procrastinar", "https://en.wiktionary.org/wiki/crastinus", "https://www.etymonline.com/word/procrastination"],
+    "sources": [
+      "https://dle.rae.es/procrastinar",
+      "https://en.wiktionary.org/wiki/crastinus",
+      "https://www.etymonline.com/word/procrastination"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-exuberante-h",
     "difficulty": 4,
     "text": "Tres están bien escritas. ¿Cuál está mal?",
-    "options": ["Exhuberante", "Exhausto", "Exhibir", "Exhalar"],
+    "options": [
+      "Exhuberante",
+      "Exhausto",
+      "Exhibir",
+      "Exhalar"
+    ],
     "why": "Se escribe «exuberante», sin h. Se nos va la mano: la palabra misma pide exagerar.",
-    "back": { "text": "¿Cuál de estas está bien escrita?", "options": ["Exuberante", "Exausto", "Exibir", "Exalar"] },
+    "back": {
+      "text": "¿Cuál de estas está bien escrita?",
+      "options": [
+        "Exuberante",
+        "Exausto",
+        "Exibir",
+        "Exalar"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
-    "sources": ["https://www.rae.es/dpd/exuberante", "https://es.wiktionary.org/wiki/exuberante", "https://dle.rae.es/exuberante"],
+    "sources": [
+      "https://www.rae.es/dpd/exuberante",
+      "https://es.wiktionary.org/wiki/exuberante",
+      "https://dle.rae.es/exuberante"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-selfie-australia",
     "difficulty": 4,
     "text": "¿Dónde se escribió por primera vez «selfie», que se sepa?",
-    "options": ["En Australia", "En Estados Unidos", "En Japón", "En Corea del Sur"],
+    "options": [
+      "En Australia",
+      "En Estados Unidos",
+      "En Japón",
+      "En Corea del Sur"
+    ],
     "why": "En 2002, un australiano se cayó, se rompió el labio y publicó la foto. Pidió perdón por lo borrosa: era «un selfie».",
-    "back": { "text": "El autor del primer «selfie» conocido, en 2002, pidió perdón. ¿Por qué?", "options": ["Salió borroso", "Salió de espaldas", "Salió dormido", "Salió con otro"] },
+    "back": {
+      "text": "El autor del primer «selfie» conocido, en 2002, pidió perdón. ¿Por qué?",
+      "options": [
+        "Salió borroso",
+        "Salió de espaldas",
+        "Salió dormido",
+        "Salió con otro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «selfie» se estrenó en Australia.",
+      "lie": "La palabra «selfie» se estrenó en Japón."
+    },
     "countries": [],
-    "sources": ["https://www.vocabulary.com/articles/blogexcerpts/how-selfie-was-born-in-australia-and-took-over-the-world/", "https://www.pbs.org/newshour/arts/oxfords-word-of-the-year-is-selfie"],
+    "sources": [
+      "https://www.vocabulary.com/articles/blogexcerpts/how-selfie-was-born-in-australia-and-took-over-the-world/",
+      "https://www.pbs.org/newshour/arts/oxfords-word-of-the-year-is-selfie"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-hasta-mexico",
     "difficulty": 4,
     "text": "Tu amigo mexicano escribe: «Llego hasta las ocho». ¿Cuándo lo esperas?",
-    "options": ["A las ocho, no antes", "Antes de las ocho", "Toda la tarde", "Ya no viene"],
+    "options": [
+      "A las ocho, no antes",
+      "Antes de las ocho",
+      "Toda la tarde",
+      "Ya no viene"
+    ],
     "why": "Y si un letrero dice «abrimos hasta las diez», puede que a las nueve te quedes afuera.",
-    "back": { "text": "En México, «abrimos hasta las diez» puede querer decir que…", "options": ["Abren a las diez", "Cierran temprano", "Abren diez horas", "Hoy no abren"] },
-    "countries": ["MX", "GT", "HN", "SV", "NI", "CR"],
-    "sources": ["https://www.rae.es/dpd/hasta", "https://www.asale.org/damer/hasta"],
+    "back": {
+      "text": "En México, «abrimos hasta las diez» puede querer decir que…",
+      "options": [
+        "Abren a las diez",
+        "Cierran temprano",
+        "Abren diez horas",
+        "Hoy no abren"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Un mexicano que «llega hasta las ocho» llega a las ocho.",
+      "lie": "Un mexicano que «llega hasta las ocho» llega a las siete."
+    },
+    "countries": [
+      "MX",
+      "GT",
+      "HN",
+      "SV",
+      "NI",
+      "CR"
+    ],
+    "sources": [
+      "https://www.rae.es/dpd/hasta",
+      "https://www.asale.org/damer/hasta"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-petricor",
     "difficulty": 4,
     "text": "¿A qué huele el «petricor»?",
-    "options": ["A tierra mojada", "A gasolina", "A pan recién hecho", "A libro viejo"],
+    "options": [
+      "A tierra mojada",
+      "A gasolina",
+      "A pan recién hecho",
+      "A libro viejo"
+    ],
     "why": "Junta en griego la piedra con la sangre de los dioses. Todo eso, para decir que está lloviendo.",
-    "back": { "text": "¿Cómo se llama el olor de la lluvia sobre la tierra seca?", "options": ["Petricor", "Rocío", "Bochorno", "Salitre"] },
+    "back": {
+      "text": "¿Cómo se llama el olor de la lluvia sobre la tierra seca?",
+      "options": [
+        "Petricor",
+        "Rocío",
+        "Bochorno",
+        "Salitre"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El petricor es el olor de la tierra mojada.",
+      "lie": "El petricor es el olor de los libros viejos."
+    },
     "countries": [],
-    "sources": ["https://www.csiro.au/en/news/All/Articles/2015/March/The-smell-of-rain-how-our-scientists-invented-a-new-word", "https://en.wikipedia.org/wiki/Petrichor"],
+    "sources": [
+      "https://www.csiro.au/en/news/All/Articles/2015/March/The-smell-of-rain-how-our-scientists-invented-a-new-word",
+      "https://en.wikipedia.org/wiki/Petrichor"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-wifi-nada",
     "difficulty": 5,
     "text": "¿Qué significa «wifi»?",
-    "options": ["Nada", "Señal sin cables", "Fidelidad sin cables", "Red abierta"],
-    "why": "Lo inventó una agencia de marcas porque sonaba a «hi-fi». Lo de «wireless fidelity» se lo pegaron después.",
-    "back": { "text": "¿Quién inventó el nombre «wifi»?", "options": ["Una agencia de marcas", "Un ingeniero japonés", "Una universidad", "Un escritor"] },
+    "options": [
+      "Nada",
+      "Señal sin cables",
+      "Fidelidad sin cables",
+      "Red abierta"
+    ],
+    "why": "Sonaba a «hi-fi» y con eso bastó. Lo de «wireless fidelity» se lo pegaron después.",
+    "back": {
+      "text": "¿Quién inventó el nombre «wifi»?",
+      "options": [
+        "Una agencia de marcas",
+        "Un ingeniero japonés",
+        "Una universidad",
+        "Un escritor"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El nombre «wifi» lo inventó una agencia de marcas.",
+      "lie": "El nombre «wifi» lo inventó un ingeniero japonés."
+    },
     "countries": [],
-    "sources": ["https://www.mentalfloss.com/technology/what-does-wi-fi-stand-for", "https://www.merriam-webster.com/wordplay/what-does-wi-fi-really-mean", "https://techradar.com/news/we-finally-know-what-wi-fi-stands-for-and-its-not-what-you-think"],
+    "sources": [
+      "https://www.mentalfloss.com/technology/what-does-wi-fi-stand-for",
+      "https://www.merriam-webster.com/wordplay/what-does-wi-fi-really-mean",
+      "https://techradar.com/news/we-finally-know-what-wi-fi-stands-for-and-its-not-what-you-think"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-murciegalo",
     "difficulty": 5,
     "text": "¿Cuál de estas se dijo primero en español?",
-    "options": ["Murciégalo", "Murciélago", "Murciálago", "Murciégano"],
+    "options": [
+      "Murciégalo",
+      "Murciélago",
+      "Murciálago",
+      "Murciégano"
+    ],
     "why": "Venía de «ratón ciego», y en 1734 el diccionario hasta la prefería. Al que la dice no lo corrijas: solo va unos siglos atrasado.",
-    "back": { "text": "¿Qué ratón se esconde en la palabra «murciélago»?", "options": ["Uno ciego", "Uno con alas", "Uno nocturno", "Uno colgado"] },
+    "back": {
+      "text": "¿Qué ratón se esconde en la palabra «murciélago»?",
+      "options": [
+        "Uno ciego",
+        "Uno con alas",
+        "Uno nocturno",
+        "Uno colgado"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "«Murciégalo» es más antigua que «murciélago».",
+      "lie": "«Murciélago» es más antigua que «murciégalo»."
+    },
     "countries": [],
-    "sources": ["https://dle.rae.es/murci%C3%A9lago", "https://www.rae.es/libro-estilo-lengua-espa%C3%B1ola/palabras-del-diccionario-cuyo-uso-puede-no-ser-apropiado", "https://en.wiktionary.org/wiki/murci%C3%A9lago"],
+    "sources": [
+      "https://dle.rae.es/murci%C3%A9lago",
+      "https://www.rae.es/libro-estilo-lengua-espa%C3%B1ola/palabras-del-diccionario-cuyo-uso-puede-no-ser-apropiado",
+      "https://en.wiktionary.org/wiki/murci%C3%A9lago"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-arroba-rusa",
     "difficulty": 5,
     "text": "Los rusos le ven cara de animal a la arroba (@). ¿Cuál?",
-    "options": ["Un perro", "Un caracol", "Un pato", "Un mono"],
+    "options": [
+      "Un perro",
+      "Un caracol",
+      "Un pato",
+      "Un mono"
+    ],
     "why": "Los italianos ven un caracol; los griegos, un patito, y los holandeses, una cola de mono.",
-    "back": { "text": "¿Qué ven los italianos en la arroba (@)?", "options": ["Un caracol", "Un perro", "Un patito", "Un elefante"] },
+    "back": {
+      "text": "¿Qué ven los italianos en la arroba (@)?",
+      "options": [
+        "Un caracol",
+        "Un perro",
+        "Un patito",
+        "Un elefante"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Rusia, a la arroba (@) le dicen «perro».",
+      "lie": "En Rusia, a la arroba (@) le dicen «caracol»."
+    },
     "countries": [],
-    "sources": ["https://babbel.com/en/magazine/what-other-countries-call-at-symbol", "https://www.themoscowtimes.com/2011/06/30/the-really-cool-people-say-dot-a7979"],
+    "sources": [
+      "https://babbel.com/en/magazine/what-other-countries-call-at-symbol",
+      "https://www.themoscowtimes.com/2011/06/30/the-really-cool-people-say-dot-a7979"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-gato-ausente",
     "difficulty": 1,
     "text": "Se va el jefe y la oficina parece un carnaval. ¿Qué refrán le queda?",
-    "options": ["Cuando el gato no está…", "En boca cerrada…", "Perro que ladra no muerde", "El que ríe último…"],
-    "why": "…los ratones hacen fiesta. En Italia dicen que bailan, y en Alemania, que bailan encima de la mesa.",
-    "back": { "text": "Cuando el gato no está, ¿qué hacen los ratones, según los alemanes?", "options": ["Bailan en la mesa", "Duermen en su cama", "Cantan en el techo", "Se mudan de casa"] },
+    "options": [
+      "Cuando el gato no está…",
+      "En boca cerrada…",
+      "Perro que ladra no muerde",
+      "El que ríe último…"
+    ],
+    "why": "Aquí los ratones hacen fiesta; en Italia bailan, y en Alemania, encima de la mesa.",
+    "back": {
+      "text": "Cuando el gato no está, ¿qué hacen los ratones, según los alemanes?",
+      "options": [
+        "Bailan en la mesa",
+        "Duermen en su cama",
+        "Cantan en el techo",
+        "Se mudan de casa"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Según el refrán, sin gato los ratones hacen fiesta.",
+      "lie": "Según el refrán, sin gato los ratones hacen siesta."
+    },
     "countries": [],
-    "sources": ["https://babbel.com/en/magazine/cat-idioms", "https://omniglot.com/language/idioms/whenthecatsaway.htm"],
+    "sources": [
+      "https://babbel.com/en/magazine/cat-idioms",
+      "https://omniglot.com/language/idioms/whenthecatsaway.htm"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-fue-sevilla",
     "difficulty": 1,
     "text": "El que se fue a Sevilla perdió su silla. ¿Y el que se fue a Quito?",
-    "options": ["Su banquito", "Su sombrero", "Su equipaje", "Su caballo"],
+    "options": [
+      "Su banquito",
+      "Su sombrero",
+      "Su equipaje",
+      "Su caballo"
+    ],
     "why": "En México, el que se fue a la Villa perdió su silla; en Italia, el que va a Roma pierde la poltrona. Viaja con la tuya.",
-    "back": { "text": "Según el dicho, ¿adónde se fue el que perdió su banquito?", "options": ["A Quito", "A Guayaquil", "A Cuenca", "A Lima"] },
-    "countries": ["EC", "MX"],
-    "sources": ["https://www.trendencias.com/redes-sociales/asi-se-dice-que-se-fue-a-sevilla-perdio-su-silla-diferentes-idiomas-refran-que-da-vuelta-al-mundo", "https://www.eluniverso.com/opinion/2017/07/16/nota/6281839/nadien-somos-indispensables/", "https://folklore.usc.edu/el-que-se-fue-a-la-villa-perdio-su-silla/", "https://it.wikiquote.org/wiki/Proverbi_italiani"],
+    "back": {
+      "text": "Según el dicho, ¿adónde se fue el que perdió su banquito?",
+      "options": [
+        "A Quito",
+        "A Guayaquil",
+        "A Cuenca",
+        "A Lima"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Según el dicho, el que se fue a Quito perdió su banquito.",
+      "lie": "Según el dicho, el que se fue a Quito perdió su sombrerito."
+    },
+    "countries": [
+      "EC",
+      "MX"
+    ],
+    "sources": [
+      "https://www.trendencias.com/redes-sociales/asi-se-dice-que-se-fue-a-sevilla-perdio-su-silla-diferentes-idiomas-refran-que-da-vuelta-al-mundo",
+      "https://www.eluniverso.com/opinion/2017/07/16/nota/6281839/nadien-somos-indispensables/",
+      "https://folklore.usc.edu/el-que-se-fue-a-la-villa-perdio-su-silla/",
+      "https://it.wikiquote.org/wiki/Proverbi_italiani"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-pajaro-cien",
     "difficulty": 2,
     "text": "En español, un pájaro en mano vale más que cien volando. En inglés, ¿cuántos vale?",
-    "options": ["Dos", "Diez", "Veinte", "Mil"],
+    "options": [
+      "Dos",
+      "Diez",
+      "Veinte",
+      "Mil"
+    ],
     "why": "El mismo pájaro, cincuenta veces más barato. Si lo vas a vender, que sea en español.",
-    "back": { "text": "En inglés, un pájaro en mano vale por dos. ¿Y en español?", "options": ["Por cien", "Por siete", "Por diez", "Por mil"] },
+    "back": {
+      "text": "En inglés, un pájaro en mano vale por dos. ¿Y en español?",
+      "options": [
+        "Por cien",
+        "Por siete",
+        "Por diez",
+        "Por mil"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, un pájaro en mano vale por dos.",
+      "lie": "En inglés, un pájaro en mano vale por cien."
+    },
     "countries": [],
-    "sources": ["https://theamericanscholar.org/one-in-the-hand/", "https://www.spanishdict.com/translate/M%C3%A1s%20vale%20p%C3%A1jaro%20en%20mano%20que%20ciento%20volando"],
+    "sources": [
+      "https://theamericanscholar.org/one-in-the-hand/",
+      "https://www.spanishdict.com/translate/M%C3%A1s%20vale%20p%C3%A1jaro%20en%20mano%20que%20ciento%20volando"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-ojala-arabe",
     "difficulty": 2,
     "text": "¿Cuál de estas palabras la heredamos del árabe?",
-    "options": ["Ojalá", "Amén", "Aleluya", "Adiós"],
+    "options": [
+      "Ojalá",
+      "Amén",
+      "Aleluya",
+      "Adiós"
+    ],
     "why": "Era una frase entera y terminaba en Alá. Por eso «ojalá Dios quiera» lo pide dos veces.",
-    "back": { "text": "¿Quién va escondido al final de la palabra «ojalá»?", "options": ["Alá", "Un rey", "La lluvia", "La suerte"] },
+    "back": {
+      "text": "¿Quién va escondido al final de la palabra «ojalá»?",
+      "options": [
+        "Alá",
+        "Un rey",
+        "La lluvia",
+        "La suerte"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «ojalá» nos llegó del árabe.",
+      "lie": "La palabra «ojalá» nos llegó del latín."
+    },
     "countries": [],
-    "sources": ["https://academia.org.mx/consultas/obras-de-consulta-en-linea/diccionario-minucias-del-lenguaje/item/ojala-dios-quiera", "https://dle.rae.es/ojal%C3%A1"],
+    "sources": [
+      "https://academia.org.mx/consultas/obras-de-consulta-en-linea/diccionario-minucias-del-lenguaje/item/ojala-dios-quiera",
+      "https://dle.rae.es/ojal%C3%A1"
+    ],
     "validUntil": null
   },
   {
     "key": "palabras-herrero-dentista",
     "difficulty": 1,
     "text": "El dentista tiene una muela picada. ¿Qué refrán le queda?",
-    "options": ["En casa del herrero…", "A caballo regalado…", "En boca cerrada…", "Ojo por ojo…"],
-    "why": "…cuchillo de palo. En inglés les pasa a los hijos del zapatero: andan descalzos.",
-    "back": { "text": "En casa del herrero, cuchillo de…", "options": ["Palo", "Plata", "Oro", "Acero"] },
+    "options": [
+      "En casa del herrero…",
+      "A caballo regalado…",
+      "En boca cerrada…",
+      "Ojo por ojo…"
+    ],
+    "why": "Aquí el cuchillo es de palo; en inglés, los hijos del zapatero andan descalzos.",
+    "back": {
+      "text": "En casa del herrero, cuchillo de…",
+      "options": [
+        "Palo",
+        "Plata",
+        "Oro",
+        "Acero"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dice el refrán: en casa del herrero, cuchillo de palo.",
+      "lie": "Dice el refrán: en casa del herrero, cuchillo de acero."
+    },
     "countries": [],
-    "sources": ["https://en.wiktionary.org/wiki/en_casa_de_herrero,_cuchillo_de_palo", "https://www.spanishdict.com/translate/En%20casa%20del%20herrero%2C%20cuchillo%20de%20palo"],
+    "sources": [
+      "https://en.wiktionary.org/wiki/en_casa_de_herrero,_cuchillo_de_palo",
+      "https://www.spanishdict.com/translate/En%20casa%20del%20herrero%2C%20cuchillo%20de%20palo"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-alumno-luz",
+    "difficulty": 4,
+    "text": "¿De dónde viene la palabra «alumno»?",
+    "options": [
+      "De «alimentar»",
+      "De «sin luz»",
+      "De «aprender»",
+      "De «acompañar»"
+    ],
+    "why": "En Roma era el niño al que criaban y daban de comer. Lo de «sin luz» es puro cuento: el alumno no está a oscuras, tiene hambre.",
+    "back": {
+      "text": "Según el origen de la palabra, ¿qué necesita un «alumno»?",
+      "options": [
+        "Que lo alimenten",
+        "Que lo iluminen",
+        "Que lo regañen",
+        "Que lo despierten"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En latín, «alumno» era «el que alguien alimenta».",
+      "lie": "En latín, «alumno» era «el que está sin luz»."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.semana.com/educacion/articulo/etimologia-de-las-palabras/502411/",
+      "https://urosario.edu.co/blog-archivo-historico/lenguas-clasicas/alumnos-y-discipulos-cuestiones-idiomaticas"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-sos-morse",
+    "difficulty": 4,
+    "text": "¿Por qué escogieron «SOS» para pedir auxilio en el mar?",
+    "options": [
+      "Por su ritmo en morse",
+      "Por tres palabras en inglés",
+      "Por el nombre de un barco",
+      "Por un capitán famoso"
+    ],
+    "why": "Tres puntos, tres rayas, tres puntos: no se confunde con nada. Lo de «salven nuestras almas» se lo inventaron después.",
+    "back": {
+      "text": "En clave morse, «SOS» va de tres en tres. ¿Cómo suena?",
+      "options": [
+        "Puntos, rayas, puntos",
+        "Rayas, puntos, rayas",
+        "Puntos, puntos, rayas",
+        "Rayas, rayas, puntos"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Las letras de SOS se escogieron por fáciles en morse.",
+      "lie": "Las letras de SOS se escogieron por «save our souls»."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.wordorigins.org/big-list-entries/sos",
+      "https://en.wikipedia.org/wiki/SOS"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-vaso-de-agua",
+    "difficulty": 3,
+    "text": "Tu tío jura que «un vaso de agua» está mal dicho. ¿Qué dice la Academia?",
+    "options": [
+      "Que está bien dicho",
+      "Que es «vaso con agua»",
+      "Que es «vaso lleno de agua»",
+      "Que es «agua en vaso»"
+    ],
+    "why": "Ese «de» dice qué lleva adentro, no de qué está hecho. Si no, imagínate una taza de chocolate.",
+    "back": {
+      "text": "En «un vaso de agua», ¿qué indica la palabra «de»?",
+      "options": [
+        "Lo que contiene",
+        "De qué está hecho",
+        "De quién es",
+        "Para qué sirve"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "«Un vaso de agua» está bien dicho.",
+      "lie": "«Un vaso de agua» está mal dicho."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.hoy.com.py/ocio/rae/2026/09/16/nos-tomamos-un-vaso-de-agua-o-con-agua",
+      "https://www.primerahora.com/opinion/prof-gabriel-paizy/columnas/vaso-de-agua-o-vaso-con-agua-2/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-gringo-espana",
+    "difficulty": 5,
+    "text": "¿De dónde salió la palabra «gringo»?",
+    "options": [
+      "De España",
+      "De «¡green, go!»",
+      "De una canción en inglés",
+      "De los billetes verdes"
+    ],
+    "why": "Ya salía en un diccionario español de 1787, para los extranjeros de acento raro. Faltaban décadas para la guerra del «¡green, go!».",
+    "back": {
+      "text": "Hace más de 200 años, ¿a quién le decían «gringo» en España?",
+      "options": [
+        "Al de acento extranjero",
+        "Al de uniforme verde",
+        "Al de pelo rojo",
+        "Al que venía de América"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La palabra «gringo» viene de España.",
+      "lie": "La palabra «gringo» viene de «¡green, go!»."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.worldwidewords.org/qa-gri1.html",
+      "https://en.wikipedia.org/wiki/Gringo"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-tilde-mayusculas",
+    "difficulty": 3,
+    "text": "Un letrero dice «PANADERIA», sin tilde. ¿Qué dice la Academia de las mayúsculas?",
+    "options": [
+      "Que llevan tilde",
+      "Que no llevan tilde",
+      "Que es opcional",
+      "Que solo en los nombres"
+    ],
+    "why": "La Academia nunca dijo lo contrario. La culpa fue de las máquinas de escribir: la tilde le caía encima a la letra grande y la ensuciaba.",
+    "back": {
+      "text": "¿De dónde viene la costumbre de no ponerles tilde a las mayúsculas?",
+      "options": [
+        "De la máquina de escribir",
+        "De una regla de la Academia",
+        "De los periódicos en inglés",
+        "De los primeros celulares"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En español, las mayúsculas llevan tilde.",
+      "lie": "En español, las mayúsculas van sin tilde."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.eluniversal.com.co/educacion/la-historia-tras-el-mito-mas-popular-sobre-las-mayusculas-KE9611149",
+      "https://www.libertaddigital.com/cultura/2025-06-11/las-mayusculas-llevan-tilde-la-rae-responde-la-duda-7263961/"
+    ],
     "validUntil": null
   }
 ]

@@ -38,13 +38,17 @@ export class Host {
     this.onBack = () => {};
     this.onSleep = () => {};
     this.onLink = () => {};
+    this.onElsewhere = () => {};
     this.saved = null;
   }
 
   /** Waits for the shell to say hello. If it never does, the page plays with its own copy of the progress. */
   async connect() {
-    this.saved = local.get();
-    if (!inside) return this;
+    this.saved = this.written = local.get();
+    if (!inside) {
+      window.addEventListener('storage', () => this.stillHere());
+      return this;
+    }
     const answer = new Promise((done) => {
       window.addEventListener('HybridWebViewMessageReceived', (event) => {
         let message;
@@ -74,12 +78,21 @@ export class Host {
     if (this.ready) window.HybridWebView.SendRawMessage(JSON.stringify({ t, ...rest }));
   }
 
+  /** Two tabs on the same progress would erase what the player does in each other. The one that finds a newer copy gives way. */
+  stillHere() {
+    const copy = local.get();
+    if (!inside && !this.away && copy !== null && copy !== this.written) { this.away = true; this.onElsewhere(); }
+    return !this.away;
+  }
+
   /** Where the game keeps its progress. The page always has a copy, so nothing is lost if the shell is slow. */
   get store() {
     return {
       load: () => this.saved,
       save: (text) => {
+        if (!this.stillHere()) return;
         local.set(text);
+        this.written = local.get();
         this.waiting = text;
         this.timer ??= setTimeout(() => this.flush(), SAVE_MS);
       },

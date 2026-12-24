@@ -1,9 +1,11 @@
 // What every way of playing shares: the train on top, room to shout, the pause button and the platform.
 import { COSTA } from '../art/worlds.js';
 import { RideScene } from '../scene/ride.js';
-import { h, pulse, reducedMotion, wait } from './dom.js';
+import { h, pulse, reducedMotion, rimmed, wait } from './dom.js';
 
 const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5,6 V18 M15.5,6 V18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+
+const TRIES = 5;
 
 export class Stage {
   /** @param deps { api, sound, haptics, pause, onArrive, onExit, onRestart, onBroken } */
@@ -57,26 +59,27 @@ export class Stage {
 
   /** A word in the sky. */
   shout(text, extra = '', heat = 0) {
-    this.cheer.replaceChildren(h('b', {}, text), extra ? h('span', {}, extra) : '');
+    this.cheer.replaceChildren(rimmed('b', text), extra ? rimmed('span', extra) : '');
     this.cheer.dataset.heat = heat;
     pulse(this.cheer, 'pop');
   }
 
   /** A word across the whole screen, for the few moments that deserve it. */
   async word(text, small = '', ms = 1400) {
-    const el = h('div', { class: 'big-word', 'aria-hidden': true, style: { '--ms': `${ms}ms` } }, text, small ? h('small', {}, small) : null);
+    const el = h('div', { class: 'big-word', 'aria-hidden': true, style: { '--ms': `${ms}ms` } }, rimmed('b', text), small ? rimmed('small', small) : null);
     this.element.append(el);
     await wait(ms);
     el.remove();
   }
 
-  /** The tunnel lasts as long as the network needs. The same body is sent again, so a repeat never counts twice. */
+  /** The tunnel lasts a few tries: whatever is still wrong after them is not the network. The same body is sent again, so a repeat never counts twice. */
   async send(call) {
     const nudge = setTimeout(() => { this.signal.hidden = false; }, 1600);
     try {
       for (let attempt = 1; !this.gone; attempt++) {
         try { return await call(); } catch (error) {
           if (error.code) { this.deps.onBroken(error); return null; }
+          if (attempt === TRIES) throw error;
           await wait(Math.min(4000, 600 * attempt));
         }
       }

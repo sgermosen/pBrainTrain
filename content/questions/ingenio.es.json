@@ -3,10 +3,35 @@
     "key": "ingenio-hoy-no-fio",
     "difficulty": 1,
     "text": "En la tienda de la esquina hay un letrero: «Hoy no fío, mañana sí». ¿Cuándo te van a fiar?",
-    "options": ["Nunca", "Mañana", "Pasado mañana", "El día de pago"],
+    "options": [
+      "Nunca",
+      "Mañana",
+      "Pasado mañana",
+      "El día de pago"
+    ],
     "why": "Mañana vuelves, lo lees otra vez… y hoy tampoco. Es la manera más amable de decir «jamás».",
-    "back": { "text": "Una cafetería cuelga un letrero, «Mañana, café gratis», y nunca lo quita. ¿Qué día es gratis?", "options": ["Ninguno", "Mañana", "El lunes", "Pasado mañana"] },
-    "countries": ["DO", "MX", "CO", "VE", "PE", "EC", "CU", "PR", "AR"],
+    "back": {
+      "text": "Una cafetería cuelga un letrero, «Mañana, café gratis», y nunca lo quita. ¿Qué día es gratis?",
+      "options": [
+        "Ninguno",
+        "Mañana",
+        "El lunes",
+        "Pasado mañana"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO",
+      "MX",
+      "CO",
+      "VE",
+      "PE",
+      "EC",
+      "CU",
+      "PR",
+      "AR"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -14,9 +39,24 @@
     "key": "ingenio-grupo-de-la-familia",
     "difficulty": 1,
     "text": "Te metieron sin preguntarte, todas las mañanas te da los buenos días y nadie se atreve a salirse. ¿Qué es?",
-    "options": ["El grupo de la familia", "El noticiero", "La fila del banco", "El gimnasio"],
+    "options": [
+      "El grupo de la familia",
+      "El noticiero",
+      "La fila del banco",
+      "El gimnasio"
+    ],
     "why": "Flores con brillo, cadenas y una tía que escribe en mayúsculas. El que se sale tiene que explicarlo en Navidad.",
-    "back": { "text": "Escribe en mayúsculas, manda flores con brillo y se despide con «bendiciones». ¿Quién es?", "options": ["Tu tía", "Tu jefe", "Tu banco", "Tu dentista"] },
+    "back": {
+      "text": "Escribe en mayúsculas, manda flores con brillo y se despide con «bendiciones». ¿Quién es?",
+      "options": [
+        "Tu tía",
+        "Tu jefe",
+        "Tu banco",
+        "Tu dentista"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -25,20 +65,56 @@
     "key": "ingenio-aguacate-traidor",
     "difficulty": 1,
     "text": "El lunes está duro. El martes sigue duro. El miércoles te descuidas una hora y ya se pasó. ¿Qué es?",
-    "options": ["El aguacate", "El arroz", "El coco", "El queso"],
-    "why": "Pasa de piedra a puré en lo que buscas la sal. En Perú, Chile y Argentina le dicen palta, y hace lo mismo.",
+    "options": [
+      "El aguacate",
+      "El arroz",
+      "El coco",
+      "El queso"
+    ],
+    "why": "Pasa de piedra a puré en lo que buscas la sal. Aunque le digas palta, como en Perú o en Chile, te hace lo mismo.",
     "back": null,
-    "countries": ["MX", "DO", "CO", "VE", "GT", "PR", "CU"],
-    "sources": ["https://www.asale.org/damer/palta", "https://es.wikipedia.org/wiki/Persea_americana"],
+    "trap": null,
+    "claim": {
+      "truth": "En Perú, al aguacate le dicen palta.",
+      "lie": "En Perú, al mango le dicen palta."
+    },
+    "countries": [
+      "MX",
+      "DO",
+      "CO",
+      "VE",
+      "GT",
+      "PR",
+      "CU"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/palta",
+      "https://es.wikipedia.org/wiki/Persea_americana"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-se-fue-el-wifi",
     "difficulty": 1,
     "text": "Nadie lo ve. Pero cuando se va, toda la familia sale de su cuarto a preguntar por él. ¿Qué es?",
-    "options": ["El wifi", "El gato", "El calor", "El sueño"],
+    "options": [
+      "El wifi",
+      "El gato",
+      "El calor",
+      "El sueño"
+    ],
     "why": "Apagar el módem sigue siendo la manera más rápida de reunir a toda la familia en la sala.",
-    "back": { "text": "Quieres que todos salgan de su cuarto en un minuto, sin gritar. ¿Qué apagas?", "options": ["El wifi", "La radio", "La estufa", "La licuadora"] },
+    "back": {
+      "text": "Quieres que todos salgan de su cuarto en un minuto, sin gritar. ¿Qué apagas?",
+      "options": [
+        "El wifi",
+        "La radio",
+        "La estufa",
+        "La licuadora"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -47,43 +123,139 @@
     "key": "ingenio-lata-de-galletas",
     "difficulty": 1,
     "text": "Todos hemos caído: abres la lata azul de galletas danesas de tu abuela y encuentras…",
-    "options": ["Hilos y agujas", "Galletas de mantequilla", "Chocolates", "Café"],
+    "options": [
+      "Hilos y agujas",
+      "Galletas de mantequilla",
+      "Chocolates",
+      "Café"
+    ],
     "why": "Las galletas duraron una tarde; el costurero, treinta años. Pasa en medio mundo.",
-    "back": { "text": "Otra trampa de la abuela: el envase de helado del congelador. ¿Qué tiene adentro?", "options": ["Frijoles", "Helado de vainilla", "Helado de fresa", "Cubitos de hielo"] },
-    "countries": ["MX", "EC", "DO", "CO", "PE", "VE"],
-    "sources": ["https://www.expreso.ec/actualidad/lsquo-costurero-rsquo-viene-galletas-interior-54321.html", "https://www.elimparcial.com/locurioso/2026/01/27/este-es-el-problema-de-todo-mexicano-joven-se-vuelve-viral-al-exhibir-como-su-madre-guarda-comida-sobrantes-y-salsas-en-envases-de-crema-alpura/"],
+    "back": {
+      "text": "Otra trampa de la abuela: el envase de helado del congelador. ¿Qué tiene adentro?",
+      "options": [
+        "Frijoles",
+        "Helado de vainilla",
+        "Helado de fresa",
+        "Cubitos de hielo"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "MX",
+      "EC",
+      "DO",
+      "CO",
+      "PE",
+      "VE"
+    ],
+    "sources": [
+      "https://www.expreso.ec/actualidad/lsquo-costurero-rsquo-viene-galletas-interior-54321.html",
+      "https://www.elimparcial.com/locurioso/2026/01/27/este-es-el-problema-de-todo-mexicano-joven-se-vuelve-viral-al-exhibir-como-su-madre-guarda-comida-sobrantes-y-salsas-en-envases-de-crema-alpura/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-bolsa-de-bolsas",
     "difficulty": 1,
     "text": "En casi toda cocina hay una, y está llena de otras iguales a ella. ¿Qué es?",
-    "options": ["La bolsa de las bolsas", "La olla de la sopa", "La caja de las especias", "La gaveta de los platos"],
-    "why": "En Dominicana es la funda de las fundas. Nadie sabe quién la empezó y nadie la ha visto vacía.",
-    "back": { "text": "Detrás de la puerta de la cocina cuelga una bolsa. ¿Qué es lo más seguro que tenga adentro?", "options": ["Más bolsas", "Cebollas", "Pan", "Delantales"] },
-    "countries": ["DO", "MX", "CO", "VE", "PE"],
-    "sources": ["https://www.asale.org/damer/funda", "https://eldia.com.do/cobro-de-fundas-plasticas-intec-advierte-que-sin-cifras-nacionales-sera-dificil-medir-su-impacto/"],
+    "options": [
+      "La bolsa de las bolsas",
+      "La olla de la sopa",
+      "La caja de las especias",
+      "La gaveta de los platos"
+    ],
+    "why": "Toda cocina dominicana tiene su funda de las fundas. Nadie sabe quién la empezó y nadie la ha visto vacía.",
+    "back": {
+      "text": "Detrás de la puerta de la cocina cuelga una bolsa. ¿Qué es lo más seguro que tenga adentro?",
+      "options": [
+        "Más bolsas",
+        "Cebollas",
+        "Pan",
+        "Delantales"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Dominicana, a la bolsa del súper le dicen funda.",
+      "lie": "En México, a la bolsa del súper le dicen funda."
+    },
+    "countries": [
+      "DO",
+      "MX",
+      "CO",
+      "VE",
+      "PE"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/funda",
+      "https://eldia.com.do/cobro-de-fundas-plasticas-intec-advierte-que-sin-cifras-nacionales-sera-dificil-medir-su-impacto/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-ventilador-de-noche",
     "difficulty": 1,
     "text": "Da vueltas toda la noche y nadie le hace caso. Cuando se para, despierta a toda la casa. ¿Qué es?",
-    "options": ["El ventilador", "El reloj de pared", "El gallo", "El perro"],
-    "why": "Se va la luz, se para, entra el calor… y se despierta hasta el bebé. En Dominicana le dicen abanico.",
-    "back": { "text": "Se va la luz a las 3 de la madrugada. Nadie hace ruido y aun así se despierta toda la casa. ¿Por qué?", "options": ["Se paró el ventilador", "Cantó el gallo", "Sonó la alarma", "Se encendió la tele"] },
-    "countries": ["DO", "CU", "PR", "VE", "PA"],
-    "sources": ["https://www.asale.org/damer/abanico", "https://www.elcaribe.com.do/panorama/pais/sensacion-termica-de-hasta-48-c-dispara-el-consumo-electrico-en-rd/"],
+    "options": [
+      "El ventilador",
+      "El reloj de pared",
+      "El gallo",
+      "El perro"
+    ],
+    "why": "Se va la luz, se para, entra el calor… y se despierta hasta el bebé. Si es dominicano, llora por su abanico.",
+    "back": {
+      "text": "Se va la luz a las 3 de la madrugada. Nadie hace ruido y aun así se despierta toda la casa. ¿Por qué?",
+      "options": [
+        "Se paró el ventilador",
+        "Cantó el gallo",
+        "Sonó la alarma",
+        "Se encendió la tele"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Dominicana, al ventilador le dicen abanico.",
+      "lie": "En Argentina, al ventilador le dicen abanico."
+    },
+    "countries": [
+      "DO",
+      "CU",
+      "PR",
+      "VE",
+      "PA"
+    ],
+    "sources": [
+      "https://www.asale.org/damer/abanico",
+      "https://www.elcaribe.com.do/panorama/pais/sensacion-termica-de-hasta-48-c-dispara-el-consumo-electrico-en-rd/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-mangu-doce-nietos",
     "difficulty": 1,
     "text": "Abuela tiene 5 plátanos y 12 nietos, y a todos les quiere dar lo mismo. ¿Cómo los reparte?",
-    "options": ["Los hace mangú", "Los parte por la mitad", "Da uno a cada nieto", "Los fríe enteros"],
+    "options": [
+      "Los hace mangú",
+      "Los parte por la mitad",
+      "Da uno a cada nieto",
+      "Los fríe enteros"
+    ],
     "why": "Majados, los cinco plátanos se reparten a cucharadas. El mangú también es matemática.",
-    "back": { "text": "Llegan 8 invitados, hay 3 aguacates y a todos les debe tocar igual. ¿Qué preparas?", "options": ["Guacamole", "Mitades con sal", "Aguacates rellenos", "Uno para cada uno"] },
-    "countries": ["DO"],
+    "back": {
+      "text": "Llegan 8 invitados, hay 3 aguacates y a todos les debe tocar igual. ¿Qué preparas?",
+      "options": [
+        "Guacamole",
+        "Mitades con sal",
+        "Aguacates rellenos",
+        "Uno para cada uno"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -91,10 +263,33 @@
     "key": "ingenio-robo-de-bases",
     "difficulty": 1,
     "text": "Robó tres veces delante de miles de personas, y hasta la policía aplaudió. ¿Qué robó?",
-    "options": ["Bases", "Carteras", "Carros", "Bancos"],
+    "options": [
+      "Bases",
+      "Carteras",
+      "Carros",
+      "Bancos"
+    ],
     "why": "En la pelota, al que más roba no lo meten preso: le suben el sueldo.",
-    "back": { "text": "Llegó a casa deslizándose, lleno de tierra, y miles de personas gritaron de alegría. ¿Qué hizo?", "options": ["Anotó una carrera", "Metió un gol", "Se mudó de barrio", "Perdió las llaves"] },
-    "countries": ["DO", "VE", "CU", "PR", "MX", "NI", "PA"],
+    "back": {
+      "text": "Llegó a casa deslizándose, lleno de tierra, y miles de personas gritaron de alegría. ¿Qué hizo?",
+      "options": [
+        "Anotó una carrera",
+        "Metió un gol",
+        "Se mudó de barrio",
+        "Perdió las llaves"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO",
+      "VE",
+      "CU",
+      "PR",
+      "MX",
+      "NI",
+      "PA"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -102,10 +297,30 @@
     "key": "ingenio-merengue-doce-musicos",
     "difficulty": 2,
     "text": "Una orquesta de 12 músicos toca un merengue en 4 minutos. ¿Cuánto tardan 24 músicos en tocar el mismo?",
-    "options": ["4 minutos", "2 minutos", "8 minutos", "3 minutos"],
-    "why": "Con el doble de músicos suena más fuerte, no más rápido. Los que bailan te lo agradecen.",
-    "back": { "text": "Una lancha tarda 2 horas en llegar a la isla. ¿Cuánto tardan dos lanchas que salen juntas?", "options": ["2 horas", "1 hora", "4 horas", "Media hora"] },
-    "countries": ["DO"],
+    "options": [
+      "4 minutos",
+      "2 minutos",
+      "8 minutos",
+      "3 minutos"
+    ],
+    "why": "Suena más fuerte, no más rápido. Los que bailan te lo agradecen.",
+    "back": {
+      "text": "Una lancha tarda 2 horas en llegar a la isla. ¿Cuánto tardan dos lanchas que salen juntas?",
+      "options": [
+        "2 horas",
+        "1 hora",
+        "4 horas",
+        "Media hora"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Con el doble de músicos, un merengue dura lo mismo.",
+      "lie": "Con el doble de músicos, un merengue dura la mitad."
+    },
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -113,9 +328,24 @@
     "key": "ingenio-ya-te-dormiste",
     "difficulty": 1,
     "text": "Tu mamá abre la puerta y hace una pregunta que nadie puede contestar con un «sí» sincero. ¿Cuál es?",
-    "options": ["«¿Ya te dormiste?»", "«¿Ya comiste?»", "«¿Tienes frío?»", "«¿Hiciste la tarea?»"],
+    "options": [
+      "«¿Ya te dormiste?»",
+      "«¿Ya comiste?»",
+      "«¿Tienes frío?»",
+      "«¿Hiciste la tarea?»"
+    ],
     "why": "Si contestas que sí, es mentira. Lo único sincero es un ronquido.",
-    "back": { "text": "¿Cuál de estas frases es mentira cada vez que alguien la dice en voz alta?", "options": ["«Estoy callado»", "«Estoy cansado»", "«Estoy de pie»", "«Estoy solo»"] },
+    "back": {
+      "text": "¿Cuál de estas frases es mentira cada vez que alguien la dice en voz alta?",
+      "options": [
+        "«Estoy callado»",
+        "«Estoy cansado»",
+        "«Estoy de pie»",
+        "«Estoy solo»"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -124,9 +354,24 @@
     "key": "ingenio-letrero-imposible",
     "difficulty": 1,
     "text": "¿Cuál de estos letreros es imposible de obedecer?",
-    "options": ["«Prohibido leer esto»", "«Prohibido pisar el césped»", "«Prohibido estacionar»", "«Prohibido hacer ruido»"],
+    "options": [
+      "«Prohibido leer esto»",
+      "«Prohibido pisar el césped»",
+      "«Prohibido estacionar»",
+      "«Prohibido hacer ruido»"
+    ],
     "why": "Para enterarte, ya lo leíste. Estás multado.",
-    "back": { "text": "¿Cuál de estas órdenes no se puede cumplir, ni queriendo?", "options": ["«Desobedéceme»", "«Espérame»", "«Escúchame»", "«Sígueme»"] },
+    "back": {
+      "text": "¿Cuál de estas órdenes no se puede cumplir, ni queriendo?",
+      "options": [
+        "«Desobedéceme»",
+        "«Espérame»",
+        "«Escúchame»",
+        "«Sígueme»"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -135,10 +380,30 @@
     "key": "ingenio-domino-ganan-dos",
     "difficulty": 2,
     "text": "Ramón y Julio jugaron dominó toda la tarde en la misma mesa y los dos ganaron todas las partidas. ¿Cómo?",
-    "options": ["Eran compañeros", "Todo fue empate", "Se turnaban para ganar", "Nadie llevaba la cuenta"],
+    "options": [
+      "Eran compañeros",
+      "Todo fue empate",
+      "Se turnaban para ganar",
+      "Nadie llevaba la cuenta"
+    ],
     "why": "En el dominó de parejas, si gana tu compañero, ganas tú. Los regaños también se reparten.",
-    "back": { "text": "Ana y Luz jugaron cinco partidos de tenis y las dos los ganaron todos. ¿Cómo?", "options": ["Jugaban en pareja", "Empataron los cinco", "Se turnaron para ganar", "Contaron mal los puntos"] },
-    "countries": ["DO", "CU", "PR", "VE"],
+    "back": {
+      "text": "Ana y Luz jugaron cinco partidos de tenis y las dos los ganaron todos. ¿Cómo?",
+      "options": [
+        "Jugaban en pareja",
+        "Empataron los cinco",
+        "Se turnaron para ganar",
+        "Contaron mal los puntos"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO",
+      "CU",
+      "PR",
+      "VE"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -146,32 +411,92 @@
     "key": "ingenio-bostezo-por-leer",
     "difficulty": 1,
     "text": "No es una enfermedad, pero se contagia. Y al leer esto, ya te están dando ganas. ¿Qué es?",
-    "options": ["El bostezo", "El hipo", "La tos", "El estornudo"],
+    "options": [
+      "El bostezo",
+      "El hipo",
+      "La tos",
+      "El estornudo"
+    ],
     "why": "¿Ya bostezaste? Se pega al verlo, al oírlo y hasta al leerlo. Perdón.",
-    "back": { "text": "En el autobús abre la boca el chofer, después la señora de al lado y después tú. ¿Qué se pegó?", "options": ["El bostezo", "El hipo", "La tos", "El hambre"] },
+    "back": {
+      "text": "En el autobús abre la boca el chofer, después la señora de al lado y después tú. ¿Qué se pegó?",
+      "options": [
+        "El bostezo",
+        "El hipo",
+        "La tos",
+        "El hambre"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El bostezo se pega hasta por oírlo.",
+      "lie": "El hipo se pega hasta por oírlo."
+    },
     "countries": [],
-    "sources": ["https://en.wikipedia.org/wiki/Yawn", "https://www.infobae.com/salud/ciencia/2026/03/19/el-reflejo-del-bostezo-la-sorprendente-conexion-entre-empatia-y-vinculo-social/"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Yawn",
+      "https://www.infobae.com/salud/ciencia/2026/03/19/el-reflejo-del-bostezo-la-sorprendente-conexion-entre-empatia-y-vinculo-social/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-la-mejor-hallaca",
     "difficulty": 1,
     "text": "Cien venezolanos juran que la mejor hallaca del mundo la hace la misma persona. ¿Quién?",
-    "options": ["Su mamá", "Su vecina", "Un chef famoso", "El panadero"],
+    "options": [
+      "Su mamá",
+      "Su vecina",
+      "Un chef famoso",
+      "El panadero"
+    ],
     "why": "Cien respuestas iguales y cien mamás distintas. Es el empate más sabroso de la Navidad.",
-    "back": { "text": "¿Cómo termina la frase que todo venezolano repite en Navidad? «La mejor hallaca es la de…»", "options": ["mi mamá", "mi suegra", "la vecina", "el restaurante"] },
-    "countries": ["VE"],
-    "sources": ["https://www.ntn24.com/noticias-economia/venezolanos-hacen-malabares-para-tener-en-la-mesa-la-infaltable-hallaca-mas-apretada-que-nunca-596174", "https://ve.scielo.org/pdf/avn/v34n2/0798-0752-avn-34-02-105.pdf"],
+    "back": {
+      "text": "¿Cómo termina la frase que todo venezolano repite en Navidad? «La mejor hallaca es la de…»",
+      "options": [
+        "mi mamá",
+        "mi suegra",
+        "la vecina",
+        "el restaurante"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "VE"
+    ],
+    "sources": [
+      "https://www.ntn24.com/noticias-economia/venezolanos-hacen-malabares-para-tener-en-la-mesa-la-infaltable-hallaca-mas-apretada-que-nunca-596174",
+      "https://ve.scielo.org/pdf/avn/v34n2/0798-0752-avn-34-02-105.pdf"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-chofer-de-la-guagua",
     "difficulty": 2,
     "text": "Vas manejando una guagua. Suben 5 pasajeros y bajan 2. ¿Qué edad tiene el chofer?",
-    "options": ["Tu misma edad", "Tres años", "Cinco años", "Siete años"],
+    "options": [
+      "Tu misma edad",
+      "Tres años",
+      "Cinco años",
+      "Siete años"
+    ],
     "why": "El chofer eres tú desde la primera palabra. Ibas tan pendiente de los pasajeros que ni te viste en el espejo.",
-    "back": { "text": "Eres el piloto de un avión con 90 pasajeros y en la escala bajan 30. ¿Cuántos hermanos tiene el piloto?", "options": ["Tantos como tú", "Treinta hermanos", "Sesenta hermanos", "Noventa hermanos"] },
-    "countries": ["DO", "CU", "PR"],
+    "back": {
+      "text": "Eres el piloto de un avión con 90 pasajeros y en la escala bajan 30. ¿Cuántos hermanos tiene el piloto?",
+      "options": [
+        "Tantos como tú",
+        "Treinta hermanos",
+        "Sesenta hermanos",
+        "Noventa hermanos"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO",
+      "CU",
+      "PR"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -179,10 +504,27 @@
     "key": "ingenio-camino-a-higuey",
     "difficulty": 2,
     "text": "Iba yo para Higüey y me crucé con 3 tías que venían de allá, cada una con 4 fundas. ¿Cuántos íbamos para Higüey?",
-    "options": ["Solo yo", "Tres", "Cuatro", "Dieciséis"],
+    "options": [
+      "Solo yo",
+      "Tres",
+      "Cuatro",
+      "Dieciséis"
+    ],
     "why": "Las tías ya venían de regreso, con la compra hecha. El único que iba era yo, y sin la lista.",
-    "back": { "text": "Voy al mercado y me cruzo con 5 primos que regresan, cada uno con 2 gallinas. ¿Cuántos vamos al mercado?", "options": ["Uno", "Seis", "Once", "Dieciséis"] },
-    "countries": ["DO"],
+    "back": {
+      "text": "Voy al mercado y me cruzo con 5 primos que regresan, cada uno con 2 gallinas. ¿Cuántos vamos al mercado?",
+      "options": [
+        "Uno",
+        "Seis",
+        "Once",
+        "Dieciséis"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -190,9 +532,24 @@
     "key": "ingenio-vigilante-nocturno",
     "difficulty": 2,
     "text": "Al amanecer, el vigilante nocturno le dice a su jefe: «Anoche soñé que usted me subía el sueldo». Lo despiden. ¿Por qué?",
-    "options": ["Se durmió en su turno", "No había presupuesto", "El jefe es supersticioso", "Pidió demasiado"],
+    "options": [
+      "Se durmió en su turno",
+      "No había presupuesto",
+      "El jefe es supersticioso",
+      "Pidió demasiado"
+    ],
     "why": "Para soñar hay que dormir, y a él le pagaban por no hacerlo.",
-    "back": { "text": "Papá jura que no se durmió viendo la película. ¿Cuál de sus frases lo delata?", "options": ["«Soñé con otro final»", "«Qué larga estuvo»", "«No me gustó el final»", "«Bájale el volumen»"] },
+    "back": {
+      "text": "Papá jura que no se durmió viendo la película. ¿Cuál de sus frases lo delata?",
+      "options": [
+        "«Soñé con otro final»",
+        "«Qué larga estuvo»",
+        "«No me gustó el final»",
+        "«Bájale el volumen»"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -201,20 +558,55 @@
     "key": "ingenio-concho-lleno",
     "difficulty": 2,
     "text": "En un concho, el carro público de Santo Domingo, van dos pasajeros delante y cuatro detrás. ¿Cuántas personas van?",
-    "options": ["7", "6", "5", "8"],
+    "options": [
+      "7",
+      "6",
+      "5",
+      "8"
+    ],
     "why": "El chofer también es gente, aunque maneje de ladito para que todos quepan.",
-    "back": { "text": "Un taxi lleva a una pareja y a sus tres hijos. ¿Cuántas personas van en el carro?", "options": ["6", "5", "4", "7"] },
-    "countries": ["DO"],
-    "sources": ["https://www.diariolibre.com/actualidad/el-concho-duplica-salarios-de-profesionales-AIDL880761", "https://www.elcaribe.com.do/opiniones/editorial/maltratos-al-pasajero/"],
+    "back": {
+      "text": "Un taxi lleva a una pareja y a sus tres hijos. ¿Cuántas personas van en el carro?",
+      "options": [
+        "6",
+        "5",
+        "4",
+        "7"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.diariolibre.com/actualidad/el-concho-duplica-salarios-de-profesionales-AIDL880761",
+      "https://www.elcaribe.com.do/opiniones/editorial/maltratos-al-pasajero/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-siete-hijas-musicales",
     "difficulty": 2,
     "text": "La mamá de Yadira tiene siete hijas: Do, Re, Mi, Fa, Sol, La y…",
-    "options": ["Yadira", "Si", "Do mayor", "Sol"],
+    "options": [
+      "Yadira",
+      "Si",
+      "Do mayor",
+      "Sol"
+    ],
     "why": "Lo dice al principio: es la mamá de Yadira. La pobre se salvó de llamarse Si.",
-    "back": { "text": "El papá de Kevin tiene cinco hijos: Lunes, Martes, Miércoles, Jueves y…", "options": ["Kevin", "Viernes", "Lunes", "Domingo"] },
+    "back": {
+      "text": "El papá de Kevin tiene cinco hijos: Lunes, Martes, Miércoles, Jueves y…",
+      "options": [
+        "Kevin",
+        "Viernes",
+        "Lunes",
+        "Domingo"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -223,9 +615,27 @@
     "key": "ingenio-doble-rebaja",
     "difficulty": 2,
     "text": "Una camisa de 1000 pesos tiene 50 % de rebaja y, en la caja, otro 50 % sobre lo que queda. ¿Cuánto pagas?",
-    "options": ["250 pesos", "Nada: sale gratis", "500 pesos", "100 pesos"],
-    "why": "La segunda rebaja solo se come la mitad de los 500 que quedaban. Por eso nunca te la regalan.",
-    "back": { "text": "Te rebajan 20 % y, en la caja, otro 20 % sobre lo que queda. ¿Cuánto te ahorras en total?", "options": ["36 %", "40 %", "44 %", "20 %"] },
+    "options": [
+      "250 pesos",
+      "Nada: sale gratis",
+      "500 pesos",
+      "100 pesos"
+    ],
+    "why": "La segunda rebaja solo se come la mitad de lo que quedaba. Por eso nunca te la regalan.",
+    "back": {
+      "text": "Te rebajan 20 % y, en la caja, otro 20 % sobre lo que queda. ¿Cuánto te ahorras en total?",
+      "options": [
+        "36 %",
+        "40 %",
+        "44 %",
+        "20 %"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Dos rebajas seguidas de 50 % son una de 75 %.",
+      "lie": "Dos rebajas seguidas de 50 % son una de 100 %."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -234,20 +644,53 @@
     "key": "ingenio-cadena-de-la-edad",
     "difficulty": 2,
     "text": "Cadena de WhatsApp: «Suma el año en que naciste y los años que cumples este año. ¡A todos nos da lo mismo! Pasa cada 1000 años». ¿Cada cuánto pasa?",
-    "options": ["Cada año", "Cada 1000 años", "Cada 100 años", "Cada 4 años"],
+    "options": [
+      "Cada año",
+      "Cada 1000 años",
+      "Cada 100 años",
+      "Cada 4 años"
+    ],
     "why": "Tu año de nacimiento más los que cumples siempre da el año en que vives. Por eso la cadena resucita cada enero.",
-    "back": { "text": "Otra cadena: «Un mes con 5 viernes, 5 sábados y 5 domingos solo pasa cada 823 años». ¿Cada cuánto pasa?", "options": ["Casi cada año", "Cada 823 años", "Cada 100 años", "Cada 28 años"] },
+    "back": {
+      "text": "Otra cadena: «Un mes con 5 viernes, 5 sábados y 5 domingos solo pasa cada 823 años». ¿Cada cuánto pasa?",
+      "options": [
+        "Casi cada año",
+        "Cada 823 años",
+        "Cada 100 años",
+        "Cada 28 años"
+      ]
+    },
+    "trap": "myth",
+    "claim": null,
     "countries": [],
-    "sources": ["https://timeanddate.com/calendar/823-years.html", "https://chequeado.com/ultimas-noticias/es-falso-que-el-mes-de-diciembre-tiene-5-fines-de-semana-unicamente-una-vez-cada-823-anos/"],
+    "sources": [
+      "https://timeanddate.com/calendar/823-years.html",
+      "https://chequeado.com/ultimas-noticias/es-falso-que-el-mes-de-diciembre-tiene-5-fines-de-semana-unicamente-una-vez-cada-823-anos/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-refran-con-trampa",
     "difficulty": 2,
     "text": "¿Cuántas palabras tiene este refrán? «Más vale tarde que que nunca»",
-    "options": ["Seis", "Cinco", "Cuatro", "Siete"],
+    "options": [
+      "Seis",
+      "Cinco",
+      "Cuatro",
+      "Siete"
+    ],
     "why": "Hay un «que» de más. Tu cerebro lo borró para que el refrán sonara bien.",
-    "back": { "text": "¿Qué tiene de raro este refrán? «Perro que ladra no no muerde»", "options": ["Repite una palabra", "Le falta una palabra", "Cambia el animal", "Está al revés"] },
+    "back": {
+      "text": "¿Qué tiene de raro este refrán? «Perro que ladra no no muerde»",
+      "options": [
+        "Repite una palabra",
+        "Le falta una palabra",
+        "Cambia el animal",
+        "Está al revés"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -256,10 +699,33 @@
     "key": "ingenio-teclado-con-ritmo",
     "difficulty": 2,
     "text": "Mira el teclado de tu celular: ¿qué ritmo se escribe usando solo la fila del medio?",
-    "options": ["Salsa", "Cumbia", "Bachata", "Merengue"],
+    "options": [
+      "Salsa",
+      "Cumbia",
+      "Bachata",
+      "Merengue"
+    ],
     "why": "La S, la A y la L viven en la misma fila. Escribirla es fácil; bailarla ya es otra cosa.",
-    "back": { "text": "¿Cuál de estas palabras se escribe usando solo la fila de arriba del teclado?", "options": ["Repertorio", "Carretera", "Programa", "Telenovela"] },
-    "countries": ["CU", "PR", "CO", "VE"],
+    "back": {
+      "text": "¿Cuál de estas palabras se escribe usando solo la fila de arriba del teclado?",
+      "options": [
+        "Repertorio",
+        "Carretera",
+        "Programa",
+        "Telenovela"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Salsa» se escribe con una sola fila del teclado.",
+      "lie": "«Cumbia» se escribe con una sola fila del teclado."
+    },
+    "countries": [
+      "CU",
+      "PR",
+      "CO",
+      "VE"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -267,31 +733,93 @@
     "key": "ingenio-falla-y-lo-aplauden",
     "difficulty": 2,
     "text": "Falla siete de cada diez veces, le pagan millones y la gente le pide autógrafos. ¿Quién es?",
-    "options": ["Un gran bateador", "Un gran cirujano", "Un gran piloto", "Un gran cartero"],
-    "why": "Fallar siete de cada diez es batear .300, y te hace estrella. No lo intentes en tu trabajo.",
-    "back": { "text": "En el béisbol, batear .300 es excelente. ¿Cuántas veces falla ese bateador?", "options": ["7 de cada 10", "3 de cada 10", "1 de cada 3", "3 de cada 100"] },
-    "countries": ["DO", "VE", "CU", "PR", "MX", "NI", "PA"],
-    "sources": ["https://www.diariolasamericas.com/bateador-peligro-extincion-uno-habita-miami-n5337446", "https://en.wikipedia.org/wiki/Batting_average_(baseball)"],
+    "options": [
+      "Un gran bateador",
+      "Un gran cirujano",
+      "Un gran piloto",
+      "Un gran cartero"
+    ],
+    "why": "Eso es batear .300, y te hace estrella. No lo intentes en tu trabajo.",
+    "back": {
+      "text": "En el béisbol, batear .300 es excelente. ¿Cuántas veces falla ese bateador?",
+      "options": [
+        "7 de cada 10",
+        "3 de cada 10",
+        "1 de cada 3",
+        "3 de cada 100"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un gran bateador falla siete de cada diez veces.",
+      "lie": "Un gran bateador falla tres de cada diez veces."
+    },
+    "countries": [
+      "DO",
+      "VE",
+      "CU",
+      "PR",
+      "MX",
+      "NI",
+      "PA"
+    ],
+    "sources": [
+      "https://www.diariolasamericas.com/bateador-peligro-extincion-uno-habita-miami-n5337446",
+      "https://en.wikipedia.org/wiki/Batting_average_(baseball)"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-hermanas-de-luis",
     "difficulty": 2,
     "text": "Yesenia tiene 3 hermanos y 2 hermanas. ¿Cuántas hermanas tiene su hermano Luis?",
-    "options": ["3", "2", "4", "5"],
-    "why": "Las dos de la cuenta… y la propia Yesenia. En 2024, las mejores inteligencias artificiales se enredaban con esto.",
-    "back": { "text": "Pedro tiene 4 hermanos y 1 hermana. ¿Cuántos hermanos varones tiene ella?", "options": ["5", "4", "3", "6"] },
+    "options": [
+      "3",
+      "2",
+      "4",
+      "5"
+    ],
+    "why": "Las dos de la cuenta… y la propia Yesenia. El que cuenta a la familia siempre deja a uno afuera: a sí mismo.",
+    "back": {
+      "text": "Pedro tiene 4 hermanos y 1 hermana. ¿Cuántos hermanos varones tiene ella?",
+      "options": [
+        "5",
+        "4",
+        "3",
+        "6"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
-    "sources": ["https://arxiv.org/abs/2406.02061", "https://blogs.helmholtz.de/research-field-information/en/2024/08/07/ai-study-reveals-dramatic-llms-reasoning-breakdown/"],
+    "sources": [],
     "validUntil": null
   },
   {
     "key": "ingenio-tantas-letras-como-dice",
     "difficulty": 3,
     "text": "¿Cuántas letras tiene la respuesta correcta a esta pregunta?",
-    "options": ["Cinco", "Cuatro", "Seis", "Siete"],
+    "options": [
+      "Cinco",
+      "Cuatro",
+      "Seis",
+      "Siete"
+    ],
     "why": "C-i-n-c-o. En español es el único número que dice la verdad sobre sí mismo.",
-    "back": { "text": "Sigue la pista: uno vale 3, dos vale 3, tres vale 4 y cuatro vale 6. ¿Cuánto vale cinco?", "options": ["5", "6", "7", "8"] },
+    "back": {
+      "text": "Sigue la pista: uno vale 3, dos vale 3, tres vale 4 y cuatro vale 6. ¿Cuánto vale cinco?",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Cinco» tiene tantas letras como dice.",
+      "lie": "«Cuatro» tiene tantas letras como dice."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -300,10 +828,23 @@
     "key": "ingenio-amor-de-telenovela",
     "difficulty": 2,
     "text": "En la telenovela, Ricardo quiere casarse con la hermana de su viuda. ¿Qué se lo impide?",
-    "options": ["Que está muerto", "Que es su cuñada", "Que la familia se opone", "Que no tiene dinero"],
+    "options": [
+      "Que está muerto",
+      "Que es su cuñada",
+      "Que la familia se opone",
+      "Que no tiene dinero"
+    ],
     "why": "Si dejó viuda, está muerto. En las telenovelas eso se arregla en el próximo capítulo.",
     "back": null,
-    "countries": ["MX", "CO", "VE", "AR", "BR"],
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "MX",
+      "CO",
+      "VE",
+      "AR",
+      "BR"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -311,10 +852,30 @@
     "key": "ingenio-cotorras-indecisas",
     "difficulty": 2,
     "text": "Hay cinco cotorras en una mata de mango y dos deciden irse volando. ¿Cuántas quedan?",
-    "options": ["Cinco", "Tres", "Dos", "Ninguna"],
+    "options": [
+      "Cinco",
+      "Tres",
+      "Dos",
+      "Ninguna"
+    ],
     "why": "Decidir no es volar. Pregúntale a la dieta que empieza el lunes.",
-    "back": { "text": "Hay 3 primos en el sofá y uno piensa pararse a lavar los platos. ¿Cuántos quedan en el sofá?", "options": ["Tres", "Dos", "Uno", "Cuatro"] },
-    "countries": ["DO", "VE", "PR", "CU"],
+    "back": {
+      "text": "Hay 3 primos en el sofá y uno piensa pararse a lavar los platos. ¿Cuántos quedan en el sofá?",
+      "options": [
+        "Tres",
+        "Dos",
+        "Uno",
+        "Cuatro"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO",
+      "VE",
+      "PR",
+      "CU"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -322,21 +883,53 @@
     "key": "ingenio-siempre-delante",
     "difficulty": 2,
     "text": "La tienes delante de los ojos todo el día y casi nunca la ves. ¿Qué es?",
-    "options": ["Tu nariz", "Tu espalda", "Tu sombra", "Tu nuca"],
-    "why": "Cierra un ojo: ahí está. Tu cerebro la borra para que no te estorbe.",
-    "back": { "text": "Cierra un ojo y mira hacia el centro. ¿Qué apareció, que tu cerebro te estaba escondiendo?", "options": ["Tu nariz", "Tu ceja", "Tu oreja", "Tu mentón"] },
+    "options": [
+      "Tu nariz",
+      "Tu espalda",
+      "Tu sombra",
+      "Tu nuca"
+    ],
+    "why": "Cierra un ojo: ahí está. Tu cerebro la borra todo el día, y ahora no vas a poder dejar de verla.",
+    "back": {
+      "text": "Cierra un ojo y mira hacia el centro. ¿Qué apareció, que tu cerebro te estaba escondiendo?",
+      "options": [
+        "Tu nariz",
+        "Tu ceja",
+        "Tu oreja",
+        "Tu mentón"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tu cerebro te esconde tu propia nariz para que no estorbe.",
+      "lie": "Tu cerebro te esconde tus propias manos para que no estorben."
+    },
     "countries": [],
-    "sources": ["https://www.scienceabc.com/eyeopeners/why-dont-you-always-see-your-nose.html", "https://www.iflscience.com/why-dont-we-see-our-own-noses-all-the-time-83313"],
+    "sources": [
+      "https://www.scienceabc.com/eyeopeners/why-dont-you-always-see-your-nose.html",
+      "https://www.iflscience.com/why-dont-we-see-our-own-noses-all-the-time-83313"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-caballo-de-san-martin",
     "difficulty": 1,
     "text": "¿De qué color era el caballo blanco de San Martín?",
-    "options": ["Blanco", "Negro", "Marrón", "Gris"],
+    "options": [
+      "Blanco",
+      "Negro",
+      "Marrón",
+      "Gris"
+    ],
     "why": "Venía escrito en la pregunta. Disfrútala, que la próxima no avisa.",
     "back": null,
-    "countries": ["AR", "CL", "PE"],
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "AR",
+      "CL",
+      "PE"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -344,10 +937,19 @@
     "key": "ingenio-trompo-al-pastor",
     "difficulty": 1,
     "text": "Da vueltas todo el día frente al fuego y, mientras más trabaja, más flaco se queda. ¿Qué es?",
-    "options": ["El trompo de los tacos", "El ventilador de techo", "El vendedor de elotes", "El comal"],
+    "options": [
+      "El trompo de los tacos",
+      "El ventilador de techo",
+      "El vendedor de elotes",
+      "El comal"
+    ],
     "why": "Empieza la tarde gordito, con su piña de sombrero, y a medianoche es puro palo.",
     "back": null,
-    "countries": ["MX"],
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "MX"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -355,20 +957,63 @@
     "key": "ingenio-el-mate-en-la-ronda",
     "difficulty": 2,
     "text": "Da la vuelta a la ronda, todos se lo llevan a la boca y siempre vuelve a quien lo sirvió. ¿Qué es?",
-    "options": ["El mate", "El micrófono", "El postre", "El pan"],
-    "why": "Ojo: si lo devuelves diciendo «gracias», entienden que no quieres más, y la ronda sigue sin ti.",
-    "back": { "text": "En una ronda de mate, devuelves el mate y dices «gracias». ¿Qué entienden los demás?", "options": ["Que no quieres más", "Que te sirvan otro", "Que estaba muy caliente", "Que ahora sirves tú"] },
-    "countries": ["AR", "UY", "PY"],
-    "sources": ["https://www.elancasti.com.ar/revista-express/herencia-milenaria-n570885", "https://grupoanimal.mx/gastronomia/el-ritual-del-mate-las-reglas-para-tomar-mate"],
+    "options": [
+      "El mate",
+      "El micrófono",
+      "El postre",
+      "El pan"
+    ],
+    "why": "Ojo con los modales: al que dice «gracias» no le sirven más, y la ronda sigue sin él.",
+    "back": {
+      "text": "En una ronda de mate, devuelves el mate y dices «gracias». ¿Qué entienden los demás?",
+      "options": [
+        "Que no quieres más",
+        "Que te sirvan otro",
+        "Que estaba muy caliente",
+        "Que ahora sirves tú"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En una ronda de mate, «gracias» quiere decir «ya no más».",
+      "lie": "En una ronda de mate, «gracias» quiere decir «dame otro»."
+    },
+    "countries": [
+      "AR",
+      "UY",
+      "PY"
+    ],
+    "sources": [
+      "https://www.elancasti.com.ar/revista-express/herencia-milenaria-n570885",
+      "https://grupoanimal.mx/gastronomia/el-ritual-del-mate-las-reglas-para-tomar-mate"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-el-segundo-a-mitad",
     "difficulty": 3,
     "text": "Oferta: «Lleva dos camisetas iguales y la segunda sale a mitad de precio». ¿Qué rebaja te hacen en total?",
-    "options": ["25 %", "50 %", "33 %", "75 %"],
+    "options": [
+      "25 %",
+      "50 %",
+      "33 %",
+      "75 %"
+    ],
     "why": "Pagas una y media por dos. El 50 % del letrero es para que entres.",
-    "back": { "text": "¿Con qué oferta te sale más barato cada jabón?", "options": ["Lleva 3 y paga 2", "El segundo a mitad", "30 % de rebaja", "Lleva 5 y paga 4"] },
+    "back": {
+      "text": "¿Con qué oferta te sale más barato cada jabón?",
+      "options": [
+        "Lleva 3 y paga 2",
+        "El segundo a mitad",
+        "30 % de rebaja",
+        "Lleva 5 y paga 4"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "«El segundo a mitad de precio» es un 25 % de rebaja.",
+      "lie": "«El segundo a mitad de precio» es un 50 % de rebaja."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -377,9 +1022,27 @@
     "key": "ingenio-mes-numero-trece",
     "difficulty": 3,
     "text": "Tu paquete de datos dura 28 días y lo renuevas apenas se vence. ¿Cuántos se te acaban en un año?",
-    "options": ["13", "12", "11", "15"],
-    "why": "Cuatro semanas no son un mes. Con los días que faltan, la compañía se inventó el mes trece.",
-    "back": { "text": "Te pagan cada dos semanas. ¿Cuántos pagos recibes en un año?", "options": ["26", "24", "28", "20"] },
+    "options": [
+      "13",
+      "12",
+      "11",
+      "15"
+    ],
+    "why": "Cuatro semanas no son un mes. Con los días que faltan, la compañía del celular se inventó el mes trece.",
+    "back": {
+      "text": "Te pagan cada dos semanas. ¿Cuántos pagos recibes en un año?",
+      "options": [
+        "26",
+        "24",
+        "28",
+        "20"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Si pagas cada 28 días, pagas 13 veces al año.",
+      "lie": "Si pagas cada 28 días, pagas 12 veces al año."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -388,9 +1051,27 @@
     "key": "ingenio-audio-de-la-tia",
     "difficulty": 3,
     "text": "Tu tía te mandó un audio de 6 minutos. A velocidad 1.5x, ¿en cuánto lo oyes?",
-    "options": ["4 minutos", "3 minutos", "4 minutos y medio", "5 minutos"],
+    "options": [
+      "4 minutos",
+      "3 minutos",
+      "4 minutos y medio",
+      "5 minutos"
+    ],
     "why": "Ganaste dos minutos de vida. Y a esa velocidad, la tía suena como narradora de carreras.",
-    "back": { "text": "Un audio dura 9 minutos. A velocidad 1.5x, ¿en cuánto lo oyes?", "options": ["6 minutos", "4 minutos y medio", "7 minutos y medio", "3 minutos"] },
+    "back": {
+      "text": "Un audio dura 9 minutos. A velocidad 1.5x, ¿en cuánto lo oyes?",
+      "options": [
+        "6 minutos",
+        "4 minutos y medio",
+        "7 minutos y medio",
+        "3 minutos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "A velocidad 1.5x, los 6 minutos de audio de tu tía son 4.",
+      "lie": "A velocidad 1.5x, los 6 minutos de audio de tu tía son 3."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -399,9 +1080,24 @@
     "key": "ingenio-prisa-a-120",
     "difficulty": 3,
     "text": "Te faltan 10 kilómetros y vas a 100 por hora. Si aceleras a 120, ¿cuánto antes llegas?",
-    "options": ["1 minuto", "5 minutos", "2 minutos", "10 minutos"],
+    "options": [
+      "1 minuto",
+      "5 minutos",
+      "2 minutos",
+      "10 minutos"
+    ],
     "why": "De seis minutos a cinco. Es lo que tardas después en encontrar las llaves.",
-    "back": { "text": "Te faltan 20 kilómetros. ¿Cuánto antes llegas a 120 por hora que a 100?", "options": ["2 minutos", "10 minutos", "5 minutos", "20 minutos"] },
+    "back": {
+      "text": "Te faltan 20 kilómetros. ¿Cuánto antes llegas a 120 por hora que a 100?",
+      "options": [
+        "2 minutos",
+        "10 minutos",
+        "5 minutos",
+        "20 minutos"
+      ]
+    },
+    "trap": "myth",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -410,10 +1106,30 @@
     "key": "ingenio-vecino-pelotero",
     "difficulty": 3,
     "text": "Nueve vecinos ganan 30,000 pesos al mes cada uno. Se muda al barrio un pelotero que gana 30 millones al mes. ¿Cuál es el sueldo promedio de los diez?",
-    "options": ["Unos 3 millones", "Unos 30,000", "Unos 300,000", "Unos 15 millones"],
-    "why": "En promedio, ya todos son millonarios. Nueve todavía no se han enterado.",
-    "back": { "text": "El sueldo promedio de tu calle se multiplicó por cien de la noche a la mañana. ¿Qué fue lo más probable?", "options": ["Se mudó un pelotero", "Subieron todos los sueldos", "Se fue el más pobre", "Bajaron los precios"] },
-    "countries": ["DO"],
+    "options": [
+      "Unos 3 millones",
+      "Unos 30,000",
+      "Unos 300,000",
+      "Unos 15 millones"
+    ],
+    "why": "En promedio, ya todos los vecinos son millonarios. Nada más falta que alguien les avise.",
+    "back": {
+      "text": "El sueldo promedio de tu calle se multiplicó por cien de la noche a la mañana. ¿Qué fue lo más probable?",
+      "options": [
+        "Se mudó un pelotero",
+        "Subieron todos los sueldos",
+        "Se fue el más pobre",
+        "Bajaron los precios"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si llega un millonario a tu calle, sube el sueldo promedio.",
+      "lie": "Si llega un millonario a tu calle, sube el sueldo del vecino."
+    },
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -421,9 +1137,27 @@
     "key": "ingenio-la-otra-fila",
     "difficulty": 3,
     "text": "En el supermercado hay 5 cajas parecidas y escoges una a la suerte. ¿Qué tan probable es que otra fila vaya más rápido?",
-    "options": ["4 de cada 5", "1 de cada 5", "1 de cada 2", "2 de cada 5"],
-    "why": "La más rápida es una sola, y lo más probable es que no sea la tuya. No es mala suerte: es aritmética.",
-    "back": { "text": "Hay tráfico en una autopista de tres carriles. ¿Qué tan probable es que otro carril avance más que el tuyo?", "options": ["2 de cada 3", "1 de cada 3", "1 de cada 2", "1 de cada 6"] },
+    "options": [
+      "4 de cada 5",
+      "1 de cada 5",
+      "1 de cada 2",
+      "2 de cada 5"
+    ],
+    "why": "La más rápida es una sola, y la tuya es una de cinco. No es mala suerte: es aritmética.",
+    "back": {
+      "text": "Hay tráfico en una autopista de tres carriles. ¿Qué tan probable es que otro carril avance más que el tuyo?",
+      "options": [
+        "2 de cada 3",
+        "1 de cada 3",
+        "1 de cada 2",
+        "1 de cada 6"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "De cinco filas, lo más probable es que otra sea la rápida.",
+      "lie": "De cinco filas, lo más probable es que la tuya sea la rápida."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -432,10 +1166,27 @@
     "key": "ingenio-botellas-vacias",
     "difficulty": 3,
     "text": "En el colmado te dan un refresco lleno por 3 botellas vacías. Tienes 9 vacías y ni un peso. ¿Cuántos refrescos te tomas?",
-    "options": ["4", "3", "5", "9"],
+    "options": [
+      "4",
+      "3",
+      "5",
+      "9"
+    ],
     "why": "Tres con las nueve… y uno más con esas tres vacías. El colmadero todavía está revisando la cuenta.",
-    "back": { "text": "Por 5 tapitas te dan un refresco, y cada refresco trae su tapita. Con 25 tapitas, ¿cuántos te tomas?", "options": ["6", "5", "7", "25"] },
-    "countries": ["DO"],
+    "back": {
+      "text": "Por 5 tapitas te dan un refresco, y cada refresco trae su tapita. Con 25 tapitas, ¿cuántos te tomas?",
+      "options": [
+        "6",
+        "5",
+        "7",
+        "25"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -443,10 +1194,27 @@
     "key": "ingenio-chivo-dos-veces",
     "difficulty": 4,
     "text": "Don Rafa compra un chivo en 4000 pesos, lo vende en 5000, lo vuelve a comprar en 6000 y lo vende en 7000. ¿Cuánto ganó?",
-    "options": ["2000 pesos", "1000 pesos", "3000 pesos", "Nada"],
+    "options": [
+      "2000 pesos",
+      "1000 pesos",
+      "3000 pesos",
+      "Nada"
+    ],
     "why": "Son dos negocios de 1000 cada uno. El único que no ganó nada fue el chivo.",
-    "back": { "text": "Compras un celular en 3000, lo vendes en 3500, lo recompras en 4000 y lo vendes en 4500. ¿Cuánto ganaste?", "options": ["1000", "500", "1500", "Nada"] },
-    "countries": ["DO"],
+    "back": {
+      "text": "Compras un celular en 3000, lo vendes en 3500, lo recompras en 4000 y lo vendes en 4500. ¿Cuánto ganaste?",
+      "options": [
+        "1000",
+        "500",
+        "1500",
+        "Nada"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -454,10 +1222,34 @@
     "key": "ingenio-doce-uvas",
     "difficulty": 3,
     "text": "A medianoche te comes 12 uvas, una cada 3 segundos. ¿Cuántos segundos pasan entre la primera y la última?",
-    "options": ["33", "36", "30", "39"],
+    "options": [
+      "33",
+      "36",
+      "30",
+      "39"
+    ],
     "why": "Entre 12 uvas hay 11 esperas. El deseo número doce se pide con la boca llena.",
-    "back": { "text": "El doctor te da 4 pastillas: una ahora y las otras cada 8 horas. ¿En cuántas horas te tomas la última?", "options": ["24", "32", "16", "12"] },
-    "countries": ["MX", "VE", "CO", "EC", "PE", "CL", "AR", "BO"],
+    "back": {
+      "text": "El doctor te da 4 pastillas: una ahora y las otras cada 8 horas. ¿En cuántas horas te tomas la última?",
+      "options": [
+        "24",
+        "32",
+        "16",
+        "12"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "MX",
+      "VE",
+      "CO",
+      "EC",
+      "PE",
+      "CL",
+      "AR",
+      "BO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -465,9 +1257,27 @@
     "key": "ingenio-quince-con-las-mismas",
     "difficulty": 3,
     "text": "«Dos + trece» suma 15. Con esas mismas letras se escribe otra suma que también da 15. ¿Cuál?",
-    "options": ["Tres + doce", "Cuatro + once", "Cinco + diez", "Siete + ocho"],
+    "options": [
+      "Tres + doce",
+      "Cuatro + once",
+      "Cinco + diez",
+      "Siete + ocho"
+    ],
     "why": "Ni una letra más ni una menos: solo cambian de silla. El español también hace magia.",
-    "back": { "text": "«Uno + catorce» suma 15. ¿Qué otra suma de 15 usa exactamente las mismas letras?", "options": ["Cuatro + once", "Tres + doce", "Cinco + diez", "Seis + nueve"] },
+    "back": {
+      "text": "«Uno + catorce» suma 15. ¿Qué otra suma de 15 usa exactamente las mismas letras?",
+      "options": [
+        "Cuatro + once",
+        "Tres + doce",
+        "Cinco + diez",
+        "Seis + nueve"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Dos y trece» lleva las mismas letras que «tres y doce».",
+      "lie": "«Dos y trece» lleva las mismas letras que «cinco y diez»."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -476,9 +1286,27 @@
     "key": "ingenio-letra-que-no-sale",
     "difficulty": 3,
     "text": "Cuentas en español: uno, dos, tres… ¿Qué letra no aparece ni una vez antes de llegar a un billón?",
-    "options": ["La B", "La V", "La Z", "La M"],
+    "options": [
+      "La B",
+      "La V",
+      "La Z",
+      "La M"
+    ],
     "why": "Veinte y noventa van con V. A un número por segundo, la primera B te espera a los 31,700 años.",
-    "back": { "text": "Contando uno, dos, tres…, ¿cuál es el primer número que lleva la letra M?", "options": ["Mil", "Un millón", "Cien", "Quinientos"] },
+    "back": {
+      "text": "Contando uno, dos, tres…, ¿cuál es el primer número que lleva la letra M?",
+      "options": [
+        "Mil",
+        "Un millón",
+        "Cien",
+        "Quinientos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Del uno al millón, ningún número se escribe con B.",
+      "lie": "Del uno al millón, ningún número se escribe con V."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -487,9 +1315,24 @@
     "key": "ingenio-ferreteria-misteriosa",
     "difficulty": 3,
     "text": "En la ferretería, el 8 cuesta 50 pesos, el 15 cuesta 100 y el 150 cuesta 150. ¿Qué están vendiendo?",
-    "options": ["Números para la puerta", "Tornillos por docena", "Metros de manguera", "Galones de pintura"],
+    "options": [
+      "Números para la puerta",
+      "Tornillos por docena",
+      "Metros de manguera",
+      "Galones de pintura"
+    ],
     "why": "Cobran 50 por cada cifra. Vivir en la casa 1000 sale caro.",
-    "back": { "text": "La pastelería cobra por el nombre escrito: «Ana» cuesta 30 pesos y «Luis», 40. ¿Cuánto cuesta «Guadalupe»?", "options": ["90 pesos", "50 pesos", "70 pesos", "100 pesos"] },
+    "back": {
+      "text": "La pastelería cobra por el nombre escrito: «Ana» cuesta 30 pesos y «Luis», 40. ¿Cuánto cuesta «Guadalupe»?",
+      "options": [
+        "90 pesos",
+        "50 pesos",
+        "70 pesos",
+        "100 pesos"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -498,9 +1341,24 @@
     "key": "ingenio-dos-barberos",
     "difficulty": 3,
     "text": "En el pueblo hay solo dos barberos. Uno lleva un corte perfecto; el otro, un desastre. ¿Con cuál te conviene ir?",
-    "options": ["Con el del desastre", "Con el del corte perfecto", "Con el que cobre menos", "Con el que hable menos"],
+    "options": [
+      "Con el del desastre",
+      "Con el del corte perfecto",
+      "Con el que cobre menos",
+      "Con el que hable menos"
+    ],
     "why": "Nadie se corta el pelo a sí mismo: ese corte perfecto lo hizo el del desastre.",
-    "back": { "text": "En la isla hay solo dos dentistas: uno tiene la sonrisa perfecta y el otro, los dientes fatales. ¿Con cuál vas?", "options": ["Con el de dientes fatales", "Con el de sonrisa perfecta", "Con el más joven", "Con el más caro"] },
+    "back": {
+      "text": "En la isla hay solo dos dentistas: uno tiene la sonrisa perfecta y el otro, los dientes fatales. ¿Con cuál vas?",
+      "options": [
+        "Con el de dientes fatales",
+        "Con el de sonrisa perfecta",
+        "Con el más joven",
+        "Con el más caro"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -509,10 +1367,23 @@
     "key": "ingenio-empanadas-a-perdida",
     "difficulty": 3,
     "text": "A don Luis cada empanada le cuesta 50 pesos y la vende en 40. Así se hizo millonario. ¿Cómo?",
-    "options": ["Antes era multimillonario", "Vendió muchísimas", "Nunca fiaba", "Trabajaba día y noche"],
+    "options": [
+      "Antes era multimillonario",
+      "Vendió muchísimas",
+      "Nunca fiaba",
+      "Trabajaba día y noche"
+    ],
     "why": "Perdía diez pesos en cada una, pero con mucho ánimo. Mientras más vendía, menos rico era.",
     "back": null,
-    "countries": ["AR", "CL", "CO", "VE", "DO"],
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "AR",
+      "CL",
+      "CO",
+      "VE",
+      "DO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -520,9 +1391,27 @@
     "key": "ingenio-primo-con-cien-mas",
     "difficulty": 3,
     "text": "Tú y tu primo tienen el mismo dinero. ¿Cuánto le das para que él tenga exactamente 100 pesos más que tú?",
-    "options": ["50 pesos", "100 pesos", "200 pesos", "25 pesos"],
+    "options": [
+      "50 pesos",
+      "100 pesos",
+      "200 pesos",
+      "25 pesos"
+    ],
     "why": "Salen 50 de tu bolsillo y entran al suyo: la diferencia ya es 100. Y no te los va a devolver.",
-    "back": { "text": "Ana y Luz tienen lo mismo. Ana le regala 20 pesos a Luz. ¿Cuánto más tiene Luz ahora?", "options": ["40 pesos", "20 pesos", "10 pesos", "60 pesos"] },
+    "back": {
+      "text": "Ana y Luz tienen lo mismo. Ana le regala 20 pesos a Luz. ¿Cuánto más tiene Luz ahora?",
+      "options": [
+        "40 pesos",
+        "20 pesos",
+        "10 pesos",
+        "60 pesos"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Si tú y tu primo tienen lo mismo y le das 50, te gana por 100.",
+      "lie": "Si tú y tu primo tienen lo mismo y le das 50, te gana por 50."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -531,43 +1420,122 @@
     "key": "ingenio-antiguo-higueron",
     "difficulty": 3,
     "text": "En Costa Rica te dan esta dirección: «Del antiguo higuerón, 150 metros al este». ¿Qué pasa con ese árbol?",
-    "options": ["Ya no existe", "Es de cemento", "Nunca existió", "Cambia de lugar"],
+    "options": [
+      "Ya no existe",
+      "Es de cemento",
+      "Nunca existió",
+      "Cambia de lugar"
+    ],
     "why": "El árbol se fue, pero la dirección se quedó: la usa hasta gente joven que nunca lo vio.",
     "back": null,
-    "countries": ["CR"],
-    "sources": ["https://www.nacion.com/revista-dominical/las-direcciones-inventadas-de-los-ticos/E6GNB5LUW5DVDF2N7DSA6UZCAA/story/", "https://qcostarica.com/how-do-you-find-your-way-around-with-street-names-or-numbered-addresses/"],
+    "trap": null,
+    "claim": {
+      "truth": "En Costa Rica dan direcciones con un árbol que ya no existe.",
+      "lie": "En Costa Rica dan direcciones con un volcán que ya no existe."
+    },
+    "countries": [
+      "CR"
+    ],
+    "sources": [
+      "https://www.nacion.com/revista-dominical/las-direcciones-inventadas-de-los-ticos/E6GNB5LUW5DVDF2N7DSA6UZCAA/story/",
+      "https://qcostarica.com/how-do-you-find-your-way-around-with-street-names-or-numbered-addresses/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-tomar-once",
     "difficulty": 3,
     "text": "En Chile te invitan a tomar once. ¿A qué hora llegas?",
-    "options": ["Al final de la tarde", "A las once de la mañana", "A las once de la noche", "A las doce en punto"],
+    "options": [
+      "Al final de la tarde",
+      "A las once de la mañana",
+      "A las once de la noche",
+      "A las doce en punto"
+    ],
     "why": "La once es la merienda: té, pan con palta y mucha conversación. Y no, nadie espera a que sean las once.",
-    "back": { "text": "¿Cómo le dicen en Chile a la merienda de la tarde, con té y pan?", "options": ["La once", "La siete", "La media tarde", "La tertulia"] },
-    "countries": ["CL"],
-    "sources": ["https://www.marcachile.cl/en/la-once-una-tradicional-comida-del-pueblo-chileno/", "https://acento.com.do/opinion/la-once-una-costumbre-chilena-8907436.html", "https://es.wikipedia.org/wiki/Merienda"],
+    "back": {
+      "text": "¿Cómo le dicen en Chile a la merienda de la tarde, con té y pan?",
+      "options": [
+        "La once",
+        "La siete",
+        "La media tarde",
+        "La tertulia"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En Chile, la once se toma al final de la tarde.",
+      "lie": "En Chile, la once se toma a las once de la mañana."
+    },
+    "countries": [
+      "CL"
+    ],
+    "sources": [
+      "https://www.marcachile.cl/en/la-once-una-tradicional-comida-del-pueblo-chileno/",
+      "https://acento.com.do/opinion/la-once-una-costumbre-chilena-8907436.html",
+      "https://es.wikipedia.org/wiki/Merienda"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-chisme-por-minuto",
     "difficulty": 4,
     "text": "Te enteras de un chisme. Cada minuto, todo el que lo sabe se lo cuenta a alguien nuevo. ¿Cuánto tarda en saberlo toda República Dominicana?",
-    "options": ["24 minutos", "10 horas", "3 días", "2 meses"],
+    "options": [
+      "24 minutos",
+      "10 horas",
+      "3 días",
+      "2 meses"
+    ],
     "why": "En 10 minutos lo saben mil; en 20, un millón, y en 24, el país entero. Con tu tía, quizá menos.",
-    "back": { "text": "Cada minuto, todo el que sabe un chisme se lo cuenta a alguien nuevo. ¿Cuánto tarda en saberlo el mundo entero?", "options": ["33 minutos", "33 horas", "33 días", "33 semanas"] },
-    "countries": ["DO"],
-    "sources": ["https://www.worldometers.info/es/poblacion-mundial/poblacion-republica-dominicana/", "https://en.wikipedia.org/wiki/World_population"],
+    "back": {
+      "text": "Cada minuto, todo el que sabe un chisme se lo cuenta a alguien nuevo. ¿Cuánto tarda en saberlo el mundo entero?",
+      "options": [
+        "33 minutos",
+        "33 horas",
+        "33 días",
+        "33 semanas"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.worldometers.info/es/poblacion-mundial/poblacion-republica-dominicana/",
+      "https://en.wikipedia.org/wiki/World_population"
+    ],
     "validUntil": "2030-06-30"
   },
   {
     "key": "ingenio-ficha-escondida",
     "difficulty": 3,
     "text": "Alguien esconde una ficha del dominó. Con las otras 27 armas una sola cadena, y las puntas quedan en 5 y 2. ¿Qué ficha falta?",
-    "options": ["La 5-2", "La 3-4", "La 6-6", "La 5-5"],
+    "options": [
+      "La 5-2",
+      "La 3-4",
+      "La 6-6",
+      "La 5-5"
+    ],
     "why": "Con las 28, la cadena siempre cierra en círculo: lo que falta es justo lo que une las puntas. Magia gratis para tu próxima mesa.",
-    "back": { "text": "Escondes la ficha 6-1 del dominó y con las otras 27 armas una sola cadena. ¿En qué números quedan las puntas?", "options": ["6 y 1", "5 y 2", "6 y 6", "3 y 4"] },
-    "countries": ["DO", "CU", "PR", "VE"],
+    "back": {
+      "text": "Escondes la ficha 6-1 del dominó y con las otras 27 armas una sola cadena. ¿En qué números quedan las puntas?",
+      "options": [
+        "6 y 1",
+        "5 y 2",
+        "6 y 6",
+        "3 y 4"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "DO",
+      "CU",
+      "PR",
+      "VE"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -575,9 +1543,27 @@
     "key": "ingenio-sube-veinte-baja-veinte",
     "difficulty": 4,
     "text": "El arroz sube 20 % y al mes siguiente baja 20 %. ¿Cómo queda el precio?",
-    "options": ["Más bajo que al principio", "Igual que al principio", "Más alto que al principio", "Un 40 % más alto"],
+    "options": [
+      "Más bajo que al principio",
+      "Igual que al principio",
+      "Más alto que al principio",
+      "Un 40 % más alto"
+    ],
     "why": "De 100 sube a 120, y el 20 % de 120 es 24: termina en 96. Bajó el arroz. Cuéntaselo a tu abuela, a ver si te cree.",
-    "back": { "text": "Te bajan el sueldo 10 % y al mes siguiente te lo suben 10 %. ¿Cómo quedas?", "options": ["Ganando menos que antes", "Ganando igual que antes", "Ganando más que antes", "Ganando 20 % más"] },
+    "back": {
+      "text": "Te bajan el sueldo 10 % y al mes siguiente te lo suben 10 %. ¿Cómo quedas?",
+      "options": [
+        "Ganando menos que antes",
+        "Ganando igual que antes",
+        "Ganando más que antes",
+        "Ganando 20 % más"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Si el arroz sube 20 % y luego baja 20 %, queda más barato.",
+      "lie": "Si el arroz sube 20 % y luego baja 20 %, queda igual."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -586,9 +1572,27 @@
     "key": "ingenio-fechas-gemelas",
     "difficulty": 3,
     "text": "¿Qué tienen en común el 4 de abril, el 6 de junio, el 8 de agosto, el 10 de octubre y el 12 de diciembre de cualquier año?",
-    "options": ["Mismo día de la semana", "Siempre hay luna llena", "Nunca caen domingo", "Son feriados en México"],
-    "why": "Si el 4 del 4 cae sábado, los otros cuatro también. Pasa todos los años: mira tu calendario.",
-    "back": { "text": "Si el 4 de abril cae sábado, ¿qué otra fecha de ese año cae sábado seguro?", "options": ["El 12 de diciembre", "El 25 de diciembre", "El 1 de mayo", "El 24 de junio"] },
+    "options": [
+      "Mismo día de la semana",
+      "Siempre hay luna llena",
+      "Nunca caen domingo",
+      "Son feriados en México"
+    ],
+    "why": "Si el 4 del 4 cae sábado, los demás también. Pasa todos los años: mira tu calendario.",
+    "back": {
+      "text": "Si el 4 de abril cae sábado, ¿qué otra fecha de ese año cae sábado seguro?",
+      "options": [
+        "El 12 de diciembre",
+        "El 25 de diciembre",
+        "El 1 de mayo",
+        "El 24 de junio"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El 4/4, el 6/6 y el 8/8 caen el mismo día de la semana.",
+      "lie": "El 5/5, el 6/6 y el 7/7 caen el mismo día de la semana."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -597,9 +1601,24 @@
     "key": "ingenio-ultimo-pastelito",
     "difficulty": 4,
     "text": "Alguien se comió el último pastelito. Ana: «Fue Beto». Beto: «Yo no fui». Caro: «Yo tampoco». Solo uno dice la verdad. ¿Quién fue?",
-    "options": ["Caro", "Ana", "Beto", "El perro"],
+    "options": [
+      "Caro",
+      "Ana",
+      "Beto",
+      "El perro"
+    ],
     "why": "Ana y Beto se contradicen, así que uno de los dos dice la verdad. Entonces miente Caro, y con la boca llena.",
-    "back": { "text": "Alguien se comió el flan. Ana: «Fue Beto». Beto: «Fue Caro». Caro: «Beto miente». Solo uno miente. ¿Quién fue?", "options": ["Beto", "Ana", "Caro", "El perro"] },
+    "back": {
+      "text": "Alguien se comió el flan. Ana: «Fue Beto». Beto: «Fue Caro». Caro: «Beto miente». Solo uno miente. ¿Quién fue?",
+      "options": [
+        "Beto",
+        "Ana",
+        "Caro",
+        "El perro"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -608,20 +1627,59 @@
     "key": "ingenio-mismo-cumpleanos",
     "difficulty": 4,
     "text": "En una fiesta hay 23 personas. ¿Qué tan probable es que dos cumplan años el mismo día?",
-    "options": ["Un 50 %", "Un 6 %", "Un 1 %", "Un 23 %"],
+    "options": [
+      "Un 50 %",
+      "Un 6 %",
+      "Un 1 %",
+      "Un 23 %"
+    ],
     "why": "Con 23 se forman 253 parejas. En el Mundial de 2014 pasó en 16 de las 32 selecciones, todas de 23 jugadores.",
-    "back": { "text": "¿Con cuántas personas en la fiesta es casi seguro, un 99 %, que dos cumplan años el mismo día?", "options": ["57", "183", "300", "365"] },
+    "back": {
+      "text": "¿Con cuántas personas en la fiesta es casi seguro, un 99 %, que dos cumplan años el mismo día?",
+      "options": [
+        "57",
+        "183",
+        "300",
+        "365"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Entre 23 personas hay 50 % de que dos cumplan el mismo día.",
+      "lie": "Entre 23 personas hay 6 % de que dos cumplan el mismo día."
+    },
     "countries": [],
-    "sources": ["https://tribune.com.pk/story/722866/the-birthday-paradox", "https://gigazine.net/gsc_news/en/20140617-birthday-paradox-world-cup"],
+    "sources": [
+      "https://tribune.com.pk/story/722866/the-birthday-paradox",
+      "https://gigazine.net/gsc_news/en/20140617-birthday-paradox-world-cup"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-mil-millones-de-segundos",
     "difficulty": 4,
     "text": "Un millón de segundos son casi 12 días. ¿Cuánto son mil millones de segundos?",
-    "options": ["Casi 32 años", "Casi 4 meses", "Casi 3 años", "Casi 100 años"],
+    "options": [
+      "Casi 32 años",
+      "Casi 4 meses",
+      "Casi 3 años",
+      "Casi 100 años"
+    ],
     "why": "Por eso un millonario y un milmillonario no viajan en el mismo vagón.",
-    "back": { "text": "¿A qué edad cumples mil millones de segundos de vida?", "options": ["A los 31 años", "A los 3 años", "A los 12 años", "A los 100 años"] },
+    "back": {
+      "text": "¿A qué edad cumples mil millones de segundos de vida?",
+      "options": [
+        "A los 31 años",
+        "A los 3 años",
+        "A los 12 años",
+        "A los 100 años"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Mil millones de segundos son casi 32 años.",
+      "lie": "Mil millones de segundos son casi 4 meses."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -630,10 +1688,34 @@
     "key": "ingenio-olla-de-sancocho",
     "difficulty": 5,
     "text": "Tu olla da sancocho para 12. Compras otra igualita, pero el doble de ancha y el doble de alta. ¿Para cuántos da?",
-    "options": ["96", "24", "48", "36"],
+    "options": [
+      "96",
+      "24",
+      "48",
+      "36"
+    ],
     "why": "Crece al doble a lo ancho, a lo largo y a lo alto: ocho ollas en una. Invita a la calle entera.",
-    "back": { "text": "Tu tanque de agua es redondo y dura un día. ¿Cuánto dura otro igual, pero el doble de ancho y el doble de alto?", "options": ["8 días", "2 días", "4 días", "6 días"] },
-    "countries": ["DO", "CO", "VE", "PA", "PR"],
+    "back": {
+      "text": "Tu tanque de agua es redondo y dura un día. ¿Cuánto dura otro igual, pero el doble de ancho y el doble de alto?",
+      "options": [
+        "8 días",
+        "2 días",
+        "4 días",
+        "6 días"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Una olla el doble de ancha y de alta rinde por ocho.",
+      "lie": "Una olla el doble de ancha y de alta rinde por dos."
+    },
+    "countries": [
+      "DO",
+      "CO",
+      "VE",
+      "PA",
+      "PR"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -641,10 +1723,28 @@
     "key": "ingenio-tres-arepas",
     "difficulty": 4,
     "text": "En tu budare caben 2 arepas y cada una se asa 5 minutos por lado. ¿Cuál es el menor tiempo para asar 3?",
-    "options": ["15 minutos", "20 minutos", "10 minutos", "30 minutos"],
+    "options": [
+      "15 minutos",
+      "20 minutos",
+      "10 minutos",
+      "30 minutos"
+    ],
     "why": "A los 5 minutos sacas una a medio asar y metes la tercera. El budare nunca queda con un hueco vacío.",
-    "back": { "text": "En el comal caben 4 tortillas y cada una va un minuto por lado. ¿Cuál es el menor tiempo para hacer 6?", "options": ["3 minutos", "4 minutos", "2 minutos", "6 minutos"] },
-    "countries": ["VE", "CO"],
+    "back": {
+      "text": "En el comal caben 4 tortillas y cada una va un minuto por lado. ¿Cuál es el menor tiempo para hacer 6?",
+      "options": [
+        "3 minutos",
+        "4 minutos",
+        "2 minutos",
+        "6 minutos"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
+    "countries": [
+      "VE",
+      "CO"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -652,9 +1752,27 @@
     "key": "ingenio-amigos-en-el-cine",
     "difficulty": 4,
     "text": "Diez amigos van al cine todas las noches, siempre a la misma fila, y nunca repiten el orden. ¿Cuándo se les acaban las combinaciones?",
-    "options": ["En casi 10,000 años", "En 100 noches", "En unos 3 años", "En 10 noches"],
-    "why": "Hay 3,628,800 maneras de sentarse. Si fueran cinco amigos, se acabarían en cuatro meses.",
-    "back": { "text": "Cinco amigos van al cine cada noche y se sientan en fila, siempre en un orden distinto. ¿Cuándo se les acaban los órdenes?", "options": ["En cuatro meses", "En cinco noches", "En 25 noches", "En diez años"] },
+    "options": [
+      "En casi 10,000 años",
+      "En 100 noches",
+      "En unos 3 años",
+      "En 10 noches"
+    ],
+    "why": "Son 3,628,800 maneras. A una por noche, no las acaban ni sus tataranietos. Cinco amigos, en cambio, en cuatro meses.",
+    "back": {
+      "text": "Cinco amigos van al cine cada noche y se sientan en fila, siempre en un orden distinto. ¿Cuándo se les acaban los órdenes?",
+      "options": [
+        "En cuatro meses",
+        "En cinco noches",
+        "En 25 noches",
+        "En diez años"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las maneras de sentar en fila a diez amigos son millones.",
+      "lie": "Las maneras de sentar en fila a diez amigos son cien."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -663,20 +1781,59 @@
     "key": "ingenio-onza-de-oro",
     "difficulty": 4,
     "text": "¿Qué pesa más: una onza de oro o una onza de plumas?",
-    "options": ["El oro, por casi 3 gramos", "Las plumas, por 3 gramos", "Pesan lo mismo", "El oro, el doble"],
-    "why": "Esta vez sí hay diferencia: el oro se pesa en onzas troy, de 31 gramos, y las plumas en la común, de 28.",
-    "back": { "text": "¿Cuál de estas parejas NO pesa lo mismo?", "options": ["Una onza de oro y una de plumas", "Un kilo de oro y uno de plumas", "Un gramo de oro y uno de plumas", "Cien gramos de oro y de plumas"] },
+    "options": [
+      "El oro, por casi 3 gramos",
+      "Las plumas, por 3 gramos",
+      "Pesan lo mismo",
+      "El oro, el doble"
+    ],
+    "why": "El oro se pesa en onzas troy, de 31 gramos; las plumas, en la común, de 28. Con los kilos no pasa: ahí empatan.",
+    "back": {
+      "text": "¿Cuál de estas parejas NO pesa lo mismo?",
+      "options": [
+        "Una onza de oro y una de plumas",
+        "Un kilo de oro y uno de plumas",
+        "Un gramo de oro y uno de plumas",
+        "Cien gramos de oro y de plumas"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "La onza con que se pesa el oro es mayor que la común.",
+      "lie": "La onza con que se pesa el oro es igual que la común."
+    },
     "countries": [],
-    "sources": ["https://www.perthmint.com/news/investor/investor-knowledge/troy-ounce-vs-ounce-whats-the-difference/", "https://stonexbullion.com/es/blog/cuantos-gramos-hay-en-una-onza-de-oro/"],
+    "sources": [
+      "https://www.perthmint.com/news/investor/investor-knowledge/troy-ounce-vs-ounce-whats-the-difference/",
+      "https://stonexbullion.com/es/blog/cuantos-gramos-hay-en-una-onza-de-oro/"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-una-pizza-grande",
     "difficulty": 4,
     "text": "Las cuatro ofertas cuestan lo mismo. ¿En cuál comes más pizza?",
-    "options": ["Una de 45 cm", "Dos de 30 cm", "Tres de 25 cm", "Cuatro de 20 cm"],
+    "options": [
+      "Una de 45 cm",
+      "Dos de 30 cm",
+      "Tres de 25 cm",
+      "Cuatro de 20 cm"
+    ],
     "why": "Al doble de ancho, cuatro veces más pizza. Por eso una grande le gana a un montón de chiquitas.",
-    "back": { "text": "¿Cuántas pizzas de 20 cm hacen falta para igualar una de 40 cm?", "options": ["4", "2", "3", "8"] },
+    "back": {
+      "text": "¿Cuántas pizzas de 20 cm hacen falta para igualar una de 40 cm?",
+      "options": [
+        "4",
+        "2",
+        "3",
+        "8"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Una pizza de 45 cm trae más que dos de 30.",
+      "lie": "Dos pizzas de 30 cm traen más que una de 45."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -685,9 +1842,24 @@
     "key": "ingenio-soga-de-la-tierra",
     "difficulty": 5,
     "text": "Una soga rodea la Tierra por el ecuador, pegada al suelo. Le añades 1 metro y la levantas parejo. ¿Qué es lo más grande que cabe debajo?",
-    "options": ["Una pelota de béisbol", "Una hormiga", "Una tarjeta", "Una persona de pie"],
+    "options": [
+      "Una pelota de béisbol",
+      "Una hormiga",
+      "Una tarjeta",
+      "Una persona de pie"
+    ],
     "why": "Se separa 16 centímetros en todo el planeta. Y si rodearas una naranja, también serían 16.",
-    "back": { "text": "Una soga rodea la Tierra por el ecuador. ¿Cuántos metros le añades para levantarla 1 metro en todas partes?", "options": ["Unos 6", "Unos 600", "Unos 6000", "Unos 40,000"] },
+    "back": {
+      "text": "Una soga rodea la Tierra por el ecuador. ¿Cuántos metros le añades para levantarla 1 metro en todas partes?",
+      "options": [
+        "Unos 6",
+        "Unos 600",
+        "Unos 6000",
+        "Unos 40,000"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -696,9 +1868,24 @@
     "key": "ingenio-sorteo-de-regalos",
     "difficulty": 5,
     "text": "Diez amigos sortean el intercambio de regalos con papelitos. ¿Qué tan probable es que alguien se saque a sí mismo?",
-    "options": ["Un 63 %", "Un 10 %", "Un 1 %", "Un 35 %"],
+    "options": [
+      "Un 63 %",
+      "Un 10 %",
+      "Un 1 %",
+      "Un 35 %"
+    ],
     "why": "Por eso hay que repetirlo tantas veces. Y lo más raro: con cien amigos sigue siendo 63 %.",
-    "back": { "text": "Entre 10 amigos hay 63 % de probabilidad de que alguien se saque a sí mismo en el sorteo. ¿Y entre 100?", "options": ["También 63 %", "Casi 100 %", "Un 10 %", "Un 6 %"] },
+    "back": {
+      "text": "Entre 10 amigos hay 63 % de probabilidad de que alguien se saque a sí mismo en el sorteo. ¿Y entre 100?",
+      "options": [
+        "También 63 %",
+        "Casi 100 %",
+        "Un 10 %",
+        "Un 6 %"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -707,9 +1894,27 @@
     "key": "ingenio-reloj-que-mas-acierta",
     "difficulty": 5,
     "text": "¿Cuál de estos relojes de agujas da la hora exacta más veces al día?",
-    "options": ["El que camina al revés", "El que está parado", "El que atrasa 1 minuto al día", "El que adelanta 1 minuto al día"],
+    "options": [
+      "El que camina al revés",
+      "El que está parado",
+      "El que atrasa 1 minuto al día",
+      "El que adelanta 1 minuto al día"
+    ],
     "why": "El parado acierta dos veces; el que va al revés se cruza con la hora buena cuatro. El que atrasa, una cada dos años.",
-    "back": { "text": "Un reloj de agujas se atrasa un minuto cada día. Hoy está en hora. ¿Cuándo vuelve a estarlo?", "options": ["En casi dos años", "En casi dos meses", "En casi dos semanas", "En un día"] },
+    "back": {
+      "text": "Un reloj de agujas se atrasa un minuto cada día. Hoy está en hora. ¿Cuándo vuelve a estarlo?",
+      "options": [
+        "En casi dos años",
+        "En casi dos meses",
+        "En casi dos semanas",
+        "En un día"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Un reloj que camina al revés acierta cuatro veces al día.",
+      "lie": "Un reloj que camina al revés acierta dos veces al día."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -718,9 +1923,24 @@
     "key": "ingenio-cien-sobres",
     "difficulty": 4,
     "text": "Escoges 1 de 100 sobres; solo uno tiene premio. El animador, que sabe cuál es, abre 98 vacíos. ¿Te conviene cambiar el tuyo por el que queda?",
-    "options": ["Sí: ganas 99 de cada 100", "Da igual: es 50 y 50", "No: el tuyo es mejor", "Sí, pero por muy poco"],
+    "options": [
+      "Sí: ganas 99 de cada 100",
+      "Da igual: es 50 y 50",
+      "No: el tuyo es mejor",
+      "Sí, pero por muy poco"
+    ],
     "why": "El tuyo sigue siendo uno de cien. El animador, sin querer, te señaló el bueno.",
-    "back": { "text": "Hay un carro detrás de una de 3 cortinas. Escoges una; el animador, que sabe, abre otra vacía. Si cambias, ¿cuántas veces ganas?", "options": ["2 de cada 3", "1 de cada 2", "1 de cada 3", "3 de cada 4"] },
+    "back": {
+      "text": "Hay un carro detrás de una de 3 cortinas. Escoges una; el animador, que sabe, abre otra vacía. Si cambias, ¿cuántas veces ganas?",
+      "options": [
+        "2 de cada 3",
+        "1 de cada 2",
+        "1 de cada 3",
+        "3 de cada 4"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -729,9 +1949,24 @@
     "key": "ingenio-bueno-ya-nos-vamos",
     "difficulty": 1,
     "text": "Empieza con un «bueno, ya nos vamos», sigue de pie en la puerta y dura una hora más. ¿Qué es?",
-    "options": ["La despedida", "La mudanza", "La siesta", "El recreo"],
+    "options": [
+      "La despedida",
+      "La mudanza",
+      "La siesta",
+      "El recreo"
+    ],
     "why": "Y falta la segunda parte: la que se hace por la ventanilla del carro, con el motor encendido.",
-    "back": { "text": "Tu mamá, parada en la puerta de tu tía, ya dijo tres veces «bueno, ya nos vamos». ¿Cuánto falta para irse?", "options": ["Como una hora", "Un minuto", "Dos minutos", "Nada: ya arrancó el carro"] },
+    "back": {
+      "text": "Tu mamá, parada en la puerta de tu tía, ya dijo tres veces «bueno, ya nos vamos». ¿Cuánto falta para irse?",
+      "options": [
+        "Como una hora",
+        "Un minuto",
+        "Dos minutos",
+        "Nada: ya arrancó el carro"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -740,20 +1975,62 @@
     "key": "ingenio-fiesta-con-vals",
     "difficulty": 1,
     "text": "Se planea un año entero, lleva vals, dura una noche y se termina de pagar tres años después. ¿Qué es?",
-    "options": ["La fiesta de quince", "El carnaval", "El bautizo", "La feria del pueblo"],
+    "options": [
+      "La fiesta de quince",
+      "El carnaval",
+      "El bautizo",
+      "La feria del pueblo"
+    ],
     "why": "Papá llora dos veces: en el vals y cuando llega la cuenta.",
-    "back": { "text": "¿En qué fiesta llora papá dos veces, primero en el vals y después con la cuenta?", "options": ["La de los quince años", "La de fin de curso", "La de la oficina", "La de carnaval"] },
-    "countries": ["MX", "CU", "DO", "GT", "SV", "CO", "EC", "PE"],
-    "sources": ["https://es.wikipedia.org/wiki/Fiesta_de_quince_a%C3%B1os", "https://www.mexicodesconocido.com.mx/quinceanera-o-xv-anos-fiesta.html"],
+    "back": {
+      "text": "¿En qué fiesta llora papá dos veces, primero en el vals y después con la cuenta?",
+      "options": [
+        "La de los quince años",
+        "La de fin de curso",
+        "La de la oficina",
+        "La de carnaval"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "MX",
+      "CU",
+      "DO",
+      "GT",
+      "SV",
+      "CO",
+      "EC",
+      "PE"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Fiesta_de_quince_a%C3%B1os",
+      "https://www.mexicodesconocido.com.mx/quinceanera-o-xv-anos-fiesta.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-ropa-sin-casa",
     "difficulty": 1,
     "text": "No está tan sucia como para lavarla ni tan limpia como para guardarla. ¿Dónde vive esa ropa?",
-    "options": ["En una silla", "En la lavadora", "En el armario", "En el tendedero"],
+    "options": [
+      "En una silla",
+      "En la lavadora",
+      "En el armario",
+      "En el tendedero"
+    ],
     "why": "En esa silla no se ha sentado nadie en años.",
-    "back": { "text": "En tu cuarto hay una silla en la que nadie se sienta. ¿Qué tiene encima?", "options": ["Ropa", "Una planta", "Los platos", "Una lámpara"] },
+    "back": {
+      "text": "En tu cuarto hay una silla en la que nadie se sienta. ¿Qué tiene encima?",
+      "options": [
+        "Ropa",
+        "Una planta",
+        "Los platos",
+        "Una lámpara"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -762,9 +2039,24 @@
     "key": "ingenio-esperando-la-visita",
     "difficulty": 1,
     "text": "Lleva treinta años en la vitrina de tu abuela, esperando una visita importante que nunca llega. ¿Qué es?",
-    "options": ["La vajilla buena", "La foto de la boda", "El reloj de cuerda", "La muñeca de trapo"],
+    "options": [
+      "La vajilla buena",
+      "La foto de la boda",
+      "El reloj de cuerda",
+      "La muñeca de trapo"
+    ],
     "why": "«Es para cuando venga visita», dice. Y la familia, en platos de plástico.",
-    "back": { "text": "Tu abuela sirve la comida en los platos de la vitrina. ¿Qué acaba de pasar?", "options": ["Llegó una visita importante", "Se fue la luz", "Es un lunes cualquiera", "Ya no quedaba jabón"] },
+    "back": {
+      "text": "Tu abuela sirve la comida en los platos de la vitrina. ¿Qué acaba de pasar?",
+      "options": [
+        "Llegó una visita importante",
+        "Se fue la luz",
+        "Es un lunes cualquiera",
+        "Ya no quedaba jabón"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -773,10 +2065,37 @@
     "key": "ingenio-nombre-completo",
     "difficulty": 1,
     "text": "Tu mamá te llama por tu nombre completo, con los dos apellidos. ¿Qué pasó?",
-    "options": ["Estás en problemas", "Ya está la comida", "Te llegó un paquete", "Te extraña mucho"],
+    "options": [
+      "Estás en problemas",
+      "Ya está la comida",
+      "Te llegó un paquete",
+      "Te extraña mucho"
+    ],
     "why": "Con apodo es cariño. Con nombre, un aviso. Con los dos apellidos, ya es tarde para correr.",
-    "back": { "text": "«¡Juan Carlos Pérez Gómez, venga acá ahora mismo!», grita tu mamá desde la cocina. ¿Qué viene después?", "options": ["Un regaño", "Un regalo", "Un abrazo", "El postre"] },
-    "countries": ["MX", "CO", "VE", "DO", "PE", "EC", "CU", "PR", "GT", "CR", "CL"],
+    "back": {
+      "text": "«¡Juan Carlos Pérez Gómez, venga acá ahora mismo!», grita tu mamá desde la cocina. ¿Qué viene después?",
+      "options": [
+        "Un regaño",
+        "Un regalo",
+        "Un abrazo",
+        "El postre"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "MX",
+      "CO",
+      "VE",
+      "DO",
+      "PE",
+      "EC",
+      "CU",
+      "PR",
+      "GT",
+      "CR",
+      "CL"
+    ],
     "sources": [],
     "validUntil": null
   },
@@ -784,9 +2103,24 @@
     "key": "ingenio-mama-lo-encuentra",
     "difficulty": 1,
     "text": "Llevas media hora buscando algo en tu cuarto. Entra tu mamá. ¿Cuánto tarda en encontrarlo?",
-    "options": ["Tres segundos", "Otra media hora", "Una hora", "Dos días"],
+    "options": [
+      "Tres segundos",
+      "Otra media hora",
+      "Una hora",
+      "Dos días"
+    ],
     "why": "Estaba donde ella dijo. Donde tú ya habías mirado tres veces.",
-    "back": { "text": "No tiene pantalla ni internet, y halla en tres segundos lo que tú llevas una hora buscando en tu cuarto. ¿Qué buscador es?", "options": ["Tu mamá", "Tu gato", "Una lupa", "Un mapa"] },
+    "back": {
+      "text": "No tiene pantalla ni internet, y halla en tres segundos lo que tú llevas una hora buscando en tu cuarto. ¿Qué buscador es?",
+      "options": [
+        "Tu mamá",
+        "Tu gato",
+        "Una lupa",
+        "Un mapa"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -795,9 +2129,24 @@
     "key": "ingenio-ya-voy-llegando",
     "difficulty": 1,
     "text": "Quedaron a las siete. A las siete y veinte, tu amigo escribe: «Ya voy llegando». ¿Dónde está?",
-    "options": ["Saliendo de la ducha", "En la esquina", "En el ascensor", "Tocando el timbre"],
+    "options": [
+      "Saliendo de la ducha",
+      "En la esquina",
+      "En el ascensor",
+      "Tocando el timbre"
+    ],
     "why": "«Voy llegando» quiere decir que ya encontró un zapato. El otro le toma diez minutos más.",
-    "back": { "text": "«Estoy a cinco minutos», jura tu amigo. ¿Qué está haciendo de verdad?", "options": ["Buscando qué ponerse", "Estacionando el carro", "Subiendo en el ascensor", "Cruzando tu calle"] },
+    "back": {
+      "text": "«Estoy a cinco minutos», jura tu amigo. ¿Qué está haciendo de verdad?",
+      "options": [
+        "Buscando qué ponerse",
+        "Estacionando el carro",
+        "Subiendo en el ascensor",
+        "Cruzando tu calle"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -806,9 +2155,24 @@
     "key": "ingenio-llega-a-la-mesa",
     "difficulty": 1,
     "text": "Llega a la mesa del restaurante y, de pronto, tu primo tiene que ir al baño. ¿Qué llegó?",
-    "options": ["La cuenta", "La sopa", "El pan", "El postre"],
+    "options": [
+      "La cuenta",
+      "La sopa",
+      "El pan",
+      "El postre"
+    ],
     "why": "Regresa justo cuando ya está pagada. En toda familia hay uno; si no sabes quién es, eres tú.",
-    "back": { "text": "En el restaurante, todos miran al techo y el más distraído termina pagándola. ¿Qué es?", "options": ["La cuenta", "La servilleta", "La silla", "La música"] },
+    "back": {
+      "text": "En el restaurante, todos miran al techo y el más distraído termina pagándola. ¿Qué es?",
+      "options": [
+        "La cuenta",
+        "La servilleta",
+        "La silla",
+        "La música"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -817,9 +2181,24 @@
     "key": "ingenio-nadie-encuentra-el-suyo",
     "difficulty": 1,
     "text": "En la casa hay cinco, nadie encuentra el suyo y todos usan el tuyo. ¿Qué es?",
-    "options": ["El cargador", "El cepillo de dientes", "La almohada", "El espejo"],
+    "options": [
+      "El cargador",
+      "El cepillo de dientes",
+      "La almohada",
+      "El espejo"
+    ],
     "why": "Vuelve un mes después y solo carga si lo doblas. «Así estaba», te dicen.",
-    "back": { "text": "Lo prestaste un ratito. Volvió un mes después, y ahora solo funciona si lo doblas. ¿Qué es?", "options": ["El cargador", "El paraguas", "El martillo", "El peine"] },
+    "back": {
+      "text": "Lo prestaste un ratito. Volvió un mes después, y ahora solo funciona si lo doblas. ¿Qué es?",
+      "options": [
+        "El cargador",
+        "El paraguas",
+        "El martillo",
+        "El peine"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -828,9 +2207,24 @@
     "key": "ingenio-llaves-perdidas",
     "difficulty": 1,
     "text": "Las llaves perdidas siempre aparecen en el mismo sitio. ¿Cuál es?",
-    "options": ["El último donde buscas", "El primero donde buscas", "Debajo de la cama", "El bolsillo del pantalón"],
+    "options": [
+      "El último donde buscas",
+      "El primero donde buscas",
+      "Debajo de la cama",
+      "El bolsillo del pantalón"
+    ],
     "why": "Claro: después de encontrarlas, nadie sigue buscando.",
-    "back": { "text": "¿Por qué lo que se pierde siempre aparece en el último lugar donde lo buscas?", "options": ["Porque ahí dejas de buscar", "Porque alguien lo mueve", "Porque se esconde", "Por pura mala suerte"] },
+    "back": {
+      "text": "¿Por qué lo que se pierde siempre aparece en el último lugar donde lo buscas?",
+      "options": [
+        "Porque ahí dejas de buscar",
+        "Porque alguien lo mueve",
+        "Porque se esconde",
+        "Por pura mala suerte"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -839,42 +2233,129 @@
     "key": "ingenio-silbido-de-noche",
     "difficulty": 2,
     "text": "De noche, en una calle de Ciudad de México, suena un larguísimo silbido de vapor. No hay trenes cerca. ¿Qué viene?",
-    "options": ["El carrito de los camotes", "Una olla de presión gigante", "El último metro", "Un barco"],
-    "why": "Es un horno con ruedas que silba al soltar el vapor. Se le antoja hasta a quien ya cenó.",
-    "back": { "text": "Es un horno con ruedas que silba de noche por las calles de Ciudad de México, y todos salen con hambre. ¿Qué vende?", "options": ["Camotes", "Helados", "Periódicos", "Globos"] },
-    "countries": ["MX"],
-    "sources": ["https://www.mexicodesconocido.com.mx/el-carrito-de-los-camotes-un-silbido-caracteristico-en-las-calles-de-mexico.html", "https://www.timeoutmexico.mx/ciudad-de-mexico/que-hacer/10-sonidos-emblematicos-de-la-cdmx"],
+    "options": [
+      "El carrito de los camotes",
+      "Una olla de presión gigante",
+      "El último metro",
+      "Un barco"
+    ],
+    "why": "Es un horno con ruedas que pasa de noche. Se le antoja hasta a quien ya cenó.",
+    "back": {
+      "text": "Es un horno con ruedas que silba de noche por las calles de Ciudad de México, y todos salen con hambre. ¿Qué vende?",
+      "options": [
+        "Camotes",
+        "Helados",
+        "Periódicos",
+        "Globos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En México, el carrito de los camotes silba con vapor.",
+      "lie": "En México, el carrito de los camotes silba con una flauta."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.mexicodesconocido.com.mx/el-carrito-de-los-camotes-un-silbido-caracteristico-en-las-calles-de-mexico.html",
+      "https://www.timeoutmexico.mx/ciudad-de-mexico/que-hacer/10-sonidos-emblematicos-de-la-cdmx"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-parranda-de-madrugada",
     "difficulty": 2,
     "text": "Te despiertan de madrugada con panderetas en la puerta y, en vez de quejarte, les das de comer. ¿Qué es?",
-    "options": ["Una parranda navideña", "Una mudanza", "Una protesta", "Una carrera de bicicletas"],
+    "options": [
+      "Una parranda navideña",
+      "Una mudanza",
+      "Una protesta",
+      "Una carrera de bicicletas"
+    ],
     "why": "En Puerto Rico también le dicen trulla o asalto. Y cuando se van, te vas con ellos… a despertar al vecino.",
-    "back": { "text": "Una parranda de Puerto Rico despierta casa por casa. ¿Cómo es que al final son tantos?", "options": ["Se les unen los despertados", "Contratan más músicos", "Venden boletos", "Cada uno trae a su jefe"] },
-    "countries": ["PR"],
-    "sources": ["https://en.wikipedia.org/wiki/Parranda", "https://welcome.topuertorico.org/culture/christmas.shtml"],
+    "back": {
+      "text": "Una parranda de Puerto Rico despierta casa por casa. ¿Cómo es que al final son tantos?",
+      "options": [
+        "Se les unen los despertados",
+        "Contratan más músicos",
+        "Venden boletos",
+        "Cada uno trae a su jefe"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Puerto Rico, la parranda navideña te saca de la cama.",
+      "lie": "En Puerto Rico, la parranda navideña te manda a la cama."
+    },
+    "countries": [
+      "PR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Parranda",
+      "https://welcome.topuertorico.org/culture/christmas.shtml"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-cola-sin-cola",
     "difficulty": 2,
     "text": "En Cuba puedes hacer cola sin ponerte en fila: esperas a la sombra, donde quieras. ¿Qué tienes que preguntar al llegar?",
-    "options": ["«¿Quién es el último?»", "«¿Quién es el primero?»", "«¿Cuánto falta?»", "«¿Dónde me paro?»"],
+    "options": [
+      "«¿Quién es el último?»",
+      "«¿Quién es el primero?»",
+      "«¿Cuánto falta?»",
+      "«¿Dónde me paro?»"
+    ],
     "why": "Memorizas esa cara y te sientas. Cuando le toque a ella, después vas tú. La fila existe, pero nadie la ve.",
-    "back": { "text": "En una cola de Cuba preguntas: «¿Quién es el último?», y un señor levanta la mano. ¿Quién es el último ahora?", "options": ["Tú", "El señor", "El que está en la puerta", "El primero que llegó"] },
-    "countries": ["CU"],
-    "sources": ["https://cubanews.de/cuban-speciality-the-queuing/amp", "https://oncubanews.com/tendencias/curiosidades/el-ultimo"],
+    "back": {
+      "text": "En una cola de Cuba preguntas: «¿Quién es el último?», y un señor levanta la mano. ¿Quién es el último ahora?",
+      "options": [
+        "Tú",
+        "El señor",
+        "El que está en la puerta",
+        "El primero que llegó"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Cuba, al llegar a la cola preguntas por el último.",
+      "lie": "En Cuba, al llegar a la cola preguntas por el primero."
+    },
+    "countries": [
+      "CU"
+    ],
+    "sources": [
+      "https://cubanews.de/cuban-speciality-the-queuing/amp",
+      "https://oncubanews.com/tendencias/curiosidades/el-ultimo"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-dia-sin-ese",
     "difficulty": 2,
     "text": "Seis días de la semana llevan la letra S. ¿Cuál no?",
-    "options": ["Domingo", "Sábado", "Jueves", "Martes"],
-    "why": "Es el día de descanso, y descansa hasta de la ese.",
-    "back": { "text": "Cinco días de la semana llevan la letra E. ¿Cuáles no?", "options": ["Sábado y domingo", "Lunes y martes", "Jueves y viernes", "Martes y jueves"] },
+    "options": [
+      "Domingo",
+      "Sábado",
+      "Jueves",
+      "Martes"
+    ],
+    "why": "El domingo es de descanso, y descansa hasta de la ese.",
+    "back": {
+      "text": "Cinco días de la semana llevan la letra E. ¿Cuáles no?",
+      "options": [
+        "Sábado y domingo",
+        "Lunes y martes",
+        "Jueves y viernes",
+        "Martes y jueves"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Hay un día de la semana que se escribe sin ese.",
+      "lie": "Hay dos días de la semana que se escriben sin ese."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -883,31 +2364,93 @@
     "key": "ingenio-segundo-carro",
     "difficulty": 3,
     "text": "Un vecino de Bogotá compró otro carro, y lo que más miró fue el último número de la placa. ¿Para qué?",
-    "options": ["Para salir todos los días", "Para que le dé suerte", "Para no confundirlos", "Para venderlo más caro"],
-    "why": "Con el pico y placa, según ese número, hay días en que tu carro no puede salir. Cuando uno descansa, trabaja el otro.",
-    "back": { "text": "Tu carro está sano y con gasolina, y tú tienes licencia. Pero estás en Bogotá y hoy no puede salir. ¿Por qué?", "options": ["Por el pico y placa", "Por mala suerte", "Porque es martes 13", "Porque va a llover"] },
-    "countries": ["CO", "EC"],
-    "sources": ["https://en.wikipedia.org/wiki/Pico_y_placa", "https://bogota.gov.co/mi-ciudad/movilidad/el-horario-de-pico-y-placa-en-bogota-depende-del-tipo-de-vehiculo"],
+    "options": [
+      "Para salir todos los días",
+      "Para que le dé suerte",
+      "Para no confundirlos",
+      "Para venderlo más caro"
+    ],
+    "why": "Es el pico y placa: según el último número, hay días en que tu carro no sale. Por eso hay quien tiene dos y los turna.",
+    "back": {
+      "text": "Tu carro está sano y con gasolina, y tú tienes licencia. Pero estás en Bogotá y hoy no puede salir. ¿Por qué?",
+      "options": [
+        "Por el pico y placa",
+        "Por mala suerte",
+        "Porque es martes 13",
+        "Porque va a llover"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Bogotá, la placa decide qué días sale tu carro.",
+      "lie": "En Bogotá, el color decide qué días sale tu carro."
+    },
+    "countries": [
+      "CO",
+      "EC"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pico_y_placa",
+      "https://bogota.gov.co/mi-ciudad/movilidad/el-horario-de-pico-y-placa-en-bogota-depende-del-tipo-de-vehiculo"
+    ],
     "validUntil": "2028-12-31"
   },
   {
     "key": "ingenio-reloj-de-la-paz",
     "difficulty": 3,
     "text": "Entre 2014 y 2025, el reloj del Congreso de Bolivia caminó hacia la izquierda, y aun así se leía bien la hora. ¿Cómo?",
-    "options": ["Tenía los números al revés", "Se miraba en un espejo", "Lo corregían cada mañana", "Lo cuidaba un suizo"],
+    "options": [
+      "Tenía los números al revés",
+      "Se miraba en un espejo",
+      "Lo corregían cada mañana",
+      "Lo cuidaba un suizo"
+    ],
     "why": "Manecillas al revés y números al revés: una cosa arregla la otra. El único perdido era el turista.",
-    "back": { "text": "Un reloj de pared camina hacia la izquierda y da bien la hora. ¿Qué más tiene al revés?", "options": ["Los números", "La pila", "El vidrio", "El clavo"] },
-    "countries": ["BO"],
-    "sources": ["https://www.swissinfo.ch/spa/reloj-del-legislativo-de-bolivia-deja-de-marcar-al-rev%C3%A9s-y-vuelve-al-sentido-convencional/90293799", "https://cooperativa.cl/noticias/mundo/bolivia/un-reloj-al-reves-el-nuevo-simbolo-politico-de-boli/2014-06-25/100116.html"],
+    "back": {
+      "text": "Un reloj de pared camina hacia la izquierda y da bien la hora. ¿Qué más tiene al revés?",
+      "options": [
+        "Los números",
+        "La pila",
+        "El vidrio",
+        "El clavo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En La Paz hubo un reloj oficial que caminaba al revés.",
+      "lie": "En Lima hubo un reloj oficial que caminaba al revés."
+    },
+    "countries": [
+      "BO"
+    ],
+    "sources": [
+      "https://www.swissinfo.ch/spa/reloj-del-legislativo-de-bolivia-deja-de-marcar-al-rev%C3%A9s-y-vuelve-al-sentido-convencional/90293799",
+      "https://cooperativa.cl/noticias/mundo/bolivia/un-reloj-al-reves-el-nuevo-simbolo-politico-de-boli/2014-06-25/100116.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-platos-del-fregadero",
     "difficulty": 2,
     "text": "Los platos sucios se duplican cada día. El sábado llenaron el fregadero. ¿Qué día estaba por la mitad?",
-    "options": ["El viernes", "El miércoles", "El jueves", "El martes"],
+    "options": [
+      "El viernes",
+      "El miércoles",
+      "El jueves",
+      "El martes"
+    ],
     "why": "Y el viernes todavía decían: «Tranquilos, queda espacio; los lavamos mañana».",
-    "back": { "text": "El grupo de la familia duplica sus mensajes cada hora. A las 10 ya van 800. ¿A qué hora iban 400?", "options": ["A las 9", "A las 5", "A las 8", "A las 7"] },
+    "back": {
+      "text": "El grupo de la familia duplica sus mensajes cada hora. A las 10 ya van 800. ¿A qué hora iban 400?",
+      "options": [
+        "A las 9",
+        "A las 5",
+        "A las 8",
+        "A las 7"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -916,20 +2459,59 @@
     "key": "ingenio-dado-boca-abajo",
     "difficulty": 3,
     "text": "Tiras un dado y sale un 2. Sin tocarlo, ¿qué número quedó contra la mesa?",
-    "options": ["5", "4", "6", "1"],
-    "why": "En un dado normal, las caras opuestas siempre suman siete. Haz el truco en la mesa y no expliques nada.",
-    "back": { "text": "Dos dados muestran un 3 y un 4. Sin tocarlos, ¿cuánto suman las dos caras que quedaron contra la mesa?", "options": ["7", "6", "8", "14"] },
+    "options": [
+      "5",
+      "4",
+      "6",
+      "1"
+    ],
+    "why": "Las caras opuestas de un dado normal siempre suman siete. Haz el truco en la mesa y no expliques nada.",
+    "back": {
+      "text": "Dos dados muestran un 3 y un 4. Sin tocarlos, ¿cuánto suman las dos caras que quedaron contra la mesa?",
+      "options": [
+        "7",
+        "6",
+        "8",
+        "14"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En un dado normal, detrás del 2 está el 5.",
+      "lie": "En un dado normal, detrás del 2 está el 4."
+    },
     "countries": [],
-    "sources": ["https://es.wikipedia.org/wiki/Dado", "https://mathworld.wolfram.com/Dice.html"],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Dado",
+      "https://mathworld.wolfram.com/Dice.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ingenio-mas-arroz-o-rebaja",
     "difficulty": 4,
     "text": "El mismo arroz: un paquete trae «25 % más gratis» y otro tiene «20 % de rebaja». ¿En cuál sale más barato el kilo?",
-    "options": ["Sale exactamente igual", "En el de 25 % más", "En el de 20 % de rebaja", "En uno sin oferta"],
+    "options": [
+      "Sale exactamente igual",
+      "En el de 25 % más",
+      "En el de 20 % de rebaja",
+      "En uno sin oferta"
+    ],
     "why": "Cinco kilos por el precio de cuatro es, justo, una rebaja del 20 %. Pero en el letrero el 25 se ve más gordo.",
-    "back": { "text": "¿Qué rebaja es igual de buena que «50 % más gratis»?", "options": ["Una de 33 %", "Una de 50 %", "Una de 25 %", "Una de 66 %"] },
+    "back": {
+      "text": "¿Qué rebaja es igual de buena que «50 % más gratis»?",
+      "options": [
+        "Una de 33 %",
+        "Una de 50 %",
+        "Una de 25 %",
+        "Una de 66 %"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "El kilo sale igual con 25 % más gratis que con 20 % de rebaja.",
+      "lie": "El kilo sale mejor con 25 % más gratis que con 20 % de rebaja."
+    },
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -938,9 +2520,24 @@
     "key": "ingenio-caldo-que-hierve",
     "difficulty": 5,
     "text": "Tienes 10 kilos de caldo y el 99 % es agua. Hierve hasta que el agua es el 98 %. ¿Cuánto caldo queda?",
-    "options": ["5 kilos", "9 kilos y 900 gramos", "9 kilos", "8 kilos"],
+    "options": [
+      "5 kilos",
+      "9 kilos y 900 gramos",
+      "9 kilos",
+      "8 kilos"
+    ],
     "why": "Lo que no es agua pasó de 1 % a 2 % sin crecer: el caldo tuvo que bajar a la mitad. Por eso sabe tanto.",
-    "back": { "text": "Tienes 8 kilos de sopa y el 90 % es agua. Hierve hasta que el agua es el 80 %. ¿Cuánta sopa queda?", "options": ["4 kilos", "7 kilos", "6 kilos", "2 kilos"] },
+    "back": {
+      "text": "Tienes 8 kilos de sopa y el 90 % es agua. Hierve hasta que el agua es el 80 %. ¿Cuánta sopa queda?",
+      "options": [
+        "4 kilos",
+        "7 kilos",
+        "6 kilos",
+        "2 kilos"
+      ]
+    },
+    "trap": "trick",
+    "claim": null,
     "countries": [],
     "sources": [],
     "validUntil": null
@@ -949,11 +2546,123 @@
     "key": "ingenio-primo-de-fin-de-anio",
     "difficulty": 5,
     "text": "Anteayer tu primo tenía 17 años y el año que viene cumple 20. ¿Qué día es hoy?",
-    "options": ["1 de enero", "31 de diciembre", "30 de diciembre", "29 de febrero"],
+    "options": [
+      "1 de enero",
+      "31 de diciembre",
+      "30 de diciembre",
+      "29 de febrero"
+    ],
     "why": "Cumple el 31 de diciembre: ayer hizo 18, este año hace 19 y el que viene, 20. Crecen rapidísimo.",
-    "back": { "text": "Tu prima nació un 31 de diciembre. Anteayer tenía 29 y hoy es 1 de enero. ¿Cuántos cumple este año?", "options": ["31", "30", "29", "32"] },
+    "back": {
+      "text": "Tu prima nació un 31 de diciembre. Anteayer tenía 29 y hoy es 1 de enero. ¿Cuántos cumple este año?",
+      "options": [
+        "31",
+        "30",
+        "29",
+        "32"
+      ]
+    },
+    "trap": null,
+    "claim": null,
     "countries": [],
     "sources": [],
+    "validUntil": null
+  },
+  {
+    "key": "ingenio-numero-atrasado",
+    "difficulty": 3,
+    "text": "El 27 lleva un mes sin salir en la lotería, y tu tío dice que ya le toca. ¿Qué tan probable es que salga hoy?",
+    "options": [
+      "Como cualquier otro",
+      "Más que los otros",
+      "Menos que los otros",
+      "El doble que los otros"
+    ],
+    "why": "Las bolitas no saben qué salió ayer. El único que lleva la cuenta es tu tío.",
+    "back": {
+      "text": "Tiras una moneda y sale cara cinco veces seguidas. ¿Qué es más probable ahora?",
+      "options": [
+        "Cara y cruz, lo mismo",
+        "Cruz, que ya le toca",
+        "Cara, que viene en racha",
+        "Que caiga de canto"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En la lotería, el número atrasado sale como cualquier otro.",
+      "lie": "En la lotería, el número atrasado sale más que los otros."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.ucm.es/otri/noticias-matematico-loteria-ucm",
+      "https://en.wikipedia.org/wiki/Gambler%27s_fallacy"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ingenio-papel-doblado",
+    "difficulty": 4,
+    "text": "Dicen que nadie puede doblar un papel a la mitad más de 7 u 8 veces. ¿Cuál es el récord Guinness?",
+    "options": [
+      "12 veces",
+      "8 veces",
+      "9 veces",
+      "42 veces"
+    ],
+    "why": "Lo logró una estudiante con 1.2 kilómetros de papel higiénico. En su casa, seguro, todavía lo están buscando.",
+    "back": {
+      "text": "¿Con qué papel logró una estudiante el récord de 12 dobleces a la mitad?",
+      "options": [
+        "Con papel higiénico",
+        "Con papel periódico",
+        "Con papel de regalo",
+        "Con papel de arroz"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El récord Guinness de doblar papel a la mitad es de 12 veces.",
+      "lie": "El récord Guinness de doblar papel a la mitad es de 8 veces."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.guinnessworldrecords.com/world-records/494571-most-times-to-fold-a-piece-of-paper",
+      "https://mathworld.wolfram.com/Folding.html",
+      "https://en.wikipedia.org/wiki/Britney_Gallivan"
+    ],
+    "validUntil": "2028-12-31"
+  },
+  {
+    "key": "ingenio-siglo-adelantado",
+    "difficulty": 4,
+    "text": "Tu prima nació en mayo de 2000. ¿En qué siglo nació?",
+    "options": [
+      "En el XX",
+      "En el XXI",
+      "En el XIX",
+      "En el XXII"
+    ],
+    "why": "No hubo año cero: se empezó a contar en el 1, y cada siglo termina en 00. La gran fiesta de 2000 se hizo con un año de adelanto. ¡Que la repitan!",
+    "back": {
+      "text": "¿Por qué el siglo XXI empezó en 2001 y no en 2000?",
+      "options": [
+        "No hubo año cero",
+        "El 2000 fue bisiesto",
+        "Cambiaron el calendario",
+        "Se perdió un año"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El siglo XXI empezó en el año 2001.",
+      "lie": "El siglo XXI empezó en el año 2000."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.timeanddate.com/counters/mil2000.html",
+      "https://en.wikipedia.org/wiki/21st_century"
+    ],
     "validUntil": null
   }
 ]

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chain, missing, openYard, perfectRun, shunt, standing, starsFor, take } from '../js/core/yard.js';
+import { chain, coalAtBest, missing, openYard, perfectRun, shunt, standing, starsFor, take } from '../js/core/yard.js';
 
 const yard = (over = {}) => openYard({ lanes: ['M M M S', 'S D S', 'W M D'], coal: 7, spare: 2, need: { musica: 3, any: 2 }, ...over });
 const fronts = (state) => state.lanes.map((lane) => lane[0]?.topic);
@@ -117,4 +117,18 @@ test('playing never changes the state it was given', () => {
 test('a flawless run uses gold when it can', () => {
   assert.equal(perfectRun({ lanes: ['M M S', 'M S', 'S'], spare: 0, need: { musica: 3, any: 2 } }), 5);
   assert.equal(perfectRun({ lanes: ['D2 D', 'S S', 'W W'], spare: 0, need: { deporte: 3 } }), 2);
+});
+
+test('the coal at best counts doubles, chests and the coal of the gold, and only what is in sight', () => {
+  const left = (over) => coalAtBest(yard(over));
+  assert.equal(left({ lanes: ['S', 'M', 'W'], need: { any: 3 }, coal: 3 }), 0);
+  assert.equal(left({ lanes: ['S', 'M', 'W'], need: { any: 3 }, coal: 4 }), 1);
+  assert.equal(left({ lanes: ['S2', 'M', 'W'], need: { any: 3 }, coal: 3 }), 1, 'a double is two');
+  assert.equal(left({ lanes: ['S S S', 'M', 'W'], need: { any: 3 }, coal: 3 }), 1, 'the gold gives one back');
+  assert.equal(left({ lanes: ['D Wg', 'M', 'S'], need: { mundo: 1, chest: 1 }, coal: 2 }), 0, 'the chest rides in what is asked for');
+  assert.equal(left({ lanes: ['S S S W', 'M', 'D'], need: { mundo: 1 }, coal: 9 }), null, 'the fourth wagon cannot be seen');
+  assert.equal(left({ lanes: ['S', 'M', 'W'], need: { any: 3 }, coal: 2 }), null);
+  const missed = take(yard({ lanes: ['S2 M W', 'D', 'P'], need: { any: 4 }, coal: 4 }), 0, false);
+  assert.equal(coalAtBest(missed), 0, 'the double that was missed comes back in time');
+  assert.equal(coalAtBest({ ...missed, away: [] }), null);
 });

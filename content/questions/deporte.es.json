@@ -19,6 +19,11 @@
         "Albert Pujols"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Fernando Tatis padre dio dos grand slams en una misma entrada.",
+      "lie": "Fernando Tatis hijo dio dos grand slams en una misma entrada."
+    },
     "countries": [
       "DO"
     ],
@@ -48,6 +53,11 @@
         "Con una K subrayada"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En el béisbol, una K al revés es un ponche sin hacer swing.",
+      "lie": "En el béisbol, una K al revés es un ponche con bases llenas."
+    },
     "countries": [],
     "sources": [
       "https://baseballhall.org/discover/short-stops/k-as-in-cain",
@@ -75,6 +85,11 @@
         "Los DiMaggio",
         "Los Martínez"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los tres hermanos Alou cubrieron juntos los jardines.",
+      "lie": "Los tres hermanos Molina cubrieron juntos los jardines."
     },
     "countries": [
       "DO"
@@ -105,6 +120,11 @@
         "José Rijo"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El lanzador Bartolo Colón dio su primer jonrón a los 42 años.",
+      "lie": "El lanzador Bartolo Colón dio su primer jonrón a los 24 años."
+    },
     "countries": [
       "DO"
     ],
@@ -112,7 +132,7 @@
       "https://www.mlb.com/news/bartolo-colon-hits-first-home-run-of-career-c176830856",
       "https://www.thescore.com/mlb/news/1017145"
     ],
-    "validUntil": null
+    "validUntil": "2027-11-30"
   },
   {
     "key": "deporte-soto-shuffle",
@@ -133,6 +153,11 @@
         "Rafael Devers",
         "Elly De La Cruz"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El «Soto Shuffle» es el baile de Juan Soto entre lanzamientos.",
+      "lie": "El «Soto Shuffle» es el baile de Juan Soto al dar un jonrón."
     },
     "countries": [
       "DO"
@@ -164,6 +189,11 @@
         "David Ortiz"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Vladimir Guerrero padre bateaba sin guantes.",
+      "lie": "Vladimir Guerrero padre bateaba con un ojo cerrado."
+    },
     "countries": [
       "DO"
     ],
@@ -193,6 +223,8 @@
         "José Rijo"
       ]
     },
+    "trap": null,
+    "claim": null,
     "countries": [
       "DO"
     ],
@@ -221,6 +253,11 @@
         "Robinson Canó",
         "Pedro Martínez"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "David Ortiz es Big Papi porque les decía «papi» a los demás.",
+      "lie": "David Ortiz es Big Papi porque era el más viejo del equipo."
     },
     "countries": [
       "DO"
@@ -251,6 +288,11 @@
         "Aaron Judge"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En los años que Sosa pasó de 60 jonrones, el líder fue otro.",
+      "lie": "En los años que Sosa pasó de 60 jonrones, el líder fue él."
+    },
     "countries": [
       "DO"
     ],
@@ -270,7 +312,7 @@
       "Una yuca",
       "Un coco"
     ],
-    "why": "Así nació el «plátano power». Y funcionó: ocho juegos, ocho victorias y el trofeo para la casa.",
+    "why": "Así nació el «plátano power», en 2013. Y funcionó: ocho juegos, ocho victorias y el trofeo para la casa.",
     "back": {
       "text": "¿Qué país ganó invicto el Clásico Mundial de 2013, con un plátano de amuleto?",
       "options": [
@@ -279,6 +321,11 @@
         "Estados Unidos",
         "Venezuela"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dominicana ganó el Clásico Mundial con un plátano de amuleto.",
+      "lie": "Dominicana ganó el Clásico Mundial con un aguacate de amuleto."
     },
     "countries": [
       "DO"
@@ -309,6 +356,11 @@
         "Nelson Cruz"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El pelotero Adrián Beltré odiaba que le tocaran la cabeza.",
+      "lie": "El pelotero Adrián Beltré pedía que le tocaran la cabeza."
+    },
     "countries": [
       "DO"
     ],
@@ -329,7 +381,7 @@
       "Baloncesto",
       "Voleibol"
     ],
-    "why": "En el Caribe, «la pelota» es el béisbol. Si te invita un argentino, la misma frase termina en una cancha de fútbol.",
+    "why": "En Cuba y en Venezuela, igual. Pero si te invita un argentino, la misma frase termina en una cancha de fútbol.",
     "back": {
       "text": "En Argentina, «jugar a la pelota» casi siempre quiere decir jugar…",
       "options": [
@@ -338,6 +390,11 @@
         "Tenis",
         "Básquet"
       ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "Si un dominicano te invita a la pelota, vas a ver béisbol.",
+      "lie": "Si un dominicano te invita a la pelota, vas a ver fútbol."
     },
     "countries": [
       "DO",
@@ -348,7 +405,8 @@
     ],
     "sources": [
       "https://dle.rae.es/pelota",
-      "https://www.tiempoar.com.ar/ta_article/boca-river-el-superclasico-de-la-gambeta/"
+      "https://www.tiempoar.com.ar/ta_article/boca-river-el-superclasico-de-la-gambeta/",
+      "https://www.asale.org/damer/pelota"
     ],
     "validUntil": null
   },
@@ -371,6 +429,11 @@
         "El baloncesto",
         "El ciclismo"
       ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El béisbol lo llevaron a Dominicana los cubanos.",
+      "lie": "El béisbol lo llevaron a Dominicana los marines."
     },
     "countries": [
       "DO",
@@ -402,6 +465,11 @@
         "Águilas y Gigantes"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Licey y Escogido, rivales del béisbol, comparten estadio.",
+      "lie": "Licey y Águilas, rivales del béisbol, comparten estadio."
+    },
     "countries": [
       "DO"
     ],
@@ -423,6 +491,11 @@
     ],
     "why": "Iban 0 a 0, hubo que seguir y la décima empezó con un doble. Ganó 1 a 0, permitió un solo hit y no entró en la lista.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "Pedro Martínez sacó 27 outs seguidos y no fue juego perfecto.",
+      "lie": "Pedro Martínez sacó 27 outs seguidos y fue juego perfecto."
+    },
     "countries": [
       "DO"
     ],
@@ -451,6 +524,11 @@
         "Trúcamelo",
         "Topao"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La vitilla dominicana se juega con la tapa de un botellón.",
+      "lie": "La vitilla dominicana se juega con una media enrollada."
     },
     "countries": [
       "DO"
@@ -481,6 +559,11 @@
         "Luis Aparicio"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Rod Carew, estrella del béisbol, nació en un tren.",
+      "lie": "Rod Carew, estrella del béisbol, nació en un barco."
+    },
     "countries": [
       "PA"
     ],
@@ -509,6 +592,11 @@
         "Joakim Soria",
         "Yovani Gallardo"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Fernando Valenzuela miraba al cielo antes de soltar la pelota.",
+      "lie": "Fernando Valenzuela miraba al suelo antes de soltar la pelota."
     },
     "countries": [
       "MX"
@@ -539,6 +627,11 @@
         "Rickey Henderson"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "A José Canseco le rebotó la pelota en la cabeza y fue jonrón.",
+      "lie": "A José Canseco le rebotó la pelota en la rodilla y fue jonrón."
+    },
     "countries": [
       "CU"
     ],
@@ -568,6 +661,11 @@
         "Para verlas mejor"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En Grandes Ligas frotan las pelotas nuevas con lodo.",
+      "lie": "En Grandes Ligas frotan las pelotas nuevas con talco."
+    },
     "countries": [],
     "sources": [
       "https://www.npr.org/2009/04/06/102804315/secret-dirts-pivotal-role-in-baseball",
@@ -596,6 +694,11 @@
         "Luis Tiant"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Nicaragua dio el primer juego perfecto latino de las Mayores.",
+      "lie": "Venezuela dio el primer juego perfecto latino de las Mayores."
+    },
     "countries": [
       "NI"
     ],
@@ -617,6 +720,11 @@
     ],
     "why": "Quedó una nube de plumas y el lanzamiento no contó. Hoy Johnson es fotógrafo, y el logo de su empresa es un pájaro caído.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "Un lanzamiento de Randy Johnson chocó con una paloma.",
+      "lie": "Un lanzamiento de Randy Johnson chocó con un murciélago."
+    },
     "countries": [],
     "sources": [
       "https://cronkitenews.azpbs.org/2020/03/24/diamondbacks-randy-johnson-dove-incident/",
@@ -636,6 +744,11 @@
     ],
     "why": "Se llama Decoy. Tomó la pelota en la loma, corrió hasta el plato y se la entregó a su dueño: el strike más tierno del año.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "El perro de Ohtani le llevó la primera bola de un juego.",
+      "lie": "El perro de Ohtani enterró la primera bola de un juego."
+    },
     "countries": [],
     "sources": [
       "https://www.npr.org/2024/08/29/nx-s1-5094463/shohei-ohtani-dog-first-pitch-dodgers",
@@ -662,6 +775,11 @@
         "República Dominicana",
         "Corea del Sur"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Venezuela ganó el Clásico Mundial de Béisbol de 2026.",
+      "lie": "Estados Unidos ganó el Clásico Mundial de Béisbol de 2026."
     },
     "countries": [
       "VE"
@@ -692,6 +810,11 @@
         "Pete Rose"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Rickey Henderson enmarcó un cheque de un millón sin cobrarlo.",
+      "lie": "Rickey Henderson perdió un cheque de un millón sin cobrarlo."
+    },
     "countries": [],
     "sources": [
       "https://www.mlb.com/news/rickey-henderson-ultimate-christmas-gift",
@@ -719,6 +842,11 @@
         "Las gorras"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Las pelotas de las Grandes Ligas se cosen en Costa Rica.",
+      "lie": "Las pelotas de las Grandes Ligas se cosen en China."
+    },
     "countries": [
       "CR"
     ],
@@ -738,7 +866,7 @@
       "La curva parece un aro",
       "Lo inventó un equipo griego"
     ],
-    "why": "Cesáreo Onzari se lo hizo en 1924 a Uruguay, que venía de ganar el oro en París. Los argentinos no dejaron pasar el detalle.",
+    "why": "Cesáreo Onzari lo metió de córner en 1924, contra Uruguay, que venía de ganar el oro en París. Los argentinos no dejaron pasar el detalle.",
     "back": {
       "text": "¿Cómo se le dice al gol que entra directo desde el córner?",
       "options": [
@@ -748,13 +876,19 @@
         "Gol de vestuario"
       ]
     },
+    "trap": "myth",
+    "claim": {
+      "truth": "El gol olímpico nació en un partido amistoso.",
+      "lie": "El gol olímpico nació en unas Olimpiadas."
+    },
     "countries": [
       "AR",
       "UY"
     ],
     "sources": [
       "https://billiken.lat/personas/cesareo-onzari-el-autor-del-primer-gol-olimpico-del-mundo-es-argentino/",
-      "https://es.wikipedia.org/wiki/Gol_ol%C3%ADmpico"
+      "https://es.wikipedia.org/wiki/Gol_ol%C3%ADmpico",
+      "https://www.lacapital.com.ar/ovacion/hace-100-anos-nacia-el-gol-olimpico-presencia-futbolistas-clubes-rosarinos-n10156701.html"
     ],
     "validUntil": null
   },
@@ -777,6 +911,11 @@
         "Italia",
         "Brasil"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La palabra «hincha» viene de un señor que inflaba pelotas.",
+      "lie": "La palabra «hincha» viene de un señor que tocaba el bombo."
     },
     "countries": [
       "UY"
@@ -806,6 +945,11 @@
         "Baloncesto",
         "Hockey sobre hielo"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Argentina venció a Inglaterra en 1986 con camisetas de tienda.",
+      "lie": "Argentina venció a Inglaterra en 1986 con camisetas de Boca."
     },
     "countries": [
       "MX",
@@ -837,6 +981,11 @@
         "Roja"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El que dibujó la camiseta de Brasil era hincha de Uruguay.",
+      "lie": "El que dibujó la camiseta de Brasil era hincha de Argentina."
+    },
     "countries": [
       "BR",
       "UY"
@@ -867,6 +1016,11 @@
         "Wanderers"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El club Peñarol lo fundaron trabajadores del ferrocarril.",
+      "lie": "El club Peñarol lo fundaron trabajadores del puerto."
+    },
     "countries": [
       "UY"
     ],
@@ -896,6 +1050,11 @@
         "Un cuadro famoso"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En 1966, un perro encontró la Copa del Mundo robada.",
+      "lie": "En 1966, un taxista encontró la Copa del Mundo robada."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Pickles_(dog)",
@@ -923,6 +1082,11 @@
         "El banderín"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Las tarjetas amarilla y roja salieron de un semáforo.",
+      "lie": "Las tarjetas amarilla y roja salieron de una baraja."
+    },
     "countries": [],
     "sources": [
       "https://www.smithsonianmag.com/arts-culture/who-invented-yellow-card-180951915/",
@@ -942,6 +1106,11 @@
     ],
     "why": "De un tiro libre no puedes hacerte un gol directo a ti mismo. La vergüenza, eso sí, no la quita ningún reglamento.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "Si tu tiro libre entra directo en tu propio arco, es córner.",
+      "lie": "Si tu tiro libre entra directo en tu propio arco, es gol."
+    },
     "countries": [],
     "sources": [
       "https://theifab.com/laws/latest/free-kicks",
@@ -961,6 +1130,11 @@
     ],
     "why": "Son unas 156,000 personas: caben en dos estadios Azteca. Y aun así le sacaron un empate a Ecuador.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "Curazao es el país más chico que ha jugado un Mundial.",
+      "lie": "Cabo Verde es el país más chico que ha jugado un Mundial."
+    },
     "countries": [
       "CW"
     ],
@@ -989,6 +1163,11 @@
         "Román Torres",
         "Luis Tejada"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Panamá celebró su primer gol en un Mundial perdiendo 6 a 0.",
+      "lie": "Panamá celebró su primer gol en un Mundial ganando 1 a 0."
     },
     "countries": [
       "PA"
@@ -1020,6 +1199,11 @@
         "Cristiano Ronaldo"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Messi debutó en la selección mayor y lo expulsaron enseguida.",
+      "lie": "Messi debutó en la selección mayor y metió gol enseguida."
+    },
     "countries": [
       "AR"
     ],
@@ -1048,6 +1232,11 @@
         "Una mochila",
         "Un balón"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El Barcelona se comprometió con Messi en una servilleta.",
+      "lie": "El Barcelona se comprometió con Messi en una camiseta."
     },
     "countries": [
       "AR"
@@ -1079,6 +1268,11 @@
         "Se jugó sin porterías"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La final del primer Mundial se jugó con dos balones.",
+      "lie": "La final del primer Mundial se jugó en dos días."
+    },
     "countries": [
       "UY",
       "AR"
@@ -1109,6 +1303,11 @@
         "Lev Yashin"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Haití le rompió al arquero Dino Zoff su racha sin goles.",
+      "lie": "Polonia le rompió al arquero Dino Zoff su racha sin goles."
+    },
     "countries": [
       "HT"
     ],
@@ -1137,6 +1336,11 @@
         "René Higuita",
         "Sergio Goycochea"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El portero Chilavert metió tres goles en un mismo partido.",
+      "lie": "El portero Higuita metió tres goles en un mismo partido."
     },
     "countries": [
       "PY"
@@ -1167,6 +1371,8 @@
         "Pipo Rodríguez"
       ]
     },
+    "trap": null,
+    "claim": null,
     "countries": [
       "SV"
     ],
@@ -1180,14 +1386,14 @@
   {
     "key": "deporte-azteca-tres-mundiales",
     "difficulty": 2,
-    "text": "¿Cuál es el único estadio que ha recibido partidos de tres Mundiales?",
+    "text": "¿Cuál es el único estadio donde han empezado tres Mundiales?",
     "options": [
       "El Azteca",
       "El Maracaná",
       "El Centenario",
       "Wembley"
     ],
-    "why": "En 1970, 1986 y 2026. En los dos primeros salieron campeones Pelé y Maradona: ahí no gana cualquiera.",
+    "why": "En 1970, 1986 y 2026. Los dos primeros también terminaron ahí, con Pelé y Maradona campeones: en esa cancha no gana cualquiera.",
     "back": {
       "text": "¿Quiénes salieron campeones del mundo en el Estadio Azteca?",
       "options": [
@@ -1196,6 +1402,11 @@
         "Maradona y Zidane",
         "Ronaldo y Messi"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el estadio Azteca han empezado tres Mundiales.",
+      "lie": "En el estadio Maracaná han empezado tres Mundiales."
     },
     "countries": [
       "MX"
@@ -1218,6 +1429,11 @@
     ],
     "why": "Es un recorte de «association football» con la jerga de Oxford. Hoy muchos ingleses se burlan de su propia palabra.",
     "back": null,
+    "trap": "myth",
+    "claim": {
+      "truth": "La palabra «soccer» nació en Inglaterra.",
+      "lie": "La palabra «soccer» nació en Estados Unidos."
+    },
     "countries": [],
     "sources": [
       "https://blog.oup.com/2014/07/football-soccer-vocabulary/",
@@ -1244,6 +1460,11 @@
         "El taquito",
         "La palomita"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Perú, a la chilena del fútbol le dicen chalaca.",
+      "lie": "En Perú, a la chilena del fútbol le dicen limeña."
     },
     "countries": [
       "PE",
@@ -1275,6 +1496,11 @@
         "Roberto Carlos"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El corte raro de Ronaldo en 2002 fue para despistar.",
+      "lie": "El corte raro de Ronaldo en 2002 fue por una apuesta."
+    },
     "countries": [
       "BR"
     ],
@@ -1297,6 +1523,11 @@
     ],
     "why": "Once minutos con Madonna, Shakira, BTS y hasta los Muppets. El descanso duró más de 27 minutos, y la regla dice 15.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "La final del Mundial de 2026 tuvo show de medio tiempo.",
+      "lie": "La final del Mundial de 2022 tuvo show de medio tiempo."
+    },
     "countries": [],
     "sources": [
       "https://www.nbcnewyork.com/world-cup/2026-world-cup-final-halftime-show/6527713/",
@@ -1307,14 +1538,14 @@
   {
     "key": "deporte-pulpo-paul",
     "difficulty": 1,
-    "text": "En el Mundial de 2010, ¿qué animal se hizo famoso por adivinar los resultados?",
+    "text": "En el Mundial de 2010, ¿qué animal acertó ocho partidos de ocho?",
     "options": [
       "Un pulpo",
       "Un loro",
-      "Un elefante",
-      "Un cerdo"
+      "Un perro",
+      "Un mono"
     ],
-    "why": "Paul abría la caja con comida del que iba a ganar. Acertó ocho de ocho, incluida la final.",
+    "why": "Paul vivía en un acuario de Alemania. Abría la caja con comida del que iba a ganar, y le atinó hasta a la final.",
     "back": {
       "text": "¿Por qué se hizo famoso el pulpo Paul en 2010?",
       "options": [
@@ -1323,6 +1554,11 @@
         "Pintaba banderas",
         "Escapó de su acuario"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el Mundial de 2010, un pulpo acertó ocho partidos de ocho.",
+      "lie": "En el Mundial de 2010, un loro acertó ocho partidos de ocho."
     },
     "countries": [],
     "sources": [
@@ -1350,6 +1586,11 @@
         "Faryd Mondragón",
         "Óscar Córdoba"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El escorpión de Wembley lo hizo René Higuita.",
+      "lie": "El escorpión de Wembley lo hizo Jorge Campos."
     },
     "countries": [
       "CO"
@@ -1380,6 +1621,11 @@
         "Chespirito"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La mascota de México 86 era un chile con bigote.",
+      "lie": "La mascota de México 86 era un cactus con guitarra."
+    },
     "countries": [
       "MX"
     ],
@@ -1409,6 +1655,11 @@
         "Everton"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "The Strongest y Always Ready son equipos de Bolivia.",
+      "lie": "The Strongest y Always Ready son equipos de Jamaica."
+    },
     "countries": [
       "BO"
     ],
@@ -1431,6 +1682,11 @@
     ],
     "why": "Los dos se los metió Maradona a Inglaterra, en 1986: primero el más tramposo y enseguida el más bonito.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "La Mano de Dios y el Gol del Siglo fueron en el mismo partido.",
+      "lie": "La Mano de Dios y el Gol del Siglo fueron en años distintos."
+    },
     "countries": [
       "AR"
     ],
@@ -1452,6 +1708,11 @@
     ],
     "why": "La patentó el brasileño Heine Allemagne. Antes, el árbitro se volteaba y la barrera entera daba un pasito al frente.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "La espuma del árbitro sirve para marcar la barrera.",
+      "lie": "La espuma del árbitro sirve para limpiar el balón."
+    },
     "countries": [
       "BR"
     ],
@@ -1480,6 +1741,11 @@
         "Las Panteras",
         "Las Leonas"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las Reinas del Caribe son dominicanas y juegan voleibol.",
+      "lie": "Las Reinas del Caribe son dominicanas y juegan baloncesto."
     },
     "countries": [
       "DO"
@@ -1510,6 +1776,11 @@
         "Fiordaliza Cofil"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La campeona Marileidy Paulino empezó corriendo descalza.",
+      "lie": "La campeona Marileidy Paulino empezó corriendo con botas."
+    },
     "countries": [
       "DO"
     ],
@@ -1539,6 +1810,11 @@
         "Luguelín Santos"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Félix Sánchez ganó sus dos oros olímpicos con el mismo tiempo.",
+      "lie": "Félix Sánchez ganó sus dos oros olímpicos en la misma ciudad."
+    },
     "countries": [
       "DO"
     ],
@@ -1558,7 +1834,7 @@
       "Su hermano",
       "Su padrino"
     ],
-    "why": "Tito Horford debutó en 1988. Su hijo Al completó la tarea en 2024, con Boston, después de esperar 17 temporadas.",
+    "why": "Tito Horford debutó en 1988. Su hijo Al esperó 17 temporadas para ser campeón, en 2024 y con Boston.",
     "back": {
       "text": "¿Quién fue el primer dominicano en jugar en la NBA?",
       "options": [
@@ -1567,6 +1843,11 @@
         "Luis Flores",
         "Francisco García"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El primer dominicano de la NBA fue el papá de Al Horford.",
+      "lie": "El primer dominicano de la NBA fue el hermano de Al Horford."
     },
     "countries": [
       "DO"
@@ -1600,6 +1881,11 @@
         "Fabricio Oberto"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Ginóbili tumbó un murciélago en pleno partido de la NBA.",
+      "lie": "Ginóbili tumbó una gaviota en pleno partido de la NBA."
+    },
     "countries": [
       "AR"
     ],
@@ -1628,6 +1914,11 @@
         "Rafael Nadal",
         "Kobe Bryant"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Usain Bolt ganó sus oros de 2008 comiendo nuggets de pollo.",
+      "lie": "Usain Bolt ganó sus oros de 2008 comiendo pasta sin salsa."
     },
     "countries": [
       "JM"
@@ -1659,6 +1950,11 @@
         "Esgrima"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En los Juegos de Sochi, México esquió vestido de mariachi.",
+      "lie": "En los Juegos de Sochi, México esquió vestido de luchador."
+    },
     "countries": [
       "MX"
     ],
@@ -1678,7 +1974,7 @@
       "Bahamas",
       "Barbados"
     ],
-    "why": "La película es «Jamaica bajo cero». Casi todo es inventado, pero el choque pasó de verdad.",
+    "why": "De ahí salió la película «Jamaica bajo cero». Casi todo es inventado, pero el choque pasó de verdad.",
     "back": {
       "text": "¿En qué deporte compitió Jamaica en los Juegos de Invierno de 1988?",
       "options": [
@@ -1687,6 +1983,11 @@
         "Hockey",
         "Patinaje"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En 1988, Jamaica corrió en trineo en los Juegos de Invierno.",
+      "lie": "En 1988, Cuba corrió en trineo en los Juegos de Invierno."
     },
     "countries": [
       "JM"
@@ -1717,6 +2018,11 @@
         "Ciclismo"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El nadador Moussambani ganó su carrera olímpica sin rivales.",
+      "lie": "El nadador Moussambani ganó su carrera olímpica por un pelo."
+    },
     "countries": [],
     "sources": [
       "https://www.nbcsports.com/olympics/news/eric-moussambani-eel-swimming-olympics",
@@ -1743,6 +2049,11 @@
         "Mil Máscaras",
         "Huracán Ramírez"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "A El Santo lo enterraron con la máscara puesta.",
+      "lie": "A El Santo le quitaron la máscara para enterrarlo."
     },
     "countries": [
       "MX"
@@ -1773,6 +2084,11 @@
         "La taba"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En el tejo colombiano, el blanco explota cuando le das.",
+      "lie": "En el tejo colombiano, el blanco se cae cuando le das."
+    },
     "countries": [
       "CO"
     ],
@@ -1802,6 +2118,11 @@
         "En una piscina vacía"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El ring de boxeo se llama así porque antes era un círculo.",
+      "lie": "El ring de boxeo se llama así por la campana que suena."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Boxing_ring",
@@ -1828,6 +2149,11 @@
         "Rolando Vera",
         "Andrés Gómez"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Jefferson Pérez celebró su oro caminando de Quito a Cuenca.",
+      "lie": "Jefferson Pérez celebró su oro pedaleando de Quito a Cuenca."
     },
     "countries": [
       "EC"
@@ -1858,6 +2184,11 @@
         "En un volcán"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Un astronauta jugó al golf en la Luna.",
+      "lie": "Un astronauta jugó al tenis en la Luna."
+    },
     "countries": [],
     "sources": [
       "https://www.usga.org/content/usga/home-page/articles/2021/02/shepard-moon-club-50th-anniversary-usga-museum.html",
@@ -1875,7 +2206,7 @@
       "Una bandera",
       "Una copa"
     ],
-    "why": "Lo trazó con la raqueta y se arrodilló adentro. Una semana después ganó el torneo, dibujó otro y se acostó en él.",
+    "why": "Lo trazó con la raqueta y se arrodilló adentro. Una semana después ganó Roland Garros, dibujó otro y se acostó en él.",
     "back": {
       "text": "¿Qué tenista dibujó con la raqueta un corazón en la arcilla de París?",
       "options": [
@@ -1884,6 +2215,11 @@
         "Marcelo Ríos",
         "Guillermo Vilas"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El tenista Guga Kuerten dibujó un corazón en plena cancha.",
+      "lie": "El tenista Guga Kuerten dibujó un sol en plena cancha."
     },
     "countries": [
       "BR"
@@ -1915,6 +2251,11 @@
         "La gallinita ciega"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Tirar de la cuerda fue deporte olímpico hasta 1920.",
+      "lie": "Saltar la cuerda fue deporte olímpico hasta 1920."
+    },
     "countries": [],
     "sources": [
       "https://www.mentalfloss.com/sports/olympics/tug-war-used-be-olympic-sport",
@@ -1941,6 +2282,11 @@
         "Larry Bird",
         "Kobe Bryant"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Michael Jordan dejó la NBA un tiempo para jugar béisbol.",
+      "lie": "Michael Jordan dejó la NBA un tiempo para jugar golf."
     },
     "countries": [],
     "sources": [
@@ -1969,6 +2315,11 @@
         "Para clavarla mejor"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El baloncesto empezó con canastas de duraznos.",
+      "lie": "El baloncesto empezó con baldes de leche."
+    },
     "countries": [],
     "sources": [
       "https://www.todayifoundout.com/?p=8578",
@@ -1995,6 +2346,11 @@
         "Stefany Hernández",
         "Robeilys Peinado"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La saltadora Yulimar Rojas halló entrenador por Facebook.",
+      "lie": "La saltadora Yulimar Rojas halló entrenador por la radio."
     },
     "countries": [
       "VE",
@@ -2026,6 +2382,11 @@
         "El casco"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El luchador Mijaín López se retiró dejando los zapatos.",
+      "lie": "El luchador Mijaín López se retiró dejando la medalla."
+    },
     "countries": [
       "CU"
     ],
@@ -2046,8 +2407,13 @@
       "Más oro",
       "Cobre"
     ],
-    "why": "De oro solo lleva el baño, unos seis gramos. Las últimas de oro macizo se repartieron en 1912.",
+    "why": "Por fuera llevan un baño de oro de unos seis gramos. Las últimas de oro macizo se repartieron en 1912.",
     "back": null,
+    "trap": "myth",
+    "claim": {
+      "truth": "Las medallas de oro olímpicas son de plata por dentro.",
+      "lie": "Las medallas de oro olímpicas son de oro por dentro."
+    },
     "countries": [],
     "sources": [
       "https://www.guinnessworldrecords.com/world-records/last-olympic-gold-medal",
@@ -2058,14 +2424,14 @@
   {
     "key": "deporte-pumas-yaguarete",
     "difficulty": 4,
-    "text": "El animal del escudo de Los Pumas, el rugby argentino, no es un puma. ¿Qué es?",
+    "text": "Cuando bautizaron a Los Pumas, del rugby argentino, su escudo llevaba otro animal. ¿Cuál?",
     "options": [
       "Un yaguareté",
       "Un gato montés",
       "Un guepardo",
       "Un león"
     ],
-    "why": "Un periodista sudafricano se confundió de felino en 1965. El nombre gustó, y nadie corrigió el error.",
+    "why": "En 1965, un sudafricano vio el yaguareté del escudo y escribió «pumas». En 2023 el escudo se rindió: ahora lleva un puma.",
     "back": {
       "text": "¿Por qué se llaman así Los Pumas del rugby argentino?",
       "options": [
@@ -2075,14 +2441,20 @@
         "Entrenaban con un puma"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Los Pumas del rugby se llaman así por un error de periodista.",
+      "lie": "Los Pumas del rugby se llaman así por un voto de la afición."
+    },
     "countries": [
       "AR"
     ],
     "sources": [
       "https://www.ambito.com/deportes/una-equivocacion-que-quedo-la-historia-del-rugby-60-anos-del-nacimiento-los-pumas-n6157454",
-      "https://billiken.lat/interesante/los-pumas-por-que-se-llama-asi-la-seleccion-argentina/"
+      "https://billiken.lat/interesante/los-pumas-por-que-se-llama-asi-la-seleccion-argentina/",
+      "https://442.perfil.com/noticias/rugby/los-pumas-modificaron-su-logo-de-cara-a-la-copa-del-mundo.phtml"
     ],
-    "validUntil": null
+    "validUntil": "2030-12-31"
   },
   {
     "key": "deporte-pelotas-de-tenis-blancas",
@@ -2103,6 +2475,11 @@
         "Verdes",
         "Marrones"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las pelotas de tenis son amarillas para verse bien en la tele.",
+      "lie": "Las pelotas de tenis son amarillas para verse bien de noche."
     },
     "countries": [],
     "sources": [
@@ -2131,6 +2508,11 @@
         "Una parrilla portátil"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El planchado extremo es planchar en sitios peligrosos.",
+      "lie": "El planchado extremo es planchar con los ojos cerrados."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Extreme_ironing",
@@ -2157,6 +2539,11 @@
         "Nadó en un río",
         "Se subió a un tren"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En 1904, un cubano durmió en pleno maratón y quedó cuarto.",
+      "lie": "En 1904, un cubano durmió en pleno maratón y quedó último."
     },
     "countries": [
       "CU"
@@ -2187,6 +2574,11 @@
         "Diego Godín"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Luis Suárez mordió a un rival italiano en el Mundial de 2014.",
+      "lie": "Luis Suárez mordió a un rival inglés en el Mundial de 2014."
+    },
     "countries": [
       "UY"
     ],
@@ -2198,15 +2590,15 @@
   },
   {
     "key": "deporte-ola-mexicana",
-    "difficulty": 3,
-    "text": "En inglés le dicen «ola mexicana», pero la ola de los estadios nació en otro país. ¿Cuál?",
+    "difficulty": 4,
+    "text": "¿En qué país nació la ola que hace la gente en los estadios?",
     "options": [
       "Estados Unidos",
-      "Inglaterra",
+      "México",
       "Brasil",
-      "España"
+      "Inglaterra"
     ],
-    "why": "La grabaron por primera vez en un juego de béisbol en Oakland, en 1981. El Mundial de México 86 la hizo famosa.",
+    "why": "La grabaron por primera vez en un juego de béisbol en Oakland, en 1981. México 86 la hizo famosa, y en inglés se quedó como «ola mexicana».",
     "back": {
       "text": "¿Qué hace la gente en un estadio inglés cuando hace la «Mexican wave»?",
       "options": [
@@ -2215,6 +2607,11 @@
         "Un abrazo",
         "Un silencio"
       ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La ola de los estadios nació en Estados Unidos.",
+      "lie": "La ola de los estadios nació en México."
     },
     "countries": [
       "MX"
@@ -2244,6 +2641,11 @@
         "Diego Forlán",
         "Ronaldinho"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El gol que calló el Maracaná en 1950 lo hizo un uruguayo.",
+      "lie": "El gol que calló el Maracaná en 1950 lo hizo un argentino."
     },
     "countries": [
       "UY",
@@ -2275,6 +2677,11 @@
         "El 11"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Pelé llevó el 10 en su primer Mundial por casualidad.",
+      "lie": "Pelé llevó el 10 en su primer Mundial porque lo pidió."
+    },
     "countries": [
       "BR"
     ],
@@ -2304,6 +2711,11 @@
         "El Nuevo Gasómetro"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La Bombonera se llama así por una caja de bombones.",
+      "lie": "La Bombonera se llama así por el bombo de la hinchada."
+    },
     "countries": [
       "AR"
     ],
@@ -2325,6 +2737,11 @@
     ],
     "why": "En su casa admiraban a Reagan, el actor que llegó a presidente. El Ronaldo brasileño, cuando nació Cristiano, tenía ocho años.",
     "back": null,
+    "trap": null,
+    "claim": {
+      "truth": "Cristiano Ronaldo se llama así por Ronald Reagan.",
+      "lie": "Cristiano Ronaldo se llama así por el Ronaldo brasileño."
+    },
     "countries": [],
     "sources": [
       "https://www.goal.com/en/news/was-ronaldo-named-after-former-us-president-ronald-reagan/bltae639b0f002e4a8d",
@@ -2352,6 +2769,11 @@
         "Tres hombres y dos bases"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En el Caribe, estar en tres y dos es estar en un aprieto.",
+      "lie": "En el Caribe, estar en tres y dos es estar enamorado."
+    },
     "countries": [
       "DO",
       "CU",
@@ -2361,6 +2783,304 @@
     "sources": [
       "https://www.teletica.com/bbc-news-mundo/estas-ponchao-como-la-jerga-del-beisbol-se-metio-en-el-dia-a-dia-en-el-espanol_335173",
       "https://baselang.com/blog/vocabulary/baseball-in-spanish/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-cinturon-del-novato",
+    "difficulty": 1,
+    "text": "En judo y en karate, ¿de qué color es el cinturón del que apenas empieza?",
+    "options": [
+      "Blanco",
+      "Negro",
+      "Amarillo",
+      "Verde"
+    ],
+    "why": "Al principio solo había blanco y negro. El amarillo, el naranja y el verde los pusieron en Europa, para animar a los alumnos.",
+    "back": {
+      "text": "Cuando el judo era nuevo había solo dos colores de cinturón. ¿Cuáles?",
+      "options": [
+        "Blanco y negro",
+        "Rojo y azul",
+        "Verde y amarillo",
+        "Café y naranja"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El que apenas empieza en judo lleva cinturón blanco.",
+      "lie": "El que apenas empieza en judo lleva cinturón amarillo."
+    },
+    "countries": [
+      "JP"
+    ],
+    "sources": [
+      "https://www.nippon.com/es/in-depth/d01014/",
+      "https://en.wikipedia.org/wiki/Mikinosuke_Kawaishi"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-caballo-de-ajedrez",
+    "difficulty": 1,
+    "text": "¿Qué pieza del ajedrez puede saltar por encima de las otras?",
+    "options": [
+      "El caballo",
+      "El alfil",
+      "El peón",
+      "La reina"
+    ],
+    "why": "En alemán se llama «Springer», que quiere decir «saltador». El nombre ya trae las instrucciones.",
+    "back": {
+      "text": "En alemán, a una pieza del ajedrez le dicen «saltador». ¿Cuál es?",
+      "options": [
+        "El caballo",
+        "La torre",
+        "El rey",
+        "El alfil"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el ajedrez, el caballo puede saltar sobre otras piezas.",
+      "lie": "En el ajedrez, la reina puede saltar sobre otras piezas."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.chess.com/es/terms/caballo-ajedrez",
+      "https://en.wikipedia.org/wiki/Knight_(chess)"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-estilo-mariposa",
+    "difficulty": 2,
+    "text": "¿En qué estilo de natación sacas los dos brazos a la vez y pateas como delfín?",
+    "options": [
+      "Mariposa",
+      "Espalda",
+      "Pecho",
+      "Libre"
+    ],
+    "why": "Nació de una viveza: en las carreras de pecho, nadie había prohibido sacar los brazos del agua. Desde los años 50 es un estilo aparte.",
+    "back": {
+      "text": "¿Qué estilo de natación salió de un hueco en las reglas del nado de pecho?",
+      "options": [
+        "Mariposa",
+        "Espalda",
+        "Libre",
+        "Relevos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El estilo mariposa salió de un hueco en el reglamento.",
+      "lie": "El estilo mariposa salió de un espectáculo de circo."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Butterfly_stroke",
+      "https://www.swimmingworldmagazine.com/news/the-butterfly-a-complex-history-for-a-complex-stroke",
+      "https://efdeportes.com/efd58/delfin.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-remo-de-espaldas",
+    "difficulty": 2,
+    "text": "¿En cuál de estos deportes el que gana cruza la meta de espaldas?",
+    "options": [
+      "El remo",
+      "El ciclismo",
+      "La vela",
+      "El esquí"
+    ],
+    "why": "Reman sentados al revés, mirando la salida. En algunos botes hay uno que sí va de frente: el timonel, que da las órdenes y no rema.",
+    "back": {
+      "text": "¿Quién va de frente en un bote de remo, da las órdenes y no rema?",
+      "options": [
+        "El timonel",
+        "El árbitro",
+        "El suplente",
+        "El entrenador"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el remo, el que gana cruza la meta de espaldas.",
+      "lie": "En el kayak, el que gana cruza la meta de espaldas."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rowing_(sport)",
+      "https://www.clarosports.com/olimpicos/paris-2024/remo-todo-lo-que-debes-saber-sobre-este-deporte-olimpico/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-curling-escobas",
+    "difficulty": 2,
+    "text": "¿En qué deporte olímpico barren el hielo con escobas?",
+    "options": [
+      "El curling",
+      "El hockey",
+      "El patinaje",
+      "El biatlón"
+    ],
+    "why": "La escoba derrite un poquito el hielo, y la piedra, de más de 17 kilos, resbala mejor. En tu casa nadie barre con tantas ganas.",
+    "back": {
+      "text": "En el curling, ¿para qué barren el hielo delante de la piedra?",
+      "options": [
+        "Para que llegue más lejos",
+        "Para que frene antes",
+        "Para que gire más",
+        "Para borrar las marcas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el curling barren el hielo para que la piedra llegue lejos.",
+      "lie": "En el curling barren el hielo para que la piedra frene antes."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Curling",
+      "https://www.mcgill.ca/oss/article/technology-you-asked/why-do-curlers-sweep"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-morder-la-medalla",
+    "difficulty": 3,
+    "text": "¿Por qué muerden la medalla los campeones olímpicos?",
+    "options": [
+      "Lo piden los fotógrafos",
+      "Para ver si es de oro",
+      "Para que dé suerte",
+      "Es regla del podio"
+    ],
+    "why": "En 2010, a un alemán la foto le costó un pedazo de diente. Y la medalla era de plata.",
+    "back": {
+      "text": "¿Quiénes les piden a los campeones olímpicos que muerdan la medalla?",
+      "options": [
+        "Los fotógrafos",
+        "Los entrenadores",
+        "Los jueces",
+        "Los joyeros"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Los campeones muerden la medalla para la foto.",
+      "lie": "Los campeones muerden la medalla para ver si es de oro."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.mentalfloss.com/sports/olympics/why-do-olympians-bite-their-medals",
+      "https://wtop.com/olympics/2021/07/why-olympians-bite-their-medals-and-what-they-do-with-them/",
+      "https://www.sbs.com.au/news/olympian-breaks-tooth-on-medal"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-colores-de-los-aros",
+    "difficulty": 5,
+    "text": "¿De dónde salieron los colores de los aros olímpicos?",
+    "options": [
+      "De las banderas",
+      "De los continentes",
+      "De las medallas",
+      "Del arcoíris"
+    ],
+    "why": "Con esos cinco y el blanco del fondo se armaba cualquier bandera de los Juegos de 1912. Los aros sí son los continentes, pero ningún color tiene dueño.",
+    "back": {
+      "text": "Con los colores de los aros olímpicos, más el blanco del fondo, se podía armar…",
+      "options": [
+        "Cualquier bandera",
+        "Un arcoíris completo",
+        "Un mapa del mundo",
+        "Las tres medallas"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Los colores de los aros olímpicos salieron de las banderas.",
+      "lie": "Los colores de los aros olímpicos salieron de los continentes."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Olympic_symbols",
+      "https://www.today.com/news/olympic-rings-meaning-t224424"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-distancia-del-maraton",
+    "difficulty": 5,
+    "text": "El maratón mide 42 kilómetros con 195 metros. ¿De dónde salió esa medida tan rara?",
+    "options": [
+      "De un castillo inglés",
+      "De una carrera griega",
+      "De un mapa romano",
+      "De un cálculo médico"
+    ],
+    "why": "En Londres, en 1908, salieron del castillo de Windsor y la meta quedó frente al palco real. De Maratón a Atenas hay unos 40 kilómetros.",
+    "back": {
+      "text": "¿En qué Juegos se corrió el primer maratón de 42 kilómetros y 195 metros?",
+      "options": [
+        "Londres 1908",
+        "Atenas 1896",
+        "París 1900",
+        "Roma 1960"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Los 195 metros del maratón son culpa de un castillo inglés.",
+      "lie": "Los 195 metros del maratón son culpa de un soldado griego."
+    },
+    "countries": [
+      "GB",
+      "GR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Marathon",
+      "https://www.record.com.mx/running/el-maraton-la-fascinante-historia-detras-de-sus-42-kilometros-y-195-metros",
+      "https://www.clarosports.com/olimpicos/olympic-channel/el-maraton-de-londres-1908-el-primero-de-42-195-km-y-con-un-final-controversial/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-origen-ping-pong",
+    "difficulty": 4,
+    "text": "¿En qué país nació el ping-pong?",
+    "options": [
+      "Inglaterra",
+      "China",
+      "Estados Unidos",
+      "Japón"
+    ],
+    "why": "Era un juego de sobremesa: una fila de libros hacía de red, y de raqueta servía otro libro o una caja de puros.",
+    "back": {
+      "text": "¿Qué deporte nació en Inglaterra, con una fila de libros como red?",
+      "options": [
+        "El ping-pong",
+        "El tenis",
+        "El bádminton",
+        "El voleibol"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El ping-pong nació en Inglaterra.",
+      "lie": "El ping-pong nació en China."
+    },
+    "countries": [
+      "GB"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Table_tennis",
+      "https://www.mentalfloss.com/article/72560/12-rapid-fire-facts-about-ping-pong"
     ],
     "validUntil": null
   }

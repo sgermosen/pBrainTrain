@@ -70,7 +70,7 @@ export function ticketSheet(root, { level, world, profile, shop, onRide, onBuy }
   const [key, line] = level.says;
   return dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
     h('div', { class: 'ticket-who', svg: figure(key) }),
-    ticketShape([h('small', {}, `${world.name} · Estación ${level.number}`), title, h('span', {}, level.brave ? 'Estación brava' : KINDS[level.type])],
+    ticketShape([h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
       [level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
 }
 

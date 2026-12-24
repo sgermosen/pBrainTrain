@@ -2,9 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLAVORS } from '../js/art/sprites.js';
 import { learn, lose, meet } from '../js/core/memory.js';
+import { seeded } from '../js/core/random.js';
+import { coalAtBest } from '../js/core/yard.js';
 import { tagOf } from '../js/engine/dare.js';
 import { Game } from '../js/engine/game.js';
 import { OPENING } from '../js/engine/opening.js';
+import { figure } from '../js/art/cast.js';
+import { BOARDS } from '../js/engine/boards.js';
+import { freeStation } from '../js/engine/free.js';
 import { STATIONS } from '../js/engine/world.js';
 
 const NOON = new Date(2026, 11, 23, 12).getTime();
@@ -107,8 +112,8 @@ test('the whole world can be travelled, and a repeated win pays nothing new', as
     const { result } = await pass(api, s.number);
     assert.equal(result.won, true, s.title);
   }
-  const { current, levels } = await api.journey();
-  assert.equal(current, 12);
+  const { current, levels, free } = await api.journey();
+  assert.deepEqual([current, free.title], [13, 'Tramo 1']);
   assert.ok(levels.every((l) => l.stars >= 2), levels.map((l) => l.stars).join());
   assert.equal((await pass(api, 1)).result.coins, 0);
 });
@@ -121,7 +126,7 @@ test('a missed wagon goes with a rival and comes back two questions later with t
   let feedback = await reply(api, run, run.state, 0, false);
   assert.equal(feedback.rival, 'laguna');
   assert.equal(feedback.right, api.byKey.get(asked.id).options[0]);
-  assert.deepEqual(feedback.state.away.map((a) => [a.lane, a.turns, a.rival]), [[0, 2, 'laguna']]);
+  assert.deepEqual(feedback.state.away.map((a) => [a.lane, a.turns, a.wagon.rival]), [[0, 2, 'laguna']]);
   feedback = await reply(api, run, feedback.state, 1, true);
   feedback = await reply(api, run, feedback.state, 1, true);
   const back = feedback.state.lanes[0][0];
@@ -205,6 +210,15 @@ test('out of coal and one piece short, the question just learned is the last cha
   assert.deepEqual([result.won, result.stars, result.saved], [true, 1, true]);
 });
 
+test('whoever knew everything and still fell short is told what the order was missing', async () => {
+  const { api } = game();
+  for (let n = 1; n < 7; n++) await pass(api, n);
+  const run = await api.start({ kind: 'level', level: 7 });
+  // Always right, never two of the same topic in a row while there is another one: no golden wagon.
+  const { result } = await playYard(api, run, ({ lanes, train }) => ({ lane: Math.max(0, lanes.findIndex(([w]) => w && w.topic !== train.at(-1)?.topic)), right: true }));
+  assert.deepEqual([result.won, result.wrong, result.open], [false, 0, ['gold']]);
+});
+
 test('losing costs nothing: the same station waits with what was missed at the front, and later with more coal', async () => {
   const { api } = game();
   await pass(api, 1);
@@ -238,6 +252,59 @@ test('the first two stations ask everybody the same, once, and nobody arrives wi
 function reach(api, number) {
   for (let n = 1; n < number; n++) api.player.levels[n] = { stars: 2 };
 }
+
+test('what the screen receives is enough to count the coal, also with wagons on their way back', async () => {
+  let away = 0;
+  for (const number of [1, 2, 3, 5, 7, 8, 10, 11, 13, 14]) {
+    for (let seed = 1; seed <= 4; seed++) {
+      const { api } = game({ seed });
+      api.player.levels = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [i + 1, { stars: 1 }]));
+      const run = await api.start({ kind: 'level', level: number });
+      const chance = seeded(seed * 31);
+      await playYard(api, run, (state) => {
+        assert.equal(coalAtBest(state), coalAtBest(api.find(run.runId).yard), `station ${number}, seed ${seed}, step ${state.step}`);
+        away += state.away.length;
+        assert.ok(!JSON.stringify(state.away).includes('question'), 'what comes back does not show its question');
+        const lanes = [0, 1, 2].filter((i) => state.lanes[i]?.length);
+        return { lane: lanes[Math.floor(chance() * lanes.length)], right: chance() < 0.55 };
+      });
+    }
+  }
+  assert.ok(away > 80, `${away} wagons on their way back`);
+});
+
+test('nobody is left at a station for good: from the second loss on, each kind gives way a little', async () => {
+  const { api } = game();
+  const see = async (n) => (await api.journey()).levels[n - 1];
+  const lose = async (n) => {
+    const run = await api.start({ kind: 'level', level: n });
+    if (run.type === 'yard') return (await playYard(api, run, ({ lanes }) => ({ lane: lanes.findIndex((l) => l.length), right: false }))).result;
+    if (run.type !== 'boss') return (await api.finish(run.runId, { right: 0, wrong: 9 })).result;
+    let last = { state: run.state };
+    while (last.state.status === 'active') {
+      const { said, big } = api.find(run.runId);
+      const answer = big ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1;
+      last = await api.judge(run.runId, last.state.step, big ? (answer + 1) % 4 : 1 - answer);
+    }
+    return last.result;
+  };
+  const kinder = { 3: ['coal', 1], 4: ['picks', 1], 6: ['seconds', 15], 9: ['seconds', 15], 12: ['pull', -1] };
+  for (let n = 1; n <= 12; n++) {
+    if (kinder[n]) {
+      const [what, step] = kinder[n];
+      const first = (await see(n))[what];
+      const steps = [];
+      for (let i = 0; i < 4; i++) { const { gift } = await lose(n); steps.push([gift, (await see(n))[what] - first]); }
+      assert.deepEqual(steps, [[0, 0], [1, step], [2, 2 * step], [2, 2 * step]], `station ${n}`);
+    }
+    assert.ok((await pass(api, n)).result.won, `station ${n}`);
+  }
+  assert.equal((await see(6)).seconds, 60, 'a station that was won is itself again');
+
+  api.player.levels[4] = { stars: 0, tries: 2 };
+  const { runId } = await api.start({ kind: 'level', level: 4 });
+  assert.ok((await api.finish(runId, { right: 12, wrong: 3 })).result.won, 'the extra pick counts');
+});
 
 test('each tool arrives as a gift at the station that needs it, and only two can be used in one ride', async () => {
   const { api } = game();
@@ -562,4 +629,55 @@ test('the progress is saved after every step and read again', async () => {
   assert.equal(later.player.saves, 3);
   copy = '{"broken';
   assert.equal(game({ store }).api.player.rides, 0);
+});
+
+test('after the last station the line goes on, one order after another', async () => {
+  const { api } = game();
+  for (const { number } of STATIONS) api.player.levels[number] = { stars: 1 };
+  let { free, current, levels } = await api.journey();
+  assert.deepEqual([current, levels.length, free.number, free.free, free.title], [13, 12, 13, 1, 'Tramo 1']);
+  await assert.rejects(api.start({ kind: 'level', level: 14 }), { code: 'level_locked' });
+  const { result } = await pass(api, 13);
+  assert.deepEqual([result.won, result.firstWin, result.next, result.coins], [true, true, 14, 10 + result.stars * 5]);
+  assert.equal(result.profile.today.rides, 1);
+  ({ free, current } = await api.journey());
+  assert.deepEqual([current, free.free], [14, 2]);
+
+  const run = await api.start({ kind: 'level', level: 14 });
+  await reply(api, run, run.state, 0, true);
+  assert.deepEqual((await api.journey()).active, { kind: 'level', level: 14, title: 'la Vía libre' });
+});
+
+test('every stretch of the open line has somebody who asks for it, and nobody asks twice in a row', () => {
+  let last = null;
+  for (let n = 1; n <= BOARDS.length * 2; n++) {
+    const { number, says, need, inspector } = freeStation(STATIONS.length + n);
+    const [who, ask, thanks] = says;
+    assert.equal(number, STATIONS.length + n);
+    assert.ok(figure(who).startsWith('<svg'));
+    if (n % BOARDS.length !== 1) assert.notEqual(who, last, `stretch ${n}`);
+    assert.ok(!/[{}]|undefined/.test(ask + thanks), ask);
+    assert.ok(ask.length <= 110 && thanks.length <= 70, `${ask.length} ${ask}`);
+    assert.equal(inspector, n % 2 === 0);
+    assert.ok(Object.keys(need).length);
+    last = who;
+  }
+});
+
+test('a ride whose question is not in the bank any more is over, and the express of the day can start again', async () => {
+  let copy = null;
+  const store = { load: () => copy, save: (text) => { copy = text; } };
+  const { api } = game({ store });
+  const level = await api.start({ kind: 'level', level: 1 });
+  const daily = await api.start({ kind: 'daily' });
+  await reply(api, level, level.state, 0, true);
+  const gone = [level.state.lanes[0][0].question.id, daily.state.lanes[0][0].question.id];
+  const { api: later } = game({ store, seed: 3, questions: BANK.filter((q) => !gone.includes(q.key)) });
+  assert.deepEqual(later.player.runs, {});
+  assert.equal((await later.journey()).active, null);
+  assert.equal((await later.start({ kind: 'level', level: 1 })).state.step, 0);
+  assert.equal((await later.start({ kind: 'daily' })).state.step, 0);
+
+  const { api: same } = game({ store });
+  assert.equal(same.player.runs.level.id, later.player.runs.level.id, 'with its questions, a ride goes on');
 });

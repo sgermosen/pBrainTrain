@@ -21,7 +21,9 @@ export class BossScreen extends Stage {
     this.face = h('div', { class: 'boss-face' });
     this.bubble = h('div', { class: 'boss-bubble' });
     this.answers = h('div', { class: 'boss-answers' });
-    this.ring = h('div', { class: 'boss' }, this.bubble, this.face, this.answers);
+    this.roll = h('div', { class: 'boss-roll' }, this.bubble, this.face, this.answers);
+    this.foot = h('div', { class: 'boss-foot' });
+    this.ring = h('div', { class: 'boss' }, this.roll, this.foot);
     this.board.append(this.ring);
   }
 
@@ -32,7 +34,7 @@ export class BossScreen extends Stage {
     this.mood('bow');
     this.bubble.replaceChildren(h('p', { class: 'question mid' }, 'Yo nunca miento. Esa fue la primera.'));
     const start = h('button', { class: 'btn sun big', onclick: () => { this.deps.sound.tap(); this.say(); } }, 'A ver, habla');
-    this.answers.replaceChildren(start);
+    this.foot.replaceChildren(start);
     this.deps.sound.rival('embuste');
     announce('Don Embuste: yo nunca miento. Esa fue la primera.');
   }
@@ -51,6 +53,9 @@ export class BossScreen extends Stage {
     const { big, claims } = this.state;
     this.locked = false;
     this.mood('smug');
+    this.face.hidden = false;
+    this.foot.replaceChildren();
+    this.ring.classList.remove('told');
     this.bubble.className = 'boss-bubble';
     this.ring.classList.toggle('is-big', big);
     if (big) {
@@ -64,6 +69,7 @@ export class BossScreen extends Stage {
       this.buttons = [h('button', { class: 'verdict lie', onclick: () => this.judge(0) }, '¡Embuste!'), h('button', { class: 'verdict truth', onclick: () => this.judge(1) }, '¡Verdad!')];
     }
     this.answers.replaceChildren(...this.buttons);
+    this.roll.scrollTop = 0;
     pulse(this.answers, 'enter');
     announce(big ? `Gran embuste. Una es mentira: ${claims.join(' ')}` : `Don Embuste dice: ${claims[0]}`);
   }
@@ -89,11 +95,14 @@ export class BossScreen extends Stage {
     else { sound.wrong(); haptics.error(); this.scene.shake = 1; setTimeout(() => sound.rival('embuste'), 500); }
     const verdict = big ? (wasCorrect ? '¡Esa era la mentira!' : 'La mentira era la verde') : lie ? '¡Era embuste!' : 'Era verdad';
     this.bubble.className = `boss-bubble ${wasCorrect ? 'good' : 'bad'}`;
-    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), ...(lie ? [h('p', { class: 'boss-truth' }, truth)] : []), h('p', {}, why), h('small', {}, wasCorrect ? `—${GROANS[step % GROANS.length]}` : `—${GLOATS[step % GLOATS.length]}`));
-    announce(`${wasCorrect ? 'Correcto' : 'Te engañó'}. ${verdict}. ${lie ? truth : ''} ${why}`);
+    // Among four, the words need the room of the face and of the ones that were true.
+    this.face.hidden = big;
+    this.ring.classList.add('told');
+    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), h('p', { class: 'boss-truth' }, truth), h('p', {}, why), h('small', {}, wasCorrect ? `—${GROANS[step % GROANS.length]}` : `—${GLOATS[step % GLOATS.length]}`));
+    announce(`${wasCorrect ? 'Correcto' : 'Te engañó'}. ${verdict}. ${truth} ${why}`);
     await new Promise((done) => {
       const next = h('button', { class: 'btn sun big', onclick: () => { sound.tap(); done(); } }, result ? (result.won ? '¡A la estación!' : 'Seguir') : 'Que siga hablando');
-      setTimeout(() => { if (!this.gone) { this.answers.append(next); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); } }, reducedMotion() ? 100 : 500);
+      setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
     });
     if (this.gone) return;
     if (result) this.finish(result); else this.say();

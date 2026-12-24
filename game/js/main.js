@@ -12,6 +12,7 @@ import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
 
 const SETTINGS = 'braintrain.settings';
+const BROKEN = 'braintrain.broken';
 const SCREENS = { yard: YardScreen, line: YardScreen, pairs: RushScreen, till: RushScreen, rocks: RocksScreen, boss: BossScreen };
 
 const query = new URLSearchParams(location.search);
@@ -40,12 +41,26 @@ host.onBack = () => {
   else if (screen?.finished) guard(() => openMap())();
   else screen?.pause();
 };
-host.onSleep = (on) => sound.sleep(on || document.hidden);
+/** Coming back on another day, the map must not show yesterday. */
+async function wake() {
+  if (document.hidden || !(screen instanceof MapScreen)) return;
+  const journey = await api.journey();
+  if (journey.daily.day !== screen.journey.daily.day) screen.refresh(journey);
+}
+
+host.onElsewhere = () => {
+  root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
+  sound.music = sound.effects = false;
+  const title = new TitleScreen({ lead: 'Tu tren sigue en otra pestaña.', play: 'Seguir aquí', onPlay: () => location.reload() });
+  show(title);
+  title.mount();
+};
+host.onSleep = (on) => { sound.sleep(on || document.hidden); if (!on) wake(); };
 host.onLink = (hash) => { location.hash = hash; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) host.flush(); });
 document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 document.addEventListener('keydown', () => sound.unlock(), { capture: true });
-document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
+document.addEventListener('visibilitychange', () => { sound.sleep(document.hidden); wake(); });
 squash(document);
 
 let screen = null;
@@ -60,8 +75,29 @@ function show(next) {
   setTimeout(() => { old.unmount?.(); old.element.remove(); next.element.classList.remove('come'); }, 420);
 }
 
+const recall = () => { try { return JSON.parse(sessionStorage.getItem(BROKEN)); } catch { return null; } };
+
+/**
+ * Nobody is left in front of a dead screen: the page starts again and the ride waits where it was. A ride that breaks
+ * twice is let go, and its station waits.
+ */
+function rescue(error) {
+  // What the browser itself complains about (a sound not allowed, an animation cut short) stops nothing.
+  if (!(error instanceof Error) || error instanceof DOMException) return false;
+  console.error(error);
+  const { runId } = screen?.run ?? {};
+  if (!runId) return false;
+  const last = recall();
+  try { sessionStorage.setItem(BROKEN, JSON.stringify({ runId, times: last?.runId === runId ? last.times + 1 : 1, fresh: true })); } catch { return false; }
+  host.flush();
+  location.reload();
+  return true;
+}
+window.addEventListener('error', (event) => rescue(event.error));
+window.addEventListener('unhandledrejection', (event) => rescue(event.reason));
+
 const sorry = (error, title = 'No pudimos salir') => {
-  if (!error.code) console.error(error);
+  if (!error.code && rescue(error)) return;
   confirmSheet(root, { title, text: error.code ? error.message : 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' });
 };
 
@@ -97,11 +133,12 @@ async function openMap(focus) {
   return map;
 }
 
-/** After a won ride: the train runs to the station that has just opened, and a long day ends there. */
+/** After a won ride: the train runs to the station that has just opened, and a long day ends there. On the open line, the next order is already waiting. */
 async function goOn(run, result) {
   const map = await openMap(run.level.number);
-  if (result.firstWin && result.next) await map.travel(run.level.number, result.next, await api.journey());
+  if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey());
   if (result.closing) closingSheet(root, { profile: result.profile, teaser: map.journey.teaser, onDone: () => weekSheet(root, map.journey) });
+  else if (run.level.free && map.journey.suggest === 'level') map.deps.onPick(map.next);
 }
 
 /** A ride from the first question to the platform. */
@@ -130,6 +167,10 @@ window.addEventListener('hashchange', () => { if (location.hash.length > 1 && !(
 
 async function boot() {
   await document.fonts?.ready;
+  const broken = recall();
+  const lost = broken?.fresh && broken.times > 1;
+  if (broken?.fresh) sessionStorage.setItem(BROKEN, JSON.stringify({ ...broken, fresh: false }));
+  if (lost) await api.abandon(broken.runId).catch(() => {});
   const { active, current } = await api.journey();
   if (location.hash.length > 1 && await api.dare(location.hash)) {
     await openMap();
@@ -140,9 +181,11 @@ async function boot() {
     await title.mount();
   } else {
     await openMap();
-    if (active) {
+    if (lost) {
+      confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. La estación te espera, y no gastaste nada.', yes: 'Entendido' });
+    } else if (active) {
       const back = () => ride({ kind: active.kind, level: active.level });
-      confirmSheet(root, { title: 'Dejaste un viaje a medias', text: `Tu tren sigue en ${active.title}.`, yes: 'Seguir el viaje', no: 'Ahora no', onYes: back });
+      confirmSheet(root, { title: broken?.fresh ? 'Algo se trabó en la vía' : 'Dejaste un viaje a medias', text: `Tu tren sigue en ${active.title}.`, yes: 'Seguir el viaje', no: 'Ahora no', onYes: back });
     }
   }
   document.getElementById('boot')?.remove();

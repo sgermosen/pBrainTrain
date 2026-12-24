@@ -47,6 +47,9 @@ const live = () => document.getElementById('live');
 /** Says something to screen readers. */
 export const announce = (text) => { const el = live(); if (el) { el.textContent = ''; el.textContent = text; } };
 
+/** Letters with a thick border. The border is a copy behind them, because phones of a few years ago paint it over the letters. */
+export const rimmed = (tag, text) => h(tag, { class: 'rimmed', 'data-text': text }, text);
+
 export const number = (n) => new Intl.NumberFormat('es-DO').format(n);
 
 /** Counts from one number to another on an element. */

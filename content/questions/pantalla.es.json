@@ -19,6 +19,11 @@
         "Su alcancía"
       ]
     },
+    "trap": "myth",
+    "claim": {
+      "truth": "El Chavo vivía en el departamento 8, no en el barril.",
+      "lie": "El Chavo vivía en el barril, no en un departamento."
+    },
     "countries": [
       "MX"
     ],
@@ -49,6 +54,11 @@
         "A Capulina"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Chespirito se llama así por Shakespeare.",
+      "lie": "Chespirito se llama así por una chispita."
+    },
     "countries": [
       "MX"
     ],
@@ -78,6 +88,11 @@
         "A la Bruja del 71"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Don Ramón siempre debía catorce meses de renta.",
+      "lie": "Don Ramón siempre debía cuatro meses de renta."
+    },
     "countries": [
       "MX"
     ],
@@ -102,10 +117,15 @@
       "text": "¿De qué color iba a ser al principio el traje de El Chapulín Colorado?",
       "options": [
         "Verde",
-        "Azul",
         "Amarillo",
-        "Negro"
+        "Morado",
+        "Naranja"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El traje del Chapulín Colorado iba a ser verde.",
+      "lie": "El traje del Chapulín Colorado iba a ser amarillo."
     },
     "countries": [
       "MX"
@@ -137,6 +157,11 @@
         "Duffman"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El Hombre Abejorro de «Los Simpson» parodia al Chapulín.",
+      "lie": "El Hombre Abejorro de «Los Simpson» parodia a El Santo."
+    },
     "countries": [
       "MX"
     ],
@@ -165,6 +190,11 @@
         "Godínez",
         "La Popis"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Quico inflaba los cachetes con puro aire.",
+      "lie": "Quico inflaba los cachetes con algodón."
     },
     "countries": [
       "MX"
@@ -195,6 +225,11 @@
         "El del profesor Jirafales"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El actor del Señor Barriga era médico de verdad.",
+      "lie": "El actor de Don Ramón era médico de verdad."
+    },
     "countries": [
       "MX"
     ],
@@ -223,6 +258,11 @@
         "En los lentes",
         "En el suéter"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La Chilindrina se llama como un pan dulce.",
+      "lie": "La Chilindrina se llama como un pajarito."
     },
     "countries": [
       "MX"
@@ -253,6 +293,11 @@
         "Leonela"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Un pueblo de Serbia pidió liberar a una presa de telenovela.",
+      "lie": "Un pueblo de Serbia pidió liberar a una cantante de salsa."
+    },
     "countries": [
       "VE"
     ],
@@ -282,6 +327,11 @@
         "Cuna de lobos"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La novela «Los ricos también lloran» enloqueció a Rusia.",
+      "lie": "La novela «Los ricos también lloran» enloqueció a Canadá."
+    },
     "countries": [
       "MX"
     ],
@@ -310,6 +360,11 @@
         "Picadas",
         "Sodas"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los paladares de Cuba se llaman así por una novela brasileña.",
+      "lie": "Los paladares de Cuba se llaman así por un cocinero francés."
     },
     "countries": [
       "CU",
@@ -341,6 +396,11 @@
         "La esclava Isaura"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Brasil temió un apagón por el final de «Avenida Brasil».",
+      "lie": "Brasil tuvo un apagón por el final de «Avenida Brasil»."
+    },
     "countries": [
       "BR"
     ],
@@ -370,6 +430,11 @@
         "Un silbato"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El Chacal de «Sábado Gigante» sacaba a los que cantaban mal.",
+      "lie": "El Chacal de «Sábado Gigante» premiaba a los que cantaban mal."
+    },
     "countries": [
       "CL"
     ],
@@ -389,7 +454,7 @@
       "Regalar tu premio",
       "Bailar con tu papá"
     ],
-    "why": "Podías ganar más o quedarte con una burla. Chabelo contaba que la palabra era del idioma marciano que hablaba con Tin Tan.",
+    "why": "En el programa de Chabelo podías ganar más o quedarte con una burla. Él contaba que la palabra era del idioma marciano que hablaba con Tin Tan.",
     "back": {
       "text": "Si un mexicano te propone una «catafixia», ¿qué quiere?",
       "options": [
@@ -398,6 +463,11 @@
         "Contarte un chisme",
         "Echar una carrera"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si un mexicano te ofrece una catafixia, quiere un trueque.",
+      "lie": "Si un mexicano te ofrece una catafixia, quiere un abrazo."
     },
     "countries": [
       "MX"
@@ -428,6 +498,11 @@
         "Los Caballeros del Zodiaco"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En 2018, México llenó plazas para ver pelear a Goku.",
+      "lie": "En 2018, México llenó plazas para ver pelear a Naruto."
+    },
     "countries": [
       "MX"
     ],
@@ -456,6 +531,11 @@
         "Con abanicos de mano",
         "Con la computadora"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El airecito de «La rosa de Guadalupe» sale de una secadora.",
+      "lie": "El airecito de «La rosa de Guadalupe» sale de una computadora."
     },
     "countries": [
       "MX"
@@ -486,6 +566,11 @@
         "Adela Noriega"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Paola y Paulina, las de «La usurpadora», eran gemelas.",
+      "lie": "Paola y Paulina, las de «La usurpadora», eran primas."
+    },
     "countries": [
       "MX"
     ],
@@ -515,6 +600,11 @@
         "Vulcano"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "ALF se moría por comerse un gato.",
+      "lie": "ALF se moría por comerse un perro."
+    },
     "countries": [],
     "sources": [
       "https://www.nacion.com/viva/television/alf-los-36-anos-del-alien-que-sonaba-con-comerse-a/TAYCI2TNPRBTZFCIP6ADM6AHAU/story/",
@@ -542,6 +632,11 @@
         "Buscaminas"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El juego famoso de los Nokia viejos era una culebrita.",
+      "lie": "El juego famoso de los Nokia viejos era el «Tetris»."
+    },
     "countries": [],
     "sources": [
       "https://melmagazine.com/en-us/story/snake-nokia-6110-oral-history-taneli-armanto",
@@ -568,6 +663,11 @@
         "Un pastel de pollo",
         "Una sopa de frijoles"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "A El Chavo lo volvía loco la torta de jamón.",
+      "lie": "A El Chavo lo volvía loco la sopa de fideos."
     },
     "countries": [
       "MX"
@@ -598,6 +698,11 @@
         "Diego de la Vega"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Bruno Díaz es el nombre latino de Batman.",
+      "lie": "Bruno Díaz es el nombre latino de Superman."
+    },
     "countries": [
       "MX"
     ],
@@ -627,6 +732,11 @@
         "Pequeño"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Nemo, el de la película, es un pez payaso.",
+      "lie": "Nemo, el de la película, es un pez globo."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Finding_Nemo",
@@ -654,6 +764,11 @@
         "Dormir tranquila"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La ardilla de «La era de hielo» ya se comió su bellota.",
+      "lie": "La ardilla de «La era de hielo» aún no se come su bellota."
+    },
     "countries": [],
     "sources": [
       "https://www.slashfilm.com/832905/ice-age-character-scrat-finally-gets-his-acorn-as-blue-sky-studios-says-goodbye",
@@ -680,6 +795,11 @@
         "Derecho",
         "Periodismo"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Betty, la fea, entró a Ecomoda de secretaria.",
+      "lie": "Betty, la fea, entró a Ecomoda de costurera."
     },
     "countries": [
       "CO"
@@ -709,6 +829,11 @@
         "De cocina",
         "De cine"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Walter Mercado daba el horóscopo con capa y anillos.",
+      "lie": "Walter Mercado daba el clima con capa y anillos."
     },
     "countries": [
       "PR"
@@ -740,6 +865,11 @@
         "Hércules"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En «Las locuras del emperador», a Kuzco lo vuelven una llama.",
+      "lie": "En «Las locuras del emperador», a Kuzco lo vuelven un mono."
+    },
     "countries": [
       "PE"
     ],
@@ -769,6 +899,11 @@
         "Domingo"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En España, Merlina Addams se llama Miércoles.",
+      "lie": "En España, Merlina Addams se llama Viernes."
+    },
     "countries": [],
     "sources": [
       "https://www.elcomercio.com/tendencias/merlina-wednesday-netlix-familia-addams/",
@@ -796,6 +931,11 @@
         "Derecho internacional"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El mejor amigo de Mr. Bean es un osito de peluche.",
+      "lie": "El mejor amigo de Mr. Bean es un perro callejero."
+    },
     "countries": [],
     "sources": [
       "https://www.biography.com/actors/rowan-atkinson",
@@ -814,7 +954,7 @@
       "Con un té de canela",
       "Con miel y limón"
     ],
-    "why": "Julieta cura con lo que cocina. Toda mamá latina jura que también puede, pero con sopa.",
+    "why": "Su mamá, Julieta, cura con lo que cocina. Toda mamá latina jura que también puede, pero con sopa.",
     "back": {
       "text": "¿Qué don tiene Julieta, la mamá de Mirabel en «Encanto»?",
       "options": [
@@ -823,6 +963,11 @@
         "Cambia el clima",
         "Tiene superfuerza"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En «Encanto», una arepa con queso le cura la mano a Mirabel.",
+      "lie": "En «Encanto», un té de canela le cura la mano a Mirabel."
     },
     "countries": [
       "CO"
@@ -853,6 +998,11 @@
         "Daisy"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Rico McPato se da chapuzones en monedas de oro.",
+      "lie": "Rico McPato se da chapuzones en diamantes."
+    },
     "countries": [],
     "sources": [
       "https://d23.com/did-you-know-nine-rich-facts-celebrating-uncle-scrooge/",
@@ -879,6 +1029,11 @@
         "Sabio",
         "Abuelo"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Simba quiere decir «león» en suajili.",
+      "lie": "Simba quiere decir «rey» en suajili."
     },
     "countries": [],
     "sources": [
@@ -907,6 +1062,11 @@
         "Se quemó con chile",
         "Se la mordió"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El perro de «Coco» es un xoloitzcuintle.",
+      "lie": "El perro de «Coco» es un chihuahua."
     },
     "countries": [
       "MX"
@@ -938,6 +1098,11 @@
         "A Don Gato"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "A la rana René la conocen en España como Gustavo.",
+      "lie": "A la rana René la conocen en España como Ramón."
+    },
     "countries": [],
     "sources": [
       "https://cdn.com.do/2015/05/17/cosas-que-quiza-no-sabes-de-la-rana-rene-en-su-60-cumpleanos/",
@@ -964,6 +1129,11 @@
         "A Dormilón",
         "A Gruñón"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tontín, el enanito, en España se llama Mudito.",
+      "lie": "Tontín, el enanito, en España se llama Bobito."
     },
     "countries": [],
     "sources": [
@@ -993,6 +1163,11 @@
         "60 segundos"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En España anuncian «Rápido y furioso» como «A todo gas».",
+      "lie": "En España anuncian «Rápido y furioso» como «Sobre ruedas»."
+    },
     "countries": [],
     "sources": [
       "https://www.telediario.mx/tendencias/eterna-batalla-titulos-peliculas-espana-latinoamerica",
@@ -1019,6 +1194,11 @@
         "Rex, el dinosaurio",
         "Señor Cara de Papa"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Buzz Lightyear lleva el nombre de un astronauta.",
+      "lie": "Buzz Lightyear lleva el nombre de un perro de la NASA."
     },
     "countries": [],
     "sources": [
@@ -1047,6 +1227,11 @@
         "Nueva York"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El tren de Harry Potter sale del andén nueve y tres cuartos.",
+      "lie": "El tren de Harry Potter sale del andén siete y medio."
+    },
     "countries": [],
     "sources": [
       "https://www.historic-uk.com/HistoryMagazine/DestinationsUK/Harry-Potter-Platform-9Three-Quarters/",
@@ -1074,6 +1259,11 @@
         "Maggie"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El creador de «Los Simpson» usó los nombres de su familia.",
+      "lie": "El creador de «Los Simpson» usó los nombres de sus vecinos."
+    },
     "countries": [],
     "sources": [
       "https://www.encyclopedia.com/arts/culture-magazines/groening-matt-0",
@@ -1100,6 +1290,11 @@
         "Baila sin ritmo",
         "Llega sin avisar"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El diccionario tiene un verbo sacado de Cantinflas.",
+      "lie": "El diccionario tiene un verbo sacado de Chespirito."
     },
     "countries": [
       "MX"
@@ -1130,6 +1325,11 @@
         "Yogui"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El oso Paddington viene de Perú.",
+      "lie": "El oso Paddington viene de Canadá."
+    },
     "countries": [
       "PE"
     ],
@@ -1159,6 +1359,11 @@
         "A Canadá"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Los dibujos animados clásicos de Heidi se hicieron en Japón.",
+      "lie": "Los dibujos animados clásicos de Heidi se hicieron en Suiza."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Heidi,_Girl_of_the_Alps",
@@ -1186,6 +1391,11 @@
         "Al Gato con Botas",
         "A Lord Farquaad"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Eugenio Derbez es la voz de Burro en «Shrek».",
+      "lie": "Eugenio Derbez es la voz del Gato en «Shrek»."
     },
     "countries": [
       "MX"
@@ -1216,6 +1426,11 @@
         "Jennifer Lawrence"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En 2026, Zoe Saldaña pasó a ser la actriz más taquillera.",
+      "lie": "En 2026, Angelina Jolie pasó a ser la actriz más taquillera."
+    },
     "countries": [
       "DO"
     ],
@@ -1244,6 +1459,11 @@
         "Cuquín Victoria",
         "Fausto Mata"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En «Nueba Yol», el dominicano que se va se llama Balbuena.",
+      "lie": "En «Nueba Yol», el dominicano que se va se llama Genaro."
     },
     "countries": [
       "DO"
@@ -1275,6 +1495,11 @@
         "Estrenó una película"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Speedy González volvió a la tele porque lo pidieron sus fans.",
+      "lie": "Speedy González volvió a la tele porque ganó un premio."
+    },
     "countries": [
       "MX"
     ],
@@ -1304,6 +1529,11 @@
         "Tiburón"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La tabla de «Titanic» se vendió por más de 700,000 dólares.",
+      "lie": "La tabla de «Titanic» se vendió por menos de 7000 dólares."
+    },
     "countries": [],
     "sources": [
       "https://npr.org/2024/03/28/1241378280/titanic-door-panel-auction-planet-hollywood-props",
@@ -1331,6 +1561,11 @@
         "Con una caña de pescar"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En «Duck Hunt», si fallabas, se reía de ti el perro.",
+      "lie": "En «Duck Hunt», si fallabas, se reía de ti el pato."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Duck_Hunt",
@@ -1357,6 +1592,11 @@
         "Ken",
         "Bruno"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Blanka, el monstruo verde de «Street Fighter», es de Brasil.",
+      "lie": "Blanka, el monstruo verde de «Street Fighter», es de México."
     },
     "countries": [
       "BR"
@@ -1387,6 +1627,11 @@
         "Tocaba jazz"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El señor Miyagi enseñaba karate poniendo a encerar carros.",
+      "lie": "El señor Miyagi enseñaba karate poniendo a cargar agua."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Mr._Miyagi",
@@ -1413,6 +1658,11 @@
         "Palermo",
         "Nueva York"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La Habana de «El Padrino II» es en realidad Santo Domingo.",
+      "lie": "La Habana de «El Padrino II» es en realidad San Juan."
     },
     "countries": [
       "DO"
@@ -1444,6 +1694,11 @@
         "Zion y Lennox"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En «Rápido y furioso 4», Toretto roba gasolina en Dominicana.",
+      "lie": "En «Rápido y furioso 4», Toretto roba gasolina en Puerto Rico."
+    },
     "countries": [
       "DO",
       "PR"
@@ -1474,6 +1729,11 @@
         "La papa"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Los saiyajin de «Dragon Ball» tienen nombres de verduras.",
+      "lie": "Los saiyajin de «Dragon Ball» tienen nombres de samuráis."
+    },
     "countries": [],
     "sources": [
       "https://www.univision.com/entretenimiento/geek/por-que-los-saiyajin-se-llaman-como-verduras-akira-toriyama-dio-una-respuesta-oficial",
@@ -1500,6 +1760,11 @@
         "Mamãe",
         "Caveira"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Brasil cambiaron el título de «Coco» porque sonaba a popó.",
+      "lie": "En Brasil cambiaron el título de «Coco» por ser muy corto."
     },
     "countries": [
       "BR",
@@ -1531,6 +1796,11 @@
         "Naruto"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Goku y Bruce Willis tienen la misma voz en español latino.",
+      "lie": "Naruto y Bruce Willis tienen la misma voz en español latino."
+    },
     "countries": [
       "MX"
     ],
@@ -1561,6 +1831,11 @@
         "De Colombia"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En Estados Unidos, «Don Gato» tuvo apenas 30 capítulos.",
+      "lie": "En Estados Unidos, «Don Gato» pasó de los 300 capítulos."
+    },
     "countries": [
       "MX"
     ],
@@ -1590,6 +1865,11 @@
         "25"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Seiya, el Caballero de Pegaso, tenía 13 años.",
+      "lie": "Seiya, el Caballero de Pegaso, tenía 18 años."
+    },
     "countries": [],
     "sources": [
       "https://www.legiaodosherois.com.br/2023/qual-idade-personagens-cavaleiros-do-zodiaco.html",
@@ -1616,6 +1896,11 @@
         "Teen Angels",
         "Kapanga"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La novela «Rebelde», la de RBD, es versión de una argentina.",
+      "lie": "La novela «Rebelde», la de RBD, es versión de una colombiana."
     },
     "countries": [
       "AR",
@@ -1648,6 +1933,11 @@
         "De las montañas"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En el primer Mario, la nube y el arbusto son el mismo dibujo.",
+      "lie": "En el primer Mario, la nube y el hongo son el mismo dibujo."
+    },
     "countries": [],
     "sources": [
       "https://www.creativebloq.com/3d/video-game-design/this-sneaky-design-detail-in-super-mario-bros-has-blown-my-mind",
@@ -1658,7 +1948,7 @@
   {
     "key": "pantalla-titanic-en-rosarito",
     "difficulty": 3,
-    "text": "¿En qué país se hundió el «Titanic» de la película?",
+    "text": "¿En qué país armaron y hundieron el barco de la película «Titanic»?",
     "options": [
       "México",
       "Canadá",
@@ -1674,6 +1964,11 @@
         "Tiburón",
         "Moby Dick"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El barco de la película «Titanic» lo armaron en México.",
+      "lie": "El barco de la película «Titanic» lo armaron en Canadá."
     },
     "countries": [
       "MX"
@@ -1705,6 +2000,11 @@
         "Droopy"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En su primera película, la Pantera Rosa era un diamante.",
+      "lie": "En su primera película, la Pantera Rosa era una ladrona."
+    },
     "countries": [],
     "sources": [
       "https://www.cbsnews.com/news/pink-panther-turns-40",
@@ -1732,6 +2032,11 @@
         "Beverly Hills"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El letrero de Hollywood se puso para vender casas.",
+      "lie": "El letrero de Hollywood se puso para estrenar una película."
+    },
     "countries": [],
     "sources": [
       "https://www.smithsonianmag.com/history/the-hidden-history-of-the-hollywood-sign-180982518/",
@@ -1749,7 +2054,7 @@
       "España",
       "Chile"
     ],
-    "why": "Lo invitó un programa de tele en 1973. Vio cuánto lo querían en Buenos Aires y volvió para quedarse.",
+    "why": "A Guy Williams, el actor, lo invitó un programa de tele en 1973. Vio cuánto lo querían en Buenos Aires y volvió para quedarse.",
     "back": {
       "text": "¿El actor de qué héroe de la tele se enamoró de Argentina y se quedó a vivir allá?",
       "options": [
@@ -1758,6 +2063,11 @@
         "Tarzán",
         "El Llanero Solitario"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El Zorro de la tele vieja se quedó a vivir en Argentina.",
+      "lie": "El Zorro de la tele vieja se quedó a vivir en México."
     },
     "countries": [
       "AR"
@@ -1779,7 +2089,7 @@
       "De un profesor",
       "De un vecino"
     ],
-    "why": "Era enorme, peluda y viajaba de copiloto en el carro. De ella salió también Chewbacca.",
+    "why": "Era enorme, peluda y viajaba de copiloto en el carro de George Lucas. De ella salió también Chewbacca.",
     "back": {
       "text": "¿Qué personaje de «La guerra de las galaxias» nació de la perra de George Lucas?",
       "options": [
@@ -1788,6 +2098,11 @@
         "Darth Vader",
         "Yoda"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Indiana Jones se llama así por una perra.",
+      "lie": "Indiana Jones se llama así por un profesor."
     },
     "countries": [],
     "sources": [
@@ -1815,6 +2130,11 @@
         "Periquita",
         "Garfield"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Mafalda nació para anunciar electrodomésticos.",
+      "lie": "Mafalda nació para anunciar sopas de sobre."
     },
     "countries": [
       "AR"
@@ -1844,6 +2164,11 @@
         "La Perla de las Antillas",
         "La Diosa del Merengue"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El aeropuerto María Montez se llama así por una actriz.",
+      "lie": "El aeropuerto María Montez se llama así por una poetisa."
     },
     "countries": [
       "DO"
@@ -1875,6 +2200,11 @@
         "Uruguay"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Usnavi, el de «In the Heights», se llama así por un barco.",
+      "lie": "Usnavi, el de «In the Heights», se llama así por un pelotero."
+    },
     "countries": [
       "DO"
     ],
@@ -1904,6 +2234,11 @@
         "Quinceañera",
         "Luz y sombra"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El disco de Thalía para Filipinas trae canciones en tagalo.",
+      "lie": "El disco de Thalía para Filipinas trae canciones en japonés."
     },
     "countries": [
       "MX"
@@ -1936,6 +2271,11 @@
         "Al dueño de Televisa"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La voz clásica de Homero Simpson es la de Humberto Vélez.",
+      "lie": "La voz clásica de Homero Simpson es la de Mario Castañeda."
+    },
     "countries": [
       "MX"
     ],
@@ -1964,6 +2304,11 @@
         "Alemán",
         "Rumano"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En 1931 filmaron otro «Drácula», de noche y en español.",
+      "lie": "En 1931 filmaron otro «Drácula», de noche y en francés."
     },
     "countries": [
       "MX"
@@ -1994,6 +2339,11 @@
         "Kill Bill"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Las letras verdes de «Matrix» salieron de recetas de sushi.",
+      "lie": "Las letras verdes de «Matrix» salieron de un poema chino."
+    },
     "countries": [],
     "sources": [
       "https://soranews24.com/2017/10/25/secret-of-the-matrix-code-finally-revealed/",
@@ -2011,7 +2361,7 @@
       "La hallaron en un archivo",
       "La alquilaron barata"
     ],
-    "why": "Es falsa: la rodaron en un solo día. Hasta Macaulay Culkin creía que era un clásico de verdad.",
+    "why": "La rodaron en un solo día. Hasta Macaulay Culkin creía que era un clásico de verdad.",
     "back": {
       "text": "¿Qué tiene de raro la película vieja que ve Kevin en «Mi pobre angelito»?",
       "options": [
@@ -2020,6 +2370,11 @@
         "Es muda",
         "Es mexicana"
       ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La película vieja que sale en «Mi pobre angelito» es falsa.",
+      "lie": "La película vieja que sale en «Mi pobre angelito» es real."
     },
     "countries": [],
     "sources": [
@@ -2048,6 +2403,11 @@
         "Los Snorkels"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "El nombre de los Pitufos salió de alguien que pedía la sal.",
+      "lie": "El nombre de los Pitufos salió de alguien que pedía el pan."
+    },
     "countries": [],
     "sources": [
       "https://www.lambiek.net/artists/p/peyo.htm",
@@ -2074,6 +2434,11 @@
         "Samus",
         "La princesa Peach"
       ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Lara Croft, la de «Tomb Raider», iba a ser sudamericana.",
+      "lie": "Lara Croft, la de «Tomb Raider», iba a ser japonesa."
     },
     "countries": [],
     "sources": [
@@ -2103,6 +2468,11 @@
         "Ultraman"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En Japón, Meteoro lleva el apellido de un actor de samuráis.",
+      "lie": "En Japón, Meteoro lleva el apellido de un antiguo emperador."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Speed_Racer",
@@ -2131,6 +2501,11 @@
         "Una tortuga"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "Antes de la espinaca, el truco de Popeye era una gallina.",
+      "lie": "Antes de la espinaca, el truco de Popeye era la pipa."
+    },
     "countries": [],
     "sources": [
       "https://www.mentalfloss.com/entertainment/comics/15-things-know-about-popeye-his-85th-anniversary",
@@ -2158,6 +2533,11 @@
         "Por un error de vestuario"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "En el libro de «El mago de Oz», Dorothy usa zapatos plateados.",
+      "lie": "En el libro de «El mago de Oz», Dorothy usa zapatos rojos."
+    },
     "countries": [],
     "sources": [
       "https://en.wikipedia.org/wiki/Ruby_slippers",
@@ -2175,7 +2555,7 @@
       "Porque así ganaba más fichas",
       "Porque se lo pidió el jefe"
     ],
-    "why": "No podía mover a tantos a la vez, y cada uno que quitabas la aliviaba. El mejor susto del juego fue un accidente.",
+    "why": "La máquina no podía mover a tantos a la vez, y cada uno que quitabas la aliviaba. El mejor susto del juego fue un accidente.",
     "back": {
       "text": "En «Space Invaders», ¿qué hacen los marcianos cuando van quedando pocos?",
       "options": [
@@ -2185,10 +2565,147 @@
         "Huyen para arriba"
       ]
     },
+    "trap": null,
+    "claim": {
+      "truth": "La prisa de los marcianos de «Space Invaders» fue casualidad.",
+      "lie": "La prisa de los marcianos de «Space Invaders» fue a propósito."
+    },
     "countries": [],
     "sources": [
       "https://spectrum.ieee.org/space-invaders/particle-1",
       "https://www.tomshardware.com/video-games/retro-gaming/space-invaders-arcade-game-ran-faster-as-enemies-died-due-to-intel-8080-bottleneck-expert-coder-asserts-hardware-accident-to-blame"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-frankenstein-nombre",
+    "difficulty": 3,
+    "text": "En la novela «Frankenstein», ¿quién es Frankenstein?",
+    "options": [
+      "El científico",
+      "El monstruo",
+      "El castillo",
+      "El jorobado"
+    ],
+    "why": "Se llama Víctor. A su criatura no le puso nombre en todo el libro, y eso que aprende a leer y habla de lo más fino.",
+    "back": {
+      "text": "¿Cómo se llama el monstruo en la novela «Frankenstein»?",
+      "options": [
+        "No tiene nombre",
+        "Frankenstein",
+        "Víctor",
+        "Igor"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En la novela, Frankenstein es el nombre del científico.",
+      "lie": "En la novela, Frankenstein es el nombre del monstruo."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.eluniversal.com.co/cultural/2025/08/24/frankenstein-la-criatura-sin-nombre-que-todos-hemos-sido-alguna-vez/",
+      "https://en.wikipedia.org/wiki/Frankenstein%27s_monster"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-frase-de-darth-vader",
+    "difficulty": 4,
+    "text": "Darth Vader le confiesa al héroe que es su papá. En esa frase, ¿qué palabra NO dice?",
+    "options": [
+      "Luke",
+      "No",
+      "Padre",
+      "Soy"
+    ],
+    "why": "Luke acaba de acusarlo de otra cosa, y él lo corrige con un «No». Medio planeta imita la frase con un «Luke» que no está.",
+    "back": {
+      "text": "¿Con qué palabra empieza la frase en que Darth Vader confiesa que es el papá del héroe?",
+      "options": [
+        "No",
+        "Luke",
+        "Hijo",
+        "Escucha"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Darth Vader empieza su frase más famosa con un «No».",
+      "lie": "Darth Vader empieza su frase más famosa con un «Luke»."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.sensacine.com/noticias/cine/noticia-1000050484/",
+      "https://www.mentalfloss.com/entertainment/movies/darth-vader-doesnt-say-luke-i-am-your-father"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-cola-de-pikachu",
+    "difficulty": 4,
+    "text": "¿De qué color es la punta de la cola de Pikachu?",
+    "options": [
+      "Amarilla",
+      "Negra",
+      "Marrón",
+      "Roja"
+    ],
+    "why": "Negras son las puntas de las orejas. Medio mundo jura que la cola también: a ese recuerdo falso le dicen efecto Mandela.",
+    "back": {
+      "text": "¿Qué tiene Pikachu con la punta negra?",
+      "options": [
+        "Las orejas",
+        "La cola",
+        "Las patas",
+        "La nariz"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La punta de la cola de Pikachu es amarilla.",
+      "lie": "La punta de la cola de Pikachu es negra."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.nintenderos.com/2024/09/tenia-pikachu-la-cola-negra/",
+      "https://www.slashfilm.com/2107764/pokemon-black-tail-pikachu-mandela-effect-explained",
+      "https://en.wikipedia.org/wiki/Pikachu"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-primer-largo-animado",
+    "difficulty": 4,
+    "text": "¿De qué país es el primer largometraje de dibujos animados de la historia?",
+    "options": [
+      "Argentina",
+      "Estados Unidos",
+      "Japón",
+      "Francia"
+    ],
+    "why": "Fue «El Apóstol», de 1917: le ganó por veinte años a «Blancanieves». La única copia que se conocía se quemó.",
+    "back": {
+      "text": "¿Qué película fue el primer largometraje animado, veinte años antes que «Blancanieves»?",
+      "options": [
+        "El Apóstol",
+        "Pinocho",
+        "Fantasía",
+        "Dumbo"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El primer largometraje de dibujos animados fue argentino.",
+      "lie": "El primer largometraje de dibujos animados fue de Disney."
+    },
+    "countries": [
+      "AR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/El_Ap%C3%B3stol",
+      "https://www.guinnessworldrecords.com/world-records/first-full-length-cartoon",
+      "https://www.sensacine.com.mx/noticias/noticia-1000135333/"
     ],
     "validUntil": null
   }

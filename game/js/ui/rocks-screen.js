@@ -10,7 +10,7 @@ export class RocksScreen extends Stage {
   constructor(run, deps) {
     super(run, deps);
     const { picks, waves } = run.level;
-    Object.assign(this, { wave: 0, right: 0, wrong: 0, combo: 0 });
+    Object.assign(this, { wave: 0, right: 0, wrong: 0, combo: 0, slips: [] });
     this.picks = Array.from({ length: picks }, () => h('span', { class: 'pick', svg: pick }));
     this.waves = Array.from({ length: waves }, () => h('i'));
     this.hud.append(h('div', { class: 'steps', 'aria-hidden': true }, this.waves), h('div', { class: 'picks', role: 'img', 'aria-label': `Te quedan ${picks} picos` }, this.picks));
@@ -49,7 +49,7 @@ export class RocksScreen extends Stage {
       this.wrong += 1;
       this.combo = 0;
       el.classList.add('wrong');
-      if (note) el.append(h('small', {}, note));
+      if (note) { el.append(h('small', {}, note)); this.slips.push({ right: text, text: `${note}.` }); }
       const broken = this.picks[this.picks.length - this.wrong];
       broken?.classList.add('broken');
       sound.wrong();
