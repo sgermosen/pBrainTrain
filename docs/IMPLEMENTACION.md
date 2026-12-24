@@ -287,6 +287,25 @@ sin `dev/` ni `test/` (`MauiAsset` en `BrainTrain.App.csproj`): no se copia nada
   actualizar Android System WebView.
 - En Debug, la página se inspecciona desde Chrome (`chrome://inspect`).
 
+Un APK de prueba que se copia y se instala solo (Debug, con todo adentro) sale así, desde la raíz:
+
+```bash
+dotnet build mobile/src/BrainTrain.App/BrainTrain.App.csproj -f net10.0-android -c Debug \
+  -p:EmbedAssembliesIntoApk=true \
+  -p:AndroidIncludeDebugSymbols=false \
+  -p:AndroidEnableMarshalMethods=false
+# Resultado: mobile/src/BrainTrain.App/bin/Debug/net10.0-android/com.sgrysoft.braintrain-Signed.apk
+```
+
+- `EmbedAssembliesIntoApk` mete .NET y la app en el paquete. Sin él, Debug los copia aparte al
+  teléfono que está conectado y el APK solo no abre.
+- `AndroidIncludeDebugSymbols=false` hace que las librerías entren comprimidas en un solo
+  archivo. Con símbolos va cada una por su lado y empaquetar tarda mucho más.
+- **Nunca `AndroidUseAssemblyStore=true` con los símbolos de depuración.** Las librerías quedan
+  sin comprimir y fuera de sitio en la memoria; .NET 10.0.2 no encuentra entonces ningún
+  `catch` ni `finally`, ningún `lock` se suelta y la app se queda para siempre en la pantalla
+  morada, sin un error.
+
 ### 4.3 Pantallas de la primera versión
 
 | Pantalla | Ruta | Qué hace |
