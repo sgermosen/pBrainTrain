@@ -189,10 +189,12 @@ export class YardScreen extends Stage {
 
   /** What is true about the front wagon. The first stations also say what it is good for; later, that is the game. */
   reason([front, ...behind], lane) {
-    if (front.promised && front.wild) return ['la que te prometí: es comodín', 'hot'];
-    if (front.free) return ['comodín: gratis si aciertas', 'hot'];
     const { good, lanes } = this.state;
+    if (front.wild) return [front.promised ? 'la que te prometí: es comodín' : 'comodín: gratis si aciertas', 'hot'];
     if (front.again) return [lanes.length === 1 ? 'ya la viste' : 'ya viste la respuesta', 'hot'];
+    // Where there is no order, there are no jokers either.
+    if (front.promised) return ['la que te prometí', 'hot'];
+    if (front.rival) return [`la trae ${RIVALS[front.rival].name}`, 'hot'];
     const advice = this.run.level.hints && (good?.includes(lane) ? this.advice(front, behind) : this.use(front, behind));
     if (advice) return advice;
     if (front.chest) return ['lleva un cofre', 'gold'];

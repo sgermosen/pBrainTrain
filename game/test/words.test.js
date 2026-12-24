@@ -107,6 +107,23 @@ test('a wagon of another day that is missed again comes back as one more, whatev
   }
 });
 
+test('a ride of one siding calls nothing a joker: there is no order to fill', async () => {
+  const view = Object.create(YardScreen.prototype);
+  const plates = async (api, what) => {
+    const heard = [];
+    await ride(api, what, seeded(3), 0.5, (state, run) => { Object.assign(view, { state, run }); heard.push(view.reason(state.lanes[0], 0)[0]); });
+    heard.forEach((text) => text && read(text, `plate of ${what.kind}`));
+    return heard;
+  };
+  const { api, later } = player(4, 3);
+  await ride(api, { kind: 'daily' }, seeded(1), 0);
+  later(1);
+  assert.deepEqual(await plates(api, { kind: 'promise' }), ['la que te prometí']);
+  const back = await plates(api, { kind: 'rematch' });
+  assert.equal(back.length, 5);
+  for (const text of back) assert.match(text, /^la trae (La|El|Don) /);
+});
+
 test('steel says how long it took, however the question came back', async () => {
   const { api } = player(3);
   for (const key of api.dailyKeys()) api.player.facts[key] = { ...lose(api.day() - 8, 'laguna'), wins: 1, dueDay: api.day() };
