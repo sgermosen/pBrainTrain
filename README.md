@@ -6,8 +6,8 @@ su explicación; fallar también enseña.
 
 | Carpeta | Qué es |
 |---|---|
-| `backend/` | API del juego en **.NET 10** (Minimal APIs, EF Core, JWT). 43 pruebas. |
-| `mobile/` | App **.NET MAUI** (Android listo; iOS compilable en Mac) + Core testeable. 14 pruebas. |
+| `backend/` | API del juego en **.NET 10** (Minimal APIs, EF Core, JWT) y sus pruebas. |
+| `mobile/` | App **.NET MAUI** (Android listo; iOS compilable en Mac) + Core testeable. |
 | `docs/IMPLEMENTACION.md` | Arquitectura, gamificación, rendimiento, decisiones. |
 | `docs/PUBLICACION.md` | Guía paso a paso: VPS, Google Play, App Store, IAP, iconos. |
 | `docs/renders/` | Renders de la app en uso (mockups de las pantallas reales). |
@@ -25,6 +25,7 @@ cd backend/src/BrainTrain.Api && dotnet run     # http://localhost:5116
 # 2. Pruebas
 cd backend && dotnet test                        # backend completo
 cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test   # app E2E contra la API real
+node --test backend/tests/portal/order.test.js   # página de pagos (Node 22)
 
 # 3. App Android (emulador)
 cd mobile/src/BrainTrain.App && dotnet build -f net10.0-android -t:Run
@@ -43,7 +44,7 @@ cd mobile/src/BrainTrain.App && dotnet build -f net10.0-android -t:Run
 - 🎁 **Misiones diarias con cofres** y 🧪 **test inicial** que calibra tu dificultad + radar de habilidades
 - 🛡️ **Ligas por divisiones** (Bronce→Leyenda) con metas semanales claras
 - 🔥 Rachas, XP con niveles, 26 logros, leaderboard semanal, avatares desbloqueables
-- 🔔 Push FCM opcional (racha en riesgo) + panel admin web (`/admin`) + CI GitHub Actions
+- 🔔 Push opcional por FCM y APNs (racha en riesgo) + panel admin web (`/admin`) + CI GitHub Actions
 - 📴 **Práctica offline** con feedback instantáneo, 🖼️ preguntas con imagen (percepción), 🔊 sonidos/haptics de celebración y 🌐 idiomas ES/EN/PT en pantallas principales
 - 🧩 6 categorías: Lógica, Matemática Mental, Preguntas Capciosas, Curiosidades, Percepción y Memoria, Palabras
 - 🛡️ Servidor autoritativo (anti-trampas), JWT + refresh rotado, cuentas invitado ascendibles
