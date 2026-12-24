@@ -67,7 +67,6 @@ export function countUp(el, from, to, ms = 700, format = number) {
   });
 }
 
-/** Traps the focus inside a sheet and gives it back when it closes. */
 /** Draws the buttons of a group again and leaves the focus on the one that had it. */
 export function redraw(group, buttons) {
   const at = [...group.children].indexOf(document.activeElement);
@@ -75,6 +74,10 @@ export function redraw(group, buttons) {
   group.children[at]?.focus({ preventScroll: true });
 }
 
+/** Says that a list goes on under its edge. */
+export const peek = (list) => { list.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 16); };
+
+/** Traps the focus inside a sheet and gives it back when it closes. */
 export function openSheet(root, sheet, { onClose } = {}) {
   const before = document.activeElement;
   const shade = h('div', { class: 'shade' });

@@ -35,11 +35,11 @@ function player(seed, stations = STATIONS.length) {
   return { api, later: (days) => { clock.at += days * 24 * 60 * 60 * 1000; } };
 }
 
-/** Plays any kind of ride to its end, any siding and right as often as `chance`. `look` sees every state on the way. */
+/** Plays any kind of ride to its end, any siding and right as often as `chance`: 0 always loses, 1 never misses. `look` sees every state on the way. */
 async function ride(api, what, random, chance, look = () => {}) {
   const run = await api.start(what);
   if (run.rounds) {
-    const [right, wrong] = [Math.floor(random() * 20), Math.floor(random() * 5)];
+    const [right, wrong] = [0, 1].includes(chance) ? [20 * chance, 4 * (1 - chance)] : [Math.floor(random() * 20), Math.floor(random() * 5)];
     return { run, state: run.state, result: (await api.finish(run.runId, { right, wrong })).result };
   }
   let { state } = run;
@@ -66,6 +66,21 @@ async function ride(api, what, random, chance, look = () => {}) {
 test('the platform says what is true of any ride, in good Spanish', async () => {
   const random = seeded(11);
   const kinds = new Set();
+  const hear = async (api, what, chance) => {
+    const { run, state, result } = await ride(api, what, random, chance);
+    kinds.add(`${result.kind} ${result.type} ${result.won}`);
+    const held = heldText(result.facts);
+    if (held) read(held.text, 'held');
+    if (result.kind === 'daily') read(lineTitle(result), 'line');
+    else if (result.kind === 'rematch') rematchText(result).forEach((text) => read(text, 'rematch'));
+    else if (result.won) { read(reached(run.level), 'reached'); read(wonText(result, run.level), `won ${result.type}`); } else {
+      lostText(result, run.level, state).forEach((text) => read(text, `lost ${result.type}`));
+      if (result.type === 'boss') assert.equal(state.rope > -state.slack, /turnos/.test(lostText(result, run.level, state)[1]), 'whoever loses by the turns is told');
+    }
+    if (run.level.free && result.won) assert.equal(/Pedido/.test(reached(run.level)), result.type === 'yard', `${reached(run.level)} after ${result.type}`);
+    if (/perfecto/.test(result.won && result.type === 'yard' ? wonText(result, run.level) : '')) assert.equal(result.wrong, 0);
+  };
+  for (let level = 1; level <= STATIONS.length; level++) for (const chance of [0, 1]) await hear(player(level).api, { kind: 'level', level }, chance);
   for (let seed = 1; seed <= 5; seed++) {
     const { api, later } = player(seed, 40);
     for (let day = 0; day < 4; day++, later(3)) {
@@ -73,18 +88,7 @@ test('the platform says what is true of any ride, in good Spanish', async () => 
       if (day) rides.push({ kind: 'rematch' });
       for (const what of rides) {
         if (what.kind === 'rematch' && !api.dueKeys().length) continue;
-        const { run, state, result } = await ride(api, what, random, [0.1, 0.5, 0.8, 0.95][Math.floor(random() * 4)]);
-        kinds.add(`${result.kind} ${result.type} ${result.won}`);
-        const held = heldText(result.facts);
-        if (held) read(held.text, 'held');
-        if (result.kind === 'daily') read(lineTitle(result), 'line');
-        else if (result.kind === 'rematch') rematchText(result).forEach((text) => read(text, 'rematch'));
-        else if (result.won) { read(reached(run.level), 'reached'); read(wonText(result, run.level), `won ${result.type}`); } else {
-          lostText(result, run.level, state).forEach((text) => read(text, `lost ${result.type}`));
-          if (result.type === 'boss') assert.equal(state.rope > -state.slack, /turnos/.test(lostText(result, run.level, state)[1]), 'whoever loses by the turns is told');
-        }
-        if (run.level.free && result.won) assert.equal(/Pedido/.test(reached(run.level)), result.type === 'yard', `${reached(run.level)} after ${result.type}`);
-        if (/perfecto/.test(result.won && result.type === 'yard' ? wonText(result, run.level) : '')) assert.equal(result.wrong, 0);
+        await hear(api, what, [0.1, 0.5, 0.8, 0.95][Math.floor(random() * 4)]);
       }
     }
   }

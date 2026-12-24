@@ -151,7 +151,10 @@ async function goBack(result) {
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
 async function goOn(run, result) {
   const map = await openMap(run.level.number || undefined);
+  // The day says goodbye after the trip, and until then the map takes no taps: a ride would begin under the goodbye.
+  map.element.classList.toggle('still', Boolean(result.closing));
   if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey());
+  map.element.classList.remove('still');
   // Whoever did not wait for the train has already chosen where to go.
   if (screen !== map || root.querySelector('.shade')) return;
   const { rides, great } = result.profile.today;

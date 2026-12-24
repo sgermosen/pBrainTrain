@@ -68,7 +68,7 @@ export class YardScreen extends Stage {
       this.order = h('div', { class: 'order' }, h('ul', { class: 'slots', 'aria-label': `Pedido de ${nameOf(this.customer)}` }, this.slots), this.who);
     }
     this.sidings = h('div', { class: `sidings${state.lanes.length === 1 ? ' one' : ''}` }, state.lanes.map((_, i) => h('button', { class: 'siding', onclick: (e) => this.pick(i, e) }, h('span', { class: 'plate' }))));
-    this.tip = h('p', { class: 'tip' });
+    this.tip = h('p', { class: 'tip', role: 'status' });
     this.foot = h('footer', { class: 'foot' }, h('span', { class: 'foot-face', svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) }), this.tip);
     if (this.run.level.tools?.includes('shunt') && state.lanes.length > 1) {
       this.shuntTool = this.tool('shunt', () => this.armShunt());
@@ -224,7 +224,9 @@ export class YardScreen extends Stage {
   }
 
   drawFoot() {
-    this.tip.textContent = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : this.advise();
+    const text = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : this.advise();
+    // It speaks to screen readers too, and drawing the yard again must not repeat it.
+    if (this.tip.textContent !== text) this.tip.textContent = text;
     if (this.shuntTool) this.drawTool(this.shuntTool, 'shunt');
   }
 
@@ -366,7 +368,6 @@ export class YardScreen extends Stage {
     const stuck = detail && this.run.level.hints && !this.busy && !this.arming && behind.some((w) => w.topic !== front.topic && under(w));
     if (!stuck) { this.take(i); return; }
     this.tip.textContent = `Ese no puede salir todavía. Primero va el de delante: ${FLAVORS[front.topic].name}.`;
-    announce(this.tip.textContent);
     pulse(this.cars.get(front.id), 'first');
     this.deps.sound.tick();
   }

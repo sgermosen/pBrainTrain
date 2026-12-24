@@ -2,7 +2,7 @@
 import { embuste } from '../art/rivals.js';
 import { chispaHead, svg } from '../art/sprites.js';
 import { goldWagon } from '../art/yard.js';
-import { announce, h, pulse, reducedMotion, wait } from './dom.js';
+import { announce, h, peek, pulse, reducedMotion, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 const BOX = { x: -48, y: -124, w: 98, h: 132 };
@@ -27,7 +27,7 @@ export class BossScreen extends Stage {
     this.face = h('div', { class: 'boss-face' });
     this.bubble = h('div', { class: 'boss-bubble' });
     this.answers = h('div', { class: 'boss-answers' });
-    this.roll = h('div', { class: 'boss-roll' }, this.bubble, this.face, this.answers);
+    this.roll = h('div', { class: 'boss-roll', onscroll: () => peek(this.roll) }, this.bubble, this.face, this.answers);
     this.foot = h('div', { class: 'boss-foot' });
     this.ring = h('div', { class: 'boss' }, this.roll, this.foot);
     this.board.append(this.ring);
@@ -44,6 +44,8 @@ export class BossScreen extends Stage {
     this.deps.sound.rival('embuste');
     announce('Don Embuste: yo nunca miento. Esa fue la primera.');
   }
+
+  resized() { peek(this.roll); }
 
   mood(mood) { this.face.innerHTML = svg(embuste(mood), BOX); pulse(this.face, 'jump'); }
 
@@ -78,6 +80,7 @@ export class BossScreen extends Stage {
     }
     this.answers.replaceChildren(...this.buttons);
     this.roll.scrollTop = 0;
+    peek(this.roll);
     pulse(this.answers, 'enter');
     announce(`${turn}. ${big ? `Gran embuste. Una es mentira: ${claims.join(' ')}` : `Don Embuste dice: ${claims[0]}`}`);
   }
@@ -111,7 +114,7 @@ export class BossScreen extends Stage {
     announce(`${wasCorrect ? 'Correcto' : 'No era así'}. ${verdict} ${truth} ${why}`);
     await new Promise((done) => {
       const next = h('button', { class: 'btn sun big', onclick: () => { sound.tap(); done(); } }, result ? (result.won ? '¡A la estación!' : 'Seguir') : 'Que siga hablando');
-      setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
+      setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; peek(this.roll); next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
     });
     if (this.gone) return;
     if (result) this.finish(result); else this.say();

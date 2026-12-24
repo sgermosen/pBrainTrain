@@ -108,7 +108,7 @@ export function dareSheet(root, { dare, deps, onRide }) {
   }
   return dialog(root, { cls: 'ticket daily', title: same ? 'Este reto te suena' : '¡Te retaron!' }, (done, title) => ticketShape(done,
     [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, same ? `${points} de ${best} vagones` : `Trajo ${points} de ${best} vagones. ¿Y tú?`)],
-    same ? [h('p', { class: 'ticket-goal' }, 'Igual que tú, vagón por vagón'), shareStrip(mine, deps), h('p', { class: 'small' }, 'Si es el enlace que mandaste, funciona: así le llega a tu gente.')]
+    same ? [h('p', { class: 'ticket-goal' }, 'Igual que tú, vagón por vagón'), h('p', { class: 'small' }, 'Si es el enlace que mandaste, funciona.'), shareStrip(mine, deps)]
       : mine ? [h('p', { class: 'ticket-goal' }, mine.points > points ? `¡Ganaste ${mine.points} a ${points}!` : mine.points === points ? `Empate a ${points}` : `Te ganó ${points} a ${mine.points}`), versusTable(mine, dare), shareStrip({ ...mine, versus: dare }, deps)]
       : [h('div', { class: 'ticket-order' }, topics.map((topic) => h('span', { title: FLAVORS[topic].name, svg: wagonArt(topic) }))),
         h('p', { class: 'ticket-says' }, 'Te tocan las mismas cinco preguntas. Uno de los vagones vale doble: guárdalo para la que te sepas.'), brand('Un tren, cinco preguntas, dos minutos.')],
