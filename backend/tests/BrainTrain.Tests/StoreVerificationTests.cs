@@ -166,11 +166,16 @@ public sealed class GooglePlayVerifierTests : IDisposable
         NullLogger<GooglePlayPurchaseVerifier>.Instance);
 
     [Fact]
-    public async Task CompraPagada_SeVerifica_YSeReconoce()
+    public async Task APaidPurchase_IsValid_AndIsAcknowledgedApart()
     {
         var purchase = _api.Add("token-1", Product, "GPA.1111-2222-3333-44444");
+        var verifier = Create();
 
-        Assert.True(await Create().VerifyAsync(Product, "GPA.1111-2222-3333-44444", "token-1", default));
+        Assert.Equal(PurchaseCheck.ValidToAcknowledge,
+            await verifier.VerifyAsync(Product, "GPA.1111-2222-3333-44444", "token-1", default));
+        Assert.Equal(0, purchase.Acknowledgements);
+
+        await verifier.AcknowledgeAsync(Product, "GPA.1111-2222-3333-44444", "token-1");
         Assert.Equal(1, purchase.Acknowledgements);
         Assert.Equal(new[]
             {
@@ -181,15 +186,27 @@ public sealed class GooglePlayVerifierTests : IDisposable
     }
 
     [Fact]
-    public async Task CompraYaReconocida_NoSeReconoceOtraVez_YElTokenSeReutiliza()
+    public async Task APurchaseAlreadyAcknowledged_NeedsNothingElse_AndTheTokenIsUsedAgain()
     {
-        var purchase = _api.Add("token-2", Product, "GPA.2", acknowledgementState: 1);
+        _api.Add("token-2", Product, "GPA.2", acknowledgementState: 1);
         var verifier = Create();
 
-        Assert.True(await verifier.VerifyAsync(Product, "GPA.2", "token-2", default));
-        Assert.True(await verifier.VerifyAsync(Product, "GPA.2", "token-2", default));
+        Assert.Equal(PurchaseCheck.Valid, await verifier.VerifyAsync(Product, "GPA.2", "token-2", default));
+        Assert.Equal(PurchaseCheck.Valid, await verifier.VerifyAsync(Product, "GPA.2", "token-2", default));
+        Assert.Equal(1, _api.TokenRequests); // one OAuth2 token for both
+    }
+
+    [Fact]
+    public async Task AnAcknowledgementThatFails_IsNotAnError()
+    {
+        var purchase = _api.Add("token-10", Product, "GPA.10");
+        var verifier = Create();
+
+        _api.FailAcknowledgementsWith = HttpStatusCode.InternalServerError;
+        await verifier.AcknowledgeAsync(Product, "GPA.10", "token-10");
+        _api.Offline = true;
+        await verifier.AcknowledgeAsync(Product, "GPA.10", "token-10");
         Assert.Equal(0, purchase.Acknowledgements);
-        Assert.Equal(1, _api.TokenRequests); // un token OAuth2 para las dos consultas
     }
 
     [Fact]
@@ -197,10 +214,10 @@ public sealed class GooglePlayVerifierTests : IDisposable
     {
         _api.Add("token-3", Product, "GPA.3", acknowledgementState: 1);
         var verifier = Create();
-        Assert.True(await verifier.VerifyAsync(Product, "GPA.3", "token-3", default));
+        Assert.Equal(PurchaseCheck.Valid, await verifier.VerifyAsync(Product, "GPA.3", "token-3", default));
 
         _api.RejectCurrentTokenOnce = true;
-        Assert.True(await verifier.VerifyAsync(Product, "GPA.3", "token-3", default));
+        Assert.Equal(PurchaseCheck.Valid, await verifier.VerifyAsync(Product, "GPA.3", "token-3", default));
         Assert.Equal(2, _api.TokenRequests);
     }
 
@@ -219,7 +236,7 @@ public sealed class GooglePlayVerifierTests : IDisposable
     public async Task CompraQueNoCoincideONoEstaPagada_EsInvalida(int state, string? realOrder, string sentOrder)
     {
         var purchase = _api.Add("token-5", Product, realOrder, purchaseState: state);
-        Assert.False(await Create().VerifyAsync(Product, sentOrder, "token-5", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, sentOrder, "token-5", default));
         Assert.Equal(0, purchase.Acknowledgements);
     }
 
@@ -227,17 +244,17 @@ public sealed class GooglePlayVerifierTests : IDisposable
     public async Task TokenDeOtroProducto_EsInvalido()
     {
         _api.Add("token-6", "braintrain.lives.refill", "GPA.6");
-        Assert.False(await Create().VerifyAsync(Product, "GPA.6", "token-6", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "GPA.6", "token-6", default));
     }
 
     [Fact]
     public async Task TokenDesconocido_EsInvalido() =>
-        Assert.False(await Create().VerifyAsync(Product, "GPA.7", "no-existe", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "GPA.7", "no-existe", default));
 
     [Fact]
     public async Task TokenDesmedido_EsInvalidoSinLlamarAGoogle()
     {
-        Assert.False(await Create().VerifyAsync(Product, "GPA.7", new string('a', 2000), default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "GPA.7", new string('a', 2000), default));
         Assert.Empty(_api.Calls);
     }
 
@@ -452,6 +469,47 @@ public class StorePurchaseApiTests : IClassFixture<StoreApiFactory>
         Assert.Equal(HttpStatusCode.Conflict, retry.StatusCode);
         Assert.Contains("duplicate_receipt", await retry.Content.ReadAsStringAsync());
         Assert.Equal(calls, _factory.Google.Calls.Count); // sin volver a consultar a Google
+    }
+
+    /// <summary>Google refunds by itself what nobody acknowledges, so what was paid and not credited must stay like that.</summary>
+    [Fact]
+    public async Task GooglePlay_IsToldThatThePurchaseWasDelivered_OnlyWhenItIsCredited()
+    {
+        var client = _factory.CreateClient();
+        await client.NewGuestAsync();
+        var (token, order) = ($"tok-{Guid.NewGuid():N}", $"GPA.{Guid.NewGuid():N}");
+        var purchase = _factory.Google.Add(token, "braintrain.coins.pack300", order);
+        Task<HttpResponseMessage> BuyAsync() => client.PostJson("/api/v1/store/purchase",
+            new PurchaseRequest(StorePlatform.GooglePlay, "braintrain.coins.pack300", order, token));
+
+        var failed = await _factory.Probe.WithFailingReceiptsAsync(BuyAsync);
+        Assert.Equal((HttpStatusCode.Conflict, "try_again"), (failed.StatusCode, (await failed.ReadProblemAsync()).Title));
+        Assert.Equal(0, purchase.Acknowledgements);
+
+        Assert.Equal(300, (await (await BuyAsync()).ReadAs<PurchaseResponse>()).Profile.Coins);
+        Assert.Equal(1, purchase.Acknowledgements);
+    }
+
+    [Fact]
+    public async Task GooglePlay_CannotBeTold_AndThePurchaseIsCreditedAllTheSame()
+    {
+        var client = _factory.CreateClient();
+        await client.NewGuestAsync();
+        var (token, order) = ($"tok-{Guid.NewGuid():N}", $"GPA.{Guid.NewGuid():N}");
+        var purchase = _factory.Google.Add(token, "braintrain.coins.pack300", order);
+
+        _factory.Google.FailAcknowledgementsWith = HttpStatusCode.InternalServerError;
+        try
+        {
+            var bought = await client.PostJson("/api/v1/store/purchase",
+                new PurchaseRequest(StorePlatform.GooglePlay, "braintrain.coins.pack300", order, token));
+            Assert.Equal(300, (await bought.ReadAs<PurchaseResponse>()).Profile.Coins);
+        }
+        finally
+        {
+            _factory.Google.FailAcknowledgementsWith = null;
+        }
+        Assert.Equal(0, purchase.Acknowledgements);
     }
 
     [Fact]

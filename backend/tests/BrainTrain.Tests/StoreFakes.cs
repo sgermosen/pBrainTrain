@@ -217,6 +217,9 @@ public sealed class FakeGooglePlayApi(GoogleTestAccount account, string scope, s
     /// <summary>Respuesta forzada de la API (no del servidor de tokens).</summary>
     public HttpStatusCode? FailWith { get; set; }
 
+    /// <summary>The same, only for :acknowledge.</summary>
+    public HttpStatusCode? FailAcknowledgementsWith { get; set; }
+
     /// <summary>La API rechaza el próximo token (como un token vencido): el cliente debe pedir otro.</summary>
     public bool RejectCurrentTokenOnce { get; set; }
 
@@ -280,6 +283,8 @@ public sealed class FakeGooglePlayApi(GoogleTestAccount account, string scope, s
         if (acknowledge)
         {
             Assert.Equal(HttpMethod.Post, request.Method);
+            if (FailAcknowledgementsWith is { } refusal)
+                return TestJose.Json(refusal, "{}");
             purchase.Acknowledgements++;
             purchase.AcknowledgementState = 1;
             return new HttpResponseMessage(HttpStatusCode.NoContent);
