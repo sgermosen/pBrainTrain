@@ -223,7 +223,7 @@ async function tour(spec) {
     if (name === 'broken') {
       // Something breaks in the middle of a ride: the page starts again and the ride goes on. The second time, the ride is let go.
       const breakIt = async (title, picture) => {
-        await page.evaluate(`(async () => { const { run } = game.screen; const { yard } = game.api.find(run.runId); await game.api.answer(run.runId, { step: yard.step, lane: 0, option: 0, elapsedMs: 9000 }); game.screen.drawFoot = () => { throw new TypeError('broken on purpose'); }; Promise.resolve().then(() => game.screen.draw()); })()`);
+        await page.evaluate(`(async () => { const { run } = game.screen; const { yard } = game.api.find(run.runId); await game.api.answer(run.runId, { step: yard.step, lane: 0, option: 0, elapsedMs: 9000 }); game.screen.drawFoot = () => { throw new TypeError('broken on purpose'); }; setTimeout(() => { Promise.resolve().then(() => game.screen.draw()); }, 50); })()`); // later, or the page would be gone before it answers
         await page.until(`document.querySelector('.sheet')?.textContent.includes(${JSON.stringify(title)})`, 45000);
         await page.pause(600);
         await shot(picture);
