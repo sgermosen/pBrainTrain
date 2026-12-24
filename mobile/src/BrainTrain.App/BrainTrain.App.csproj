@@ -148,7 +148,7 @@
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 
 		<!-- The game: the same files that any web server can serve, without what only its development needs. -->
-		<MauiAsset Include="..\..\..\game\**" Exclude="..\..\..\game\dev\**;..\..\..\game\test\**;..\..\..\game\README.md;..\..\..\game\package.json" LogicalName="game/%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiAsset Include="..\..\..\game\**" Exclude="..\..\..\game\dev\**;..\..\..\game\test\**;..\..\..\game\**\*.md;..\..\..\game\package.json" LogicalName="game/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
