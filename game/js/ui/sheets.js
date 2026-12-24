@@ -7,11 +7,10 @@ import { chispa, coin, FLAVORS, loco, soleno, star, svg, wagon } from '../art/sp
 import { lump, slotArt, steelWagon, TOOLS, wagonArt } from '../art/yard.js';
 import { orderOf } from '../core/yard.js';
 import { dayStrip, teaserCard, weekText } from './day.js';
-import { h, number, openSheet } from './dom.js';
+import { h, number, openSheet, plural, redraw } from './dom.js';
 import { RIVALS } from './rivals.js';
 import { dayName, shareDiary, shareStrip, versusTable } from './share.js';
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const stars = (n) => h('div', { class: 'ticket-stars', role: 'img', 'aria-label': `${n} de 3 estrellas`, svg: [0, 1, 2].map((i) => svg(i < n ? star() : star('#EFE4D2', '#D8C6A8'), { x: -16, y: -16, w: 32, h: 32 })).join('') });
 const coinArt = () => h('span', { class: 'coin', svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) });
 const who = (inner, box, wide = '') => h('div', { class: `ask-face ${wide}`, svg: svg(inner, box) });
@@ -31,6 +30,7 @@ const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticket-head'
 const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
 const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
 const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
+const back = (done) => h('button', { class: 'btn soft', 'data-focus': true, onclick: () => done() }, 'Volver al mapa');
 const CROSS = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 /** Every way in has a way out in sight: these words, or the cross of a ticket. */
 const notNow = (done, action) => quiet('Ahora no', () => done(action));
@@ -39,7 +39,7 @@ const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de 
 
 /** What a station asks for, drawn when it can be drawn. */
 function task(level) {
-  const { type, need, coal, goal, seconds, waves, picks, marks, record } = level;
+  const { type, need, coal, goal, seconds, waves, picks, marks, rounds, record } = level;
   if (type === 'yard') {
     return [h('div', { class: 'ticket-order' }, orderOf(need).map(({ kind }, i, { length }) => h('span', { style: { '--n': length }, svg: slotArt(kind) }))),
       h('p', { class: 'ticket-goal' }, h('span', { class: 'ticket-lump', svg: lump() }), `${coal} de carbón`), h('p', { class: 'small' }, 'Cada pregunta gasta uno, aciertes o no.')];
@@ -49,7 +49,7 @@ function task(level) {
     rocks: [`${waves} derrumbes`, `Rompe solo las piedras que te pidan. Si fallas ${picks} veces, se acaba.`],
     till: [`Cobra bien a ${goal} clientes`, `En ${seconds} segundos. ${more}`],
     pairs: [`${goal} aciertos en ${seconds} segundos`, `Dos opciones: toca la correcta. ${more}`],
-    boss: ['¿Verdad o embuste?', 'Si aciertas, el vagón de oro viene hacia ti. Si te engaña, se va con él.'],
+    boss: ['¿Verdad o embuste?', `Si aciertas, el vagón de oro viene hacia ti. Si te engaña, se va con él. Tienes ${rounds} turnos.`],
   }[type];
   return [h('p', { class: 'ticket-goal' }, title), h('p', { class: 'small' }, hint), record ? h('p', { class: 'record' }, `Tu récord: ${record}`) : null];
 }
@@ -62,7 +62,7 @@ function toolbox({ tools, news }, profile, shop, onBuy) {
   }
   if (!tools.length) return null;
   const box = h('div', { class: 'toolbox', role: 'group', 'aria-label': 'Tus herramientas' });
-  const draw = ({ tools: mine, coins }) => box.replaceChildren(...tools.map((key) => h('button', {
+  const draw = ({ tools: mine, coins }) => redraw(box, tools.map((key) => h('button', {
     class: 'kit', disabled: coins < shop[key], 'aria-label': `${TOOLS[key].name}: tienes ${mine[key]}. Otro cuesta ${shop[key]} monedas`,
     onclick: async () => { const next = await onBuy(key); if (next) draw(next); },
   }, h('span', { class: 'kit-art', svg: TOOLS[key].art }), h('b', {}, String(mine[key])), h('small', {}, '+1', coinArt(), number(shop[key])))));
@@ -70,12 +70,13 @@ function toolbox({ tools, news }, profile, shop, onBuy) {
   return box;
 }
 
-export function ticketSheet(root, { level, world, profile, shop, onRide, onBuy }) {
+export function ticketSheet(root, { level, world, profile, shop, active, onRide, onBuy }) {
   const [key, line] = level.says;
+  const left = active?.kind === 'level' && active.level !== level.number ? h('p', { class: 'left-ride' }, `Dejaste un viaje a medias en ${active.title}. Si subes aquí, se pierde.`) : null;
   const open = dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
     h('div', { class: 'ticket-who', svg: figure(key) }),
     ticketShape(done, [h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
-      [level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
+      [left, level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
   // When not everything fits, the order and the coal come before the joke.
   const body = open.sheet.querySelector('.ticket-body');
   body.classList.toggle('tight', body.scrollHeight > body.clientHeight + 4);
@@ -89,7 +90,7 @@ export function dailySheet(root, { daily, deps, onRide }) {
       ? [h('p', { class: 'ticket-goal' }, 'Ya hiciste el de hoy'), shareStrip(daily.result, deps), h('p', { class: 'small' }, 'Mañana sale otro.')]
       : [h('div', { class: 'ticket-order' }, daily.topics.map((topic) => h('span', { title: FLAVORS[topic].name, svg: wagonArt(topic) }))),
         h('p', { class: 'ticket-says' }, 'Uno de los vagones vale doble. Tú eliges cuál: guárdalo para la que te sepas.'), h('p', { class: 'small' }, 'Un solo intento. Al llegar puedes retar a tu gente.')],
-    daily.result ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
+    daily.result ? back(done) : go(done, onRide)));
 }
 
 /** Whoever comes from a chat may not know where they are. */
@@ -97,18 +98,21 @@ const brand = (line) => h('div', { class: 'brand' }, h('span', { svg: svg(logo()
 
 /** Somebody has sent a link. @param dare what the engine read in it */
 export function dareSheet(root, { dare, deps, onRide }) {
-  const { kind, day, topics, points, mine } = dare;
+  const { kind, day, topics, points, marks, doubleAt, mine } = dare;
   const best = topics.length + 1;
+  // Wagon by wagon what the player did: most likely their own link, opened to see if it works.
+  const same = mine?.doubleAt === doubleAt && mine.marks.join() === marks.join();
   if (kind === 'one') {
     return dialog(root, { cls: 'ask-sheet', title: 'Te mandaron una pregunta' }, (done, title) => askShape(chispaFace('happy'),
       [title, h('p', {}, `A ver si tú la sabes. Tema: ${FLAVORS[topics[0]].name}.`), brand('Un tren, preguntas cortas y ninguna prisa.')], [go(done, onRide, 'Ver la pregunta'), notNow(done)]));
   }
-  return dialog(root, { cls: 'ticket daily', title: '¡Te retaron!' }, (done, title) => ticketShape(done,
-    [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, `Trajo ${points} de ${best} vagones. ¿Y tú?`)],
-    mine ? [h('p', { class: 'ticket-goal' }, mine.points > points ? `¡Ganaste ${mine.points} a ${points}!` : mine.points === points ? `Empate a ${points}` : `Te ganó ${points} a ${mine.points}`), versusTable(mine, dare), shareStrip({ ...mine, versus: dare }, deps)]
+  return dialog(root, { cls: 'ticket daily', title: same ? 'Este reto te suena' : '¡Te retaron!' }, (done, title) => ticketShape(done,
+    [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, same ? `${points} de ${best} vagones` : `Trajo ${points} de ${best} vagones. ¿Y tú?`)],
+    same ? [h('p', { class: 'ticket-goal' }, 'Igual que tú, vagón por vagón'), shareStrip(mine, deps), h('p', { class: 'small' }, 'Si es el enlace que mandaste, funciona: así le llega a tu gente.')]
+      : mine ? [h('p', { class: 'ticket-goal' }, mine.points > points ? `¡Ganaste ${mine.points} a ${points}!` : mine.points === points ? `Empate a ${points}` : `Te ganó ${points} a ${mine.points}`), versusTable(mine, dare), shareStrip({ ...mine, versus: dare }, deps)]
       : [h('div', { class: 'ticket-order' }, topics.map((topic) => h('span', { title: FLAVORS[topic].name, svg: wagonArt(topic) }))),
         h('p', { class: 'ticket-says' }, 'Te tocan las mismas cinco preguntas. Uno de los vagones vale doble: guárdalo para la que te sepas.'), brand('Un tren, cinco preguntas, dos minutos.')],
-    mine ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
+    mine ? back(done) : go(done, onRide)));
 }
 
 /** Who is bringing wagons back today. */
@@ -162,7 +166,7 @@ export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClass
   const cars = [...steel.slice(0, 2).map((f) => steelWagon(f.topic)), wagon('musica'), wagon('mundo')].slice(0, 2);
   const draw = () => {
     art.innerHTML = svg(`<g transform="translate(112 0)">${loco('joy', profile.paint)}</g><g transform="translate(56 0)">${cars[0]}</g>${cars[1]}`, { x: -2, y: -84, w: 232, h: 90 });
-    paints.replaceChildren(...journey.shop.paints.map(({ key, name, price }) => {
+    redraw(paints, journey.shop.paints.map(({ key, name, price }) => {
       const mine = profile.paints.includes(key);
       return h('button', {
         class: `paint ${key === profile.paint ? 'on' : ''}`, disabled: !mine && profile.coins < price, 'aria-pressed': String(key === profile.paint),
@@ -178,7 +182,7 @@ export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClass
     paints,
     keepers.length ? [h('h3', {}, 'Vagones que te deben'), h('ul', { class: 'keepers' }, keepers.map(([key, n]) => h('li', {}, h('span', { svg: svg(rival(key), RIVAL_BOX) }), h('span', {}, h('b', {}, `${RIVALS[key].name} · ${plural(n, 'vagón', 'vagones')}`), h('small', {}, RIVALS[key].does)))))] : null,
     h('h3', {}, 'Vagones de acero'),
-    steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo otra vez y vuelve a brillar.' : f.text)))))
+    steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo en días distintos y vuelve a brillar.' : f.text)))))
       : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
     onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null);
   return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),

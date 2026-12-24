@@ -3,7 +3,7 @@ import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { at, chispaHead, coin, loco, star, svg } from '../art/sprites.js';
 import { dayText, ring, teaserCard } from './day.js';
-import { h, nextFrame, number, pulse, reducedMotion, wait } from './dom.js';
+import { h, nextFrame, number, plural, pulse, reducedMotion, wait } from './dom.js';
 
 const TOKEN = { w: 122, h: 88, scale: 0.6 };
 const drawn = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -68,7 +68,7 @@ export class MapScreen {
     const [boldest] = Object.entries(profile.rivals).sort(([, a], [, b]) => b - a)[0];
     this.side.replaceChildren(
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
-      profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${profile.due} ${profile.due === 1 ? 'vagón' : 'vagones'} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
+      profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
     this.element.classList.toggle('night', resting);
@@ -90,7 +90,7 @@ export class MapScreen {
     el.replaceChildren(h('span', { class: 'disc' }, art && state === 'locked' ? h('i', { svg: `<svg viewBox="0 0 24 24">${art}</svg>` }) : String(level.free || level.number)),
       level.stars ? h('span', { class: 'stars', svg: [0, 1, 2].map((s) => svg(s < level.stars ? star() : star('#DCCBB2', '#B79C78'), { x: -16, y: -16, w: 32, h: 32 })).join('') }) : '',
       h('span', { class: 'sign' }, level.title));
-    el.setAttribute('aria-label', `${level.type === 'open' ? `Vía libre${level.free ? `, tramo ${level.free}` : ''}` : `Estación ${level.number}, ${level.title}`}. ${state === 'locked' ? 'Cerrada' : level.stars ? `${level.stars} estrellas` : 'Lista para jugar'}`);
+    el.setAttribute('aria-label', `${level.type === 'open' ? `Vía libre${level.free ? `, tramo ${level.free}` : ''}` : `Estación ${level.number}, ${level.title}`}. ${state === 'locked' ? 'Cerrada' : level.stars ? plural(level.stars, 'estrella', 'estrellas') : 'Lista para jugar'}`);
     if (state === 'locked') el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
   }
 
@@ -131,6 +131,7 @@ export class MapScreen {
     if (journey.levels[from - 1]) this.paint(el, journey.levels[from - 1]);
     pulse(el, 'land');
     await wait(reducedMotion() ? 50 : 700);
+    if (!this.element.isConnected) return;
     this.lookAt(to);
     this.deps.sound.whistle(false);
     const [a, b] = [from, to].map((number) => track.stops[stopOf(number)]);
@@ -148,6 +149,7 @@ export class MapScreen {
       });
       this.token.classList.remove('running');
     }
+    if (!this.element.isConnected) return;
     this.refresh(journey);
     pulse(this.nodes[stopOf(to)], 'open');
     this.deps.sound.star(1);

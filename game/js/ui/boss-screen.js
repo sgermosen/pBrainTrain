@@ -51,12 +51,14 @@ export class BossScreen extends Stage {
   pull() {
     const { rope, pull, slack } = this.state;
     this.wagon.style.left = `${((pull - rope) / (pull + slack)) * 100}%`;
-    this.tug.setAttribute('aria-label', `Te faltan ${Math.max(0, pull - rope)} para ganarle. A él, ${Math.max(0, rope + slack)}.`);
+    const left = Math.max(0, pull - rope);
+    this.tug.setAttribute('aria-label', `Te ${left === 1 ? 'falta' : 'faltan'} ${left} para ganarle. A él, ${Math.max(0, rope + slack)}.`);
   }
 
   say() {
     if (this.gone) return;
-    const { big, claims } = this.state;
+    const { big, claims, step, rounds } = this.state;
+    const turn = step + 1 === rounds ? 'Último turno' : `Turno ${step + 1} de ${rounds}`;
     this.locked = false;
     this.mood('smug');
     this.face.hidden = false;
@@ -65,19 +67,19 @@ export class BossScreen extends Stage {
     this.bubble.className = 'boss-bubble';
     this.ring.classList.toggle('is-big', big);
     if (big) {
-      this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, '¡Gran embuste!'), h('p', {}, 'Tres son verdad. ¿Cuál es la mentira?'));
+      this.bubble.replaceChildren(h('small', {}, turn), h('p', { class: 'boss-lead' }, '¡Gran embuste!'), h('p', {}, 'Tres son verdad. ¿Cuál es la mentira?'));
       this.answers.className = 'boss-answers four';
       this.buttons = claims.map((text, i) => h('button', { class: 'option', onclick: () => this.judge(i) }, h('span', { class: 'label' }, text)));
       this.deps.sound.drumroll();
     } else {
-      this.bubble.replaceChildren(h('p', { class: `question ${claims[0].length > 62 ? 'mid' : ''}` }, `«${claims[0]}»`));
+      this.bubble.replaceChildren(h('small', {}, turn), h('p', { class: `question ${claims[0].length > 62 ? 'mid' : ''}` }, claims[0]));
       this.answers.className = 'boss-answers two';
       this.buttons = [h('button', { class: 'verdict lie', onclick: () => this.judge(0) }, '¡Embuste!'), h('button', { class: 'verdict truth', onclick: () => this.judge(1) }, '¡Verdad!')];
     }
     this.answers.replaceChildren(...this.buttons);
     this.roll.scrollTop = 0;
     pulse(this.answers, 'enter');
-    announce(big ? `Gran embuste. Una es mentira: ${claims.join(' ')}` : `Don Embuste dice: ${claims[0]}`);
+    announce(`${turn}. ${big ? `Gran embuste. Una es mentira: ${claims.join(' ')}` : `Don Embuste dice: ${claims[0]}`}`);
   }
 
   async judge(choice) {
@@ -99,7 +101,7 @@ export class BossScreen extends Stage {
     this.mood(wasCorrect ? 'beaten' : 'smug');
     if (wasCorrect) { sound.right(this.combo); haptics.success(); this.scene.burst(big ? 40 : 14); this.shout(big ? '¡Vale por dos!' : '¡No te engaña!', '', big ? 3 : Math.min(3, this.combo - 1)); }
     else { sound.wrong(); haptics.error(); this.scene.shake = 1; setTimeout(() => sound.rival('embuste'), 500); }
-    const verdict = big ? (wasCorrect ? '¡Esa era! La verdad es esta:' : 'Era la tachada. La verdad es esta:') : lie ? '¡Embuste! La verdad es esta:' : 'Era verdad';
+    const verdict = big ? (wasCorrect ? '¡Esa era! La verdad es esta:' : 'Era la tachada. La verdad es esta:') : lie ? `${wasCorrect ? '¡Era embuste!' : 'Te engañó.'} La verdad es esta:` : wasCorrect ? '¡Sí, era verdad!' : 'Pues era verdad';
     const said = REPLIES[!wasCorrect && !result && state.rope - 1 <= -state.slack ? 'close' : lie ? (wasCorrect ? 'caught' : 'fooled') : wasCorrect ? 'honest' : 'doubted'];
     this.bubble.className = `boss-bubble ${wasCorrect ? 'good' : 'bad'}`;
     // Among four, the words need the room of the face and of the ones that were true.
