@@ -86,28 +86,43 @@ public class ApiFactory : WebApplicationFactory<Program>
 }
 
 /// <summary>
-/// Gateway PayPal simulado con el comportamiento de Orders v2: órdenes en memoria (aprobadas),
-/// una orden se captura una sola vez, recapturarla da ORDER_ALREADY_CAPTURED y GET la devuelve
-/// COMPLETED con su captura.
+/// A PayPal that behaves like Orders v2: orders in memory, already approved by the buyer. An order is captured
+/// once, capturing it again gives ORDER_ALREADY_CAPTURED, and GET returns it COMPLETED with its capture.
 /// </summary>
 public sealed class FakePayPalGateway : IPayPalGateway
 {
-    /// <summary>PayPal:WebhookId de las pruebas.</summary>
+    /// <summary>PayPal:WebhookId of the tests.</summary>
     public const string WebhookId = "WH-PRUEBA-0001";
 
-    /// <summary>PAYPAL-TRANSMISSION-SIG que el PayPal simulado da por válida.</summary>
+    /// <summary>The PAYPAL-TRANSMISSION-SIG that this PayPal takes for its own.</summary>
     public const string ValidSignature = "firma-valida-de-prueba";
+
+    /// <summary>Runs when the money has just been taken and the API has not been told yet, with the id of the capture.</summary>
+    public Func<string, Task>? OnCaptured { get; set; }
+
+    /// <summary>PayPal does not answer at all.</summary>
+    public bool Offline { get; set; }
+
+    /// <summary>PayPal answers a 5xx to every capture, without charging.</summary>
+    public bool CapturesDown { get; set; }
+
+    /// <summary>The browser of the buyer can change an order until it is charged.</summary>
+    public void Reprice(string orderId, decimal amount)
+    {
+        lock (_orders)
+            _orders[orderId].Amount = amount;
+    }
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _refunds = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _verifiedEvents = new();
 
-    /// <summary>Eventos que llegaron a verify-webhook-signature, tal cual.</summary>
+    /// <summary>The events that reached verify-webhook-signature, as they came.</summary>
     public IReadOnlyList<string> VerifiedEvents => _verifiedEvents.ToList();
 
-    /// <summary>Registra un reembolso de PayPal (GET /v2/payments/refunds/{id} → su captura).</summary>
+    /// <summary>Adds a refund (GET /v2/payments/refunds/{id} gives its capture).</summary>
     public void AddRefund(string refundId, string captureId) => _refunds[refundId] = captureId;
 
-    /// <summary>La captura de una orden ya capturada.</summary>
+    /// <summary>The capture of an order; null while it has not been charged.</summary>
     public string? CaptureIdOf(string orderId)
     {
         lock (_orders)
@@ -123,9 +138,15 @@ public sealed class FakePayPalGateway : IPayPalGateway
     public Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct) =>
         Task.FromResult(_refunds.TryGetValue(refundId, out var captureId) ? captureId : null);
 
+    public Task<string?> GetCaptureCustomIdAsync(string captureId, CancellationToken ct)
+    {
+        lock (_orders)
+            return Task.FromResult(_orders.Values.FirstOrDefault(o => o.CaptureId == captureId)?.CustomId);
+    }
+
     private sealed class FakeOrder(decimal amount, string currency, string customId)
     {
-        public decimal Amount { get; } = amount;
+        public decimal Amount { get; set; } = amount;
         public string Currency { get; } = currency;
         public string CustomId { get; } = customId;
         public string? CaptureId { get; set; }
@@ -135,7 +156,7 @@ public sealed class FakePayPalGateway : IPayPalGateway
     private int _seq;
     private int _loseNextCaptureResponse;
 
-    /// <summary>La próxima captura se hace en PayPal pero su respuesta se pierde (excepción de red).</summary>
+    /// <summary>The next capture is made, but its answer gets lost (network error).</summary>
     public void LoseNextCaptureResponse() => Interlocked.Exchange(ref _loseNextCaptureResponse, 1);
 
     public Task<string> CreateOrderAsync(decimal amount, string currency, string description, string customId, CancellationToken ct)
@@ -145,26 +166,40 @@ public sealed class FakePayPalGateway : IPayPalGateway
         return Task.FromResult(id);
     }
 
-    public Task<PayPalCaptureResult> CaptureOrderAsync(string orderId, CancellationToken ct)
+    public async Task<PayPalCaptureResult> CaptureOrderAsync(string orderId, CancellationToken ct)
     {
+        ThrowIfOffline();
+        if (CapturesDown)
+            return new PayPalCaptureResult(PayPalCaptureOutcome.Unknown, null);
+
+        FakeOrder? order;
         lock (_orders)
         {
-            if (!_orders.TryGetValue(orderId, out var o))
-                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null));
-            if (o.CaptureId is not null) // una orden solo se captura una vez
-                return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null));
-
-            o.CaptureId = $"PPCAP-{Guid.NewGuid():N}";
-            if (Interlocked.Exchange(ref _loseNextCaptureResponse, 0) == 1)
-                throw new HttpRequestException("Respuesta de captura perdida (simulada)");
-            return Task.FromResult(new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(o)));
+            if (!_orders.TryGetValue(orderId, out order))
+                return new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null);
+            if (order.CaptureId is not null)
+                return new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null);
+            order.CaptureId = $"PPCAP-{Guid.NewGuid():N}";
         }
+
+        if (OnCaptured is { } hook)
+            await hook(order.CaptureId);
+        if (Interlocked.Exchange(ref _loseNextCaptureResponse, 0) == 1)
+            throw new HttpRequestException("The answer to the capture got lost (simulated).");
+        return new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(order));
     }
 
     public Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct)
     {
+        ThrowIfOffline();
         lock (_orders)
             return Task.FromResult(_orders.TryGetValue(orderId, out var o) ? ToOrder(o) : null);
+    }
+
+    private void ThrowIfOffline()
+    {
+        if (Offline)
+            throw new HttpRequestException("PayPal does not answer (simulated).");
     }
 
     private static PayPalOrder ToOrder(FakeOrder o) =>
@@ -237,8 +272,9 @@ public static class TestClientExtensions
         return JsonSerializer.Deserialize<T>(body, Json)!;
     }
 
-    public static Task<HttpResponseMessage> PostJson<T>(this HttpClient client, string url, T body) =>
-        client.PostAsync(url, JsonContent.Create(body, options: Json));
+    public static Task<HttpResponseMessage> PostJson<T>(
+        this HttpClient client, string url, T body, CancellationToken ct = default) =>
+        client.PostAsync(url, JsonContent.Create(body, options: Json), ct);
 
     /// <summary>Crea una cuenta de invitado nueva y deja el token puesto en el cliente.</summary>
     public static async Task<AuthResponse> NewGuestAsync(this HttpClient client, string? name = null)

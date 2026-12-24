@@ -18,25 +18,6 @@ public class PurchaseErrorTests : IClassFixture<ApiFactory>
 
     public PurchaseErrorTests(ApiFactory factory) => _factory = factory;
 
-    private static bool StoresAReceipt(DbContext db) =>
-        db.ChangeTracker.Entries<PurchaseReceipt>().Any(e => e.State == EntityState.Added);
-
-    /// <summary>Runs the request with a database that fails every time a receipt is about to be stored.</summary>
-    private async Task<HttpResponseMessage> WithFailingReceiptsAsync(Func<Task<HttpResponseMessage>> request)
-    {
-        _factory.Probe.OnSaving = db => StoresAReceipt(db)
-            ? throw new DbUpdateException("The disk is full (simulated).", new IOException("No space left on device"))
-            : Task.CompletedTask;
-        try
-        {
-            return await request();
-        }
-        finally
-        {
-            _factory.Probe.OnSaving = null;
-        }
-    }
-
     private Task<int> ReceiptsAsync(long userId) =>
         _factory.WithDbAsync(db => db.PurchaseReceipts.CountAsync(r => r.UserId == userId));
 
@@ -56,7 +37,7 @@ public class PurchaseErrorTests : IClassFixture<ApiFactory>
         var userId = (await client.NewGuestAsync()).Profile.Id;
         var transaction = PlayerActions.NewTransactionId();
 
-        var failed = await WithFailingReceiptsAsync(() => client.BuyAsync(Coins300, transaction));
+        var failed = await _factory.Probe.WithFailingReceiptsAsync(() => client.BuyAsync(Coins300, transaction));
         await AssertCanBeSentAgainAsync(failed, client, userId);
 
         var retried = await (await client.BuyAsync(Coins300, transaction)).ReadAs<PurchaseResponse>();
@@ -78,7 +59,7 @@ public class PurchaseErrorTests : IClassFixture<ApiFactory>
         Task<HttpResponseMessage> CaptureAsync() =>
             client.PostJson("/api/v1/paypal/capture", new PayPalCaptureRequest(order.OrderId));
 
-        var failed = await WithFailingReceiptsAsync(CaptureAsync);
+        var failed = await _factory.Probe.WithFailingReceiptsAsync(CaptureAsync);
         await AssertCanBeSentAgainAsync(failed, client, userId);
 
         var retried = await (await CaptureAsync()).ReadAs<PurchaseResponse>();
@@ -94,7 +75,7 @@ public class PurchaseErrorTests : IClassFixture<ApiFactory>
         var userId = (await client.NewGuestAsync()).Profile.Id;
         _factory.Probe.OnSaving = async db =>
         {
-            if (StoresAReceipt(db))
+            if (DatabaseProbe.StoresAReceipt(db))
                 await _factory.WithDbAsync(other => other.Users.Where(u => u.Id == userId).ExecuteDeleteAsync());
         };
 

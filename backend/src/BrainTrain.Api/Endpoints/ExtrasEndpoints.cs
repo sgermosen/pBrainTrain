@@ -81,8 +81,8 @@ public static class ExtrasEndpoints
             Results.Ok(await paypal.CaptureAsync(http.User.UserId(), req.OrderId, ct)))
             .RequireAuthorization();
 
-        // Webhook de PayPal (C3): reembolsos, contracargos y capturas negadas revocan lo acreditado.
-        // Sin sesión: cada evento se verifica con PayPal (verify-webhook-signature) sobre el cuerpo crudo.
+        // Notices of PayPal (C3): charges that were not credited, refunds, chargebacks and denied charges.
+        // Without a session: PayPal itself verifies each one (verify-webhook-signature) over the raw body.
         app.MapPost("/api/v1/paypal/webhook", async (HttpContext http, PayPalWebhookService webhooks, CancellationToken ct) =>
         {
             using var reader = new StreamReader(http.Request.Body, System.Text.Encoding.UTF8);
