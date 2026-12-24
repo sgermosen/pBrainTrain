@@ -101,7 +101,7 @@ for (const board of others) {
 /* ---------- «Vía libre» ---------- */
 
 test('the boards of the line that goes on: four plain ones and a brave one, and never the same order twice in a row', () => {
-  assert.ok(BOARDS.length >= 40 && BOARDS.length % 5 === 0);
+  assert.ok(BOARDS.length >= 60 && BOARDS.length % 5 === 0);
   BOARDS.forEach((board, i) => {
     checkPieces(board);
     assert.equal(Boolean(board.brave), i % 5 === 4, `board ${i + 1}`);
