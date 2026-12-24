@@ -72,10 +72,14 @@ function toolbox({ tools, news }, profile, shop, onBuy) {
 
 export function ticketSheet(root, { level, world, profile, shop, onRide, onBuy }) {
   const [key, line] = level.says;
-  return dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
+  const open = dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
     h('div', { class: 'ticket-who', svg: figure(key) }),
     ticketShape(done, [h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
       [level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
+  // When not everything fits, the order and the coal come before the joke.
+  const body = open.sheet.querySelector('.ticket-body');
+  body.classList.toggle('tight', body.scrollHeight > body.clientHeight + 4);
+  return open;
 }
 
 export function dailySheet(root, { daily, deps, onRide }) {

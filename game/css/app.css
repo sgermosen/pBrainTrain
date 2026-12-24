@@ -464,7 +464,7 @@ button.today .ring { width: 38px; height: 38px; }
 .new-tool span { flex: none; width: 52px; height: 46px; } .new-tool b { display: block; font: 1.125rem/1.2 var(--display); }
 .ticket-head .close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; padding: 11px; border-radius: 50%; color: #fff; opacity: .85; }
 .ticket-head { position: relative; width: 100%; background: var(--ticket); color: #fff; padding: 22px 20px 16px; border-radius: 30px 30px 0 0; text-shadow: 0 1px 0 rgba(43, 22, 80, .35); }
-.ticket-head small { font-size: 0.9375rem; font-weight: 800; }
+.ticket-head small { font-size: min(.9375rem, 4.2vw); font-weight: 800; }
 .ticket-head h2 { font-size: min(2.1875rem, 13vw); margin: 3px 0 9px; }
 .ticket-head span { display: inline-block; font-size: 0.9375rem; background: rgba(43, 22, 80, .24); border-radius: 12px; padding: 3px 14px; }
 .tear { width: 100%; height: 26px; background: radial-gradient(circle at 0 50%, transparent 12px, var(--ticket) 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 12px, var(--ticket) 12.5px) right / 51% 100% no-repeat; position: relative; }
@@ -480,7 +480,7 @@ button.today .ring { width: 38px; height: 38px; }
 /* The whole order on one line: it has to be read at a glance. */
 .ticket-order { width: 100%; display: flex; justify-content: center; gap: 4px; }
 .ticket-order span { width: min(46px, calc((100% - 4px * (var(--n, 5) - 1)) / var(--n, 5))); aspect-ratio: 46 / 44; }
-.ticket-says { font-size: 1.0625rem; line-height: 1.3; text-wrap: balance; } .ticket-says b { display: block; font: 1.125rem var(--display); color: var(--accent-d); }
+.ticket-says { font-size: 1.0625rem; line-height: 1.3; text-wrap: balance; } .tight .ticket-says { order: 1; } .ticket-says b { display: block; font: 1.125rem var(--display); color: var(--accent-d); }
 .ticket-goal { display: inline-flex; align-items: center; gap: 8px; }
 .ticket-lump { width: 34px; height: 30px; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; line-height: 1.25; } .brand span { flex: none; width: 96px; height: 54px; } .ticket-body .brand .small { margin: 0; }
