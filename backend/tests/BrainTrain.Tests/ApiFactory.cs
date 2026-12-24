@@ -76,6 +76,13 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>No test measures time with it: 100 s (the default) is not enough while the machine compiles something else.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.Timeout = TimeSpan.FromMinutes(5);
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
