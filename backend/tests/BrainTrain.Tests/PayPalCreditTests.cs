@@ -198,6 +198,16 @@ public class PayPalCreditTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task ADeletedAccountWhosePageIsStillOpen_IsNotCharged()
+    {
+        var (client, _, orderId) = await ApprovedOrderAsync();
+        Assert.True((await client.PostJson("/api/v1/me/delete", new DeleteAccountRequest(null))).IsSuccessStatusCode);
+
+        await AssertProblemAsync(HttpStatusCode.Unauthorized, "user_not_found", await CaptureAsync(client, orderId));
+        Assert.Null(PayPal.CaptureIdOf(orderId));
+    }
+
+    [Fact]
     public async Task AnOrderMadeCheaperWhileItIsBeingCharged_IsNotCredited()
     {
         var (client, _, orderId) = await ApprovedOrderAsync();

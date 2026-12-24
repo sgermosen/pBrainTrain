@@ -1,5 +1,6 @@
 /** After these answers there is nothing to credit. After any other, the order may have been charged. */
-const FINAL = ['bad_order', 'unknown_product', 'wrong_user', 'amount_mismatch', 'paypal_not_completed', 'duplicate_receipt'];
+const FINAL = ['bad_order', 'unknown_product', 'wrong_user', 'user_not_found', 'amount_mismatch', 'paypal_not_completed',
+  'duplicate_receipt'];
 
 /** Seconds before each new try. */
 const WAITS = [2, 4, 8, 15, 30];

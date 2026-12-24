@@ -371,6 +371,7 @@ public sealed class PayPalCheckoutService(
         var product = ProductFor(userId, order);
         if (order.Status != "COMPLETED")
         {
+            await store.RequirePlayerAsync(userId, ct);
             order = await ChargeAsync(orderId);
             product = ProductFor(userId, order); // what was charged is what counts: an order can be changed until then
         }
