@@ -62,7 +62,8 @@ async function playYard({ page, shot, has }, miss, double) {
     const gold = await page.evaluate('Boolean(game.screen.state.train.at(-1)?.gold)');
     await shot(wrong ? '5-wrong' : gold ? '5-gold' : '5-right');
     if (gold) { await page.pause(900); await shot('5-gold-2'); }
-    if (wrong) await page.tap('.why .btn'); else { await page.pause(100); await page.evaluate('document.querySelector(".fact")?.closest(".card").dispatchEvent(new PointerEvent("pointerdown"))'); }
+    await page.pause(100);
+    await page.tap(wrong ? '.why .btn' : '.skip');
     await page.until(`${arrived} || !document.querySelector(".fact, .why")`, 20000);
   }
 }

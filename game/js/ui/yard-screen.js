@@ -189,7 +189,7 @@ export class YardScreen extends Stage {
 
   /** What is true about the front wagon. The first stations also say what it is good for; later, that is the game. */
   reason([front, ...behind], lane) {
-    if (front.promised) return ['la que te prometí: es comodín', 'hot'];
+    if (front.promised && front.wild) return ['la que te prometí: es comodín', 'hot'];
     if (front.free) return ['comodín: gratis si aciertas', 'hot'];
     const { good, lanes } = this.state;
     if (front.again) return [lanes.length === 1 ? 'ya la viste' : 'ya viste la respuesta', 'hot'];
@@ -411,10 +411,11 @@ export class YardScreen extends Stage {
   noteFor({ id, rival: rider, free, since, wins, need, again, promised, warm, cloudy }) {
     const note = (text, key) => h('p', { class: 'note' }, key ? h('span', { svg: face(key) }) : null, text);
     if (id === 'last') return note('Esta ya la viste. Si la aciertas, llegas.', rider);
+    // Whatever it was before, it has just been missed.
+    if (again && rider) return note('Ya viste la respuesta: recupéralo.', rider);
     if (promised) return note('La pregunta que te prometí');
     if (warm) return note(`La acertaste hace ${plural(since, 'día', 'días')}. ¿Sigue ahí?`);
     if (free || (rider && since)) return note(`${RIVALS[rider].name} ${cloudy ? 'te nubló este vagón' : 'se la llevó'} ${since === 1 ? 'ayer' : `hace ${since} días`}.${wins === need - 1 && since >= 7 ? ' Con esta es tuya.' : ''}`, rider);
-    if (again && rider) return note('Ya viste la respuesta: recupéralo.', rider);
     return null;
   }
 

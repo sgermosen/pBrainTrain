@@ -40,6 +40,8 @@ const FRESH = {
   days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
 };
 
+const shape = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
+
 export class GameError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
@@ -58,13 +60,21 @@ export class Game {
     this.tidy();
   }
 
-  /** A new version may have dropped a question of a ride left halfway, one that was missed or the one that was promised, or have changed what a station is. */
+  /**
+   * A new version may have dropped a question of a ride left halfway, one that was missed or the one that was promised,
+   * or have changed what a station is. And in a save that got broken, what is not what it should be starts again: the
+   * rest of the progress stays, and nobody is left without a game.
+   */
   tidy() {
     const p = this.player;
-    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull);
+    for (const [name, value] of Object.entries(FRESH)) if (value !== null && shape(p[name]) !== shape(value)) p[name] = structuredClone(value);
+    const keep = (all, good = () => true) => Object.fromEntries(Object.entries(all).filter(([, one]) => shape(one) === 'object' && good(one)));
+    const seated = ({ yard, seats }) => !yard || yard.lanes.every(([wagon]) => !wagon || seats?.[wagon.id]);
+    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull) && seated(run);
     const same = ({ kind, number, type }) => kind !== 'level' || stationAt(number)?.type === type;
-    p.runs = Object.fromEntries(Object.entries(p.runs).filter(([, run]) => whole(run) && same(run)));
-    for (const level of Object.values(p.levels)) if (level.missed) level.missed = level.missed.filter((key) => this.byKey.has(key));
+    p.runs = keep(p.runs, (run) => whole(run) && same(run));
+    for (const name of ['levels', 'facts', 'lines']) p[name] = keep(p[name]);
+    for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((key) => this.byKey.has(key)) : [];
     if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;
     if (p.today) p.today = { ...NEW_DAY, ...p.today };
     p.travelled = Math.max(p.travelled, p.days.length);
@@ -174,9 +184,9 @@ export class Game {
   /** The tools that the player already owns, few or many. */
   unlocked() { return Object.keys(TOOLS_FROM).filter((key) => TOOLS_FROM[key].station <= this.current()); }
 
-  /** What anybody may know about a station: never what is inside its wagons. */
-  describe(station) {
-    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds } = this.eased(station);
+  /** What anybody may know about a station: never what is inside its wagons. @param gift the one of today, or that of the day when a ride began */
+  describe(station, gift) {
+    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds } = this.eased(station, gift);
     const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
     return {
       number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, record: this.player.best[type] ?? 0,
@@ -225,7 +235,6 @@ export class Game {
   async start({ kind, level, rival, key }) {
     // A challenge may be read before midnight and played after it.
     if (kind === 'daily' && rival && rival.day !== this.day()) return this.start({ kind: 'duel', rival });
-    this.today().resting = false;
     const old = this.player.runs[kind];
     const asked = kind === 'daily' ? undefined : key ?? rival?.keys.join();
     const same = old?.status === 'active' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day() && old.asks === (asked ?? old.asks));
@@ -456,9 +465,11 @@ export class Game {
 
   /* ---------- What the client sees ---------- */
 
+  /** Whoever gets on wakes the map up. */
   open(run) {
+    this.today().resting = false;
     const station = stationAt(run.number);
-    const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: this.hinted(run.number) } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
+    const level = station ? { ...this.describe(station, run.gift), gift: run.gift ?? 0, hints: this.hinted(run.number) } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
     const base = { runId: run.id, kind: run.kind, type: run.type, level, profile: this.profile() };
     if (run.type === 'boss') return { ...base, state: this.openBoss(run) };
     if (run.rounds) return { ...base, rounds: run.rounds, state: { status: run.status } };
@@ -490,13 +501,14 @@ export class Game {
    * enough. ahead: the stars of that arrival. good: the sidings that lead to it, only where the screen gives hints.
    * over: not even the best luck gets there any more.
    */
-  outlook({ type, number, status, yard, lastStop }) {
+  outlook({ type, number, status, yard, bag, lastStop }) {
     if (type === 'line' || status !== 'active' || lastStop) return { best: null, ahead: status === 'won' ? starsFor(yard) : lastStop && status === 'active' ? 1 : 0, good: null, over: false };
     const best = coalAtBest(yard);
     const leftBy = (lane) => { if (!yard.lanes[lane].length) return null; const after = take(yard, lane, true); return isComplete(after) ? after.coal : after.coal ? coalAtBest(after) : null; };
     const good = this.hinted(number) && best !== null ? yard.lanes.flatMap((_, lane) => (leftBy(lane) === best ? [lane] : [])) : null;
-    const { lanes, bag } = stationAt(number);
-    return { best, ahead: best === null ? 0 : starsFor({ ...yard, coal: best }), good, over: best === null && !inReach(yard, /2/.test([...lanes, bag].join()) ? 2 : 1) };
+    // What this very ride can still bring: its station may have another board by now.
+    const doubles = /2/.test(bag) || [...yard.lanes.flat(), ...yard.away.map(({ wagon }) => wagon)].some((wagon) => wagon.double);
+    return { best, ahead: best === null ? 0 : starsFor({ ...yard, coal: best }), good, over: best === null && !inReach(yard, doubles ? 2 : 1) };
   }
 
   /** Don Soleno, when it is his turn. He pays once at each station, however many times it is started, and nothing at the ones already won. */

@@ -5,63 +5,13 @@ import { test } from 'node:test';
 import { TOOLS } from '../js/art/yard.js';
 import { lose, meet } from '../js/core/memory.js';
 import { seeded } from '../js/core/random.js';
-import { Game } from '../js/engine/game.js';
 import { STATIONS } from '../js/engine/world.js';
 import { lack } from '../js/ui/order.js';
 import { RIVALS } from '../js/ui/rivals.js';
 import { heldText, lineTitle, lostText, reached, rematchText, wonText } from '../js/ui/verdict.js';
 import { YardScreen } from '../js/ui/yard-screen.js';
-
-const NOON = new Date(2026, 11, 23, 12).getTime();
-const WRONG = [
-  /null|undefined|NaN|\[object|\{|\}/,
-  /\b1 (vagones|estrellas|cofres|aciertos|fallos|preguntas|clientes|pasos|días|monedas|veces|turnos)\b/i,
-  /\b([2-9]|\d\d) (vagón|estrella|cofre|acierto|fallo|pregunta|cliente|paso|día|moneda|vez|turno)\b/i,
-  /\b0\b(?! de \d)/,
-  /\b(faltan|faltaron|sobraron|quedan) (el|la|un|una|uno|1)\b(?![^.]* y )/i,
-  /\b(falta|faltó|sobró|queda) ([2-9]|los|las)\b/i,
-  /  | \.|\.\.(?!\.)|,,/,
-];
-const said = new Map();
-function read(text, where) {
-  for (const wrong of WRONG) assert.doesNotMatch(text, wrong, `${where}: ${text}`);
-  said.set(where, (said.get(where) ?? new Set()).add(text));
-}
-
-function player(seed, stations = STATIONS.length) {
-  const clock = { at: NOON };
-  const api = new Game({ seed, now: () => clock.at });
-  for (let n = 1; n <= stations; n++) api.player.levels[n] = { stars: 1 };
-  return { api, later: (days) => { clock.at += days * 24 * 60 * 60 * 1000; } };
-}
-
-/** Plays any kind of ride to its end, any siding and right as often as `chance`: 0 always loses, 1 never misses. `look` sees every state on the way. */
-async function ride(api, what, random, chance, look = () => {}) {
-  const run = await api.start(what);
-  if (run.rounds) {
-    const [right, wrong] = [0, 1].includes(chance) ? [20 * chance, 4 * (1 - chance)] : [Math.floor(random() * 20), Math.floor(random() * 5)];
-    return { run, state: run.state, result: (await api.finish(run.runId, { right, wrong })).result };
-  }
-  let { state } = run;
-  let last;
-  while (state.status === 'active') {
-    look(state, run);
-    const { said: claims, big, seats, lastStop } = api.find(run.runId);
-    const right = random() < chance;
-    if (run.type === 'boss') {
-      const answer = big ? claims.findIndex((c) => c.lie) : claims[0].lie ? 0 : 1;
-      last = await api.judge(run.runId, state.step, right ? answer : (answer + 1) % (big ? 4 : 2));
-    } else {
-      const open = state.lanes.flatMap((lane, i) => (lane.length ? [i] : []));
-      const lane = lastStop ? -1 : open[Math.floor(random() * open.length)];
-      const answer = seats[(state.lastStop ?? state.lanes[lane][0]).id].order.indexOf(0);
-      last = await api.answer(run.runId, { step: state.step, lane, option: right ? answer : (answer + 1) % 4, elapsedMs: random() < 0.2 ? 700 : 9000 });
-      if (last.steel) assert.ok(last.since >= 7, `steel after ${last.since} days`);
-    }
-    state = last.state;
-  }
-  return { run, state, result: last.result };
-}
+import { wordsOf } from './page.mjs';
+import { player, read, ride, said } from './play.mjs';
 
 test('the platform says what is true of any ride, in good Spanish', async () => {
   const random = seeded(11);
@@ -125,6 +75,36 @@ test('the yard tells its state and gives advice that is true', async () => {
     }
   }
   assert.ok(advised > 4 * silent, `the best siding says why ${advised} times and is silent ${silent}`);
+});
+
+test('a wagon of another day that is missed again comes back as one more, whatever it was before', async () => {
+  const view = Object.create(YardScreen.prototype);
+  const said = async (seed, dress) => {
+    const { api } = player(seed, 4);
+    const day = api.day();
+    const key = api.bank[seed * 31].key;
+    api.today().warmed = true;
+    dress(api, key, day);
+    const run = await api.start({ kind: 'level', level: 5 });
+    let { state } = run;
+    const words = (lane) => { Object.assign(view, { state, run }); return [view.reason(state.lanes[lane], lane)[0], wordsOf(view.noteFor(state.lanes[lane][0])).join()]; };
+    const at = () => state.lanes.findIndex(([w]) => w?.question.id === key);
+    const answer = async (lane, right) => { const good = api.find(run.runId).seats[state.lanes[lane][0].id].order.indexOf(0); ({ state } = await api.answer(run.runId, { step: state.step, lane, option: right ? good : (good + 1) % 4, elapsedMs: 9000 })); };
+    const before = words(at());
+    await answer(at(), false);
+    while (at() < 0) await answer(state.lanes.findIndex((lane) => lane.length), true);
+    return [before, words(at())];
+  };
+  const back = ['ya viste la respuesta', 'Ya viste la respuesta: recupéralo.'];
+  for (let seed = 1; seed <= 5; seed++) {
+    assert.deepEqual(await said(seed, (api, key, day) => { api.player.teaser = { key, day: day - 1 }; }), [['la que te prometí: es comodín', 'La pregunta que te prometí'], back]);
+    const [[, debt], again] = await said(seed, (api, key, day) => { api.player.facts[key] = { ...lose(day - 9, 'laguna'), wins: 1, dueDay: day - 2 }; });
+    assert.match(debt, /La Laguna se la llevó hace 9 días\. Con esta es tuya\./);
+    assert.deepEqual(again, back);
+    const [[, warm], cold] = await said(seed, (api, key, day) => { api.player.facts[key] = meet(day - 6); api.today().warmed = false; });
+    assert.match(warm, /La acertaste hace 6 días\. ¿Sigue ahí\?/);
+    assert.deepEqual(cold, back);
+  }
 });
 
 test('steel says how long it took, however the question came back', async () => {

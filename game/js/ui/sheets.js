@@ -6,6 +6,7 @@ import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispa, coin, FLAVORS, loco, soleno, star, svg, wagon } from '../art/sprites.js';
 import { lump, slotArt, steelWagon, TOOLS, wagonArt } from '../art/yard.js';
 import { orderOf } from '../core/yard.js';
+import { sameLine } from '../engine/dare.js';
 import { dayStrip, teaserCard, weekText } from './day.js';
 import { h, number, openSheet, plural, redraw } from './dom.js';
 import { RIVALS } from './rivals.js';
@@ -20,7 +21,7 @@ const chispaFace = (mood) => who(chispa(mood), { x: -42, y: -84, w: 84, h: 90 })
 function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
   let close = () => {};
   const id = `sheet-${cls.split(' ')[0]}`;
-  const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id }, content((after) => { close(); after?.(); }, h('h2', { id }, title)));
+  const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id }, content((after) => { if (close()) after?.(); }, h('h2', { id }, title)));
   close = openSheet(root, sheet, { onClose });
   return { close, sheet };
 }
@@ -98,14 +99,13 @@ const brand = (line) => h('div', { class: 'brand' }, h('span', { svg: svg(logo()
 
 /** Somebody has sent a link. @param dare what the engine read in it */
 export function dareSheet(root, { dare, deps, onRide }) {
-  const { kind, day, topics, points, marks, doubleAt, mine } = dare;
-  const best = topics.length + 1;
-  // Wagon by wagon what the player did: most likely their own link, opened to see if it works.
-  const same = mine?.doubleAt === doubleAt && mine.marks.join() === marks.join();
+  const { kind, day, topics, points, mine } = dare;
   if (kind === 'one') {
     return dialog(root, { cls: 'ask-sheet', title: 'Te mandaron una pregunta' }, (done, title) => askShape(chispaFace('happy'),
       [title, h('p', {}, `A ver si tú la sabes. Tema: ${FLAVORS[topics[0]].name}.`), brand('Un tren, preguntas cortas y ninguna prisa.')], [go(done, onRide, 'Ver la pregunta'), notNow(done)]));
   }
+  const best = topics.length + 1;
+  const same = Boolean(mine) && sameLine(mine, dare);
   return dialog(root, { cls: 'ticket daily', title: same ? 'Este reto te suena' : '¡Te retaron!' }, (done, title) => ticketShape(done,
     [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, same ? `${points} de ${best} vagones` : `Trajo ${points} de ${best} vagones. ¿Y tú?`)],
     same ? [h('p', { class: 'ticket-goal' }, 'Igual que tú, vagón por vagón'), h('p', { class: 'small' }, 'Si es el enlace que mandaste, funciona.'), shareStrip(mine, deps)]

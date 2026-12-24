@@ -415,7 +415,7 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .stars svg:nth-child(2) { margin: 5px -2px 0; }
 .sign { position: absolute; top: 80px; white-space: nowrap; font-size: min(0.8125rem, 17px); font-weight: 900; line-height: 1; padding: 5px 10px; border-radius: 10px; background: #fff; box-shadow: 0 3px 0 rgba(43, 22, 80, .16); }
 .node.locked .sign { display: none; }
-.map.still { pointer-events: none; }
+.map.still, .map.still * { pointer-events: none; }
 .token { position: absolute; left: 0; top: 0; width: 122px; height: 88px; transform-origin: 0 0; pointer-events: none; z-index: 2; }
 .token svg { animation: idle 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
 .token.running svg { animation-duration: .22s; }

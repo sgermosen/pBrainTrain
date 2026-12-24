@@ -27,10 +27,13 @@ function tap(timeStamp, rest = {}) {
   return hear('click', { timeStamp: timeStamp + 60, detail: 1, ...rest }) && down;
 }
 
-function makeButton() {
-  const el = { disabled: false, classList: { add() {}, remove() {} }, closest: () => (el.disabled ? null : el), dispatchEvent: (event) => { clicks.push(event); } };
+/** Something that takes taps. @param group what it belongs to: a screen that has just come is another one */
+function makeButton(group = {}, tag = 'button') {
+  const el = { parentNode: group, disabled: false, classList: { add() {}, remove() {} }, matches: (selector) => selector === tag, closest: () => (el.disabled ? null : el), dispatchEvent: (event) => { clicks.push(event); } };
   return el;
 }
+/** A place of the screen that takes no taps. */
+const nothing = { closest: () => null };
 
 beforeEach(() => {
   [clicks, listeners] = [[], []];
@@ -107,7 +110,7 @@ test('the right button of a mouse presses nothing', () => {
 });
 
 test('a link is left to the browser, which has its own menu for a finger that stays', () => {
-  button = under = { ...makeButton(), closest: (selector) => (selector === 'button' ? null : button) };
+  button = under = makeButton({}, 'a');
   hear('pointerdown');
   hear('contextmenu');
   hear('pointerup', { timeStamp: 900 });
@@ -118,9 +121,15 @@ test('the second tap of a double tap does not press what has just appeared in it
   assert.equal(tap(1000), true);
   button = under = makeButton();
   assert.equal(tap(1300), false);
-  assert.equal(tap(1600, { clientX: 52 }), false, 'nor the third');
+  assert.equal(tap(1550, { clientX: 52 }), false, 'nor the third');
   assert.equal(clicks.length, 1);
   assert.equal(tap(2100), true, 'after a pause it is a new tap');
+});
+
+test('whoever insists is heard', () => {
+  tap(1000);
+  button = under = makeButton();
+  assert.deepEqual([1250, 1450, 1650].map((at) => tap(at)), [false, false, true]);
 });
 
 test('a quick second tap counts on the same button, and on another one somewhere else', () => {
@@ -128,6 +137,58 @@ test('a quick second tap counts on the same button, and on another one somewhere
   assert.equal(tap(1200), true);
   button = under = makeButton();
   assert.equal(tap(1400, { clientX: 140 }), true);
+});
+
+test('two rocks of the same pile break as fast as anybody can tap, also when one is drawn again', () => {
+  const pile = {};
+  assert.deepEqual([1000, 1150, 1300].map((at, i) => { button = under = makeButton(pile); return tap(at, { clientY: 60 + 20 * i }); }), [true, true, true]);
+});
+
+test('a tap that misses the button by little is not the first of a double tap', () => {
+  tap(1000, { target: nothing });
+  assert.equal(tap(1250), true);
+});
+
+test('a click counts only on what its finger went down on', () => {
+  hear('pointerdown', { timeStamp: 1000 });
+  button = under = makeButton();
+  hear('pointerup', { timeStamp: 1300 });
+  assert.equal(hear('click', { timeStamp: 1300, detail: 1 }), false, 'the card went away under a slow finger');
+  assert.equal(tap(1500), true);
+});
+
+test('on a phone that finds a button near the finger, the click is right and the first touch is not', () => {
+  hear('pointerdown', { timeStamp: 1000, target: nothing });
+  assert.equal(hear('click', { timeStamp: 1060, detail: 1 }), true);
+});
+
+test('each click belongs to its own finger, whatever the phone hears first', () => {
+  const pile = {};
+  const [one, other] = [makeButton(pile), makeButton(pile)];
+  hear('pointerdown', { timeStamp: 1000, pointerId: 2, target: one });
+  hear('pointerdown', { timeStamp: 1100, pointerId: 3, target: other, clientX: 200 });
+  assert.equal(hear('click', { timeStamp: 1060, detail: 1, pointerId: 2, target: one }), true);
+  assert.equal(hear('click', { timeStamp: 1160, detail: 1, pointerId: 3, target: other }), true);
+});
+
+test('the second tap of a double tap is caught also when the phone hears it before the first click', () => {
+  hear('pointerdown', { timeStamp: 1000, pointerId: 2 });
+  hear('pointerdown', { timeStamp: 1200, pointerId: 3 });
+  assert.equal(hear('click', { timeStamp: 1060, detail: 1, pointerId: 2 }), true);
+  button = under = makeButton();
+  assert.equal(hear('click', { timeStamp: 1260, detail: 1, pointerId: 3 }), false);
+});
+
+test('a page that does not say whose click it is takes the last finger', () => {
+  assert.equal(hear('pointerdown', { timeStamp: 1000 }) && hear('click', { timeStamp: 1060, detail: 1, pointerId: undefined }), true);
+  button = under = makeButton();
+  hear('pointerdown', { timeStamp: 1200 });
+  assert.equal(hear('click', { timeStamp: 1260, detail: 1, pointerId: undefined }), false);
+});
+
+test('a key that stays down presses once', () => {
+  const stopped = (rest) => { let seen = false; hear('keydown', { ...rest, preventDefault() { seen = true; } }); return seen; };
+  assert.deepEqual([stopped({ key: 'Enter' }), stopped({ key: 'Enter', repeat: true }), stopped({ key: 'Tab', repeat: true })], [false, true, false]);
 });
 
 test('a flick is not the first tap of anything', () => {

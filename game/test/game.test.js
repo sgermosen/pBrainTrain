@@ -707,6 +707,33 @@ test('whoever comes back after some days finds the train as it was, and the stat
   assert.deepEqual([(await api.journey()).profile.today.back, (await api.journey()).levels[6].coal], [false, 7]);
 });
 
+test('a ride taken up on another day is told with the coal that it left with', async () => {
+  const { api, later } = game();
+  reach(api, 5);
+  api.player.days = [api.day() - 9];
+  const run = await api.start({ kind: 'level', level: 5 });
+  assert.deepEqual([run.level.gift, run.level.coal], [1, 9]);
+  await reply(api, run, run.state, 0, true);
+  api.player.days = [api.day()];
+  later(1);
+  const { level } = await api.start({ kind: 'level', level: 5 });
+  assert.deepEqual([level.gift, level.coal, (await api.journey()).levels[4].coal], [1, 9, 8]);
+});
+
+test('whether the coal is enough depends on the wagons of the ride, not on what its station has today', async () => {
+  const { api } = game();
+  reach(api, 5);
+  const { runId } = await api.start({ kind: 'level', level: 5 });
+  const run = api.find(runId);
+  const [front] = run.yard.lanes[0];
+  const over = async (double) => {
+    front.double = double;
+    Object.assign(run.yard, { coal: 1, lanes: [[front]], order: [1, 2].map(() => ({ kind: front.topic, full: false })) });
+    return (await api.start({ kind: 'level', level: 5 })).state.over;
+  };
+  assert.deepEqual([await over(true), await over(false)], [false, true]);
+});
+
 test('midnight in the middle of a ride takes nothing away of what was given at its start', async () => {
   const { api, later } = game();
   await pass(api, 1);
@@ -901,9 +928,12 @@ test('a flight to the west, or a clock put right, does not count one day twice',
   assert.equal((await api.diary()).trips.at(-1).seconds, 0);
 });
 
-test('the map that went to sleep wakes up with a ride, also with one that was left halfway', async () => {
+test('the map that went to sleep wakes up with a ride, also with one that was left halfway, and not with one that cannot leave', async () => {
   const { api } = game();
   await pass(api, 1);
+  await api.rest();
+  await assert.rejects(api.start({ kind: 'level', level: 9 }), { code: 'level_locked' });
+  assert.equal((await api.journey()).profile.today.resting, true);
   const run = await api.start({ kind: 'level', level: 2 });
   await reply(api, run, run.state, 0, true);
   assert.equal((await api.rest()).profile.today.resting, true);
@@ -1031,6 +1061,38 @@ test('a ride whose question is not in the bank any more is over, and the express
 
   const { api: same } = game({ store });
   assert.equal(same.player.runs.level.id, later.player.runs.level.id, 'with its questions, a ride goes on');
+});
+
+test('a save that got broken opens, and only what is broken starts again', async () => {
+  let copy = null;
+  const store = { load: () => copy, save: (text) => { copy = text; } };
+  const { api } = game({ store });
+  for (const n of [1, 2, 3]) await pass(api, n);
+  await playYard(api, await api.start({ kind: 'daily' }), (state) => ({ lane: 0, right: state.step < 3 }));
+  await playYard(api, await api.start({ kind: 'level', level: 3 }), () => ({ lane: 0, right: false }));
+  const left = await api.start({ kind: 'level', level: 2 });
+  await reply(api, left, left.state, 0, false);
+  const good = copy;
+  const [fact] = Object.keys(api.player.facts);
+  const lost = { levels: [1, api.player.coins], 'levels 3': [3, api.player.coins], coins: [4, 0] };
+  const harms = [
+    ...['runs', 'levels', 'facts', 'days', 'lines', 'trips', 'form', 'best', 'given', 'tools', 'paints', 'heard', 'today', 'offset', 'coins'].flatMap((name) => [null, 'x', name === 'days' ? {} : null].map((value) => [name, (p) => { p[name] = value; }])),
+    ...[null, 'x', {}].map((value) => ['missed', (p) => { p.levels[3].missed = value; }]),
+    ['levels 3', (p) => { p.levels[3] = null; }], ['a fact', (p) => { p.facts[fact] = null; }], ['a run', (p) => { p.runs.level = null; }], ['a run nowhere', (p) => { p.runs.level.number = null; }],
+    ['a run without questions', (p) => { delete p.runs.level.seats; }], ['a run with one question less', (p) => { delete p.runs.level.seats[p.runs.level.yard.lanes[0][0].id]; }],
+  ];
+  for (const [name, harm] of harms) {
+    const save = JSON.parse(good);
+    harm(save);
+    copy = JSON.stringify(save);
+    const { api: opened } = game({ store, seed: 5 });
+    const { current, active, profile } = await opened.journey();
+    assert.deepEqual([current, profile.coins], lost[name] ?? [4, api.player.coins], name);
+    await opened.train();
+    await opened.diary();
+    const run = await opened.start({ kind: 'level', level: active?.level ?? current });
+    if (run.type === 'yard') await playYard(opened, run, (state) => ({ lane: useful(state), right: true })); else await opened.finish(run.runId, { right: 20, wrong: 0 });
+  }
 });
 
 test('a save of another version opens: what was missed may be gone, and a station may be something else', async () => {

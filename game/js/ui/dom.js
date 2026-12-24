@@ -77,17 +77,19 @@ export function redraw(group, buttons) {
 /** Says that a list goes on under its edge. */
 export const peek = (list) => { list.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 16); };
 
-/** Traps the focus inside a sheet and gives it back when it closes. */
+/** Traps the focus inside a sheet and gives it back when it closes. @returns what closes it, and tells whether it was still open */
 export function openSheet(root, sheet, { onClose } = {}) {
   const before = document.activeElement;
   const shade = h('div', { class: 'shade' });
   const close = () => {
+    if (!shade.isConnected) return false;
     shade.remove();
     sheet.classList.add('closing');
     setTimeout(() => sheet.remove(), reducedMotion() ? 0 : 200);
     document.removeEventListener('keydown', keys);
     if (before && document.contains(before)) before.focus({ preventScroll: true });
     onClose?.();
+    return true;
   };
   const keys = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
