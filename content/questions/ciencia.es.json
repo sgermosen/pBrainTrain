@@ -3,715 +3,2615 @@
     "key": "ciencia-solenodonte-dientes",
     "difficulty": 4,
     "text": "El solenodonte de La Española parece un ratón gigante. ¿Qué hacen sus dientes?",
-    "options": ["Inyectan veneno", "Crecen sin parar", "Brillan de noche", "Se caen cada año"],
+    "options": [
+      "Inyectan veneno",
+      "Crecen sin parar",
+      "Brillan de noche",
+      "Se caen cada año"
+    ],
     "why": "Es de los poquísimos mamíferos venenosos que existen. Y según su ADN, su familia ya andaba por el mundo con los dinosaurios.",
-    "back": { "text": "¿Cuál de estos mamíferos del Caribe es venenoso?", "options": ["El solenodonte", "La jutía", "La mangosta", "El manatí"] },
-    "countries": ["DO"],
-    "sources": ["https://es.mongabay.com/2013/10/conociendo-al-mamifero-que-sobrevivio-a-los-dinosaurios/", "https://en.wikipedia.org/wiki/Hispaniolan_solenodon", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6926037/"],
+    "back": {
+      "text": "¿Cuál de estos mamíferos del Caribe es venenoso?",
+      "options": [
+        "El solenodonte",
+        "La jutía",
+        "La mangosta",
+        "El manatí"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El solenodonte de La Española muerde con veneno.",
+      "lie": "La jutía de La Española muerde con veneno."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://es.mongabay.com/2013/10/conociendo-al-mamifero-que-sobrevivio-a-los-dinosaurios/",
+      "https://en.wikipedia.org/wiki/Hispaniolan_solenodon",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6926037/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-cigua-palmera-nido",
     "difficulty": 3,
     "text": "El nido de la cigua palmera, el ave nacional dominicana, es como…",
-    "options": ["Un condominio", "Una canasta colgante", "Un horno de barro", "Un hueco en un tronco"],
-    "why": "Varias parejas viven juntas y cada una tiene su cuarto y su puerta. Falta averiguar quién paga el mantenimiento.",
-    "back": { "text": "¿Qué ave del Caribe hace nidos como edificios, con una puerta para cada pareja?", "options": ["La cigua palmera", "El pájaro carpintero", "El zumbador", "El ruiseñor"] },
-    "countries": ["DO"],
-    "sources": ["https://www.diariolibre.com/revista/el-misterio-de-la-cigua-palmera-el-ave-nacional-CCDL45206", "https://en.wikipedia.org/wiki/Palmchat"],
+    "options": [
+      "Un condominio",
+      "Una canasta colgante",
+      "Un horno de barro",
+      "Un hueco en un tronco"
+    ],
+    "why": "Cada pareja tiene su cuarto y su puerta. Falta averiguar quién paga el mantenimiento.",
+    "back": {
+      "text": "¿Qué ave del Caribe hace nidos como edificios, con una puerta para cada pareja?",
+      "options": [
+        "La cigua palmera",
+        "El pájaro carpintero",
+        "El zumbador",
+        "El ruiseñor"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La cigua palmera hace nidos para varias parejas.",
+      "lie": "La cigua palmera hace nidos para una sola pareja."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.diariolibre.com/revista/el-misterio-de-la-cigua-palmera-el-ave-nacional-CCDL45206",
+      "https://en.wikipedia.org/wiki/Palmchat"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-rosa-bayahibe",
     "difficulty": 4,
     "text": "La rosa de Bayahíbe, flor nacional dominicana, no es una rosa. ¿Qué es?",
-    "options": ["Un cactus", "Una orquídea", "Un clavel", "Un lirio"],
+    "options": [
+      "Un cactus",
+      "Una orquídea",
+      "Un clavel",
+      "Un lirio"
+    ],
     "why": "Tiene espinas, flores rosadas y, cosa rara en un cactus, hojas de verdad. Silvestre, solo crece en Dominicana.",
-    "back": { "text": "¿Cuál de estas plantas sí es un cactus?", "options": ["La rosa de Bayahíbe", "La corona de Cristo", "La sábila", "El maguey"] },
-    "countries": ["DO"],
-    "sources": ["https://ambiente.gob.do/wp/download/2108/biodiversidad/301435/guia-de-reconocimiento-de-la-rosa-de-bayahibe.pdf", "https://en.wikipedia.org/wiki/Leuenbergeria_quisqueyana"],
+    "back": {
+      "text": "¿Cuál de estas plantas sí es un cactus?",
+      "options": [
+        "La rosa de Bayahíbe",
+        "La corona de Cristo",
+        "La sábila",
+        "El maguey"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La rosa de Bayahíbe es un cactus.",
+      "lie": "La rosa de Bayahíbe es una orquídea."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://ambiente.gob.do/wp/download/2108/biodiversidad/301435/guia-de-reconocimiento-de-la-rosa-de-bayahibe.pdf",
+      "https://en.wikipedia.org/wiki/Leuenbergeria_quisqueyana"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ambar-jurasico",
     "difficulty": 3,
     "text": "¿En qué país está la mina de ámbar del comienzo de «Parque Jurásico»?",
-    "options": ["República Dominicana", "Estados Unidos", "Costa Rica", "México"],
+    "options": [
+      "República Dominicana",
+      "Estados Unidos",
+      "Costa Rica",
+      "México"
+    ],
     "why": "Buen ámbar, mala cuenta: el dominicano no llega ni a los 50 millones de años, y los dinosaurios se fueron hace 66.",
-    "back": { "text": "¿Por qué el ámbar dominicano no puede guardar sangre de dinosaurio?", "options": ["Es más joven que ellos", "Se formó bajo el mar", "No conserva insectos", "Es una piedra de volcán"] },
-    "countries": ["DO"],
-    "sources": ["https://en.wikipedia.org/wiki/Dominican_amber", "https://app.shmoop.com/study-guides/jurassic-park-movie/scene-2-summary.html", "https://www.pbs.org/wgbh/nova/article/amber-time-machine"],
+    "back": {
+      "text": "¿Por qué el ámbar dominicano no puede guardar sangre de dinosaurio?",
+      "options": [
+        "Es más joven que ellos",
+        "Se formó bajo el mar",
+        "No conserva insectos",
+        "Es una piedra de volcán"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En «Parque Jurásico», la mina de ámbar es dominicana.",
+      "lie": "En «Parque Jurásico», la mina de ámbar es mexicana."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dominican_amber",
+      "https://app.shmoop.com/study-guides/jurassic-park-movie/scene-2-summary.html",
+      "https://www.pbs.org/wgbh/nova/article/amber-time-machine"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-cocuyos-tainos",
     "difficulty": 1,
     "text": "Los taínos tenían una lámpara que volaba. ¿Cuál?",
-    "options": ["El cocuyo", "La libélula", "El murciélago", "La mariposa negra"],
+    "options": [
+      "El cocuyo",
+      "La libélula",
+      "El murciélago",
+      "La mariposa negra"
+    ],
     "why": "Según el cronista Oviedo, cenaban a su luz. Y algunos españoles los copiaron, para no gastar en aceite.",
-    "back": { "text": "¿Para qué usaban los taínos a los cocuyos?", "options": ["Para alumbrarse", "Para curar la tos", "Para anunciar lluvia", "Para dar sabor"] },
-    "countries": ["DO", "PR", "CU"],
-    "sources": ["https://archive.org/details/generalynatural01fernrich/page/461/mode/1up?q=cocuyo", "https://acento.com.do/opinion/que-uso-tiene-un-cocuyo-9508813.html"],
+    "back": {
+      "text": "¿Para qué usaban los taínos a los cocuyos?",
+      "options": [
+        "Para alumbrarse",
+        "Para curar la tos",
+        "Para anunciar lluvia",
+        "Para dar sabor"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El cocuyo fue la lámpara de los taínos.",
+      "lie": "La libélula fue la lámpara de los taínos."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "CU"
+    ],
+    "sources": [
+      "https://archive.org/details/generalynatural01fernrich/page/461/mode/1up?q=cocuyo",
+      "https://acento.com.do/opinion/que-uso-tiene-un-cocuyo-9508813.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-lagartija-moneda",
     "difficulty": 3,
     "text": "¿Por qué es famosa una lagartija de la isla Beata, en Dominicana?",
-    "options": ["Cabe en una moneda", "Camina sobre el agua", "Canta de noche", "Es venenosa"],
+    "options": [
+      "Cabe en una moneda",
+      "Camina sobre el agua",
+      "Canta de noche",
+      "Es venenosa"
+    ],
     "why": "Mide 16 milímetros sin la cola: es de las más pequeñas del mundo. La presentaron apenas en 2001, y se entiende.",
-    "back": { "text": "La lagartija que cabe enrollada en una moneda vive en una isla de…", "options": ["República Dominicana", "Estados Unidos", "Nueva Zelanda", "Ecuador"] },
-    "countries": ["DO"],
-    "sources": ["https://www.scientificamerican.com/article/biologists-discover-world/", "https://science.psu.edu/news/worlds-smallest-lizard-discovered-caribbean", "https://www.guinnessworldrecords.com/world-records/70279-smallest-lizard"],
+    "back": {
+      "text": "La lagartija que cabe enrollada en una moneda vive en una isla de…",
+      "options": [
+        "República Dominicana",
+        "Estados Unidos",
+        "Nueva Zelanda",
+        "Ecuador"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://www.scientificamerican.com/article/biologists-discover-world/",
+      "https://science.psu.edu/news/worlds-smallest-lizard-discovered-caribbean",
+      "https://www.guinnessworldrecords.com/world-records/70279-smallest-lizard"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-arena-pez-loro",
     "difficulty": 3,
     "text": "¿Qué animal fabrica mucha de la arena blanca de las playas del Caribe?",
-    "options": ["El pez loro", "El cangrejo", "La tortuga marina", "El pulpo"],
-    "why": "Muerde coral, lo muele y por el otro lado le sale arena. Acuérdate la próxima vez que hagas un castillo.",
-    "back": { "text": "El pez loro come coral. ¿Qué le sale por el otro lado?", "options": ["Arena blanca", "Tinta negra", "Perlas chiquitas", "Espuma de mar"] },
-    "countries": ["DO", "PR", "CU", "MX"],
-    "sources": ["https://nhm.ac.uk/discover/parrotfish-and-sand.html", "https://es.mongabay.com/2020/11/colombia-pesca-ilegal-de-pez-loro-pone-en-jaque-a-los-arrecifes-de-seaflower/", "https://www.diariolibre.com/actualidad/medioambiente/si-queremos-playas-salvemos-al-pez-loro-YF9513320"],
+    "options": [
+      "El pez loro",
+      "El cangrejo",
+      "La tortuga marina",
+      "El pulpo"
+    ],
+    "why": "El pez loro muerde coral, lo muele y por el otro lado le sale arena. Acuérdate la próxima vez que hagas un castillo.",
+    "back": {
+      "text": "El pez loro come coral. ¿Qué le sale por el otro lado?",
+      "options": [
+        "Arena blanca",
+        "Tinta negra",
+        "Perlas chiquitas",
+        "Espuma de mar"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Mucha arena blanca del Caribe es popó de pez.",
+      "lie": "Mucha arena blanca del Caribe es popó de cangrejo."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "CU",
+      "MX"
+    ],
+    "sources": [
+      "https://nhm.ac.uk/discover/parrotfish-and-sand.html",
+      "https://es.mongabay.com/2020/11/colombia-pesca-ilegal-de-pez-loro-pone-en-jaque-a-los-arrecifes-de-seaflower/",
+      "https://www.diariolibre.com/actualidad/medioambiente/si-queremos-playas-salvemos-al-pez-loro-YF9513320"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-huracan-nombre",
     "difficulty": 2,
     "text": "Cuando un huracán hace mucho daño, ¿qué pasa con su nombre?",
-    "options": ["Lo jubilan", "Lo repiten al otro año", "Le ponen un número", "Se lo dan a otro océano"],
+    "options": [
+      "Lo jubilan",
+      "Lo repiten al otro año",
+      "Le ponen un número",
+      "Se lo dan a otro océano"
+    ],
     "why": "Los demás nombres se reciclan cada seis años, como la ropa entre primos.",
-    "back": { "text": "¿Cada cuánto se repiten los nombres de los huracanes del Atlántico?", "options": ["Cada seis años", "Cada año", "Cada cincuenta años", "Nunca se repiten"] },
-    "countries": ["DO", "PR", "CU", "MX"],
-    "sources": ["https://wmo.int/es/media/press-release/el-comite-de-huracanes-de-la-organizacion-meteorologica-mundial-retira-beryl-helene-milton-y-john-de", "https://cnnespanol.cnn.com/2021/09/20/nombres-tormentas-por-que-cuales-escogen-orix"],
+    "back": {
+      "text": "¿Cada cuánto se repiten los nombres de los huracanes del Atlántico?",
+      "options": [
+        "Cada seis años",
+        "Cada año",
+        "Cada cincuenta años",
+        "Nunca se repiten"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Al huracán que hace mucho daño le jubilan el nombre.",
+      "lie": "Al huracán que hace mucho daño le repiten el nombre."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "CU",
+      "MX"
+    ],
+    "sources": [
+      "https://wmo.int/es/media/press-release/el-comite-de-huracanes-de-la-organizacion-meteorologica-mundial-retira-beryl-helene-milton-y-john-de",
+      "https://cnnespanol.cnn.com/2021/09/20/nombres-tormentas-por-que-cuales-escogen-orix"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ave-mas-pequena",
     "difficulty": 3,
     "text": "El ave más pequeña del mundo pesa unos dos gramos. ¿Dónde vive?",
-    "options": ["En Cuba", "En Costa Rica", "En Brasil", "En Ecuador"],
+    "options": [
+      "En Cuba",
+      "En Costa Rica",
+      "En Brasil",
+      "En Ecuador"
+    ],
     "why": "Es el zunzuncito, un colibrí que de lejos pasa por abeja. Y es tan cubano que no vive en ningún otro lugar.",
-    "back": { "text": "¿Cuál es el ave más pequeña del mundo?", "options": ["El zunzuncito", "El canario", "El gorrión", "La golondrina"] },
-    "countries": ["CU"],
-    "sources": ["https://www.audubon.org/magazine/get-know-bee-hummingbird-worlds-smallest-bird", "https://animaldiversity.org/accounts/Mellisuga_helenae", "https://www.guinnessworldrecords.com/world-records/smallest-bird"],
+    "back": {
+      "text": "¿Cuál es el ave más pequeña del mundo?",
+      "options": [
+        "El zunzuncito",
+        "El canario",
+        "El gorrión",
+        "La golondrina"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El ave más chiquita del mundo vive en Cuba.",
+      "lie": "El ave más chiquita del mundo vive en Brasil."
+    },
+    "countries": [
+      "CU"
+    ],
+    "sources": [
+      "https://www.audubon.org/magazine/get-know-bee-hummingbird-worlds-smallest-bird",
+      "https://animaldiversity.org/accounts/Mellisuga_helenae",
+      "https://www.guinnessworldrecords.com/world-records/smallest-bird"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-coqui-canto",
     "difficulty": 4,
     "text": "El coquí de Puerto Rico dice dos cosas al cantar. ¿Para quién es el «quí»?",
-    "options": ["Para las hembras", "Para los otros machos", "Para sus crías", "Para llamar la lluvia"],
+    "options": [
+      "Para las hembras",
+      "Para los otros machos",
+      "Para sus crías",
+      "Para llamar la lluvia"
+    ],
     "why": "Con «co» espanta a los rivales y con «quí» llama a las muchachas. Solo canta el macho, y no hay quien lo calle.",
-    "back": { "text": "¿Quién canta «coquí» toda la noche en Puerto Rico?", "options": ["Una ranita macho", "Una ranita hembra", "Un grillo", "Un pájaro"] },
-    "countries": ["PR"],
-    "sources": ["https://en.wikipedia.org/wiki/Common_coqu%C3%AD", "https://www.jungledragon.com/specie/4747/common-coqu.html"],
+    "back": {
+      "text": "¿Quién canta «coquí» toda la noche en Puerto Rico?",
+      "options": [
+        "Una ranita macho",
+        "Una ranita hembra",
+        "Un grillo",
+        "Un pájaro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El coquí canta para conseguir novia.",
+      "lie": "El coquí canta para que llueva."
+    },
+    "countries": [
+      "PR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Common_coqu%C3%AD",
+      "https://www.jungledragon.com/specie/4747/common-coqu.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ermitanos-fila",
     "difficulty": 4,
     "text": "Aparece un caracol vacío y grande. ¿Qué hacen varios cangrejos ermitaños?",
-    "options": ["Hacen fila por tamaño", "Lo llenan de arena", "Lo comparten todos", "Lo rompen en pedazos"],
+    "options": [
+      "Hacen fila por tamaño",
+      "Lo llenan de arena",
+      "Lo comparten todos",
+      "Lo rompen en pedazos"
+    ],
     "why": "El más grande estrena casa, el segundo toma la que él dejó, y así hasta el último. Mudanza completa en segundos.",
-    "back": { "text": "¿Qué animal hace fila, de mayor a menor, para cambiar de casa?", "options": ["El cangrejo ermitaño", "La tortuga marina", "La hormiga roja", "El caracol de jardín"] },
-    "countries": ["DO", "PR"],
-    "sources": ["https://www.scientificamerican.com/article/vacancy-hermit-crab-social-networks/", "https://www.discovermagazine.com/hermit-crabs-line-up-by-size-to-exchange-shells-11313", "https://now.tufts.edu/2010/04/26/social-networking-helps-hermit-crabs-find-homes"],
+    "back": {
+      "text": "¿Qué animal hace fila, de mayor a menor, para cambiar de casa?",
+      "options": [
+        "El cangrejo ermitaño",
+        "La tortuga marina",
+        "La hormiga roja",
+        "El caracol de jardín"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los cangrejos ermitaños hacen fila para cambiar de casa.",
+      "lie": "Los caracoles de jardín hacen fila para cambiar de casa."
+    },
+    "countries": [
+      "DO",
+      "PR"
+    ],
+    "sources": [
+      "https://www.scientificamerican.com/article/vacancy-hermit-crab-social-networks/",
+      "https://www.discovermagazine.com/hermit-crabs-line-up-by-size-to-exchange-shells-11313",
+      "https://now.tufts.edu/2010/04/26/social-networking-helps-hermit-crabs-find-homes"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-arecibo-mensaje",
     "difficulty": 2,
     "text": "En 1974 salió de Arecibo, Puerto Rico, un mensaje. ¿Para quién era?",
-    "options": ["Para extraterrestres", "Para unos astronautas", "Para un submarino", "Para un barco perdido"],
+    "options": [
+      "Para extraterrestres",
+      "Para unos astronautas",
+      "Para un submarino",
+      "Para un barco perdido"
+    ],
     "why": "Va hacia unas estrellas a unos 25,000 años luz. Si contestan, la respuesta tarda lo mismo en volver. Paciencia.",
-    "back": { "text": "¿Desde qué isla se mandó en 1974 un mensaje para extraterrestres?", "options": ["Puerto Rico", "Cuba", "Islandia", "Madagascar"] },
-    "countries": ["PR"],
-    "sources": ["https://en.wikipedia.org/wiki/Arecibo_message", "https://www.nationalgeographic.com/science/article/40-years-ago-earth-beamed-its-first-postcard-to-the-stars"],
+    "back": {
+      "text": "¿Desde qué isla se mandó en 1974 un mensaje para extraterrestres?",
+      "options": [
+        "Puerto Rico",
+        "Cuba",
+        "Islandia",
+        "Madagascar"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En 1974 salió de Puerto Rico un mensaje para extraterrestres.",
+      "lie": "En 1974 salió de Cuba un mensaje para extraterrestres."
+    },
+    "countries": [
+      "PR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Arecibo_message",
+      "https://www.nationalgeographic.com/science/article/40-years-ago-earth-beamed-its-first-postcard-to-the-stars"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-condor-aleteos",
     "difficulty": 3,
     "text": "Un cóndor andino voló cinco horas y unos 170 kilómetros. ¿Cuántas veces aleteó?",
-    "options": ["Ninguna", "Unas veinte", "Una por minuto", "Más de mil"],
+    "options": [
+      "Ninguna",
+      "Unas veinte",
+      "Una por minuto",
+      "Más de mil"
+    ],
     "why": "Se deja subir por el aire como quien toma el ascensor. Mover esas alas cansa tanto que aletea, sobre todo, para despegar.",
-    "back": { "text": "¿Qué ave puede volar cinco horas sin aletear ni una vez?", "options": ["El cóndor", "El colibrí", "La paloma", "El pato"] },
-    "countries": ["AR", "BO", "CL", "CO", "EC", "PE"],
-    "sources": ["https://www.mpg.de/15112072/el-condor-pasa", "https://www.cbc.ca/news/science/andean-condor-flapping-1.5648657"],
+    "back": {
+      "text": "¿Qué ave puede volar cinco horas sin aletear ni una vez?",
+      "options": [
+        "El cóndor",
+        "El colibrí",
+        "La paloma",
+        "El pato"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un cóndor puede volar cinco horas sin aletear.",
+      "lie": "Una paloma puede volar cinco horas sin aletear."
+    },
+    "countries": [
+      "AR",
+      "BO",
+      "CL",
+      "CO",
+      "EC",
+      "PE"
+    ],
+    "sources": [
+      "https://www.mpg.de/15112072/el-condor-pasa",
+      "https://www.cbc.ca/news/science/andean-condor-flapping-1.5648657"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-monarca-ninguna",
     "difficulty": 4,
     "text": "De las mariposas monarca que llegan a México en otoño, ¿cuántas ya habían venido?",
-    "options": ["Ninguna", "Casi todas", "La mitad", "Solo las guías"],
+    "options": [
+      "Ninguna",
+      "Casi todas",
+      "La mitad",
+      "Solo las guías"
+    ],
     "why": "Las que vinieron el año pasado eran sus bisabuelas o tatarabuelas. Nadie les enseñó el camino y llegan igual.",
-    "back": { "text": "¿Quiénes hicieron el año pasado el viaje de las monarcas que hoy llegan a México?", "options": ["Sus bisabuelas", "Ellas mismas", "Sus hermanas mayores", "Sus padres"] },
-    "countries": ["MX"],
-    "sources": ["https://education.nationalgeographic.org/resource/monarch-migration-mystery/", "https://www.discoverwildlife.com/animal-facts/insects-invertebrates/monarch-butterfly-epic-migration"],
+    "back": {
+      "text": "¿Quiénes hicieron el año pasado el viaje de las monarcas que hoy llegan a México?",
+      "options": [
+        "Sus bisabuelas",
+        "Ellas mismas",
+        "Sus hermanas mayores",
+        "Sus padres"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las mariposas monarca que llegan a México son novatas.",
+      "lie": "Las mariposas monarca que llegan a México son veteranas."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://education.nationalgeographic.org/resource/monarch-migration-mystery/",
+      "https://www.discoverwildlife.com/animal-facts/insects-invertebrates/monarch-butterfly-epic-migration"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-rana-cristal",
     "difficulty": 5,
     "text": "La rana de cristal se vuelve transparente al dormir. ¿Dónde esconde la sangre?",
-    "options": ["En el hígado", "En las patas", "En la lengua", "En los pulmones"],
+    "options": [
+      "En el hígado",
+      "En las patas",
+      "En la lengua",
+      "En los pulmones"
+    ],
     "why": "Guarda ahí casi todos sus glóbulos rojos y al despertar los suelta. Ni un coágulo: los médicos quieren el truco.",
-    "back": { "text": "¿Qué animal esconde su sangre en el hígado para volverse transparente?", "options": ["La rana de cristal", "La medusa luna", "El camaleón", "El calamar"] },
-    "countries": ["CR", "PA", "CO", "EC"],
-    "sources": ["https://www.npr.org/2022/12/26/1145523973/glassfrog-hides-its-blood-glass-frogs", "https://amnh.org/about/press-center/glassfrogs-transparency"],
+    "back": {
+      "text": "¿Qué animal esconde su sangre en el hígado para volverse transparente?",
+      "options": [
+        "La rana de cristal",
+        "La medusa luna",
+        "El camaleón",
+        "El calamar"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La rana de cristal duerme con la sangre en el hígado.",
+      "lie": "La rana de cristal duerme con la sangre en las patas."
+    },
+    "countries": [
+      "CR",
+      "PA",
+      "CO",
+      "EC"
+    ],
+    "sources": [
+      "https://www.npr.org/2022/12/26/1145523973/glassfrog-hides-its-blood-glass-frogs",
+      "https://amnh.org/about/press-center/glassfrogs-transparency"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-vampiros-america",
     "difficulty": 2,
     "text": "Los únicos murciélagos que de verdad beben sangre viven en…",
-    "options": ["América Latina", "Transilvania", "Australia", "África"],
+    "options": [
+      "América Latina",
+      "Transilvania",
+      "Australia",
+      "África"
+    ],
     "why": "Y son buena gente: si un compañero se quedó sin cenar, le comparten de lo suyo. Drácula nunca invitó a nadie.",
-    "back": { "text": "¿En cuál de estos lugares no hay murciélagos que beban sangre?", "options": ["Transilvania", "Argentina", "México", "Brasil"] },
-    "countries": ["MX", "BR", "PE", "AR"],
-    "sources": ["https://en.wikipedia.org/wiki/Vampire_bat", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7551776"],
+    "back": {
+      "text": "¿En cuál de estos lugares no hay murciélagos que beban sangre?",
+      "options": [
+        "Transilvania",
+        "Argentina",
+        "México",
+        "Brasil"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los murciélagos que beben sangre viven en América Latina.",
+      "lie": "Los murciélagos que beben sangre viven en Transilvania."
+    },
+    "countries": [
+      "MX",
+      "BR",
+      "PE",
+      "AR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Vampire_bat",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7551776"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-basilisco-agua",
     "difficulty": 1,
     "text": "En Centroamérica, al basilisco le dicen «lagarto Jesucristo». ¿Por qué?",
-    "options": ["Corre sobre el agua", "Sale en Semana Santa", "Tiene barba larga", "Vive en el desierto"],
+    "options": [
+      "Corre sobre el agua",
+      "Sale en Semana Santa",
+      "Tiene barba larga",
+      "Vive en el desierto"
+    ],
     "why": "Mueve las patas tan rápido que no le da tiempo de hundirse. No lo intentes en la piscina.",
-    "back": { "text": "¿Cuál de estos animales corre sobre el agua sin hundirse?", "options": ["El basilisco", "La iguana", "El cocodrilo", "El ajolote"] },
-    "countries": ["CR", "PA", "NI", "HN"],
-    "sources": ["https://en.wikipedia.org/wiki/Common_basilisk", "https://www.nationalgeographic.com/animals/article/news-jesus-lizards-basilisks-walk-water"],
+    "back": {
+      "text": "¿Cuál de estos animales corre sobre el agua sin hundirse?",
+      "options": [
+        "El basilisco",
+        "El camaleón",
+        "El cocodrilo",
+        "El ajolote"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El basilisco corre sobre el agua sin hundirse.",
+      "lie": "El camaleón corre sobre el agua sin hundirse."
+    },
+    "countries": [
+      "CR",
+      "PA",
+      "NI",
+      "HN"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Common_basilisk",
+      "https://www.nationalgeographic.com/animals/article/news-jesus-lizards-basilisks-walk-water"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-perezoso-verde",
     "difficulty": 2,
     "text": "¿Por qué algunos perezosos se ven verdes?",
-    "options": ["Les crecen algas", "Comen muchas hojas", "Nacen de ese color", "Se untan de barro"],
+    "options": [
+      "Les crecen algas",
+      "Comen muchas hojas",
+      "Nacen de ese color",
+      "Se untan de barro"
+    ],
     "why": "Se mueve tan poco que el jardín le crece encima. Y de paso lo esconde entre las hojas.",
-    "back": { "text": "¿En el pelo de qué animal crecen algas verdes?", "options": ["El perezoso", "El tapir", "El mono araña", "El oso hormiguero"] },
-    "countries": ["CR", "PA", "CO", "BR"],
-    "sources": ["https://www.wwf.org.uk/learn/fascinating-facts/sloth", "https://www.nationalgeographic.com/animals/article/sloth-poop-moth-relationship"],
+    "back": {
+      "text": "¿En el pelo de qué animal crecen algas verdes?",
+      "options": [
+        "El perezoso",
+        "El tapir",
+        "El mono araña",
+        "El oso hormiguero"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El perezoso se ve verde porque le crecen algas.",
+      "lie": "El perezoso se ve verde porque come muchas hojas."
+    },
+    "countries": [
+      "CR",
+      "PA",
+      "CO",
+      "BR"
+    ],
+    "sources": [
+      "https://www.wwf.org.uk/learn/fascinating-facts/sloth",
+      "https://www.nationalgeographic.com/animals/article/sloth-poop-moth-relationship"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-manati-elefante",
     "difficulty": 3,
     "text": "De estos cuatro, ¿quién es el pariente más cercano del manatí?",
-    "options": ["El elefante", "El delfín", "La foca", "El hipopótamo"],
+    "options": [
+      "El elefante",
+      "El delfín",
+      "La foca",
+      "El hipopótamo"
+    ],
     "why": "Mírale las aletas: todavía lleva uñitas, como las de un elefante. Y tampoco hay quien lo apure.",
-    "back": { "text": "¿Cuál de estos animales es primo del elefante?", "options": ["El manatí", "El hipopótamo", "El rinoceronte", "El oso hormiguero"] },
-    "countries": ["DO", "PR", "CU", "MX"],
-    "sources": ["https://oceantoday.noaa.gov/manateeanatomy/", "https://www.pbs.org/newshour/science/8-things-didnt-know-manatees"],
+    "back": {
+      "text": "¿Cuál de estos animales es primo del elefante?",
+      "options": [
+        "El manatí",
+        "El hipopótamo",
+        "El rinoceronte",
+        "El oso hormiguero"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El manatí es más primo del elefante que del delfín.",
+      "lie": "El manatí es más primo del delfín que del elefante."
+    },
+    "countries": [
+      "DO",
+      "PR",
+      "CU",
+      "MX"
+    ],
+    "sources": [
+      "https://oceantoday.noaa.gov/manateeanatomy/",
+      "https://www.pbs.org/newshour/science/8-things-didnt-know-manatees"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ajolote-pata",
     "difficulty": 2,
     "text": "Si un ajolote pierde una pata, ¿qué le pasa?",
-    "options": ["Le sale otra igual", "Aprende a saltar", "Se vuelve salamandra", "Cambia de color"],
+    "options": [
+      "Le sale otra igual",
+      "Aprende a saltar",
+      "Se vuelve salamandra",
+      "Cambia de color"
+    ],
     "why": "Con hueso, músculo y todo. Y como nunca termina de hacerse adulto, se queda con cara de bebé para siempre.",
-    "back": { "text": "¿A cuál de estos animales le vuelve a crecer una pata completa?", "options": ["Al ajolote", "A la iguana", "A la tortuga", "Al gato"] },
-    "countries": ["MX"],
-    "sources": ["https://www.nationalgeographicla.com/animales/ajolote-un-misterioso-animal-vinculado-al-dios-azteca-del-fuego-y-el-rayo", "https://revista.unam.mx/ojs/index.php/rdu/article/download/1259/24/4900"],
+    "back": {
+      "text": "¿A cuál de estos animales le vuelve a crecer una pata completa?",
+      "options": [
+        "Al ajolote",
+        "A la iguana",
+        "A la tortuga",
+        "Al gato"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si un ajolote pierde una pata, le sale otra.",
+      "lie": "Si una iguana pierde una pata, le sale otra."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.nationalgeographicla.com/animales/ajolote-un-misterioso-animal-vinculado-al-dios-azteca-del-fuego-y-el-rayo",
+      "https://revista.unam.mx/ojs/index.php/rdu/article/download/1259/24/4900"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-asteroide-mexico",
     "difficulty": 2,
     "text": "El asteroide que acabó con los dinosaurios cayó en lo que hoy es…",
-    "options": ["México", "Rusia", "Australia", "Argentina"],
+    "options": [
+      "México",
+      "Rusia",
+      "Australia",
+      "Argentina"
+    ],
     "why": "En Yucatán. El borde del cráter todavía se nota: lo dibuja un aro de cenotes.",
-    "back": { "text": "En Yucatán, ¿qué marca el borde del cráter que dejó el asteroide de los dinosaurios?", "options": ["Un aro de cenotes", "Una fila de volcanes", "Un río en círculo", "Un anillo de montañas"] },
-    "countries": ["MX"],
-    "sources": ["https://en.wikipedia.org/wiki/Chicxulub_crater", "https://ntrs.nasa.gov/citations/19950048318"],
+    "back": {
+      "text": "En Yucatán, ¿qué marca el borde del cráter que dejó el asteroide de los dinosaurios?",
+      "options": [
+        "Un aro de cenotes",
+        "Una fila de volcanes",
+        "Un río en círculo",
+        "Un anillo de montañas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El asteroide de los dinosaurios cayó en México.",
+      "lie": "El asteroide de los dinosaurios cayó en Rusia."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chicxulub_crater",
+      "https://ntrs.nasa.gov/citations/19950048318"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-camellos-origen",
     "difficulty": 5,
     "text": "¿Dónde aparecieron los primeros camellos del mundo?",
-    "options": ["En Norteamérica", "En Arabia", "En el Sahara", "En la India"],
+    "options": [
+      "En Norteamérica",
+      "En Arabia",
+      "En el Sahara",
+      "En la India"
+    ],
     "why": "De ahí unos cruzaron a Asia y otros bajaron al sur. Esos son hoy las llamas, las alpacas y las vicuñas.",
-    "back": { "text": "¿Cuál de estos animales es primo del camello?", "options": ["La llama", "El caballo", "La cabra", "El venado"] },
-    "countries": ["PE", "BO"],
-    "sources": ["https://www.nps.gov/articles/000/the-camels.htm", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3615376"],
+    "back": {
+      "text": "¿Cuál de estos animales es primo del camello?",
+      "options": [
+        "La llama",
+        "El caballo",
+        "La cabra",
+        "El venado"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los primeros camellos vivieron en Norteamérica.",
+      "lie": "Los primeros camellos vivieron en Arabia."
+    },
+    "countries": [
+      "PE",
+      "BO"
+    ],
+    "sources": [
+      "https://www.nps.gov/articles/000/the-camels.htm",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3615376"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-piquero-patas",
     "difficulty": 2,
     "text": "¿Qué presume el piquero de Galápagos cuando baila para conquistar?",
-    "options": ["Sus patas azules", "Su cola de colores", "Su cresta roja", "Su voz de tenor"],
+    "options": [
+      "Sus patas azules",
+      "Su cola de colores",
+      "Su cresta roja",
+      "Su voz de tenor"
+    ],
     "why": "Mientras más azules, más sano está, y ella lo sabe. En Galápagos se enamora con los pies.",
-    "back": { "text": "¿Qué ve la hembra del piquero en el azul de las patas del macho?", "options": ["Si está sano", "Si son parientes", "De qué isla viene", "Si ya tiene pareja"] },
-    "countries": ["EC"],
-    "sources": ["https://en.wikipedia.org/wiki/Blue-footed_booby", "https://www.discoverwildlife.com/animal-facts/birds/blue-footed-boobies"],
+    "back": {
+      "text": "¿Qué ve la hembra del piquero en el azul de las patas del macho?",
+      "options": [
+        "Si está sano",
+        "Si son parientes",
+        "De qué isla viene",
+        "Si ya tiene pareja"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El piquero de Galápagos enamora con sus patas azules.",
+      "lie": "El piquero de Galápagos enamora con su cresta roja."
+    },
+    "countries": [
+      "EC"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Blue-footed_booby",
+      "https://www.discoverwildlife.com/animal-facts/birds/blue-footed-boobies"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-chicle-llantas",
     "difficulty": 4,
     "text": "Antes de vender chicle para mascar, Thomas Adams quiso hacer con él…",
-    "options": ["Llantas", "Velas", "Jabón", "Pintura"],
-    "why": "La idea se la llevó Santa Anna, el expresidente de México. Como llanta fue un desastre; como chicle, mira.",
-    "back": { "text": "¿Qué dulce nació de un látex que no sirvió para hacer llantas?", "options": ["El chicle", "La gomita", "El malvavisco", "El caramelo"] },
-    "countries": ["MX", "GT"],
-    "sources": ["https://www.saturdayeveningpost.com/2020/07/how-a-mexican-dictator-helped-invent-chewing-gum/", "https://www.npr.org/2009/07/12/106439600/chicle-a-chewy-story-of-the-americas"],
+    "options": [
+      "Llantas",
+      "Velas",
+      "Jabón",
+      "Pintura"
+    ],
+    "why": "Santa Anna, el expresidente de México, le dio la idea a Thomas Adams. Como llanta fue un desastre; como chicle, mira.",
+    "back": {
+      "text": "¿Qué dulce nació de un látex que no sirvió para hacer llantas?",
+      "options": [
+        "El chicle",
+        "La gomita",
+        "El malvavisco",
+        "El caramelo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El chicle moderno nació de un intento de hacer llantas.",
+      "lie": "El chicle moderno nació de un intento de hacer velas."
+    },
+    "countries": [
+      "MX",
+      "GT"
+    ],
+    "sources": [
+      "https://www.saturdayeveningpost.com/2020/07/how-a-mexican-dictator-helped-invent-chewing-gum/",
+      "https://www.npr.org/2009/07/12/106439600/chicle-a-chewy-story-of-the-americas"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-luna-cabeza",
     "difficulty": 3,
     "text": "Un mexicano viaja a Argentina y mira la Luna. ¿Cómo la ve?",
-    "options": ["De cabeza", "Más chiquita", "Por la otra cara", "Más amarilla"],
+    "options": [
+      "De cabeza",
+      "Más chiquita",
+      "Por la otra cara",
+      "Más amarilla"
+    ],
     "why": "La que está al revés no es la Luna: eres tú. Por eso allá el conejo sale patas arriba.",
-    "back": { "text": "¿Desde dónde se ve la Luna al revés que en México?", "options": ["Desde Argentina", "Desde España", "Desde Cuba", "Desde Japón"] },
-    "countries": ["MX", "AR", "CL", "UY"],
-    "sources": ["https://www.planetary.org/articles/can-the-moon-be-upside-down", "https://www.sciencefocus.com/science/does-the-moon-look-upside-down-in-the-southern-hemisphere", "https://www.timeanddate.com/astronomy/moon/upside-down.html"],
+    "back": {
+      "text": "¿Desde dónde se ve la Luna al revés que en México?",
+      "options": [
+        "Desde Argentina",
+        "Desde España",
+        "Desde Cuba",
+        "Desde Japón"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Argentina la Luna se ve al revés que en México.",
+      "lie": "En Argentina la Luna se ve más grande que en México."
+    },
+    "countries": [
+      "MX",
+      "AR",
+      "CL",
+      "UY"
+    ],
+    "sources": [
+      "https://www.planetary.org/articles/can-the-moon-be-upside-down",
+      "https://www.sciencefocus.com/science/does-the-moon-look-upside-down-in-the-southern-hemisphere",
+      "https://www.timeanddate.com/astronomy/moon/upside-down.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ceiba-salvavidas",
     "difficulty": 4,
     "text": "En la Segunda Guerra Mundial, la pelusa de la ceiba salvó marineros. ¿Cómo?",
-    "options": ["Rellenaba los salvavidas", "Tapaba huecos del barco", "Limpiaba el agua de mar", "Curaba las quemaduras"],
+    "options": [
+      "Rellenaba los salvavidas",
+      "Tapaba huecos del barco",
+      "Limpiaba el agua de mar",
+      "Curaba las quemaduras"
+    ],
     "why": "Pesa casi nada y flota muchísimo. Con razón los mayas trataban a la ceiba como árbol sagrado.",
-    "back": { "text": "¿Qué árbol tropical da la pelusa que rellenaba los viejos salvavidas?", "options": ["La ceiba", "El cocotero", "La caoba", "El mango"] },
-    "countries": ["GT", "MX", "PR"],
-    "sources": ["https://battleshiptexas.org/kapok-americas-lifesaver/", "https://en.wikipedia.org/wiki/Kapok_fibre", "https://www.mexicodesconocido.com.mx/ceiba-arbol-sagrado-mayas.html"],
+    "back": {
+      "text": "¿Qué árbol tropical da la pelusa que rellenaba los viejos salvavidas?",
+      "options": [
+        "La ceiba",
+        "El cocotero",
+        "La caoba",
+        "El mango"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los viejos salvavidas iban rellenos de pelusa de ceiba.",
+      "lie": "Los viejos salvavidas iban rellenos de plumas de gallina."
+    },
+    "countries": [
+      "GT",
+      "MX",
+      "PR"
+    ],
+    "sources": [
+      "https://battleshiptexas.org/kapok-americas-lifesaver/",
+      "https://en.wikipedia.org/wiki/Kapok_fibre",
+      "https://www.mexicodesconocido.com.mx/ceiba-arbol-sagrado-mayas.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-robot-letras",
     "difficulty": 4,
     "text": "Copiabas letras torcidas para probar que no eras un robot. ¿Qué hacías sin saberlo?",
-    "options": ["Digitalizar libros viejos", "Entrenar a los hackers", "Traducir páginas web", "Medir tu inteligencia"],
+    "options": [
+      "Digitalizar libros viejos",
+      "Entrenar a los hackers",
+      "Traducir páginas web",
+      "Medir tu inteligencia"
+    ],
     "why": "La idea fue del guatemalteco Luis von Ahn, que después cofundó Duolingo. El hombre no te deja perder el tiempo.",
-    "back": { "text": "¿De qué país es Luis von Ahn, el de reCAPTCHA y Duolingo?", "options": ["Guatemala", "Alemania", "Estados Unidos", "Argentina"] },
-    "countries": ["GT"],
-    "sources": ["https://www.npr.org/2008/08/14/93605988/web-security-words-help-digitize-old-books", "https://en.wikipedia.org/wiki/ReCAPTCHA"],
+    "back": {
+      "text": "¿De qué país es Luis von Ahn, el de reCAPTCHA y Duolingo?",
+      "options": [
+        "Guatemala",
+        "Alemania",
+        "Estados Unidos",
+        "Argentina"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Al copiar letras torcidas en internet digitalizabas libros.",
+      "lie": "Al copiar letras torcidas en internet traducías libros."
+    },
+    "countries": [
+      "GT"
+    ],
+    "sources": [
+      "https://www.npr.org/2008/08/14/93605988/web-security-words-help-digitize-old-books",
+      "https://en.wikipedia.org/wiki/ReCAPTCHA"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-fragata-siesta",
     "difficulty": 2,
     "text": "La fragata vuela días enteros sobre el mar sin parar. ¿Cómo hace para dormir?",
-    "options": ["Duerme volando", "Flota en el agua", "Se posa en un barco", "No duerme hasta volver"],
+    "options": [
+      "Duerme volando",
+      "Flota en el agua",
+      "Se posa en un barco",
+      "No duerme hasta volver"
+    ],
     "why": "Echa siestas de segundos: unos 40 minutos al día en total. Igualito que tú en el autobús.",
-    "back": { "text": "¿Cuál de estas aves duerme a ratitos mientras vuela?", "options": ["La fragata", "La gallina", "El pingüino", "El pavo real"] },
-    "countries": ["EC"],
-    "sources": ["https://www.mpg.de/10673637/frigatebirds-sleep", "https://audubon.org/news/scientists-finally-have-evidence-frigatebirds-sleep-while-flying"],
+    "back": {
+      "text": "¿Cuál de estas aves duerme a ratitos mientras vuela?",
+      "options": [
+        "La fragata",
+        "La gallina",
+        "El pingüino",
+        "El pavo real"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La fragata, un ave de mar, duerme mientras vuela.",
+      "lie": "La fragata, un ave de mar, duerme flotando en el agua."
+    },
+    "countries": [
+      "EC"
+    ],
+    "sources": [
+      "https://www.mpg.de/10673637/frigatebirds-sleep",
+      "https://audubon.org/news/scientists-finally-have-evidence-frigatebirds-sleep-while-flying"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-delfin-rosado",
     "difficulty": 3,
     "text": "El delfín rosado del Amazonas no nace rosado. ¿De qué color nace?",
-    "options": ["Gris", "Blanco", "Negro", "Rojo"],
+    "options": [
+      "Gris",
+      "Blanco",
+      "Negro",
+      "Rojo"
+    ],
     "why": "Se va poniendo rosado con los años, y los machos más: se cree que de tanto rasparse en las peleas.",
-    "back": { "text": "¿Dónde vive un delfín que nace gris y se pone rosado con los años?", "options": ["En el Amazonas", "En el mar Caribe", "En el Mediterráneo", "En el río Nilo"] },
-    "countries": ["BR", "CO", "PE", "BO", "EC"],
-    "sources": ["https://www.mncn.csic.es/sites/default/files/2019-12/nm22_07_delfines.pdf", "https://animals.howstuffworks.com/endangered-species/pink-amazon-river-dolphins.htm"],
+    "back": {
+      "text": "¿Dónde vive un delfín que nace gris y se pone rosado con los años?",
+      "options": [
+        "En el Amazonas",
+        "En el mar Caribe",
+        "En el Mediterráneo",
+        "En el río Nilo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El delfín rosado del Amazonas nace gris.",
+      "lie": "El delfín rosado del Amazonas nace blanco."
+    },
+    "countries": [
+      "BR",
+      "CO",
+      "PE",
+      "BO",
+      "EC"
+    ],
+    "sources": [
+      "https://www.mncn.csic.es/sites/default/files/2019-12/nm22_07_delfines.pdf",
+      "https://animals.howstuffworks.com/endangered-species/pink-amazon-river-dolphins.htm"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-bahia-brilla",
     "difficulty": 3,
     "text": "En la bahía Mosquito, en Vieques, el agua brilla de noche. ¿Qué la enciende?",
-    "options": ["El movimiento", "La luna llena", "El agua caliente", "Un volcán submarino"],
+    "options": [
+      "El movimiento",
+      "La luna llena",
+      "El agua caliente",
+      "Un volcán submarino"
+    ],
     "why": "Son seres microscópicos que sueltan un destello cuando los molestas. Metes el remo y es Navidad.",
-    "back": { "text": "¿Qué hace brillar de noche el agua de una bahía de Puerto Rico?", "options": ["Seres microscópicos", "Arena de cristal", "Peces eléctricos", "Lava fría"] },
-    "countries": ["PR"],
-    "sources": ["https://en.wikipedia.org/wiki/Puerto_Mosquito", "https://www.pbs.org/wgbh/nova/article/bioluminescent-bays-shine-light-on-puerto-ricos-resilience", "https://atlasobscura.com/places/mosquito-bay"],
+    "back": {
+      "text": "¿Qué hace brillar de noche el agua de una bahía de Puerto Rico?",
+      "options": [
+        "Seres microscópicos",
+        "Arena de cristal",
+        "Peces eléctricos",
+        "Lava fría"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Vieques hay una bahía que brilla de noche si la tocas.",
+      "lie": "En Vieques hay una bahía que brilla de noche por un volcán."
+    },
+    "countries": [
+      "PR"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Puerto_Mosquito",
+      "https://www.pbs.org/wgbh/nova/article/bioluminescent-bays-shine-light-on-puerto-ricos-resilience",
+      "https://atlasobscura.com/places/mosquito-bay"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-chang-diaz",
     "difficulty": 3,
     "text": "Franklin Chang-Díaz viajó siete veces al espacio. ¿Dónde nació?",
-    "options": ["Costa Rica", "China", "Estados Unidos", "Perú"],
-    "why": "Llegó a Estados Unidos con 50 dólares en el bolsillo y casi nada de inglés. Lo del cohete vino después.",
-    "back": { "text": "¿Cuántas veces viajó al espacio el costarricense Franklin Chang-Díaz?", "options": ["Siete", "Una", "Dos", "Cuatro"] },
-    "countries": ["CR"],
-    "sources": ["https://www.nasa.gov/former-astronaut-franklin-r-chang-diaz/", "https://starchild.gsfc.nasa.gov/docs/StarChild/whos_who_level2/diaz.html", "https://airandspace.si.edu/stories/editorial/franklin-chang-diaz-immigrant-innovator"],
+    "options": [
+      "Costa Rica",
+      "China",
+      "Estados Unidos",
+      "Perú"
+    ],
+    "why": "Franklin Chang-Díaz llegó a Estados Unidos con 50 dólares en el bolsillo y casi nada de inglés. Lo del cohete vino después.",
+    "back": {
+      "text": "¿Cuántas veces viajó al espacio el costarricense Franklin Chang-Díaz?",
+      "options": [
+        "Siete",
+        "Una",
+        "Dos",
+        "Cuatro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un costarricense ha viajado siete veces al espacio.",
+      "lie": "Un mexicano ha viajado siete veces al espacio."
+    },
+    "countries": [
+      "CR"
+    ],
+    "sources": [
+      "https://www.nasa.gov/former-astronaut-franklin-r-chang-diaz/",
+      "https://starchild.gsfc.nasa.gov/docs/StarChild/whos_who_level2/diaz.html",
+      "https://airandspace.si.edu/stories/editorial/franklin-chang-diaz-immigrant-innovator"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-reloj-piloto",
     "difficulty": 1,
     "text": "Santos-Dumont no podía sacar el reloj del bolsillo mientras volaba. ¿Qué le hizo Cartier?",
-    "options": ["Un reloj de pulsera", "Un reloj de sol", "Un reloj para el casco", "Un reloj que suena"],
-    "why": "Era 1904, y hasta entonces lo de llevar la hora en la muñeca era cosa de damas. Un piloto brasileño lo puso de moda.",
-    "back": { "text": "¿Para quién hizo Cartier su famoso reloj de pulsera de 1904?", "options": ["Para un aviador", "Para un rey", "Para un torero", "Para un buzo"] },
-    "countries": ["BR"],
-    "sources": ["https://monochrome-watches.com/history-of-the-pilot-watch-part-i-cartier-santos-1904/", "https://www.gearpatrol.com/watches/a706197/watches-you-should-know-cartier-santos/"],
+    "options": [
+      "Un reloj de pulsera",
+      "Un reloj de sol",
+      "Un reloj para el casco",
+      "Un reloj que suena"
+    ],
+    "why": "En 1904, el piloto brasileño Santos-Dumont se puso uno para volar. Así empezaron los señores a perder la vergüenza de usar prenda de dama.",
+    "back": {
+      "text": "¿Para quién hizo Cartier su famoso reloj de pulsera de 1904?",
+      "options": [
+        "Para un aviador",
+        "Para un rey",
+        "Para un torero",
+        "Para un buzo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Al principio, el reloj de pulsera era cosa de mujeres.",
+      "lie": "Al principio, el reloj de pulsera era cosa de hombres."
+    },
+    "countries": [
+      "BR"
+    ],
+    "sources": [
+      "https://monochrome-watches.com/history-of-the-pilot-watch-part-i-cartier-santos-1904/",
+      "https://www.gearpatrol.com/watches/a706197/watches-you-should-know-cartier-santos/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-teclas-rayita",
     "difficulty": 1,
     "text": "¿Para qué tienen una rayita las teclas F y J?",
-    "options": ["Para ubicarte sin mirar", "Para que no resbalen", "Para los zurdos", "Para limpiarlas mejor"],
+    "options": [
+      "Para ubicarte sin mirar",
+      "Para que no resbalen",
+      "Para los zurdos",
+      "Para limpiarlas mejor"
+    ],
     "why": "Ahí van los dos índices y el resto de la mano se acomoda sola. Llevas años tocándolas sin saber por qué.",
-    "back": { "text": "¿Qué dos teclas traen una rayita en casi todos los teclados?", "options": ["La F y la J", "La A y la L", "La G y la H", "La Q y la P"] },
+    "back": {
+      "text": "¿Qué dos teclas traen una rayita en casi todos los teclados?",
+      "options": [
+        "La F y la J",
+        "La A y la L",
+        "La G y la H",
+        "La Q y la P"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La rayita de las teclas F y J es para escribir sin mirar.",
+      "lie": "La rayita de las teclas F y J es para que no resbales."
+    },
     "countries": [],
-    "sources": ["https://www.mentalfloss.com/technology/computers/reason-for-bumps-on-computer-keys", "https://www.pcworld.com/article/2337532/this-is-why-the-f-and-j-keys-on-keyboards-are-usually-raised.html"],
+    "sources": [
+      "https://www.mentalfloss.com/technology/computers/reason-for-bumps-on-computer-keys",
+      "https://www.pcworld.com/article/2337532/this-is-why-the-f-and-j-keys-on-keyboards-are-usually-raised.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-estrella-fugaz",
     "difficulty": 2,
     "text": "Ves una estrella fugaz y pides un deseo. ¿A qué se lo pediste?",
-    "options": ["A una piedrita que se quema", "A una estrella que se cae", "A un planeta que pasa", "A un cometa que choca"],
+    "options": [
+      "A una piedrita que se quema",
+      "A una estrella que se cae",
+      "A un planeta que pasa",
+      "A un cometa que choca"
+    ],
     "why": "Muchas son del tamaño de un grano de arena. Y uno pidiéndoles casa, carro y novio.",
-    "back": { "text": "¿De qué tamaño son muchas estrellas fugaces?", "options": ["Como un grano de arena", "Como una casa grande", "Como un estadio de béisbol", "Como la Luna"] },
+    "back": {
+      "text": "¿De qué tamaño son muchas estrellas fugaces?",
+      "options": [
+        "Como un grano de arena",
+        "Como una casa grande",
+        "Como un estadio de béisbol",
+        "Como la Luna"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Una estrella fugaz es una piedrita que se quema.",
+      "lie": "Una estrella fugaz es una estrella que se cae."
+    },
     "countries": [],
-    "sources": ["https://science.nasa.gov/solar-system/meteors-meteorites/facts/", "https://en.wikipedia.org/wiki/Meteor"],
+    "sources": [
+      "https://science.nasa.gov/solar-system/meteors-meteorites/facts/",
+      "https://en.wikipedia.org/wiki/Meteor"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-huellas-luna",
     "difficulty": 1,
     "text": "¿Qué pasó con las huellas que dejaron los astronautas en la Luna?",
-    "options": ["Siguen ahí", "Las borró el viento", "Las tapó la nieve", "Se hundieron"],
+    "options": [
+      "Siguen ahí",
+      "Las borró el viento",
+      "Las tapó la nieve",
+      "Se hundieron"
+    ],
     "why": "Sin viento ni lluvia pueden durar millones de años. Como las de tu hermano en el piso recién trapeado.",
-    "back": { "text": "¿Por qué no se borran las huellas de los astronautas en la Luna?", "options": ["No hay viento ni lluvia", "El suelo es de hielo", "Las taparon con vidrio", "La Luna es muy fría"] },
+    "back": {
+      "text": "¿Por qué no se borran las huellas de los astronautas en la Luna?",
+      "options": [
+        "No hay viento ni lluvia",
+        "El suelo es de hielo",
+        "Las taparon con vidrio",
+        "La Luna es muy fría"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las huellas de los astronautas siguen en la Luna.",
+      "lie": "Las huellas de los astronautas se borraron de la Luna."
+    },
     "countries": [],
-    "sources": ["https://www.space.com/12846-apollo-moon-landing-sites-flags-footprints.html", "https://www.pbs.org/newshour/science/new-images-show-the-1"],
+    "sources": [
+      "https://www.space.com/12846-apollo-moon-landing-sites-flags-footprints.html",
+      "https://www.pbs.org/newshour/science/new-images-show-the-1"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-bostezo-perro",
     "difficulty": 1,
     "text": "¿A cuál de estos animales le puedes pegar un bostezo?",
-    "options": ["A tu perro", "A tu tortuga", "A tu pez", "A tu iguana"],
+    "options": [
+      "A tu perro",
+      "A tu tortuga",
+      "A tu pez",
+      "A tu iguana"
+    ],
     "why": "Con las tortugas lo intentaron en serio: no bostezó ni una, y el experimento ganó un Ig Nobel, el premio a la ciencia que da risa.",
-    "back": { "text": "¿Qué intentaron contagiarles, sin éxito, a unas tortugas en un experimento premiado?", "options": ["Un bostezo", "La risa", "El hipo", "El baile"] },
+    "back": {
+      "text": "¿Qué intentaron contagiarles, sin éxito, a unas tortugas en un experimento premiado?",
+      "options": [
+        "Un bostezo",
+        "La risa",
+        "El hipo",
+        "El baile"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "A tu perro le puedes pegar un bostezo.",
+      "lie": "A tu tortuga le puedes pegar un bostezo."
+    },
     "countries": [],
-    "sources": ["https://www.nationalgeographic.com/science/article/dogs-catch-yawns-from-humans", "https://www.scientificamerican.com/article/yawn-of-the-tortoise/"],
+    "sources": [
+      "https://www.nationalgeographic.com/science/article/dogs-catch-yawns-from-humans",
+      "https://www.scientificamerican.com/article/yawn-of-the-tortoise/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-penicilina-vacaciones",
     "difficulty": 1,
     "text": "Un científico se fue de vacaciones y dejó el laboratorio sucio. ¿Qué descubrió al volver?",
-    "options": ["La penicilina", "La vacuna", "La aspirina", "La vitamina C"],
+    "options": [
+      "La penicilina",
+      "La vacuna",
+      "La aspirina",
+      "La vitamina C"
+    ],
     "why": "En un platito de Fleming creció moho, y alrededor no quedó ni una bacteria. Tú igual lava los platos.",
-    "back": { "text": "¿De dónde salió la penicilina?", "options": ["De un moho", "De una raíz", "De un insecto", "De una piedra"] },
+    "back": {
+      "text": "¿De dónde salió la penicilina?",
+      "options": [
+        "De un moho",
+        "De una raíz",
+        "De un insecto",
+        "De una piedra"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La penicilina salió de un moho.",
+      "lie": "La penicilina salió de una raíz."
+    },
     "countries": [],
-    "sources": ["https://www.pbs.org/newshour/health/the-real-story-behind-the-worlds-first-antibiotic", "https://sciencehistory.org/education/scientific-biographies/alexander-fleming/"],
+    "sources": [
+      "https://www.pbs.org/newshour/health/the-real-story-behind-the-worlds-first-antibiotic",
+      "https://sciencehistory.org/education/scientific-biographies/alexander-fleming/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-flamenco-rosado",
     "difficulty": 2,
     "text": "¿Qué le pasa a un flamenco si deja de comer camaroncitos y algas?",
-    "options": ["Se destiñe", "Se vuelve azul", "Pierde las plumas", "Deja de volar"],
-    "why": "El rosado le viene en la comida. Si le cambian el menú, queda como camiseta vieja.",
-    "back": { "text": "¿De dónde sacan los flamencos el color rosado?", "options": ["De la comida", "Del sol", "Del agua salada", "Del barro"] },
+    "options": [
+      "Se destiñe",
+      "Se vuelve azul",
+      "Pierde las plumas",
+      "Deja de volar"
+    ],
+    "why": "El rosado viene en el menú: si se lo cambian, queda como camiseta vieja.",
+    "back": {
+      "text": "¿De dónde sacan los flamencos el color rosado?",
+      "options": [
+        "De la comida",
+        "Del sol",
+        "Del agua salada",
+        "Del barro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El flamenco es rosado por lo que come.",
+      "lie": "El flamenco es rosado por el sol que toma."
+    },
     "countries": [],
-    "sources": ["https://www.smithsonianmag.com/science-nature/for-some-species-you-really-are-what-you-eat-40747423/", "https://www.livescience.com/27322-flamingos.html"],
+    "sources": [
+      "https://www.smithsonianmag.com/science-nature/for-some-species-you-really-are-what-you-eat-40747423/",
+      "https://www.livescience.com/27322-flamingos.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-lagartija-cola",
     "difficulty": 1,
     "text": "La lagartija suelta la cola y sale corriendo. ¿Qué hace la cola?",
-    "options": ["Sigue moviéndose", "Se vuelve otra lagartija", "Se pone dura", "Corre detrás de ella"],
+    "options": [
+      "Sigue moviéndose",
+      "Se vuelve otra lagartija",
+      "Se pone dura",
+      "Corre detrás de ella"
+    ],
     "why": "Mientras el gato mira el baile, la dueña ya va por la otra cuadra. Después le sale una nueva.",
-    "back": { "text": "¿Para qué suelta la cola una lagartija?", "options": ["Para escapar", "Para pesar menos", "Para crecer", "Para tener crías"] },
+    "back": {
+      "text": "¿Para qué suelta la cola una lagartija?",
+      "options": [
+        "Para escapar",
+        "Para pesar menos",
+        "Para crecer",
+        "Para tener crías"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La cola que suelta la lagartija sigue moviéndose un rato.",
+      "lie": "La cola que suelta la lagartija se queda quieta enseguida."
+    },
     "countries": [],
-    "sources": ["https://en.wikipedia.org/wiki/Autotomy", "https://www.fws.gov/story/2023-11/obscure-species-club-obscure-magic"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Autotomy",
+      "https://www.fws.gov/story/2023-11/obscure-species-club-obscure-magic"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-gripe-sereno",
     "difficulty": 1,
     "text": "La abuela le echa la culpa de la gripe al sereno. ¿Quién es el verdadero culpable?",
-    "options": ["Un virus", "El pelo mojado", "Andar descalzo", "El aire frío"],
+    "options": [
+      "Un virus",
+      "El pelo mojado",
+      "Andar descalzo",
+      "El aire frío"
+    ],
     "why": "El pelo mojado y los pies descalzos llevan siglos pagando por él. Eso sí, no se te ocurra discutir con la abuela.",
-    "back": { "text": "¿Qué sí te puede pegar la gripe?", "options": ["Alguien con gripe", "Bañarte de noche", "El sereno", "Comer helado"] },
+    "back": {
+      "text": "¿Qué sí te puede pegar la gripe?",
+      "options": [
+        "Alguien con gripe",
+        "Bañarte de noche",
+        "El sereno",
+        "Comer helado"
+      ]
+    },
+    "trap": "myth",
+    "claim": null,
     "countries": [],
-    "sources": ["https://chequeado.com/mitos-y-enganos/irealmente-el-frio-da-resfrio/", "https://www.xataka.com/medicina-y-salud/llevamos-decadas-creyendo-que-pelo-mojado-nos-enferma-spoiler-mentira-tenemos-datos"],
+    "sources": [
+      "https://chequeado.com/mitos-y-enganos/irealmente-el-frio-da-resfrio/",
+      "https://www.xataka.com/medicina-y-salud/llevamos-decadas-creyendo-que-pelo-mojado-nos-enferma-spoiler-mentira-tenemos-datos"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-cosquillas-cerebro",
     "difficulty": 1,
     "text": "¿Por qué no puedes hacerte cosquillas a ti mismo?",
-    "options": ["Tu cerebro ya lo espera", "Tu piel se acostumbra", "Te falta velocidad", "Tus manos están tibias"],
+    "options": [
+      "Tu cerebro ya lo espera",
+      "Tu piel se acostumbra",
+      "Te falta velocidad",
+      "Tus manos están tibias"
+    ],
     "why": "Adivina cada movimiento antes de que llegue y le quita la gracia. Un aguafiestas.",
-    "back": { "text": "¿Quién te arruina las cosquillas cuando te las haces tú mismo?", "options": ["Tu cerebro", "Tu piel", "Tus uñas", "Tus costillas"] },
+    "back": {
+      "text": "¿Quién te arruina las cosquillas cuando te las haces tú mismo?",
+      "options": [
+        "Tu cerebro",
+        "Tu piel",
+        "Tus uñas",
+        "Tus costillas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tu cerebro te arruina las cosquillas que te haces tú mismo.",
+      "lie": "Tu piel te arruina las cosquillas que te haces tú mismo."
+    },
     "countries": [],
-    "sources": ["https://pubmed.ncbi.nlm.nih.gov/10943682/", "https://www.scientificamerican.com/article/why-cant-a-person-tickle/"],
+    "sources": [
+      "https://pubmed.ncbi.nlm.nih.gov/10943682/",
+      "https://www.scientificamerican.com/article/why-cant-a-person-tickle/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-hormiga-caida",
     "difficulty": 2,
     "text": "Una hormiga se cae del piso 20 de un edificio. ¿Qué le pasa?",
-    "options": ["Sigue caminando", "Se muere del golpe", "Se rompe las patas", "Se desmaya un rato"],
+    "options": [
+      "Sigue caminando",
+      "Se muere del golpe",
+      "Se rompe las patas",
+      "Se desmaya un rato"
+    ],
     "why": "Pesa tan poquito que el aire la va frenando y aterriza como una pluma. Tú, por favor, usa el ascensor.",
-    "back": { "text": "¿Por qué una hormiga no se lastima al caer de muy alto?", "options": ["El aire la frena", "Tiene huesos de goma", "Abre las alas", "Cae siempre de pie"] },
+    "back": {
+      "text": "¿Por qué una hormiga no se lastima al caer de muy alto?",
+      "options": [
+        "El aire la frena",
+        "Tiene huesos de goma",
+        "Abre las alas",
+        "Cae siempre de pie"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Una hormiga se cae de un piso 20 y sigue caminando.",
+      "lie": "Una hormiga se cae de un piso 20 y se muere del golpe."
+    },
     "countries": [],
-    "sources": ["https://van.physics.illinois.edu/ask/listing/2099", "https://a-z-animals.com/articles/why-ants-bounceand-humans-breakafter-a-100-story-fall/", "https://www.cs.utexas.edu/~witchel/380L/papers/right-size.html"],
+    "sources": [
+      "https://van.physics.illinois.edu/ask/listing/2099",
+      "https://a-z-animals.com/articles/why-ants-bounceand-humans-breakafter-a-100-story-fall/",
+      "https://www.cs.utexas.edu/~witchel/380L/papers/right-size.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-boligrafo-hoyito",
     "difficulty": 2,
     "text": "¿Para qué es el hoyito en la punta de la tapa del bolígrafo?",
-    "options": ["Para poder respirar", "Para que no se seque", "Para colgarlo", "Para ahorrar plástico"],
-    "why": "Si alguien se traga la tapa, por ahí le pasa el aire. Ahora sí: sácatela de la boca.",
-    "back": { "text": "Si alguien se traga la tapa del bolígrafo, ¿qué deja pasar el hoyito?", "options": ["Aire", "Tinta", "Agua", "Luz"] },
+    "options": [
+      "Para poder respirar",
+      "Para que no se seque",
+      "Para colgarlo",
+      "Para ahorrar plástico"
+    ],
+    "why": "Si alguien se la traga, por ahí le pasa el aire. Ahora sí: sácatela de la boca.",
+    "back": {
+      "text": "Si alguien se traga la tapa del bolígrafo, ¿qué deja pasar el hoyito?",
+      "options": [
+        "Aire",
+        "Tinta",
+        "Agua",
+        "Luz"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El hoyito de la tapa del bolígrafo es por si te la tragas.",
+      "lie": "El hoyito de la tapa del bolígrafo es para que no se seque."
+    },
     "countries": [],
-    "sources": ["https://www.snopes.com/fact-check/holes-pen-caps-prevent-choking/", "https://www.mentalfloss.com/science/health/surprising-reason-why-pen-caps-have-tiny-holes-top"],
+    "sources": [
+      "https://www.snopes.com/fact-check/holes-pen-caps-prevent-choking/",
+      "https://www.mentalfloss.com/science/health/surprising-reason-why-pen-caps-have-tiny-holes-top"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-dedos-crujir",
     "difficulty": 2,
     "text": "Un médico se hizo crujir los dedos de una sola mano durante 60 años. ¿Qué le pasó?",
-    "options": ["Nada", "Le dio artritis", "Perdió la fuerza", "Se le torcieron"],
+    "options": [
+      "Nada",
+      "Le dio artritis",
+      "Perdió la fuerza",
+      "Se le torcieron"
+    ],
     "why": "Su mamá juraba que daba artritis. Al recibir su Ig Nobel, el Nobel de la risa, él le dijo: «¡Mamá, te equivocaste!».",
-    "back": { "text": "Un médico se hizo crujir los dedos durante 60 años. ¿Qué quería averiguar?", "options": ["Si daba artritis", "Si crecían más", "Si quitaba el estrés", "Si sonaban más fuerte"] },
+    "back": {
+      "text": "Un médico se hizo crujir los dedos durante 60 años. ¿Qué quería averiguar?",
+      "options": [
+        "Si daba artritis",
+        "Si crecían más",
+        "Si quitaba el estrés",
+        "Si sonaban más fuerte"
+      ]
+    },
+    "trap": "myth",
+    "claim": null,
     "countries": [],
-    "sources": ["https://www.scientificamerican.com/article/crack-research/", "https://www.livescience.com/9729-knuckle-cracking-ig-nobel-prize.html", "https://thetech.com/2009/10/02/ignobels-v129-n41"],
+    "sources": [
+      "https://www.scientificamerican.com/article/crack-research/",
+      "https://www.livescience.com/9729-knuckle-cracking-ig-nobel-prize.html",
+      "https://thetech.com/2009/10/02/ignobels-v129-n41"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-azucar-mamas",
-    "difficulty": 2,
-    "text": "A unas mamás les dijeron que su hijo había tomado azúcar, y era mentira. ¿Cómo lo vieron?",
-    "options": ["Hiperactivo", "Con sueño", "De mal humor", "Igual que siempre"],
-    "why": "El niño no había probado ni un gramo. Lo acelerado estaba en los ojos de mamá.",
-    "back": { "text": "¿Quién creyó ver acelerado por el azúcar a un niño que no la había probado?", "options": ["Su mamá", "Su maestra", "Su médico", "Su hermano"] },
+    "difficulty": 4,
+    "text": "Un niño comió mucho dulce y otro, nada. Según los experimentos, ¿cuál se acelera más?",
+    "options": [
+      "Los dos igual",
+      "El que comió dulce",
+      "El que no comió",
+      "El menor de los dos"
+    ],
+    "why": "A unas mamás les dijeron que su hijo había tomado azúcar, y era mentira: lo vieron hiperactivo. Lo acelerado estaba en los ojos de mamá.",
+    "back": {
+      "text": "Le dicen a una mamá que su hijo tomó azúcar, y es mentira. ¿Cómo lo ve ella?",
+      "options": [
+        "Hiperactivo",
+        "Con sueño",
+        "De mal humor",
+        "Igual que siempre"
+      ]
+    },
+    "trap": "myth",
+    "claim": null,
     "countries": [],
-    "sources": ["https://pubmed.ncbi.nlm.nih.gov/7963081/", "https://www.popsci.com/does-sugar-make-kids-hyper", "https://bigthink.com/neurobonkers/believe-it-or-not-sugar-doesnt-cause-hyperactivity"],
+    "sources": [
+      "https://pubmed.ncbi.nlm.nih.gov/7963081/",
+      "https://www.latercera.com/que-pasa/noticia/el-azucar-hace-mas-hiperactivos-a-los-ninos/SAZVJVLMVBBWXPYW2FEO4A7AOA/",
+      "https://en.wikipedia.org/wiki/Sugar"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-voz-grabada",
     "difficulty": 3,
     "text": "¿Por qué tu voz te suena rara en una nota de voz?",
-    "options": ["No te llega por los huesos", "Uno habla raro al grabar", "El teléfono la acelera", "Tu oído se cansa"],
+    "options": [
+      "No te llega por los huesos",
+      "Uno habla raro al grabar",
+      "El teléfono la acelera",
+      "Tu oído se cansa"
+    ],
     "why": "Al hablar, el cráneo le suma graves por dentro. La mala noticia: la de la nota de voz es la que oyen los demás.",
-    "back": { "text": "¿Qué voz tuya es la que de verdad oyen los demás?", "options": ["La de tus audios", "La que oyes al hablar", "Una más grave", "Una más ronca"] },
+    "back": {
+      "text": "¿Qué voz tuya es la que de verdad oyen los demás?",
+      "options": [
+        "La de tus audios",
+        "La que oyes al hablar",
+        "Una más grave",
+        "Una más ronca"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tu voz te suena más grave a ti que a los demás.",
+      "lie": "Tu voz les suena más grave a los demás que a ti."
+    },
     "countries": [],
-    "sources": ["https://www.scientificamerican.com/article/why-does-my-voice-sound-different/", "https://www.popsci.com/health/why-your-voice-sounds-weird-on-recordings/"],
+    "sources": [
+      "https://www.scientificamerican.com/article/why-does-my-voice-sound-different/",
+      "https://www.popsci.com/health/why-your-voice-sounds-weird-on-recordings/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-flecha-gasolina",
     "difficulty": 2,
     "text": "¿Qué te dice la flechita junto al dibujo de la gasolina en el tablero del carro?",
-    "options": ["De qué lado va el tanque", "Que ya queda poca", "Qué gasolina usar", "Dónde hay gasolinera"],
+    "options": [
+      "De qué lado va el tanque",
+      "Que ya queda poca",
+      "Qué gasolina usar",
+      "Dónde hay gasolinera"
+    ],
     "why": "En Ford la propuso un empleado que se empapó un día de lluvia por parar del lado equivocado.",
-    "back": { "text": "¿Dónde puedes ver, sin bajarte, de qué lado queda el tanque del carro?", "options": ["En el tablero", "En el volante", "En el espejo", "En la guantera"] },
+    "back": {
+      "text": "¿Dónde puedes ver, sin bajarte, de qué lado queda el tanque del carro?",
+      "options": [
+        "En el tablero",
+        "En el volante",
+        "En el espejo",
+        "En la guantera"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La flechita de la gasolina te dice de qué lado va el tanque.",
+      "lie": "La flechita de la gasolina te dice que ya queda poca."
+    },
     "countries": [],
-    "sources": ["https://www.aol.com/articles/youve-probably-never-heard-james-154500123.html", "https://phoebewallhoward.substack.com/p/jeopardy-spotlights-ford-engineer", "https://www.thedrive.com/news/the-moylan-arrow-is-one-of-fords-best-contributions-to-car-design"],
+    "sources": [
+      "https://www.aol.com/articles/youve-probably-never-heard-james-154500123.html",
+      "https://phoebewallhoward.substack.com/p/jeopardy-spotlights-ford-engineer",
+      "https://www.thedrive.com/news/the-moylan-arrow-is-one-of-fords-best-contributions-to-car-design"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-bolsillo-jeans",
     "difficulty": 2,
     "text": "¿Para qué se inventó el bolsillito de los jeans?",
-    "options": ["Para el reloj", "Para las monedas", "Para las llaves", "Para los fósforos"],
+    "options": [
+      "Para el reloj",
+      "Para las monedas",
+      "Para las llaves",
+      "Para los fósforos"
+    ],
     "why": "Ya venía en los primeros Levi's, los de 1873. El reloj se mudó a la muñeca y el bolsillito se quedó esperándolo.",
-    "back": { "text": "¿Cuál de estas prendas nació con un bolsillito para el reloj?", "options": ["Los jeans", "La guayabera", "La camiseta", "La corbata"] },
+    "back": {
+      "text": "¿Cuál de estas prendas nació con un bolsillito para el reloj?",
+      "options": [
+        "Los jeans",
+        "La guayabera",
+        "La camiseta",
+        "La corbata"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El bolsillito de los jeans nació para guardar el reloj.",
+      "lie": "El bolsillito de los jeans nació para guardar monedas."
+    },
     "countries": [],
-    "sources": ["https://eb.com/story/why-do-jeans-have-that-tiny-pocket", "https://www.scrippsnews.com/us-news/weird/what-s-the-point-of-that-tiny-front-pocket-on-your-jeans", "https://laughingsquid.com/tiny-pocket-denim-jeans/"],
+    "sources": [
+      "https://eb.com/story/why-do-jeans-have-that-tiny-pocket",
+      "https://www.scrippsnews.com/us-news/weird/what-s-the-point-of-that-tiny-front-pocket-on-your-jeans",
+      "https://laughingsquid.com/tiny-pocket-denim-jeans/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-altura-despertar",
     "difficulty": 3,
     "text": "¿A qué hora del día eres más alto?",
-    "options": ["Al despertar", "Al mediodía", "Al anochecer", "Siempre mides igual"],
+    "options": [
+      "Al despertar",
+      "Al mediodía",
+      "Al anochecer",
+      "Siempre mides igual"
+    ],
     "why": "De día la espalda se aplasta un poquito y de noche se estira. En el espacio, un astronauta crece hasta 5 centímetros.",
-    "back": { "text": "¿Qué le pasa a un astronauta mientras vive en el espacio?", "options": ["Crece un poco", "Se encoge un poco", "Pierde el pelo", "Se le va la voz"] },
+    "back": {
+      "text": "¿Qué le pasa a un astronauta mientras vive en el espacio?",
+      "options": [
+        "Crece un poco",
+        "Se encoge un poco",
+        "Pierde el pelo",
+        "Se le va la voz"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Por la mañana eres más alto que por la noche.",
+      "lie": "Por la noche eres más alto que por la mañana."
+    },
     "countries": [],
-    "sources": ["https://mechse.illinois.edu/news/blogs/how-get-taller-any-age", "https://www.asc-csa.gc.ca/eng/youth-educators/activities/fun-experiments/astronauts-taller-in-space.asp", "https://www.scientificamerican.com/article/astronauts-get-taller-in-space/"],
+    "sources": [
+      "https://mechse.illinois.edu/news/blogs/how-get-taller-any-age",
+      "https://www.asc-csa.gc.ca/eng/youth-educators/activities/fun-experiments/astronauts-taller-in-space.asp",
+      "https://www.scientificamerican.com/article/astronauts-get-taller-in-space/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-gallina-trex",
     "difficulty": 3,
     "text": "De estos cuatro, ¿quién es el pariente vivo más cercano del T. rex?",
-    "options": ["La gallina", "El cocodrilo", "La iguana", "El dragón de Komodo"],
+    "options": [
+      "La gallina",
+      "El cocodrilo",
+      "La iguana",
+      "El dragón de Komodo"
+    ],
     "why": "Las aves son los únicos dinosaurios que se salvaron. Piénsalo en el próximo pollo frito.",
-    "back": { "text": "¿De qué bestia es pariente la gallina que cruza el patio?", "options": ["Del T. rex", "Del mamut", "Del megalodón", "Del dientes de sable"] },
+    "back": {
+      "text": "¿De qué bestia es pariente la gallina que cruza el patio?",
+      "options": [
+        "Del T. rex",
+        "Del mamut",
+        "Del megalodón",
+        "Del dientes de sable"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La gallina es más pariente del T. rex que el cocodrilo.",
+      "lie": "El cocodrilo es más pariente del T. rex que la gallina."
+    },
     "countries": [],
-    "sources": ["https://www.nhm.ac.uk/discover/why-are-birds-the-only-surviving-dinosaurs.html", "https://www.iflscience.com/what-is-the-closest-living-relative-to-t-rex-you-might-be-surprised-76957", "https://www.npr.org/2008/04/25/89942780/t-rex-protein-evidence-links-dinosaurs-to-birds"],
+    "sources": [
+      "https://www.nhm.ac.uk/discover/why-are-birds-the-only-surviving-dinosaurs.html",
+      "https://www.iflscience.com/what-is-the-closest-living-relative-to-t-rex-you-might-be-surprised-76957",
+      "https://www.npr.org/2008/04/25/89942780/t-rex-protein-evidence-links-dinosaurs-to-birds"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-cuervo-rencor",
     "difficulty": 2,
     "text": "Le haces una maldad a un cuervo. ¿Qué hace él?",
-    "options": ["Te guarda rencor por años", "Lo olvida al día siguiente", "Se muda a otro barrio", "Se hace el muerto"],
+    "options": [
+      "Te guarda rencor por años",
+      "Lo olvida al día siguiente",
+      "Se muda a otro barrio",
+      "Se hace el muerto"
+    ],
     "why": "Se aprende tu cara y se la enseña a sus hijos, para que también te griten. Una tía con alas.",
-    "back": { "text": "¿Qué animal se aprende tu cara y les enseña a sus hijos a gritarte?", "options": ["El cuervo", "La paloma", "La gallina", "El búho"] },
+    "back": {
+      "text": "¿Qué animal se aprende tu cara y les enseña a sus hijos a gritarte?",
+      "options": [
+        "El cuervo",
+        "La paloma",
+        "La gallina",
+        "El búho"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si molestas a un cuervo, se acuerda de ti por años.",
+      "lie": "Si molestas a un cuervo, se le olvida al otro día."
+    },
     "countries": [],
-    "sources": ["https://nwf.org/Magazines/National-Wildlife/2013/DecJan/Animals/Crows-Recognizing-Faces", "https://www.discovermagazine.com/grudge-holding-crows-pass-on-their-anger-to-family-and-friends-360"],
+    "sources": [
+      "https://nwf.org/Magazines/National-Wildlife/2013/DecJan/Animals/Crows-Recognizing-Faces",
+      "https://www.discovermagazine.com/grudge-holding-crows-pass-on-their-anger-to-family-and-friends-360"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-mosquito-hembra",
     "difficulty": 3,
     "text": "¿De qué se alimenta el mosquito macho?",
-    "options": ["De néctar", "De sangre", "De migajas", "De otros mosquitos"],
-    "why": "La que te pica es ella: necesita tu sangre para sus huevos. Y uno, todas las noches, echándole la culpa a él.",
-    "back": { "text": "De los mosquitos de tu cuarto, ¿cuáles pican?", "options": ["Solo las hembras", "Solo los machos", "Machos y hembras", "Solo los más grandes"] },
+    "options": [
+      "De néctar",
+      "De sangre",
+      "De migajas",
+      "De otros mosquitos"
+    ],
+    "why": "Ella es la que necesita tu sangre, para sus huevos. Y uno, todas las noches, echándole la culpa a él.",
+    "back": {
+      "text": "De los mosquitos de tu cuarto, ¿cuáles pican?",
+      "options": [
+        "Solo las hembras",
+        "Solo los machos",
+        "Machos y hembras",
+        "Solo los más grandes"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El mosquito que te pica es hembra.",
+      "lie": "El mosquito que te pica es macho."
+    },
     "countries": [],
-    "sources": ["https://www.cdc.gov/mosquitoes/about/about-mosquito-bites.html", "https://askabiologist.asu.edu/explore/mosquitoes", "https://es.wikipedia.org/wiki/Culicidae"],
+    "sources": [
+      "https://www.cdc.gov/mosquitoes/about/about-mosquito-bites.html",
+      "https://askabiologist.asu.edu/explore/mosquitoes",
+      "https://es.wikipedia.org/wiki/Culicidae"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-uombat-cubos",
     "difficulty": 3,
     "text": "¿Qué tiene de raro la popó del uómbat, ese peludo de Australia?",
-    "options": ["Sale en cubos", "Sale azul", "Brilla de noche", "Huele a flores"],
+    "options": [
+      "Sale en cubos",
+      "Sale azul",
+      "Brilla de noche",
+      "Huele a flores"
+    ],
     "why": "Como dados. El molde está en el intestino, no en la salida. Que quede claro.",
-    "back": { "text": "¿Qué animal hace popó en forma de cubos?", "options": ["El uómbat", "El canguro", "El koala", "El avestruz"] },
+    "back": {
+      "text": "¿Qué animal hace popó en forma de cubos?",
+      "options": [
+        "El uómbat",
+        "El canguro",
+        "El koala",
+        "El avestruz"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El uómbat hace popó en forma de cubos.",
+      "lie": "El koala hace popó en forma de cubos."
+    },
     "countries": [],
-    "sources": ["https://www.nationalgeographic.com/animals/article/wombat-poop-cube-why-is-it-square-shaped", "https://www.pbs.org/wgbh/nova/article/wombats-poop-cubes", "https://pubs.rsc.org/en/content/articlehtml/2021/sm/d0sm01230k"],
+    "sources": [
+      "https://www.nationalgeographic.com/animals/article/wombat-poop-cube-why-is-it-square-shaped",
+      "https://www.pbs.org/wgbh/nova/article/wombats-poop-cubes",
+      "https://pubs.rsc.org/en/content/articlehtml/2021/sm/d0sm01230k"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-delfin-duerme",
     "difficulty": 3,
     "text": "¿Cómo duerme un delfín sin ahogarse?",
-    "options": ["Con medio cerebro", "Acostado en la orilla", "Sin respirar en toda la noche", "En cuevas con aire"],
+    "options": [
+      "Con medio cerebro",
+      "Acostado en la orilla",
+      "Sin respirar en toda la noche",
+      "En cuevas con aire"
+    ],
     "why": "La otra mitad vigila y lo saca a respirar, con un ojo abierto. La técnica de tu tía frente a la novela.",
-    "back": { "text": "¿Cuál de estos animales duerme con la mitad del cerebro despierta?", "options": ["El delfín", "El caballo", "El gato", "La vaca"] },
+    "back": {
+      "text": "¿Cuál de estos animales duerme con la mitad del cerebro despierta?",
+      "options": [
+        "El delfín",
+        "El caballo",
+        "El gato",
+        "La vaca"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El delfín duerme con medio cerebro.",
+      "lie": "El delfín duerme en cuevas con aire."
+    },
     "countries": [],
-    "sources": ["https://www.livescience.com/44822-how-do-dolphins-sleep.html", "https://www.scientificamerican.com/article/how-do-whales-and-dolphin/"],
+    "sources": [
+      "https://www.livescience.com/44822-how-do-dolphins-sleep.html",
+      "https://www.scientificamerican.com/article/how-do-whales-and-dolphin/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-bebe-lagrimas",
     "difficulty": 3,
     "text": "¿Qué le falta al llanto de un recién nacido?",
-    "options": ["Las lágrimas", "El volumen", "Los gestos", "El aire"],
+    "options": [
+      "Las lágrimas",
+      "El volumen",
+      "Los gestos",
+      "El aire"
+    ],
     "why": "Tardan unas semanas en aparecer. El volumen, en cambio, viene de fábrica.",
-    "back": { "text": "Un bebé lleva semanas llorando y un día le salen por primera vez…", "options": ["Lágrimas", "Gritos", "Mocos", "Pucheros"] },
+    "back": {
+      "text": "Un bebé lleva semanas llorando y un día le salen por primera vez…",
+      "options": [
+        "Lágrimas",
+        "Gritos",
+        "Mocos",
+        "Pucheros"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los recién nacidos suelen llorar sin lágrimas.",
+      "lie": "Los recién nacidos suelen llorar con lágrimas."
+    },
     "countries": [],
-    "sources": ["https://www.livescience.com/newborns-no-tears-or-sweat.html", "https://healthline.com/health/baby/when-do-babies-get-tears"],
+    "sources": [
+      "https://www.livescience.com/newborns-no-tears-or-sweat.html",
+      "https://healthline.com/health/baby/when-do-babies-get-tears"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-nevera-abierta",
     "difficulty": 3,
     "text": "Hace calor y dejas la nevera abierta toda la tarde. ¿Qué pasa con la cocina?",
-    "options": ["Se calienta más", "Se enfría un poco", "Se enfría bastante", "Se queda igual"],
+    "options": [
+      "Se calienta más",
+      "Se enfría un poco",
+      "Se enfría bastante",
+      "Se queda igual"
+    ],
     "why": "Lo que enfría por delante lo suelta por detrás, y el motor pone lo suyo. Mamá tenía razón: ¡cierra esa puerta!",
-    "back": { "text": "¿A dónde va el calor que la nevera le saca a la comida?", "options": ["A tu cocina", "Al congelador", "A los cubitos de hielo", "A la lucecita de adentro"] },
+    "back": {
+      "text": "¿A dónde va el calor que la nevera le saca a la comida?",
+      "options": [
+        "A tu cocina",
+        "Al congelador",
+        "A los cubitos de hielo",
+        "A la lucecita de adentro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dejar la nevera abierta toda la tarde calienta la cocina.",
+      "lie": "Dejar la nevera abierta toda la tarde enfría la cocina."
+    },
     "countries": [],
-    "sources": ["https://van.physics.illinois.edu/ask/listing/1790", "https://indianapublicmedia.org/amomentofscience/heating-kitchen-refrigerator.php"],
+    "sources": [
+      "https://van.physics.illinois.edu/ask/listing/1790",
+      "https://indianapublicmedia.org/amomentofscience/heating-kitchen-refrigerator.php"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-amaneceres-estacion",
     "difficulty": 3,
     "text": "¿Cuántas veces al día ven salir el Sol los astronautas de la Estación Espacial?",
-    "options": ["Unas 16", "Una", "Unas 4", "Ninguna"],
+    "options": [
+      "Unas 16",
+      "Una",
+      "Unas 4",
+      "Ninguna"
+    ],
     "why": "Le dan la vuelta a la Tierra cada hora y media. Imagínate la alarma.",
-    "back": { "text": "¿Cuánto tarda la Estación Espacial en darle la vuelta a la Tierra?", "options": ["Hora y media", "Un día", "Una semana", "Diez minutos"] },
+    "back": {
+      "text": "¿Cuánto tarda la Estación Espacial en darle la vuelta a la Tierra?",
+      "options": [
+        "Hora y media",
+        "Un día",
+        "Una semana",
+        "Diez minutos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En la Estación Espacial amanece unas 16 veces al día.",
+      "lie": "En la Estación Espacial amanece unas 4 veces al día."
+    },
     "countries": [],
-    "sources": ["https://www.nasa.gov/image-article/year-space-crew-will-see-10944-sunrises-sunsets/", "https://www.esa.int/media/sunrise-from-the-iss-en-79913"],
+    "sources": [
+      "https://www.nasa.gov/image-article/year-space-crew-will-see-10944-sunrises-sunsets/",
+      "https://www.esa.int/media/sunrise-from-the-iss-en-79913"
+    ],
     "validUntil": "2030-06-30"
   },
   {
     "key": "ciencia-caracol-museo",
     "difficulty": 3,
     "text": "En 1846 un museo pegó un caracol a una tarjeta. ¿Qué descubrieron cuatro años después?",
-    "options": ["Que estaba vivo", "Que era falso", "Que tenía una perla", "Que era un fósil"],
+    "options": [
+      "Que estaba vivo",
+      "Que era falso",
+      "Que tenía una perla",
+      "Que era un fósil"
+    ],
     "why": "Le dieron un baño de agua tibia y sacó la cabeza. Cuatro años sin comer y ni una queja.",
-    "back": { "text": "¿Qué animal pasó cuatro años pegado en un museo de Londres, y seguía vivo?", "options": ["Un caracol", "Una tortuga", "Un cangrejo", "Un escarabajo"] },
+    "back": {
+      "text": "¿Qué animal pasó cuatro años pegado en un museo de Londres, y seguía vivo?",
+      "options": [
+        "Un caracol",
+        "Una tortuga",
+        "Un cangrejo",
+        "Un escarabajo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un caracol aguantó vivo cuatro años pegado en un museo.",
+      "lie": "Un cangrejo aguantó vivo cuatro años pegado en un museo."
+    },
     "countries": [],
-    "sources": ["https://www.mentalfloss.com/animals/invertebrates/strange-tale-snail-rose-dead", "https://www.guinnessworldrecords.com/world-records/70685-longest-suspended-animation-molluscs"],
+    "sources": [
+      "https://www.mentalfloss.com/animals/invertebrates/strange-tale-snail-rose-dead",
+      "https://www.guinnessworldrecords.com/world-records/70685-longest-suspended-animation-molluscs"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-pan-mantequilla",
     "difficulty": 4,
     "text": "¿Por qué el pan suele caer del lado de la mantequilla?",
-    "options": ["La mesa es bajita", "La mantequilla pesa", "El aire lo empuja", "Es pura mala suerte"],
+    "options": [
+      "La mesa es bajita",
+      "La mantequilla pesa",
+      "El aire lo empuja",
+      "Es pura mala suerte"
+    ],
     "why": "Solo le da tiempo de dar media vuelta. Desde una mesa de tres metros caería bien, pero a ver quién desayuna ahí.",
-    "back": { "text": "¿Qué habría que cambiar para que el pan no cayera con la mantequilla abajo?", "options": ["La altura de la mesa", "La temperatura del pan", "La marca de mantequilla", "El tamaño del plato"] },
+    "back": {
+      "text": "¿Qué habría que cambiar para que el pan no cayera con la mantequilla abajo?",
+      "options": [
+        "La altura de la mesa",
+        "La temperatura del pan",
+        "La marca de mantequilla",
+        "El tamaño del plato"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si el pan cae del lado untado, la culpa es de la mesa.",
+      "lie": "Si el pan cae del lado untado, la culpa es de la mantequilla."
+    },
     "countries": [],
-    "sources": ["https://en.wikipedia.org/wiki/Buttered_toast_phenomenon", "https://www.nature.com/articles/s42254-022-00450-6.pdf"],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Buttered_toast_phenomenon",
+      "https://www.nature.com/articles/s42254-022-00450-6.pdf"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-elefantes-abejas",
     "difficulty": 4,
     "text": "¿Qué usan en Kenia para que los elefantes no se coman la siembra?",
-    "options": ["Colmenas de abejas", "Jaulas con ratones", "Espejos", "Espantapájaros"],
+    "options": [
+      "Colmenas de abejas",
+      "Jaulas con ratones",
+      "Espejos",
+      "Espantapájaros"
+    ],
     "why": "El animal más grande de tierra firme le huye a la abeja. Y el campesino, de paso, vende la miel.",
-    "back": { "text": "¿A cuál de estos animalitos le huyen los elefantes?", "options": ["A la abeja", "A la mariposa", "Al grillo", "Al escarabajo"] },
+    "back": {
+      "text": "¿A cuál de estos animalitos le huyen los elefantes?",
+      "options": [
+        "A la abeja",
+        "A la mariposa",
+        "Al grillo",
+        "Al escarabajo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Kenia espantan a los elefantes con colmenas de abejas.",
+      "lie": "En Kenia espantan a los elefantes con jaulas de ratones."
+    },
     "countries": [],
-    "sources": ["https://www.ox.ac.uk/news/2024-10-30-new-study-confirms-beehive-fences-are-highly-effective-reducing-human-elephant", "https://www.scientificamerican.com/article/living-bee-fences-protect-farmers-from-elephants-and-vice-versa/"],
+    "sources": [
+      "https://www.ox.ac.uk/news/2024-10-30-new-study-confirms-beehive-fences-are-highly-effective-reducing-human-elephant",
+      "https://www.scientificamerican.com/article/living-bee-fences-protect-farmers-from-elephants-and-vice-versa/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-trex-tiempo",
     "difficulty": 4,
     "text": "En el tiempo, ¿de quién está más cerca el T. rex?",
-    "options": ["De nosotros", "Del estegosaurio", "Del diplodocus", "Del primer dinosaurio"],
-    "why": "Entre el estegosaurio y él pasaron unos 80 millones de años; entre él y tú, 66. Casi vecinos.",
-    "back": { "text": "¿Con cuál de estos dinosaurios nunca se cruzó el T. rex?", "options": ["Con el estegosaurio", "Con el triceratops", "Con el anquilosaurio", "Con el paquicefalosaurio"] },
+    "options": [
+      "De nosotros",
+      "Del estegosaurio",
+      "Del diplodocus",
+      "Del primer dinosaurio"
+    ],
+    "why": "Entre el estegosaurio y el T. rex pasaron unos 80 millones de años; entre el T. rex y tú, 66. Casi vecinos.",
+    "back": {
+      "text": "¿Con cuál de estos dinosaurios nunca se cruzó el T. rex?",
+      "options": [
+        "Con el estegosaurio",
+        "Con el triceratops",
+        "Con el anquilosaurio",
+        "Con el paquicefalosaurio"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El T. rex y el estegosaurio nunca se cruzaron.",
+      "lie": "El T. rex y el triceratops nunca se cruzaron."
+    },
     "countries": [],
-    "sources": ["https://www.smithsonianmag.com/science-nature/on-dinosaur-time-65556840/", "https://pubs.usgs.gov/gip/dinosaurs/together.html"],
+    "sources": [
+      "https://www.smithsonianmag.com/science-nature/on-dinosaur-time-65556840/",
+      "https://pubs.usgs.gov/gip/dinosaurs/together.html"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-venus-vuelta",
     "difficulty": 4,
     "text": "¿Qué planeta tarda más en girar sobre sí mismo que en darle la vuelta al Sol?",
-    "options": ["Venus", "Mercurio", "Marte", "Neptuno"],
+    "options": [
+      "Venus",
+      "Mercurio",
+      "Marte",
+      "Neptuno"
+    ],
     "why": "Una vuelta al Sol: 225 días. Una vuelta sobre sí mismo: 243. Con ese ritmo, el lunes no se acaba nunca.",
-    "back": { "text": "¿Cuánto tarda Venus en dar una vuelta sobre sí mismo?", "options": ["Más que su propio año", "Un día, como la Tierra", "Unas diez horas", "Una semana"] },
+    "back": {
+      "text": "¿Cuánto tarda Venus en dar una vuelta sobre sí mismo?",
+      "options": [
+        "Más que su propio año",
+        "Un día, como la Tierra",
+        "Unas diez horas",
+        "Una semana"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Venus gira tan lento que su vuelta dura más que su año.",
+      "lie": "Marte gira tan lento que su vuelta dura más que su año."
+    },
     "countries": [],
-    "sources": ["https://spaceplace.nasa.gov/all-about-venus/en/", "https://www.snopes.com/fact-check/one-day-on-venus-is-longer-than-a-year-on-venus/"],
+    "sources": [
+      "https://spaceplace.nasa.gov/all-about-venus/en/",
+      "https://www.snopes.com/fact-check/one-day-on-venus-is-longer-than-a-year-on-venus/"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-arboles-estrellas",
     "difficulty": 4,
     "text": "¿De qué hay más?",
-    "options": ["Árboles en la Tierra", "Estrellas en la Vía Láctea", "Personas en el mundo", "Teléfonos en el mundo"],
+    "options": [
+      "Árboles en la Tierra",
+      "Estrellas en la Vía Láctea",
+      "Personas en el mundo",
+      "Teléfonos en el mundo"
+    ],
     "why": "Unos tres millones de millones de árboles contra 400 mil millones de estrellas, y eso contando por lo alto.",
-    "back": { "text": "En la Tierra hay más árboles que…", "options": ["Estrellas en la Vía Láctea", "Hormigas en el planeta", "Granos de arena", "Insectos en el mundo"] },
+    "back": {
+      "text": "En la Tierra hay más árboles que…",
+      "options": [
+        "Estrellas en la Vía Láctea",
+        "Hormigas en el planeta",
+        "Granos de arena",
+        "Insectos en el mundo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Hay más árboles en la Tierra que estrellas en la Vía Láctea.",
+      "lie": "Hay más estrellas en la Vía Láctea que árboles en la Tierra."
+    },
     "countries": [],
-    "sources": ["https://www.snopes.com/fact-check/trees-vs-stars/", "https://www.nature.com/articles/525170a"],
+    "sources": [
+      "https://www.snopes.com/fact-check/trees-vs-stars/",
+      "https://www.nature.com/articles/525170a"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-espejo-cintura",
     "difficulty": 5,
     "text": "Te miras en el espejo del baño y te alejas tres pasos. ¿Cuánto cuerpo ves ahora?",
-    "options": ["Lo mismo que antes", "Un poco más que antes", "El doble que antes", "El cuerpo entero"],
-    "why": "Ni yéndote a la otra esquina. Para verte entero hace falta un espejo de la mitad de tu altura. Ve a probar.",
-    "back": { "text": "¿De qué tamaño es el espejo más chico en que te ves de cuerpo entero?", "options": ["La mitad que tú", "Igual que tú", "El doble que tú", "Un cuarto de ti"] },
+    "options": [
+      "Lo mismo que antes",
+      "Un poco más que antes",
+      "El doble que antes",
+      "El cuerpo entero"
+    ],
+    "why": "Ni desde la otra esquina ves un dedo más. Para verte entero hace falta un espejo de la mitad de tu altura. Ve a probar.",
+    "back": {
+      "text": "¿De qué tamaño es el espejo más chico en que te ves de cuerpo entero?",
+      "options": [
+        "La mitad que tú",
+        "Igual que tú",
+        "El doble que tú",
+        "Un cuarto de ti"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Si te alejas del espejo del baño, ves lo mismo de tu cuerpo.",
+      "lie": "Si te alejas del espejo del baño, ves más de tu cuerpo."
+    },
     "countries": [],
-    "sources": ["https://www.physicsclassroom.com/tutorial/reflection-and-mirrors/plane-mirrors/what-portion-of-a-mirror-is-required-to-view-an-image", "https://van.physics.illinois.edu/ask/listing/1936"],
+    "sources": [
+      "https://www.physicsclassroom.com/tutorial/reflection-and-mirrors/plane-mirrors/what-portion-of-a-mirror-is-required-to-view-an-image",
+      "https://van.physics.illinois.edu/ask/listing/1936"
+    ],
     "validUntil": null
   },
   {
     "key": "ciencia-ballenas-cola",
     "difficulty": 3,
     "text": "Cada invierno vuelven ballenas a Samaná. ¿Cómo saben los científicos cuál es cuál?",
-    "options": ["Por la cola", "Por el canto", "Por el tamaño", "Por los dientes"],
+    "options": [
+      "Por la cola",
+      "Por el canto",
+      "Por el tamaño",
+      "Por los dientes"
+    ],
     "why": "Las manchas de abajo son su cédula: no hay dos iguales. Con una foto de la cola ya saben quién volvió.",
-    "back": { "text": "¿Qué tiene cada ballena jorobada que no se repite, como tu huella digital?", "options": ["La cola", "La lengua", "El ojo", "El chorro"] },
-    "countries": ["DO"],
-    "sources": ["https://es.wikipedia.org/wiki/Megaptera_novaeangliae", "https://www.elcolombiano.com/medio-ambiente/estudio-sobre-cola-ballenas-jorobadas-LH24017905", "https://bvearmb.do/handle/123456789/793"],
+    "back": {
+      "text": "¿Qué tiene cada ballena jorobada que no se repite, como tu huella digital?",
+      "options": [
+        "La cola",
+        "La lengua",
+        "El ojo",
+        "El chorro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las colas de las ballenas jorobadas son todas distintas.",
+      "lie": "Las colas de las ballenas jorobadas son todas iguales."
+    },
+    "countries": [
+      "DO"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Megaptera_novaeangliae",
+      "https://www.elcolombiano.com/medio-ambiente/estudio-sobre-cola-ballenas-jorobadas-LH24017905",
+      "https://bvearmb.do/handle/123456789/793"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-caballo-siesta",
+    "difficulty": 1,
+    "text": "¿Cuál de estos animales puede dormir de pie sin caerse?",
+    "options": [
+      "El caballo",
+      "El cerdo",
+      "El oso",
+      "El tigre"
+    ],
+    "why": "Traba las patas y dormita parado, listo para salir corriendo. Para descansar a fondo sí se acuesta, como cualquiera.",
+    "back": {
+      "text": "El caballo puede dormir de pie. ¿Para qué necesita acostarse de todos modos?",
+      "options": [
+        "Para descansar a fondo",
+        "Para bajar la comida",
+        "Para quitarse el calor",
+        "Para estirar la espalda"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El caballo puede dormir de pie sin caerse.",
+      "lie": "El tigre puede dormir de pie sin caerse."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.lanacion.com.ar/lifestyle/mascotas/asi-es-como-duermen-de-verdad-los-caballos-segun-una-biologa-nid09122024/",
+      "https://billiken.lat/naturaleza/por-que-los-caballos-pueden-dormir-de-pie/",
+      "https://en.wikipedia.org/wiki/Horse"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-caballito-papa",
+    "difficulty": 2,
+    "text": "¿Qué papá del mar lleva la barriga y da a luz a sus hijos?",
+    "options": [
+      "El caballito de mar",
+      "El tiburón martillo",
+      "El pez payaso",
+      "El león marino"
+    ],
+    "why": "Ella le deja los huevos en una bolsa y él hace el resto, con contracciones y todo. Le pueden nacer más de mil de una vez.",
+    "back": {
+      "text": "¿Qué tiene de raro el papá caballito de mar?",
+      "options": [
+        "Queda embarazado",
+        "Nada de espaldas",
+        "Canta de noche",
+        "Vive fuera del agua"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En los caballitos de mar, el que da a luz es el papá.",
+      "lie": "En los caballitos de mar, la que da a luz es la mamá."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.nationalgeographicla.com/animales/caballitos-de-mar-dieta-habitat-conservacion-y-curiosidades",
+      "https://en.wikipedia.org/wiki/Seahorse"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-bigotes-gato",
+    "difficulty": 2,
+    "text": "Antes de meterse por un hueco, el gato acerca los bigotes. ¿Qué está midiendo?",
+    "options": [
+      "Si él cabe",
+      "Si hace frío",
+      "Si huele a ratón",
+      "Si hay agua"
+    ],
+    "why": "Le salen más o menos del ancho del cuerpo: si pasan ellos, pasa él. Lo malo es que el gato engorda y los bigotes no.",
+    "back": {
+      "text": "¿Con qué calcula el gato si cabe por un hueco?",
+      "options": [
+        "Con los bigotes",
+        "Con los colmillos",
+        "Con las orejas",
+        "Con la cola"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El gato usa los bigotes para saber si cabe por un hueco.",
+      "lie": "El gato usa los bigotes para oler a un ratón desde lejos."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.consumer.es/mascotas/misterios-de-los-bigotes-del-gato-que-necesita-conocer.html",
+      "https://en.wikipedia.org/wiki/Whiskers"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-corriente-codo",
+    "difficulty": 2,
+    "text": "Te golpeas el codo y te corre como electricidad hasta los dedos. ¿De dónde sale?",
+    "options": [
+      "De un nervio",
+      "De un hueso",
+      "De una vena",
+      "De un músculo"
+    ],
+    "why": "Ahí pasa casi sin nada que lo tape. Y en inglés le dicen «hueso gracioso»: ni es hueso ni tiene gracia.",
+    "back": {
+      "text": "En inglés le dicen «hueso gracioso», y no es un hueso. ¿Dónde lo tienes?",
+      "options": [
+        "En el codo",
+        "En la rodilla",
+        "En el tobillo",
+        "En la nariz"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Lo que te da corriente en el codo es un nervio.",
+      "lie": "Lo que te da corriente en el codo es un hueso."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.mcgill.ca/oss/article/did-you-know/funny-bone-not-bone",
+      "https://www.houstonmethodist.org/blog/articles/2021/feb/why-does-hitting-your-funny-bone-hurt-so-much/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-dulce-radar",
+    "difficulty": 2,
+    "text": "Dicen que un radar le derritió el dulce del bolsillo a un ingeniero. ¿Qué inventó él?",
+    "options": [
+      "El microondas",
+      "La tostadora",
+      "La estufa eléctrica",
+      "El control remoto"
+    ],
+    "why": "Percy Spencer trabajaba con radares. Les acercó maíz y salieron palomitas; después un huevo, que le explotó en la cara a un compañero.",
+    "back": {
+      "text": "¿De qué aparato salió la idea del horno microondas?",
+      "options": [
+        "Del radar",
+        "Del televisor",
+        "Del teléfono",
+        "Del tocadiscos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El horno microondas es hijo del radar.",
+      "lie": "El horno microondas es hijo del televisor."
+    },
+    "countries": [],
+    "sources": [
+      "https://lemelson.mit.edu/resources/percy-spencer",
+      "https://en.wikipedia.org/wiki/Percy_Spencer"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-trueno-rayo",
+    "difficulty": 3,
+    "text": "La abuela dice que el trueno es San Pedro moviendo los muebles. ¿Qué suena de verdad?",
+    "options": [
+      "El rayo",
+      "Dos nubes que chocan",
+      "El viento",
+      "El granizo"
+    ],
+    "why": "Calienta el aire tan de golpe que lo hace estallar. Lo de las nubes que chocan se repite desde la Grecia antigua, y sigue sin ser verdad.",
+    "back": {
+      "text": "¿Qué le hace el rayo al aire para que suene el trueno?",
+      "options": [
+        "Lo calienta de golpe",
+        "Lo congela de golpe",
+        "Lo llena de agua",
+        "Lo lanza hacia arriba"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El trueno es el ruido que hace el rayo.",
+      "lie": "El trueno es el ruido de dos nubes al chocar."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.weather.gov/safety/lightning-science-thunder",
+      "https://www.univision.com/explora/los-truenos-entre-el-mito-y-la-realidad",
+      "https://en.wikipedia.org/wiki/Thunder"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-zarigueya-desmayo",
+    "difficulty": 2,
+    "text": "Zarigüeya, tlacuache, rabipelado: el mismo animal. ¿Qué hace cuando lo asustan mucho?",
+    "options": [
+      "Se hace el muerto",
+      "Se infla como globo",
+      "Cambia de color",
+      "Suelta la cola"
+    ],
+    "why": "El mejor actor del monte, y ni sabe que actúa: se desmaya de verdad y hasta huele a podrido. Así puede pasar horas.",
+    "back": {
+      "text": "¿Qué animal se desmaya del susto y hasta huele a podrido?",
+      "options": [
+        "La zarigüeya",
+        "El armadillo",
+        "El mapache",
+        "El conejo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Del susto, la zarigüeya puede desmayarse y parecer muerta.",
+      "lie": "Del susto, la zarigüeya puede soltar la cola y escaparse."
+    },
+    "countries": [],
+    "sources": [
+      "https://animaldiversity.org/accounts/Didelphis_virginiana/",
+      "https://en.wikipedia.org/wiki/Opossum",
+      "https://en.wikipedia.org/wiki/Common_opossum",
+      "https://www.asale.org/damer/rabipelado"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-joroba-camello",
+    "difficulty": 3,
+    "text": "¿Qué guarda un camello en la joroba?",
+    "options": [
+      "Grasa",
+      "Agua",
+      "Leche",
+      "Aire"
+    ],
+    "why": "Es su lonchera para los días sin comida. Cuando la gasta, la joroba se le dobla como globo desinflado.",
+    "back": {
+      "text": "Un camello lleva semanas sin comer. ¿Qué le pasa a la joroba?",
+      "options": [
+        "Se le dobla",
+        "Se le hincha",
+        "Se le endurece",
+        "Se le pone blanca"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El camello guarda grasa en la joroba.",
+      "lie": "El camello guarda agua en la joroba."
+    },
+    "countries": [],
+    "sources": [
+      "https://animals.sandiegozoo.org/animals/camel",
+      "https://en.wikipedia.org/wiki/Camel"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-cerebro-diez",
+    "difficulty": 4,
+    "text": "En un día cualquiera, ¿cuánto de tu cerebro usas?",
+    "options": [
+      "Casi todo",
+      "El 10 %",
+      "La mitad",
+      "Una tercera parte"
+    ],
+    "why": "Ni dormido se apaga del todo ninguna parte. Lo que te pasa antes del café ya es otro misterio.",
+    "back": {
+      "text": "Te quedas dormido. ¿Qué parte del cerebro se apaga por completo?",
+      "options": [
+        "Ninguna",
+        "La de la memoria",
+        "La mitad derecha",
+        "La de los ojos"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En un día cualquiera usas casi todo el cerebro.",
+      "lie": "En un día cualquiera usas el 10 % del cerebro."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.scientificamerican.com/article/do-people-only-use-10-percent-of-their-brains/",
+      "https://en.wikipedia.org/wiki/Ten_percent_of_the_brain_myth"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-pelo-afeitado",
+    "difficulty": 3,
+    "text": "Te afeitas la barba o las piernas. ¿Cómo vuelve a salir el pelo?",
+    "options": [
+      "Igualito",
+      "Más grueso",
+      "Más oscuro",
+      "Más rápido"
+    ],
+    "why": "La navaja le quita la punta fina y el borde raspa: por eso engaña. Avísale a la abuela que quiere rapar al bebé.",
+    "back": {
+      "text": "Te afeitas y el pelo nuevo raspa. ¿Por qué parece más grueso?",
+      "options": [
+        "Perdió la punta fina",
+        "Salió con más fuerza",
+        "Se juntaron dos pelos",
+        "La piel lo aprieta"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El pelo que te afeitas vuelve a salir igual.",
+      "lie": "El pelo que te afeitas vuelve a salir más grueso."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.scientificamerican.com/article/fact-or-fiction-if-you-shave-or-wax-your-hair-will-come-back-thicker/",
+      "https://en.wikipedia.org/wiki/Shaving"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-toro-rojo",
+    "difficulty": 3,
+    "text": "Un toro ve la capa roja y embiste. ¿Qué lo enfurece?",
+    "options": [
+      "Que la tela se mueva",
+      "Que la tela sea roja",
+      "Que la gente grite",
+      "Que lo miren fijo"
+    ],
+    "why": "Ni distingue bien el rojo. Le pusieron banderas roja, azul y blanca y las trató igual: se animó cuando las movieron.",
+    "back": {
+      "text": "Al toro le da igual si la capa es roja o azul. ¿Qué es lo que lo enfurece?",
+      "options": [
+        "Que se mueva",
+        "Que brille",
+        "Que huela a otro toro",
+        "Que haga ruido"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "Al toro lo enfurece el movimiento, no el color rojo.",
+      "lie": "Al toro lo enfurece el color rojo, no el movimiento."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.ripleys.com/stories/bulls-seeing-red",
+      "https://en.wikipedia.org/wiki/Bull"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-giro-inodoro",
+    "difficulty": 4,
+    "text": "En «Los Simpson», el agua del inodoro gira al revés en Australia. ¿De qué depende?",
+    "options": [
+      "De la forma de la taza",
+      "Del lado del ecuador",
+      "De la altura del país",
+      "De la fase de la Luna"
+    ],
+    "why": "El giro de la Tierra mueve huracanes enteros, pero un inodoro le queda chiquito. Ahí manda el fabricante.",
+    "back": {
+      "text": "No decide cómo gira el agua del inodoro, pero sí cómo giran los huracanes. ¿Qué es?",
+      "options": [
+        "El giro de la Tierra",
+        "La fuerza del viento",
+        "La fase de la Luna",
+        "La sal del mar"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "El giro del agua en el inodoro depende de la taza.",
+      "lie": "El giro del agua en el inodoro depende del hemisferio."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.scientificamerican.com/article/can-somebody-finally-sett/",
+      "https://en.wikipedia.org/wiki/Coriolis_force",
+      "https://en.wikipedia.org/wiki/Bart_vs._Australia"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-gravedad-estacion",
+    "difficulty": 5,
+    "text": "En la Estación Espacial los astronautas flotan. ¿Cuánta gravedad hay allá arriba?",
+    "options": [
+      "Casi la misma de aquí",
+      "Cero: por eso flotan",
+      "La mitad que en la Tierra",
+      "La misma que en la Luna"
+    ],
+    "why": "Allá arriba queda el 90 % de la gravedad de aquí. Lo que pasa es que la nave y ellos caen juntos, y nunca llegan al suelo.",
+    "back": {
+      "text": "¿Por qué flotan los astronautas en la Estación Espacial?",
+      "options": [
+        "Porque van cayendo",
+        "Porque no hay gravedad",
+        "Porque no hay aire",
+        "Porque el traje los sube"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "En la Estación Espacial flotan porque van cayendo.",
+      "lie": "En la Estación Espacial flotan porque no hay gravedad."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-microgravity-grades-5-8/",
+      "https://en.wikipedia.org/wiki/Micro-g_environment"
+    ],
     "validUntil": null
   }
 ]
