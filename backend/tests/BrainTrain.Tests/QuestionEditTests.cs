@@ -232,6 +232,38 @@ public class QuestionEditTests : IClassFixture<ApiFactory>
         Assert.Equal(5, (await client.MeAsync()).Lives.Current);
     }
 
+    [Fact]
+    public async Task AQuestionSwitchedOffWhileTheCatalogueLoads_IsNotServed()
+    {
+        var question = await CreateAsync("2", "4");
+        var catalog = _factory.Services.GetRequiredService<QuestionCatalog>();
+        catalog.Invalidate();
+        TaskCompletionSource read = new(), edited = new();
+        _factory.Probe.OnRead = async sql =>
+        {
+            if (sql.Contains("FROM \"Questions\"", StringComparison.Ordinal) && sql.Contains("\"Choices\"", StringComparison.Ordinal)
+                && read.TrySetResult()) // only the first time: the catalogue may have to load again
+                await edited.Task;
+        };
+        CatalogSnapshot loaded;
+        try
+        {
+            var loading = catalog.GetAsync().AsTask();
+            await read.Task;
+            await SwitchOffAsync(question.Id);
+            edited.SetResult();
+            loaded = await loading;
+        }
+        finally
+        {
+            _factory.Probe.OnRead = null;
+            edited.TrySetResult();
+        }
+
+        Assert.DoesNotContain(question.Id, loaded.AllQuestionIds);
+        Assert.DoesNotContain(question.Id, (await catalog.GetAsync()).AllQuestionIds);
+    }
+
     // ------------------------------------------------------------------ the replaced question
 
     [Theory]

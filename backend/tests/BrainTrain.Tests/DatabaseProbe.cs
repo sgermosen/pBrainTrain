@@ -58,6 +58,9 @@ public sealed class DatabaseProbe
     /// <summary>Runs before each query, with its SQL.</summary>
     public Func<string, Task>? OnReading { get; set; }
 
+    /// <summary>Runs when the rows of a query have been read and whoever asked for them does not have them yet, with its SQL.</summary>
+    public Func<string, Task>? OnRead { get; set; }
+
     /// <summary>Runs before each ExecuteUpdate or ExecuteDelete, with its SQL.</summary>
     public Func<string, Task>? OnBulkWriting { get; set; }
 
@@ -112,6 +115,14 @@ public sealed class DatabaseProbe
             CancellationToken cancellationToken = default)
         {
             if (probe.OnReading is { } hook && command.CommandText.StartsWith("SELECT", StringComparison.Ordinal))
+                await hook(command.CommandText);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult> DataReaderClosingAsync(
+            DbCommand command, DataReaderClosingEventData eventData, InterceptionResult result)
+        {
+            if (probe.OnRead is { } hook)
                 await hook(command.CommandText);
             return result;
         }
