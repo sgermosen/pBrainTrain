@@ -399,7 +399,7 @@ export class Game {
     return {
       status: run.status, step: yard.step, coal: yard.coal, spare: yard.spare, combo: yard.combo, order: yard.order, train: yard.train, marks: run.marks,
       lanes: yard.lanes.map((lane) => lane.slice(0, 3).map((w, i) => this.openWagon(run, w, i === 0))),
-      away: yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, topic: wagon.topic, rival: wagon.rival })),
+      away: yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, wagon: this.openWagon(run, wagon, false) })),
       helped: run.helped, brake: run.brake, toolsLeft: run.kind === 'level' ? TOOLS_PER_RUN - run.toolsUsed : 0, visit: this.visitNow(run),
       doubleAt: run.doubleAt, canDouble: run.doubleAt === null, lastStop: run.lastStop ? this.openWagon(run, run.lastStop, true) : null,
     };

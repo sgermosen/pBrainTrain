@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets | tabs …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets | tabs | broken …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -195,6 +195,31 @@ async function tour(spec) {
       if (coins !== 125) throw new Error(`The progress of the other tab was lost: ${coins} coins`);
       await other.until('document.querySelector(".title .btn")');
       if (other.errors.length) throw new Error(other.errors.join(' | '));
+      return;
+    }
+    if (name === 'broken') {
+      // Something breaks in the middle of a ride: the page starts again and the ride goes on. The second time, the ride is let go.
+      const breakIt = async (title, picture) => {
+        await page.evaluate(`(async () => { const { run } = game.screen; const { yard } = game.api.find(run.runId); await game.api.answer(run.runId, { step: yard.step, lane: 0, option: 0, elapsedMs: 9000 }); game.screen.drawFoot = () => { throw new TypeError('broken on purpose'); }; Promise.resolve().then(() => game.screen.draw()); })()`);
+        await page.until(`document.querySelector('.sheet')?.textContent.includes(${JSON.stringify(title)})`, 45000);
+        await page.pause(600);
+        await shot(picture);
+      };
+      await page.goto(`http://localhost:${PORT}/?mute&map`);
+      await page.until('document.querySelector(".node.now")');
+      await page.evaluate("(async () => { const p = game.api.player; p.levels[1] = p.levels[2] = { stars: 3 }; await game.openMap(); game.ride({ kind: 'level', level: 3 }); })()");
+      const riding = 'window.game?.screen?.run && document.querySelector(".siding .plate")';
+      await page.until(riding, 45000);
+      await breakIt('Algo se trabó en la vía', '1-once');
+      await page.tap('.sheet .btn.sun');
+      await page.until(riding, 45000);
+      await page.pause(900);
+      await shot('2-goes-on');
+      await breakIt('Ese viaje se perdió', '3-twice');
+      await page.tap('.sheet .btn');
+      const left = await page.evaluate('(async () => JSON.stringify([(await game.api.journey()).active, game.api.player.levels[2].stars]))()');
+      if (left !== '[null,3]') throw new Error(`After breaking twice: ${left}`);
+      page.errors.splice(0, page.errors.length, ...page.errors.filter((text) => !text.includes('broken on purpose')));
       return;
     }
     await page.goto(`${HOME}&map`);

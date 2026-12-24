@@ -155,7 +155,7 @@ export class YardScreen extends Stage {
     const [reason, kind] = this.reason(wagons);
     plate.replaceChildren(h('b', {}, name), reason ? h('small', { class: kind ?? '' }, reason) : '');
     el.querySelectorAll('.away').forEach((chip) => chip.remove());
-    this.state.away.filter((a) => a.lane === i).forEach((a, n) => el.append(h('span', { class: 'away', style: { '--n': n } }, h('span', { svg: face(a.rival) }), `vuelve en ${a.turns}`)));
+    this.state.away.filter((a) => a.lane === i).forEach((a, n) => el.append(h('span', { class: 'away', style: { '--n': n } }, h('span', { svg: face(a.wagon.rival) }), `vuelve en ${a.turns}`)));
     const behind = [second, third].filter(Boolean).map((w) => FLAVORS[w.topic].name).join(' y ');
     el.setAttribute('aria-label', `Vía ${i + 1}: ${name}${reason ? `, ${reason}` : ''}.${behind ? ` Detrás: ${behind}.` : ''}`);
   }

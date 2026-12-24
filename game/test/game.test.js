@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLAVORS } from '../js/art/sprites.js';
 import { learn, lose, meet } from '../js/core/memory.js';
+import { seeded } from '../js/core/random.js';
+import { coalAtBest } from '../js/core/yard.js';
 import { tagOf } from '../js/engine/dare.js';
 import { Game } from '../js/engine/game.js';
 import { OPENING } from '../js/engine/opening.js';
@@ -124,7 +126,7 @@ test('a missed wagon goes with a rival and comes back two questions later with t
   let feedback = await reply(api, run, run.state, 0, false);
   assert.equal(feedback.rival, 'laguna');
   assert.equal(feedback.right, api.byKey.get(asked.id).options[0]);
-  assert.deepEqual(feedback.state.away.map((a) => [a.lane, a.turns, a.rival]), [[0, 2, 'laguna']]);
+  assert.deepEqual(feedback.state.away.map((a) => [a.lane, a.turns, a.wagon.rival]), [[0, 2, 'laguna']]);
   feedback = await reply(api, run, feedback.state, 1, true);
   feedback = await reply(api, run, feedback.state, 1, true);
   const back = feedback.state.lanes[0][0];
@@ -250,6 +252,26 @@ test('the first two stations ask everybody the same, once, and nobody arrives wi
 function reach(api, number) {
   for (let n = 1; n < number; n++) api.player.levels[n] = { stars: 2 };
 }
+
+test('what the screen receives is enough to count the coal, also with wagons on their way back', async () => {
+  let away = 0;
+  for (const number of [1, 2, 3, 5, 7, 8, 10, 11, 13, 14]) {
+    for (let seed = 1; seed <= 4; seed++) {
+      const { api } = game({ seed });
+      api.player.levels = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [i + 1, { stars: 1 }]));
+      const run = await api.start({ kind: 'level', level: number });
+      const chance = seeded(seed * 31);
+      await playYard(api, run, (state) => {
+        assert.equal(coalAtBest(state), coalAtBest(api.find(run.runId).yard), `station ${number}, seed ${seed}, step ${state.step}`);
+        away += state.away.length;
+        assert.ok(!JSON.stringify(state.away).includes('question'), 'what comes back does not show its question');
+        const lanes = [0, 1, 2].filter((i) => state.lanes[i]?.length);
+        return { lane: lanes[Math.floor(chance() * lanes.length)], right: chance() < 0.55 };
+      });
+    }
+  }
+  assert.ok(away > 80, `${away} wagons on their way back`);
+});
 
 test('nobody is left at a station for good: from the second loss on, each kind gives way a little', async () => {
   const { api } = game();
