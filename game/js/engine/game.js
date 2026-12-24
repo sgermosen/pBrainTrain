@@ -3,14 +3,14 @@
 // before the player has committed to one, and a run can be left and taken up again at any point.
 import { isCheck, isDue, isNew, learn, rivalFor } from '../core/memory.js';
 import { hash, pick, seeded, shuffled } from '../core/random.js';
-import { missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
+import { coalAtBest, inReach, isComplete, missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
-import { PAIRS, QUESTIONS, ROCKS } from './content.js';
-import { packLine, packOne, pointsOf, unpack } from './dare.js';
+import { EXPRESS, PAIRS, QUESTIONS, ROCKS } from './content.js';
+import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './dare.js';
 import { freeStation } from './free.js';
-import { planVisit, questionOf } from './inspector.js';
+import { afterBreak, planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { DAILY, DAY_GOAL, DAY_LIMIT, EXTRA_SECONDS, HINTS_UNTIL, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HINTS_UNTIL, LONG_AWAY, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
@@ -23,12 +23,17 @@ const EXTRA = 2;
 /** Days before something known is worth asking again, and before it can come back as one more question. */
 const WARM_AFTER = 3;
 const AGAIN_AFTER = 60;
-/** Wagons in one rematch. From MANY on, the map suggests it every other ride and it counts for the day. */
+/** Wagons in one rematch, the most that the game says are waiting. From MANY on, the map offers it once a day. */
 const REMATCH = 7;
 const MANY = 5;
+/** Days that are kept one by one, and results of the express that a link can be compared with. The rest are only counted. */
+const DAYS_KEPT = 30;
+const LINES_KEPT = 14;
+/** What is left halfway, as the player would call it. */
+const PLACES = { daily: 'el Expreso del día', rematch: 'la revancha', duel: 'el reto', one: 'la pregunta que te mandaron', promise: 'la pregunta que te prometí' };
 const FRESH = {
-  coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0,
-  days: [], today: null, teaser: null, runs: {}, rides: 0, lastKind: null, lastVisit: null, daily: null, heard: [], offset: 0, saves: 0,
+  coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
+  days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], offset: 0, saves: 0,
 };
 
 export class GameError extends Error {
@@ -43,17 +48,19 @@ export class Game {
     this.clock = now;
     this.bank = questions;
     this.byKey = new Map(questions.map((q) => [q.key, q]));
+    this.byTag = new Map(questions.map((q) => [tagOf(q.key), q.key]));
     this.player = structuredClone(FRESH);
     try { Object.assign(this.player, JSON.parse(store?.load() ?? '{}')); } catch { /* a broken copy: start again */ }
     this.tidy();
   }
 
-  /** A new version of the bank may have dropped a question of a ride left halfway. That ride is over, and an express can start again. */
+  /** A new version of the bank may have dropped a question of a ride left halfway, or the one that was promised. */
   tidy() {
     const p = this.player;
     const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull);
     p.runs = Object.fromEntries(Object.entries(p.runs).filter(([, run]) => whole(run)));
-    if (p.daily && !p.daily.result && !p.runs.daily) p.daily = null;
+    if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;
+    p.travelled = Math.max(p.travelled, p.days.length);
   }
 
   save() {
@@ -81,7 +88,9 @@ export class Game {
 
   today() {
     const p = this.player;
-    if (p.today?.day !== this.day()) p.today = { day: this.day(), rides: 0, learned: 0, recovered: 0, warmed: false };
+    const day = this.day();
+    // Whoever comes back after some days finds the stations a little easier until they go to sleep again.
+    if (p.today?.day !== day) p.today = { day, rides: 0, learned: 0, recovered: 0, warmed: false, back: p.days.length > 0 && day - p.days.at(-1) >= LONG_AWAY, asked: false, resting: false };
     return p.today;
   }
 
@@ -93,12 +102,12 @@ export class Game {
     const monday = today - ((today + 3) % 7);
     const facts = Object.values(p.facts);
     const held = facts.filter((f) => f.rival);
-    const { rides, learned, recovered } = this.today();
+    const { rides, learned, recovered, back, resting } = this.today();
     return {
-      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.days.length,
+      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled,
       week: Array.from({ length: 7 }, (_, i) => p.days.includes(monday + i)), weekday: today - monday,
-      today: { rides, learned, recovered, goal: DAY_GOAL, limit: DAY_LIMIT },
-      steel: facts.filter((f) => f.steelDay).length, cloudy: held.filter((f) => f.steelDay).length, held: held.length, due: held.filter((f) => isDue(f, today)).length,
+      today: { rides, learned, recovered, back, resting, great: GREAT_DAY },
+      steel: facts.filter((f) => f.steelDay).length, cloudy: held.filter((f) => f.steelDay).length, held: held.length, due: Math.min(REMATCH, held.filter((f) => isDue(f, today)).length),
       rivals: Object.fromEntries(['laguna', 'prisa', 'despiste', 'embuste', 'olvido'].map((r) => [r, held.filter((f) => f.rival === r).length])),
     };
   }
@@ -112,19 +121,44 @@ export class Game {
 
   async journey() {
     const p = this.player;
-    const today = p.daily?.day === this.day() ? p.daily : null;
-    const active = Object.values(p.runs).find((r) => r.status === 'active' && r.yard?.step > 0 && (r.kind === 'level' || r.day === this.day()));
+    const day = this.day();
+    const active = Object.values(p.runs).find((r) => r.status === 'active' && (r.yard?.step ?? r.step) > 0 && (r.kind === 'level' || r.day === day));
     const current = this.current();
     return this.net({
-      world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current, profile: this.profile(),
-      suggest: this.dueKeys().length >= MANY && p.lastKind !== 'rematch' ? 'rematch' : 'level',
+      world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current, profile: this.profile(), suggest: this.suggest(),
       levels: STATIONS.map((s) => ({ ...this.describe(s), stars: p.levels[s.number]?.stars ?? 0 })),
       free: current > STATIONS.length ? { ...this.describe(stationAt(current)), stars: 0 } : null,
-      daily: { day: this.day(), questions: DAILY.questions, points: DAILY.points, topics: this.dailyKeys().map((key) => this.byKey.get(key).topic), result: today?.result ?? null },
-      active: active ? { kind: active.kind, level: active.number, title: active.number > STATIONS.length ? 'la Vía libre' : active.title } : null,
-      teaser: p.teaser?.day === this.day() ? this.byKey.get(p.teaser.key)?.text ?? null : null,
+      daily: { day, questions: DAILY.questions, points: DAILY.points, topics: this.dailyKeys().map((key) => this.byKey.get(key).topic), result: p.lines[day] ?? null },
+      active: active ? { kind: active.kind, level: active.number, title: PLACES[active.kind] ?? (active.number > STATIONS.length ? 'la Vía libre' : active.title) } : null,
+      teaser: this.teaser(),
       shop: { ...PRICES, paints: PAINTS },
     });
+  }
+
+  /** The question that opens tomorrow. */
+  teaser() {
+    const { teaser } = this.player;
+    return teaser?.day === this.day() ? this.byKey.get(teaser.key).text : null;
+  }
+
+  /** First what was promised yesterday. What the player missed comes after some new track, once a day at most: nobody wakes up to a list of debts. */
+  suggest() {
+    const { teaser } = this.player;
+    const { rides, asked } = this.today();
+    if (teaser && teaser.day < this.day()) return 'promise';
+    return rides && !asked && this.dueKeys().length >= MANY ? 'rematch' : 'level';
+  }
+
+  /** «Ahora no»: the rematch is not offered again until tomorrow. */
+  async later() {
+    this.today().asked = true;
+    return this.journey();
+  }
+
+  /** «Hasta mañana»: the map goes to sleep until the next ride. */
+  async rest() {
+    this.today().resting = true;
+    return this.journey();
   }
 
   /** The tools that the player already owns, few or many. */
@@ -132,10 +166,10 @@ export class Game {
 
   /** What anybody may know about a station: never what is inside its wagons. */
   describe(station) {
-    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, waves, picks, boss, win: pull, rounds } = this.eased(station);
+    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds } = this.eased(station);
     const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
     return {
-      number, free, title, type, brave, says, need, coal, spare, goal, seconds, waves, picks, boss, pull, rounds,
+      number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, record: this.player.best[type] ?? 0,
       tools: type === 'yard' ? this.unlocked() : [], news: news ? { tool: news[0], gift: news[1].gift } : null,
     };
   }
@@ -163,7 +197,7 @@ export class Game {
 
   /**
    * Starts a run, or gives back the one that was left halfway.
-   * @param {{ kind: 'level', level: number } | { kind: 'rematch' } | { kind: 'daily', rival?: object }
+   * @param {{ kind: 'level', level: number } | { kind: 'rematch' } | { kind: 'promise' } | { kind: 'daily', rival?: object }
    *   | { kind: 'duel', rival: object } | { kind: 'one', key: string }} what rival: a line read by `dare()`
    */
   async start({ kind, level, rival, key }) {
@@ -171,13 +205,15 @@ export class Game {
     const asked = kind === 'daily' ? undefined : key ?? rival?.keys.join();
     const same = old?.status === 'active' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day() && old.asks === (asked ?? old.asks));
     if (same) {
+      if (old.visit) old.visit = afterBreak(old.visit);
       if (kind === 'daily' && rival && old.asks === rival.keys.join()) old.versus ??= this.versus(rival);
       return this.net(this.open(old));
     }
     const run = {
-      level: () => this.startLevel(level), rematch: () => this.startRematch(), daily: () => this.startDaily(rival),
-      duel: () => this.fiveRun('Reto', rival.keys, rival), one: () => this.lineRun({ type: 'line', title: 'Esta me ganó', asks: key }, [key]),
+      level: () => this.startLevel(level), rematch: () => this.startRematch(), promise: () => this.startPromise(), daily: () => this.startDaily(rival),
+      duel: () => this.startDuel(rival), one: () => this.lineRun({ type: 'line', title: 'Esta me ganó', asks: key }, [key]),
     }[kind]();
+    this.today().resting = false;
     this.player.rides += 1;
     this.player.runs[kind] = Object.assign(run, { id: `${this.player.rides}-${Math.floor(this.random() * 1e9).toString(36)}`, kind, day: this.day(), status: 'active' });
     return this.net(this.open(run));
@@ -218,8 +254,11 @@ export class Game {
 
   tries(number) { return this.player.levels[number]?.tries ?? 0; }
 
-  /** From the second loss in a row at one station on. */
-  gift(number) { return Math.min(2, Math.max(0, this.tries(number) - 1)); }
+  /** From the second loss in a row at one station on, or on the day of coming back after a while. */
+  gift(number) { return Math.min(2, Math.max(this.today().back ? 1 : 0, this.tries(number) - 1)); }
+
+  /** The first stations say why a siding is a good choice, and so does any other when the player needs it. */
+  hinted(number) { return number <= HINTS_UNTIL || this.tries(number) >= 2 || this.today().back; }
 
   /** A station that has just beaten the player twice gives way a little: nobody is left at one for good. */
   eased(station) {
@@ -238,9 +277,11 @@ export class Game {
     return run;
   }
 
-  /** The five of today. Every question draws a number for the day and the lowest of each topic goes: a bigger bank changes few days. */
-  dailyKeys() {
-    const day = this.day();
+  /** The five of a day, written down with the bank (content/daily.es.json). A day that nobody wrote draws its own. */
+  dailyKeys(day = this.day()) {
+    const written = EXPRESS.days[day - EXPRESS.from];
+    const keys = written ? keysOf(written, (tag) => this.byTag.get(tag)) : [];
+    if (keys.length && keys.every(Boolean)) return keys;
     const draw = (text) => hash(`${day}:${text}`);
     const best = new Map();
     for (const { key, topic, difficulty } of this.bank) {
@@ -251,9 +292,26 @@ export class Game {
   }
 
   startDaily(rival) {
-    if (this.player.daily?.day === this.day()) throw new GameError('already_played', 'El Expreso del día sale una vez al día. Vuelve mañana.');
-    this.player.daily = { day: this.day(), result: null };
+    if (this.player.lines[this.day()] || this.player.runs.daily?.day === this.day()) throw new GameError('already_played', 'El Expreso del día sale una vez al día. Vuelve mañana.');
     return this.fiveRun(DAILY.title, rival?.keys ?? this.dailyKeys(), rival);
+  }
+
+  startDuel(rival) {
+    if (this.playedOf(rival)) throw new GameError('already_played', 'Ese expreso ya lo hiciste.');
+    return this.fiveRun('Reto', rival.keys, rival);
+  }
+
+  /** What the player did with the same five questions, however they got to them. */
+  playedOf({ day, keys }) {
+    const line = this.player.lines[day];
+    return line?.dare.endsWith(tagsOf(keys)) ? line : null;
+  }
+
+  /** Yesterday's promise, alone on the rails: the day starts with it. */
+  startPromise() {
+    const { teaser } = this.player;
+    if (!teaser || teaser.day >= this.day()) throw new GameError('nothing_due', 'Esa pregunta ya la viste.');
+    return this.lineRun({ type: 'line', title: 'La pregunta de hoy' }, [teaser.key], { dress: () => ({ promised: true }) });
   }
 
   /** Five questions and one double. Against a rival, the same five that they had. */
@@ -265,16 +323,14 @@ export class Game {
 
   /**
    * What the tail of a link asks for: a line to play against, one question, or nothing. Today's line is today's
-   * express; one of another day is played apart, so a link never dies.
+   * express; one of another day is played apart, so a link never dies. Five questions already played only compare.
    */
   async dare(text) {
-    const found = unpack(text, this.bank);
+    const found = unpack(text, (tag) => this.byTag.get(tag));
     if (!found) return null;
     const topics = (found.keys ?? [found.key]).map((key) => this.byKey.get(key).topic);
     if (found.kind === 'one') return this.net({ ...found, topics });
-    const today = found.day === this.day();
-    const mine = today && this.player.daily?.day === found.day ? this.player.daily.result : null;
-    return this.net({ ...found, topics, start: today ? 'daily' : 'duel', mine });
+    return this.net({ ...found, topics, start: found.day === this.day() && !this.player.lines[found.day] ? 'daily' : 'duel', mine: this.playedOf(found) });
   }
 
   dueKeys() {
@@ -285,6 +341,7 @@ export class Game {
   startRematch() {
     const keys = this.dueKeys().slice(0, REMATCH);
     if (!keys.length) throw new GameError('nothing_due', 'Hoy ningún rival trae vagones tuyos.');
+    this.today().asked = true;
     return this.lineRun({ type: 'line', title: 'La revancha' }, keys, { dress: (key) => this.debt(key) });
   }
 
@@ -319,12 +376,10 @@ export class Game {
     return true;
   }
 
-  /** Yesterday's promise is on the rails today. */
+  /** Yesterday's promise is on the rails today, also for whoever goes straight to a station. */
   promised(run) {
-    const { teaser, facts } = this.player;
-    if (!teaser || teaser.day >= this.day()) return;
-    this.player.teaser = null;
-    if (this.byKey.has(teaser.key) && !facts[teaser.key]) this.insert(run, teaser.key, { promised: true });
+    const { teaser } = this.player;
+    if (teaser && teaser.day < this.day()) this.insert(run, teaser.key, { promised: true });
   }
 
   /** The first yard of the day starts with something that the player knows; sometimes, with an old steel wagon. */
@@ -361,7 +416,7 @@ export class Game {
     const right = form.filter(Boolean).length;
     const shift = form.length < 8 ? 0 : right >= 9 ? 1 : right <= 6 ? -1 : 0;
     const target = Math.min(5, Math.max(1, run.ask + shift + (double ? 1 : 0)));
-    const used = new Set(Object.values(run.seats).map((s) => s.key));
+    const used = new Set([...Object.values(run.seats).map((s) => s.key), this.player.teaser?.key]);
     const today = this.day();
     const met = (fact) => {
       if (isNew(fact, today)) return run.replay ? 10 : 0;
@@ -378,7 +433,7 @@ export class Game {
 
   open(run) {
     const station = stationAt(run.number);
-    const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: run.number <= HINTS_UNTIL || this.tries(run.number) >= 2 } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
+    const level = station ? { ...this.describe(station), gift: run.gift ?? 0, hints: this.hinted(run.number) } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
     const base = { runId: run.id, kind: run.kind, type: run.type, level, profile: this.profile() };
     if (run.type === 'boss') return { ...base, state: this.openBoss(run) };
     if (run.rounds) return { ...base, rounds: run.rounds, state: { status: run.status } };
@@ -401,16 +456,30 @@ export class Game {
       lanes: yard.lanes.map((lane) => lane.slice(0, 3).map((w, i) => this.openWagon(run, w, i === 0))),
       away: yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, wagon: this.openWagon(run, wagon, false) })),
       helped: run.helped, brake: run.brake, toolsLeft: run.kind === 'level' ? TOOLS_PER_RUN - run.toolsUsed : 0, visit: this.visitNow(run),
-      doubleAt: run.doubleAt, canDouble: run.doubleAt === null, lastStop: run.lastStop ? this.openWagon(run, run.lastStop, true) : null,
+      doubleAt: run.doubleAt, canDouble: run.doubleAt === null, lastStop: run.lastStop ? this.openWagon(run, run.lastStop, true) : null, ...this.outlook(run),
     };
   }
 
-  /** Don Soleno, when it is his turn. */
+  /**
+   * How the ride is going. best: the coal that would be left without one more miss, null if what is in sight is not
+   * enough. ahead: the stars of that arrival. good: the sidings that lead to it, only where the screen gives hints.
+   * over: not even the best luck gets there any more.
+   */
+  outlook({ type, number, status, yard, lastStop }) {
+    if (type === 'line' || status !== 'active' || lastStop) return { best: null, ahead: lastStop ? 1 : status === 'won' ? starsFor(yard) : 0, good: null, over: false };
+    const best = coalAtBest(yard);
+    const leftBy = (lane) => { if (!yard.lanes[lane].length) return null; const after = take(yard, lane, true); return isComplete(after) ? after.coal : after.coal ? coalAtBest(after) : null; };
+    const good = this.hinted(number) && best !== null ? yard.lanes.flatMap((_, lane) => (leftBy(lane) === best ? [lane] : [])) : null;
+    const { lanes, bag } = stationAt(number);
+    return { best, ahead: best === null ? 0 : starsFor({ ...yard, coal: best }), good, over: best === null && !inReach(yard, /2/.test([...lanes, bag].join()) ? 2 : 1) };
+  }
+
+  /** Don Soleno, when it is his turn. He pays once at each station, however many times it is started, and nothing at the ones already won. */
   visitNow(run) {
     const { visit, yard } = run;
     if (!visit || visit.asked || yard.step < visit.after || run.status !== 'active' || run.lastStop) return null;
     if (!visit.options) run.visit = questionOf(visit, { taken: run.log.map(({ key }) => this.byKey.get(key).topic), topics: Object.values(TOPICS), names: NAMES, random: this.random });
-    return { ask: run.visit.ask, options: run.visit.options };
+    return { ask: run.visit.ask, options: run.visit.options, prize: !run.replay && run.number > this.player.paid ? COINS.inspector : 0 };
   }
 
   /* ---------- Playing a yard ---------- */
@@ -506,9 +575,10 @@ export class Game {
 
   /** What this answer does to the player's memory of the fact. `recovered`: taken back on another day, without help. */
   remember(run, { key }, right, elapsedMs) {
-    const { facts, form } = this.player;
+    const { facts, form, teaser } = this.player;
     const before = facts[key];
     const today = this.day();
+    if (teaser?.key === key) this.player.teaser = null;
     const { topic, text, options, trap } = this.byKey.get(key);
     const { helped } = run;
     if (!before) { form[topic] = [...(form[topic] ?? []), right && !helped].slice(-10); this.today().learned += 1; }
@@ -550,9 +620,11 @@ export class Game {
 
   async inspect(runId, choice) {
     const run = this.find(runId);
-    if (!this.visitNow(run)) throw new GameError('not_allowed', 'Don Soleno ya se fue.');
+    const visit = this.visitNow(run);
+    if (!visit) throw new GameError('not_allowed', 'Don Soleno ya se fue.');
     const right = run.visit.options.indexOf(run.visit.right);
-    const coins = choice === right ? COINS.inspector : 0;
+    const coins = choice === right ? visit.prize : 0;
+    if (coins) this.player.paid = run.number;
     run.visit.asked = true;
     this.player.coins += coins;
     return this.net({ wasCorrect: choice === right, correctOption: right, coins, profile: this.profile(), state: this.openState(run) });
@@ -614,7 +686,7 @@ export class Game {
   async finish(runId, { right, wrong }) {
     const run = this.find(runId);
     if (run.status !== 'active') return this.net({ result: run.result });
-    const station = this.eased(STATIONS[run.number - 1]);
+    const station = this.eased(stationAt(run.number));
     Object.assign(run, { right, wrong });
     run.status = (station.type === 'rocks' ? wrong < station.picks : right >= station.goal) ? 'won' : 'lost';
     return this.net({ result: this.settle(run) });
@@ -655,24 +727,44 @@ export class Game {
     const points = five ? pointsOf(run.marks, run.doubleAt) : null;
     const keys = (run.log ?? []).map((a) => a.key);
     const line = five ? { day: run.versus?.day ?? run.day, marks: run.marks, doubleAt: run.doubleAt, points, best: DAILY.points, topics: keys.map((key) => this.byKey.get(key).topic) } : null;
-    if (line) line.dare = packLine(line, keys);
-    if (run.kind === 'daily') p.daily = { day: run.day, result: line };
+    if (line) { line.dare = packLine(line, keys); this.keepLine(run.kind, line, keys); }
     p.coins += coins;
-    if (!p.days.includes(this.day())) p.days = [...p.days, this.day()].slice(-400);
+    const record = this.beat(run);
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
-    if (run.kind !== 'one') p.lastKind = run.kind;
-    const counts = five || firstWin || (run.kind === 'rematch' && run.marks.length >= MANY);
-    if (counts) today.rides += 1;
-    if (today.rides >= DAY_GOAL && p.teaser?.day !== this.day()) p.teaser = this.promise();
+    // Any ride that reaches its end makes the day, won or lost. A single question does not: it is what opens it.
+    const ride = !['one', 'promise'].includes(run.kind);
+    if (ride) {
+      today.rides += 1;
+      if (p.days.at(-1) !== this.day()) { p.days = [...p.days, this.day()].slice(-DAYS_KEPT); p.travelled += 1; }
+      p.teaser ??= this.promise();
+    }
+    const over = today.rides - (p.travelled > 1 ? DAY_LIMIT : FIRST_DAY_LIMIT);
 
     run.result = {
       kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), coins: coins + (run.coins ?? 0), firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, open: run.yard && !won ? [...new Set(run.yard.order.filter((slot) => !slot.full).map((slot) => slot.kind))] : [], right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
-      marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, gift: won || run.kind !== 'level' ? 0 : this.gift(run.number), dayMet: counts && today.rides === DAY_GOAL, closing: counts && today.rides === DAY_LIMIT,
-      next: won && run.kind === 'level' ? run.number + 1 : null, profile: this.profile(),
+      marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, record, gift: won || run.kind !== 'level' ? 0 : this.gift(run.number),
+      dayMet: ride && today.rides === 1, greatDay: ride && today.rides === GREAT_DAY, closing: ride && over >= 0 && over % 2 === 0, teaser: this.teaser(),
+      next: won && run.kind === 'level' ? run.number + 1 : null, newcomer: this.current() === 1, profile: this.profile(),
     };
     return run.result;
+  }
+
+  /** The best that the player has done against the clock, at any station of that kind. */
+  beat({ type, right }) {
+    const { best } = this.player;
+    if (!['till', 'pairs'].includes(type) || right <= (best[type] ?? 0)) return null;
+    const before = best[type] ?? 0;
+    best[type] = right;
+    return { before, now: right };
+  }
+
+  /** The express of each day is done once, whether it was played as today's or by the link of somebody whose day started before. */
+  keepLine(kind, line, keys) {
+    const { lines } = this.player;
+    if (kind === 'duel' && (lines[line.day] || tagsOf(keys) !== tagsOf(this.dailyKeys(line.day)))) return;
+    this.player.lines = Object.fromEntries(Object.entries({ ...lines, [line.day]: line }).filter(([day]) => Math.abs(day - this.day()) < LINES_KEPT));
   }
 
   /** What the player takes home from this run, what they missed first. */
@@ -684,16 +776,19 @@ export class Game {
     }
     return [...seen].map(([key, f]) => {
       const { topic, text, options, why } = this.byKey.get(key);
-      const { rival, steelDay } = this.player.facts[key];
-      return { topic, text, right: options[0], why, ...f, steel: f.recovered && steelDay === this.day(), rival, dare: packOne(key) };
+      const { rival, need, steelDay } = this.player.facts[key];
+      return { topic, text, right: options[0], why, ...f, steel: f.recovered && steelDay === this.day(), rival, need, dare: packOne(key) };
     }).sort((a, b) => Number(b.missed) - Number(a.missed));
   }
 
-  /** A question for tomorrow, of a topic that waits at the front of the next yard. */
+  /** A question to sleep on: it has to make somebody curious without its options in sight. */
   promise() {
-    const yard = STATIONS.slice(this.current() - 1).find((s) => s.type === 'yard') ?? stationAt(Math.max(this.current(), STATIONS.length + 1));
-    const topics = yard.lanes.map((lane) => TOPICS[lane[0]]);
-    const pool = this.bank.filter((q) => topics.includes(q.topic) && !this.player.facts[q.key] && q.difficulty >= 2 && q.difficulty <= 3);
-    return pool.length ? { key: pick(pool, this.random).key, day: this.day() } : null;
+    const { facts, form } = this.player;
+    const tomorrow = this.dailyKeys(this.day() + 1);
+    const alone = ({ key, text, difficulty }) => !facts[key] && !tomorrow.includes(key) && difficulty >= 2 && difficulty <= 3 && !/\b(est[eao]s?|siguientes?|tres son)\b|…$/i.test(text);
+    const pool = this.bank.filter(alone);
+    // Of what the player has met the least: the nine topics take turns.
+    const least = Math.min(...pool.map((q) => form[q.topic]?.length ?? 0));
+    return pool.length ? { key: pick(pool.filter((q) => (form[q.topic]?.length ?? 0) === least), this.random).key, day: this.day() } : null;
   }
 }

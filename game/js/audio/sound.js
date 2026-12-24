@@ -140,7 +140,7 @@ export class Sound {
       const i = Math.min(combo - 1, LADDER.length - 2);
       this.steel(LADDER[i], t);
       this.steel(LADDER[Math.min(i + 2, LADDER.length - 1)], t + 0.09, { gain: 0.2 });
-      if (combo >= 5) this.steel(LADDER[Math.min(i + 3, LADDER.length - 1)], t + 0.18, { gain: 0.18 });
+      if (combo >= 3) this.steel(LADDER[Math.min(i + 3, LADDER.length - 1)], t + 0.18, { gain: 0.18 });
       this.hiss(t, { freq: 7000, gain: 0.05, decay: 0.25 });
     });
   }
@@ -254,7 +254,7 @@ export class Sound {
     clearInterval(this.timer);
   }
 
-  /** Fewer than 2 in a row = only the train; 2 = tambora; 3 = bass; 5 or more = the whole band. */
+  /** Nothing in a row = only the train; 1 = tambora; 2 = bass; 3 or more = the whole band. */
   setCombo(combo) { this.drive = combo; }
 
   schedule() {
@@ -276,20 +276,20 @@ export class Sound {
     const bar = Math.floor(step / STEPS);
     if (GUIRA[s]) {
       const open = s % 4 === 0;
-      this.hiss(t, { freq: open ? 3400 : 5600, q: 0.6, gain: GUIRA[s] * (this.drive >= 2 ? 0.55 : 0.8), decay: open ? 0.13 : 0.06, out });
+      this.hiss(t, { freq: open ? 3400 : 5600, q: 0.6, gain: GUIRA[s] * (this.drive ? 0.55 : 0.8), decay: open ? 0.13 : 0.06, out });
     }
-    if (this.drive >= 2) {
+    if (this.drive >= 1) {
       const low = DRUM_LOW[bar % 2][s];
       if (low) { this.voice(210, t, { gain: low * 0.6, decay: 0.2, to: 96, out }); this.hiss(t, { freq: 420, q: 1.2, gain: low * 0.3, decay: 0.05, out }); }
       if (DRUM_HIGH[s]) { this.voice(330, t, { gain: DRUM_HIGH[s] * 0.26, decay: 0.07, to: 230, out }); this.hiss(t, { freq: 1900, gain: DRUM_HIGH[s] * 0.12, decay: 0.03, out }); }
     }
-    if (this.drive >= 3) {
+    if (this.drive >= 2) {
       for (const [at, note] of BASS.slice((bar % 2) * 2, (bar % 2) * 2 + 2)) {
         // One octave above a real bass: phone speakers are silent under 120 Hz.
         if (at === s) this.voice(NOTE[note] / 2, t, { type: 'triangle', gain: 0.55, decay: 0.32, out });
       }
     }
-    if (this.drive >= 5) {
+    if (this.drive >= 3) {
       const place = (bar % 2) * STEPS + s;
       for (const [at, f] of MONTUNO) if (at === place) this.steel(f * 2, t, { gain: 0.24, decay: 0.2, out });
     }

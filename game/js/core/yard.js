@@ -100,6 +100,22 @@ export function standing(yard) {
   return !yard.saved && yard.missed > 0 && missing(yard) === 1 ? 'last' : 'lost';
 }
 
+/**
+ * Whether the best luck could still save the ride: every answer right, every wagon useful, gold whenever three fit
+ * and the last chance at the end. @param each wagons that one question can load: two where there are doubles
+ */
+export function inReach(yard, each = 1) {
+  let coal = yard.coal + yard.lanes.flat().filter((w) => w.free).length;
+  let [links, pieces] = [chain(yard.train), missing(yard)];
+  while (coal > 0 && pieces > 0) {
+    coal -= 1;
+    pieces -= each;
+    links += each;
+    if (links >= GOLD) { links -= GOLD; coal += 1; }
+  }
+  return pieces <= (yard.missed && !yard.saved ? 1 : 0);
+}
+
 /** Every wasted coal costs a star and a golden wagon gives one back. The last chance is worth one star. */
 export const starsFor = ({ coal, spare, saved }) => (saved ? 1 : coal >= spare ? 3 : coal >= spare - 1 ? 2 : 1);
 

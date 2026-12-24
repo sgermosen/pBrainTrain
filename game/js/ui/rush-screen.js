@@ -1,6 +1,7 @@
 // Against the clock: which one is older, bigger or farther north, and the counter of the shop, where every sum is a
 // customer who wants to go home. The answers are already here: a good answer must not wait for anything.
 import { figure, SHOPPERS } from '../art/cast.js';
+import { star, svg } from '../art/sprites.js';
 import { announce, h, pulse, reducedMotion, wait } from './dom.js';
 import { Stage } from './stage.js';
 
@@ -16,7 +17,8 @@ export class RushScreen extends Stage {
     Object.assign(this, { rules: RULES[run.type], step: 0, right: 0, wrong: 0, combo: 0, locked: true, left: seconds * 1000, slips: [] });
     this.fill = h('i');
     this.score = h('b', {}, '0');
-    this.meter = h('div', { class: 'meter', role: 'status' }, h('span', { class: 'meter-bar' }, this.fill), this.score, h('small', {}, `/ ${goal}`));
+    this.target = h('small', {}, `/ ${goal}`);
+    this.meter = h('div', { class: 'meter', role: 'status' }, h('span', { class: 'meter-bar' }, this.fill), this.score, this.target);
     this.clock = h('div', { class: 'clock', role: 'timer' }, String(seconds));
     this.hud.append(this.meter, this.clock);
     this.ask = h('h1', { class: 'rush-ask', tabindex: '-1' });
@@ -109,7 +111,7 @@ export class RushScreen extends Stage {
       this.wrong += 1;
       this.combo = 0;
       const { text, options, notes, right } = round;
-      this.slips.push({ right: options[right], text: notes ? `${notes[right][0].toUpperCase()}${notes[right].slice(1)}. ${options[1 - right]}: ${notes[1 - right]}.` : text });
+      this.slips.push({ right: options[right], text: notes ? `${round.ask} ${notes[right][0].toUpperCase()}${notes[right].slice(1)}. ${options[1 - right]}: ${notes[1 - right]}.` : text });
       this.left -= this.rules.lost * 1000;
       this.options[i].classList.add('wrong');
       sound.wrong();
@@ -123,13 +125,18 @@ export class RushScreen extends Stage {
     if (!this.gone && !this.finished && !this.over) this.show();
   }
 
+  /** The bar fills up to the goal, and then again up to each star. */
   count() {
-    const { goal } = this.run.level;
+    const { goal, marks } = this.run.level;
+    const steps = [goal, ...marks];
+    const reached = steps.filter((n) => this.right >= n).length;
+    const [from, to] = [steps[reached - 1] ?? 0, steps[reached] ?? steps.at(-1)];
     this.score.textContent = String(this.right);
-    this.fill.style.transform = `scaleX(${Math.min(1, this.right / goal)})`;
-    if (this.right !== goal) return;
+    this.target.replaceChildren(`/ ${to}`, reached ? h('i', { svg: svg(star(), { x: -16, y: -16, w: 32, h: 32 }) }) : '');
+    this.fill.style.transform = `scaleX(${reached === steps.length ? 1 : (this.right - from) / (to - from)})`;
+    if (!steps.includes(this.right)) return;
     this.meter.classList.add('met');
-    this.shout('¡Meta!', 'Lo que venga ahora son estrellas', 3);
+    this.shout(...[['¡Meta!', `Con ${to} son dos estrellas`], ['¡Dos estrellas!', `Con ${to} son tres`], ['¡Tres estrellas!', '']][reached - 1], 3);
     this.deps.sound.gold();
   }
 

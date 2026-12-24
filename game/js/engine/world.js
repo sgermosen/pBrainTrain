@@ -7,12 +7,12 @@
 export const STATIONS = [
   // Three of the same topic: the first golden wagon arrives before the first minute is over.
   { number: 1, title: 'Boca de Coco', type: 'yard', ask: 1, coal: 5, spare: 2, need: { any: 3 }, lanes: ['S S S M W'],
-    says: ['chispa', 'Toca el vagón y responde. Así de fácil.', '¡Eres de los míos!'] },
+    says: ['chispa', 'Toca el vagón y responde. Así de fácil.', '¡Qué buen equipo hacemos!'] },
   { number: 2, title: 'Playa Acertijo', type: 'yard', ask: 1, coal: 6, spare: 2, need: { any: 4 }, lanes: ['S D M W', 'M W S D'],
     says: ['tata', 'Mándame cuatro, mi amor, de lo que aparezca.', '¡Ay, qué rápido! Ven acá, que te sirvo un plato.'] },
   // Two of Música in front and the third behind two others: first the free places, then the three in a row.
   { number: 3, title: 'El Cruce', type: 'yard', ask: 1, coal: 7, spare: 2, need: { musica: 3, any: 2 }, lanes: ['S D M M', 'M M W S', 'W D S W'], bag: 'M S D W',
-    says: ['guirero', 'Tres de Música seguidos, que se me enfría la fiesta.', '¡Ahora sí hay fiesta! ¡Suelta la güira!'] },
+    says: ['guirero', 'Tres de Música, que se me enfría la fiesta. Si van seguidos, te los pago en oro.', '¡Ahora sí hay fiesta! ¡Suelta la güira!'] },
   { number: 4, title: 'Paso de la Brisa', type: 'rocks', waves: 3, picks: 3,
     says: ['soleno', 'Se cayó medio cerro. Quita solo lo que yo te diga.', 'Vía despejada. Lo anoto en mi libreta.'] },
   // Serving the two of Sabor first and moving one Música leaves a Palabras at the front of every siding.
@@ -20,16 +20,16 @@ export const STATIONS = [
     says: ['refran', 'Palabra dada, palabra cargada.', 'A buen maquinista, pocas palabras bastan.'] },
   { number: 6, title: 'Cayo Cuentas', type: 'till', goal: 8, seconds: 60, marks: [12, 15],
     says: ['cajera', 'Aquí se cobra rápido. ¿Cuánto es?', '¿Y si te quedas con el turno de la tarde?'] },
-  // Two of Música in front look like the start of the gold, but the third is behind a Sabor: open first.
-  { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['M S M S', 'S M M S', 'M D S W'], bag: 'M S W D', inspector: true,
+  // Two of Pantalla in front look like the start of the gold, but the third is behind a Ciencia: open first.
+  { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['V C V C', 'C V V C', 'V I C W'], bag: 'V C W I', inspector: true,
     says: ['diva', 'Yo solo viajo en vagón de oro, cariño.', 'Por fin alguien con clase.'] },
   // One double serves both of Mundo, and then every double of Deporte makes gold with a plain one.
   { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 2, coal: 7, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['W S W W', 'W2 S D2 S', 'D D D2 S'], bag: 'D W D S',
     says: ['manager', 'Cinco de Deporte y dos de Mundo, que hoy juega la selección.', '¡Jonrón! Te quiero en mi equipo.'] },
-  { number: 9, title: 'Expreso del Faro', type: 'pairs', goal: 8, seconds: 60, marks: [10, 13],
+  { number: 9, title: 'Punta Lucero', type: 'pairs', goal: 8, seconds: 60, marks: [10, 13],
     says: ['farero', 'Date prisa, que dentro de poco apago la luz.', 'Llegaste a tiempo. Ahora sí, a dormir.'] },
-  // Both chests ride in Sabor: whoever digs out the deep one first melts them into the gold that is asked for.
-  { number: 10, title: 'Cueva del Pirata', type: 'yard', ask: 1, coal: 7, spare: 2, need: { chest: 2, gold: 1 }, lanes: ['W M Sg M', 'S S M S', 'S Sg D M'], bag: 'S M D W', inspector: true,
+  // Both chests ride in Historia: whoever digs out the deep one first melts them into the gold that is asked for.
+  { number: 10, title: 'Cueva del Pirata', type: 'yard', ask: 1, coal: 7, spare: 2, need: { chest: 2, gold: 1 }, lanes: ['W C Hg C', 'H H C H', 'H Hg I C'], bag: 'H C I W', inspector: true,
     says: ['pirata', 'Un vagón de oro y dos cofres. No mires dentro, que es mi merienda.', '¡Mis galletas! Digo… ¡mi tesoro!'] },
   // The chest rides in a Mundo: next to the double, two questions give the three of Mundo, the chest and gold.
   { number: 11, title: 'El Faro', type: 'yard', brave: true, ask: 2, coal: 6, spare: 1, need: { mundo: 3, musica: 2, chest: 1 }, lanes: ['M W M D', 'W2 D S D', 'S Wg M M'], bag: 'W M S', inspector: true,
@@ -50,10 +50,13 @@ export const HINTS_UNTIL = 4;
 /** What each loss from the second on adds to a station against the clock. */
 export const EXTRA_SECONDS = 15;
 
-/** Rides of a good day: a new station or stretch, a rematch or the daily express. */
-export const DAY_GOAL = 3;
-/** After this many the game itself says that it is enough for today. */
+/** The first ride that reaches its end makes the day, won or lost. This many make a great one. */
+export const GREAT_DAY = 3;
+/** After this many the game itself says that it is enough for today, and says it again every two. The first day has more to discover. */
 export const DAY_LIMIT = 5;
+export const FIRST_DAY_LIMIT = 10;
+/** Days without playing after which the train goes easy on whoever comes back. */
+export const LONG_AWAY = 3;
 
 /** Each tool arrives as a gift with the problem that it solves. */
 export const TOOLS_FROM = { whistle: { station: 5, gift: 3 }, brake: { station: 8, gift: 2 }, shunt: { station: 10, gift: 2 } };

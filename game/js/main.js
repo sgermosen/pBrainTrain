@@ -41,12 +41,12 @@ host.onBack = () => {
   else if (screen?.finished) guard(() => openMap())();
   else screen?.pause();
 };
-/** Coming back on another day, the map must not show yesterday. */
+/** The map must not show yesterday, neither to whoever comes back nor to whoever leaves it open over midnight. */
 async function wake() {
-  if (document.hidden || !(screen instanceof MapScreen)) return;
-  const journey = await api.journey();
-  if (journey.daily.day !== screen.journey.daily.day) screen.refresh(journey);
+  if (document.hidden || !(screen instanceof MapScreen) || api.day() === screen.journey.daily.day) return;
+  screen.refresh(await api.journey());
 }
+setInterval(wake, 30000);
 
 host.onElsewhere = () => {
   root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
@@ -114,8 +114,9 @@ async function openMap(focus) {
       const onRide = () => ride({ kind: 'level', level: level.number });
       if (map.journey.active?.level === level.number) onRide(); else ticketSheet(root, { level, onRide, ...map.journey, onBuy: guard(async (item) => { const { profile } = await api.buy({ item }); sound.coin(); map.refresh(await api.journey()); return profile; }) });
     }),
+    onPromise: guard(() => ride({ kind: 'promise' })),
     onDaily: guard(() => { dailySheet(root, { daily: map.journey.daily, deps, onRide: () => ride({ kind: 'daily' }) }); }),
-    onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }) }); }),
+    onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }), onLater: guard(async () => { map.refresh(await api.later()); }) }); }),
     onWeek: guard(() => { weekSheet(root, map.journey); }),
     onTrain: guard(async () => {
       const { steel } = await api.train();
@@ -132,12 +133,26 @@ async function openMap(focus) {
   return map;
 }
 
-/** After a won ride: the train runs to the station that has just opened, and a long day ends there. On the open line, the next order is already waiting. */
+/** A long day says so, whatever comes next. Whoever says goodbye finds the map asleep, with tomorrow's question in it. */
+function closing({ profile, teaser }, onStay) {
+  closingSheet(root, { profile, teaser, onStay, onDone: guard(async () => {
+    const journey = await api.rest();
+    if (screen instanceof MapScreen) screen.refresh(journey); else await openMap();
+  }) });
+}
+
+async function goBack(result) {
+  await openMap();
+  if (result.closing) closing(result);
+}
+
+/** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
 async function goOn(run, result) {
-  const map = await openMap(run.level.number);
+  const map = await openMap(run.level.number || undefined);
   if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey());
-  if (result.closing) closingSheet(root, { profile: result.profile, teaser: map.journey.teaser, onDone: () => weekSheet(root, map.journey) });
-  else if (run.level.free && map.journey.suggest === 'level') map.deps.onPick(map.next);
+  const { rides, great } = result.profile.today;
+  if (result.closing) closing(result);
+  else if (run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level')) map.deps.onPick(map.next);
 }
 
 /** A ride from the first question to the platform. */
@@ -150,7 +165,9 @@ const ride = guard(async (what) => {
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
-    onArrive: (result, current) => showArrival(current, result, { ...deps, onRetry: () => ride(what), onMap: guard(() => openMap()), onNext: guard(() => goOn(run, result)) }),
+    onArrive: (result, current) => showArrival(current, result, {
+      ...deps, onRetry: () => { if (result.closing) closing(result, () => ride(what)); else ride(what); }, onMap: guard(() => goBack(result)), onNext: guard(() => goOn(run, result)),
+    }),
   });
   show(view);
   await view.mount();
@@ -170,7 +187,7 @@ async function boot() {
   const lost = broken?.fresh && broken.times > 1;
   if (broken?.fresh) sessionStorage.setItem(BROKEN, JSON.stringify({ ...broken, fresh: false }));
   if (lost) await api.abandon(broken.runId).catch(() => {});
-  const { active, current } = await api.journey();
+  const { active, current, suggest, profile } = await api.journey();
   if (location.hash.length > 1 && await api.dare(location.hash)) {
     await openMap();
     openDare();
@@ -181,10 +198,15 @@ async function boot() {
   } else {
     await openMap();
     if (lost) {
-      confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. La estación te espera, y no gastaste nada.', yes: 'Entendido' });
+      confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. La estación te espera.', yes: 'Entendido' });
     } else if (active) {
-      const back = () => ride({ kind: active.kind, level: active.level });
-      confirmSheet(root, { title: broken?.fresh ? 'Algo se trabó en la vía' : 'Dejaste un viaje a medias', text: `Tu tren sigue en ${active.title}.`, yes: 'Seguir el viaje', no: 'Ahora no', onYes: back });
+      const onYes = () => ride({ kind: active.kind, level: active.level });
+      const text = `Tu tren sigue en ${active.title}.`;
+      confirmSheet(root, { ...(broken?.fresh ? { title: 'Algo se trabó en la vía', text } : { title: 'Tu viaje te espera', text, face: 'happy' }), yes: 'Seguir el viaje', no: 'Ahora no', onYes });
+    } else if (profile.today.back && !profile.today.rides) {
+      const promise = suggest === 'promise';
+      confirmSheet(root, { title: '¡Volviste!', text: `Tu tren está como lo dejaste.${promise ? ' Y aquí sigue la pregunta que te prometí.' : ''}`, face: 'joy', yes: promise ? 'Ver la pregunta' : '¡Súbete!', no: 'Ahora no',
+        onYes: () => (promise ? ride({ kind: 'promise' }) : screen.deps.onPick(screen.next)) });
     }
   }
   document.getElementById('boot')?.remove();

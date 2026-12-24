@@ -6,7 +6,7 @@ import { RideScene } from '../scene/ride.js';
 import { h, reducedMotion } from './dom.js';
 
 export class TitleScreen {
-  constructor({ lead = '¡Súbete, que el tren se va!', play = 'Jugar', onPlay }) {
+  constructor({ lead = '¡Súbete al tren!', play = 'Jugar', onPlay }) {
     this.canvas = h('canvas', { 'aria-hidden': true });
     this.element = h('section', { class: 'screen title' },
       h('div', { class: 'scene tall' }, this.canvas, h('h1', { class: 'logo', 'aria-label': 'BrainTrain', svg: svg(logo(), LOGO_BOX) })),

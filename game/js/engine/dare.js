@@ -12,22 +12,26 @@ export const pointsOf = (marks, doubleAt) => marks.filter(Boolean).length + Numb
 const LINE = new RegExp(`^#?reto=([0-9a-z]{3,5})\\.([01]{${DAILY.questions}})\\.([0-${DAILY.questions - 1}])\\.([0-9a-z]{${DAILY.questions * TAG}})$`);
 const ONE = new RegExp(`^#?esta=([0-9a-z]{${TAG}})$`);
 
-export const packLine = ({ day, marks, doubleAt }, keys) => `reto=${day.toString(36)}.${marks.map(Number).join('')}.${doubleAt}.${keys.map(tagOf).join('')}`;
+/** Several questions in one word, and back. A question that `find` does not know is undefined. */
+export const tagsOf = (keys) => keys.map(tagOf).join('');
+export const keysOf = (tags, find) => tags.match(new RegExp(`.{${TAG}}`, 'g')).map(find);
+
+export const packLine = ({ day, marks, doubleAt }, keys) => `reto=${day.toString(36)}.${marks.map(Number).join('')}.${doubleAt}.${tagsOf(keys)}`;
 export const packOne = (key) => `esta=${tagOf(key)}`;
 
 /**
  * Reads the tail of a link. Whatever is not exactly a challenge of ours is nothing.
+ * @param find (tag) => key
  * @returns {{ kind: 'line', day, marks, doubleAt, points, keys } | { kind: 'one', key } | null}
  */
-export function unpack(text, bank) {
-  const find = (tag) => bank.find((q) => tagOf(q.key) === tag)?.key;
+export function unpack(text, find) {
   const one = ONE.exec(text);
   if (one) { const key = find(one[1]); return key ? { kind: 'one', key } : null; }
   const line = LINE.exec(text);
   if (!line) return null;
   const marks = [...line[2]].map((mark) => mark === '1');
   const doubleAt = Number(line[3]);
-  const keys = line[4].match(new RegExp(`.{${TAG}}`, 'g')).map(find);
+  const keys = keysOf(line[4], find);
   if (keys.some((key) => !key) || new Set(keys).size < keys.length) return null;
   return { kind: 'line', day: parseInt(line[1], 36), marks, doubleAt, points: pointsOf(marks, doubleAt), keys };
 }

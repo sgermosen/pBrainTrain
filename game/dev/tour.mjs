@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | dare | one | train | week | sheets | tabs | broken …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | week | sheets | tabs | broken …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
 import { openBrowser } from '../test/browser.mjs';
 
@@ -47,7 +47,7 @@ async function playYard({ page, shot, has }, miss, double) {
       await shot(`2-yard-${step}`);
       // What a rival brings back, then what the order asks for, then the first siding.
       const lane = await page.evaluate(`(() => { const { lanes, order } = game.screen.state; const open = (kind) => order.some((s) => !s.full && s.kind === kind); const rank = ([w]) => !w ? 9 : w.free || w.again ? 0 : w.chest && open('chest') ? 1 : open(w.topic) ? 2 : 3; return lanes.map((l, i) => [rank(l), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1]; })()`);
-      await page.tap(`.siding:nth-child(${lane + 1})`);
+      await page.tap(`.siding:nth-child(${lane + 1}) .plate b`);
       await page.until('game.screen.card && game.screen.card.open');
     }
     const last = await page.evaluate('Boolean(game.screen.state.lastStop)');
@@ -56,15 +56,13 @@ async function playYard({ page, shot, has }, miss, double) {
     if (step === double) { await page.tap('.tool-double'); await page.pause(200); await shot('3-double'); }
     const right = await page.evaluate(`(() => { const run = ${RUN}; const wagon = run.lastStop ?? run.yard.lanes[game.screen.lane][0]; return run.seats[wagon.id].order.indexOf(0); })()`);
     const wrong = miss(step, last);
-    // The fact stays on the screen until this script lets it go, so a slow machine cannot miss it.
-    await page.evaluate('(() => { const c = game.screen.card, tell = c.tell.bind(c); c.tell = (...a) => Promise.all([tell(...a), new Promise((r) => { window.release = r; })]); })()');
     await page.tap(`.option[data-i="${wrong ? (right + 1) % 4 : right}"]`);
     await page.until('document.querySelector(".fact, .why .btn")', 20000);
     await page.pause(wrong ? 500 : 420);
     const gold = await page.evaluate('Boolean(game.screen.state.train.at(-1)?.gold)');
     await shot(wrong ? '5-wrong' : gold ? '5-gold' : '5-right');
     if (gold) { await page.pause(900); await shot('5-gold-2'); }
-    if (wrong) await page.tap('.why .btn'); else { await page.evaluate('window.release()'); await page.pause(300); await page.evaluate('document.querySelector(".fact")?.closest(".card").dispatchEvent(new PointerEvent("pointerdown"))'); }
+    if (wrong) await page.tap('.why .btn'); else { await page.pause(100); await page.evaluate('document.querySelector(".fact")?.closest(".card").dispatchEvent(new PointerEvent("pointerdown"))'); }
     await page.until(`${arrived} || !document.querySelector(".fact, .why")`, 20000);
   }
 }
@@ -161,6 +159,31 @@ async function tour(spec) {
       await shot('8-map-after');
       return;
     }
+    if (name === 'night') {
+      // The last ride of a long day, the goodbye, the sleeping map and the next morning, which opens with the promise.
+      await page.goto(`${HOME}&map`);
+      await page.until('document.querySelector(".node.now")');
+      await reach(page, 7, "const day = game.api.day(); p.days = [day - 1]; p.travelled = 1; p.today = { ...game.api.today(), rides: 4, learned: 12 }");
+      await page.evaluate('(async () => { const run = await game.api.start({ kind: "level", level: 6 }); await game.api.abandon(run.runId); game.ride({ kind: "level", level: 6 }); })()');
+      await play(me);
+      await page.tap('.cta .btn.sun');
+      await page.until('document.querySelector(".closing-day")');
+      await page.pause(700);
+      await shot('8-closing');
+      await page.tap('.sheet .btn.sun');
+      await page.pause(1600);
+      await shot('8-night');
+      await page.evaluate('(async () => { game.api.skipDays(); await game.openMap(); })()');
+      await page.pause(1200);
+      await shot('9-morning');
+      await page.tap('.dock .btn');
+      await play(me, { miss: miss ?? (() => false) });
+      await page.tap('.cta .btn.sun');
+      await page.until('document.querySelector(".sheet.ticket")');
+      await page.pause(700);
+      await shot('9-next-ticket');
+      return;
+    }
     if (name === 'dare' || name === 'one') {
       // The link is made by another player with the same bank, as it would arrive in a chat.
       await page.goto(`${HOME}&map`);
@@ -225,7 +248,8 @@ async function tour(spec) {
     await page.goto(`${HOME}&map`);
     await page.until('document.querySelector(".node.now")');
     if (['daily', 'rematch', 'week'].includes(name)) {
-      await reach(page, 6, name === 'daily' ? '' : `${debts(name === 'week' ? 3 : 7)}; for (const d of [0, 1, 3]) p.days.push(day - d)`);
+      // The rematch is offered after the first ride of the day.
+      await reach(page, 6, name === 'daily' ? '' : `${debts(name === 'week' ? 3 : 7)}; p.days = [day - 3, day - 1, day]; p.travelled = 3; game.api.today().rides = 1`);
       await page.pause(900);
       await shot('1-map');
       await page.tap({ daily: '.extra.daily', rematch: '.dock .btn', week: '.today' }[name]);
@@ -239,12 +263,13 @@ async function tour(spec) {
       await page.pause(1200);
       await shot('8-map-after');
     } else if (name === 'sheets') {
-      await reach(page, 6, `p.coins = 90; p.teaser = { key: 'mundo-cholula-cerro', day: game.api.day() }; ${debts(9)}; for (const d of [0, 1, 3]) p.days.push(day - d); p.today = { day, rides: 5, learned: 14, recovered: 2 }`);
+      await reach(page, 6, `p.coins = 90; p.teaser = { key: 'mundo-cholula-cerro', day: game.api.day() }; ${debts(9)}; p.days = [day - 3, day - 1, day]; p.travelled = 3; Object.assign(game.api.today(), { rides: 5, learned: 14, recovered: 2 })`);
       const open = {
         pause: `s.pauseSheet(root, { sound: { music: true, effects: false, tap() {} }, keeps: true, onRestart() {}, onExit() {}, onSettings() {} })`,
         closing: `s.closingSheet(root, { profile: j.profile, teaser: j.teaser, onDone() {}, onStay() {} })`,
         broken: `s.confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' })`,
-        halfway: `s.confirmSheet(root, { title: 'Dejaste un viaje a medias', text: 'Tu tren sigue en Pozo del Trueque.', yes: 'Seguir el viaje', no: 'Ahora no' })`,
+        halfway: `s.confirmSheet(root, { title: 'Tu viaje te espera', text: 'Tu tren sigue en el Expreso del día.', face: 'happy', yes: 'Seguir el viaje', no: 'Ahora no' })`,
+        back: `s.confirmSheet(root, { title: '¡Volviste!', text: 'Tu tren está como lo dejaste. Y aquí sigue la pregunta que te prometí.', face: 'joy', yes: 'Ver la pregunta', no: 'Ahora no' })`,
         tools: `s.ticketSheet(root, { ...j, level: { ...j.levels[7], news: { tool: 'brake', gift: 2 } }, onRide() {}, onBuy: async () => null })`,
       };
       for (const [key, code] of Object.entries(open)) {
@@ -272,6 +297,7 @@ async function tour(spec) {
       await page.until('document.querySelector(".sheet.ticket")');
       await page.pause(500);
       await shot('1-ticket');
+      if (mode === 'hard') await page.evaluate(`game.api.player.levels[${name}] = { stars: 0, tries: 2 }`);
       await page.tap('.sheet .btn.sun');
       // Four of coal for four wagons and one miss: it ends one wagon short, which is what the last stop needs.
       if (mode === 'last') { await page.until('game.screen.run && document.querySelector(".sidings")', 45000); await page.evaluate(`(() => { ${RUN}.yard.coal = 4; game.screen.state.coal = 4; game.screen.draw(); })()`); }
