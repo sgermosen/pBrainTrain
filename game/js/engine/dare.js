@@ -1,5 +1,6 @@
 // A challenge travels inside its own link, so two people can compare their trains without a server: what the sender
 // did and which questions they were. It carries nothing about who sent it: the chat already says that.
+// It is written with letters, digits and hyphens only: every site and every chat leaves such a tail as it is.
 import { hash } from '../core/random.js';
 import { DAILY } from './world.js';
 
@@ -9,15 +10,15 @@ export const tagOf = (key) => hash(key).toString(36).padStart(TAG, '0').slice(-T
 
 export const pointsOf = (marks, doubleAt) => marks.filter(Boolean).length + Number(Boolean(marks[doubleAt]));
 
-const LINE = new RegExp(`^#?reto=([0-9a-z]{3,5})\\.([01]{${DAILY.questions}})\\.([0-${DAILY.questions - 1}])\\.([0-9a-z]{${DAILY.questions * TAG}})$`);
-const ONE = new RegExp(`^#?esta=([0-9a-z]{${TAG}})$`);
+const LINE = new RegExp(`^#?reto-([0-9a-z]{3,5})-([01]{${DAILY.questions}})-([0-${DAILY.questions - 1}])-([0-9a-z]{${DAILY.questions * TAG}})$`);
+const ONE = new RegExp(`^#?esta-([0-9a-z]{${TAG}})$`);
 
 /** Several questions in one word, and back. A question that `find` does not know is undefined. */
 export const tagsOf = (keys) => keys.map(tagOf).join('');
 export const keysOf = (tags, find) => tags.match(new RegExp(`.{${TAG}}`, 'g')).map(find);
 
-export const packLine = ({ day, marks, doubleAt }, keys) => `reto=${day.toString(36)}.${marks.map(Number).join('')}.${doubleAt}.${tagsOf(keys)}`;
-export const packOne = (key) => `esta=${tagOf(key)}`;
+export const packLine = ({ day, marks, doubleAt }, keys) => ['reto', day.toString(36), marks.map(Number).join(''), doubleAt, tagsOf(keys)].join('-');
+export const packOne = (key) => `esta-${tagOf(key)}`;
 
 /**
  * Reads the tail of a link. Whatever is not exactly a challenge of ours is nothing.

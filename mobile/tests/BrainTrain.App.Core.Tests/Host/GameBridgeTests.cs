@@ -172,31 +172,31 @@ public class GameBridgeTests : ProgressFolder
     [Fact]
     public void A_link_waits_until_the_page_has_a_screen()
     {
-        _bridge.Follow("#esta=aaaa");
-        _bridge.Follow("#esta=bbbb"); // the last one wins
+        _bridge.Follow("#esta-aaaa");
+        _bridge.Follow("#esta-bbbb"); // the last one wins
         SayHello();
         Assert.Single(_phone.Told);
 
         Say("""{"t":"drawn"}""");
-        Assert.Equal(HostMessage.Link("#esta=bbbb"), _phone.Told[^1]);
+        Assert.Equal(HostMessage.Link("#esta-bbbb"), _phone.Told[^1]);
         Say("""{"t":"drawn"}""");
         Assert.Equal(2, _phone.Told.Count); // only once
 
-        _bridge.Follow("#esta=cccc");
-        Assert.Equal(HostMessage.Link("#esta=cccc"), _phone.Told[^1]);
+        _bridge.Follow("#esta-cccc");
+        Assert.Equal(HostMessage.Link("#esta-cccc"), _phone.Told[^1]);
         Assert.Null(_bridge.PendingLink);
     }
 
     [Fact]
     public void A_link_outlives_a_page_that_died_before_seeing_it()
     {
-        _bridge.Follow("#esta=aaaa");
+        _bridge.Follow("#esta-aaaa");
         SayHello();
         var next = NewBridge();
         next.Follow(_bridge.PendingLink!);
         SayHello(next);
         next.Receive("""{"t":"drawn"}""");
         _phone.RunUi();
-        Assert.Equal(HostMessage.Link("#esta=aaaa"), _phone.Told[^1]);
+        Assert.Equal(HostMessage.Link("#esta-aaaa"), _phone.Told[^1]);
     }
 }

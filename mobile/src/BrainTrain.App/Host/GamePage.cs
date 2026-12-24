@@ -69,7 +69,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
             _bridge?.Back();
     }
 
-    /// <summary>A link opened the app; its tail (<c>#reto=…</c>, <c>#esta=…</c>) is for the page.</summary>
+    /// <summary>A link opened the app; its tail (<c>#reto-…</c>, <c>#esta-…</c>) is for the page.</summary>
     public void Follow(string hash) => _bridge?.Follow(hash);
 
     protected override void OnAppearing()

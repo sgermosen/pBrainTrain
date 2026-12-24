@@ -29,7 +29,7 @@ public class PageOriginTests
 {
     [Theory]
     [InlineData("https://0.0.0.1/")]
-    [InlineData("https://0.0.0.1/js/main.js?x=1#esta=0abc")]
+    [InlineData("https://0.0.0.1/js/main.js?x=1#esta-0abc")]
     [InlineData("app://0.0.0.1/index.html")]
     public void The_files_of_the_app_are_ours(string address)
     {

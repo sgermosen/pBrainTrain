@@ -120,7 +120,7 @@
         }
       ],
       "explanation": "Al adelantar al segundo, ocupas SU lugar: el segundo. Para ir primero tendrías que adelantar al que va primero. Nuestro cerebro tiende a responder 'primero' automáticamente, ¡por eso hay que pensar despacio!",
-      "funFact": "El psicólogo Daniel Kahneman llamó 'Sistema 1' a ese impulso de responder rápido sin analizar."
+      "funFact": "El psicólogo Daniel Kahneman hizo famoso el nombre 'Sistema 1' para ese impulso; lo habían propuesto antes Keith Stanovich y Richard West."
     },
     {
       "category": "logica",
@@ -169,7 +169,7 @@
     {
       "category": "logica",
       "type": "multiple_choice",
-      "difficulty": 2,
+      "difficulty": 4,
       "text": "Si 5 máquinas hacen 5 piezas en 5 minutos, ¿cuánto tardarán 100 máquinas en hacer 100 piezas?",
       "choices": [
         {
@@ -195,27 +195,27 @@
     {
       "category": "logica",
       "type": "multiple_choice",
-      "difficulty": 2,
-      "text": "¿Cuántas veces puedes restar 5 del número 25?",
+      "difficulty": 4,
+      "text": "Si 1 = 3, 2 = 3, 3 = 4, 4 = 6 y 5 = 5, ¿cuánto vale 10?",
       "choices": [
         {
-          "text": "Cinco veces",
+          "text": "10",
           "isCorrect": false
         },
         {
-          "text": "Una sola vez",
+          "text": "5",
+          "isCorrect": false
+        },
+        {
+          "text": "4",
           "isCorrect": true
         },
         {
-          "text": "Infinitas veces",
-          "isCorrect": false
-        },
-        {
-          "text": "Cuatro veces",
+          "text": "8",
           "isCorrect": false
         }
       ],
-      "explanation": "Solo puedes restarle 5 a 25 una vez, porque después de esa resta el número ya no es 25, ¡es 20! La clave está en leer con cuidado qué pide exactamente el enunciado.",
+      "explanation": "Cuenta las letras: uno (3), dos (3), tres (4), cuatro (6), cinco (5)… y diez tiene 4.",
       "funFact": null
     },
     {
@@ -277,11 +277,11 @@
           "isCorrect": false
         },
         {
-          "text": "Son solo 3 personas: abuelo, padre e hijo",
+          "text": "Eran tres personas",
           "isCorrect": true
         },
         {
-          "text": "Es imposible",
+          "text": "Uno no pescó nada",
           "isCorrect": false
         }
       ],
@@ -291,34 +291,34 @@
     {
       "category": "logica",
       "type": "multiple_choice",
-      "difficulty": 2,
-      "text": "¿Qué parentesco tiene contigo el hijo del hermano de tu padre?",
+      "difficulty": 3,
+      "text": "¿Qué es tuyo el suegro de la esposa de tu hermano?",
       "choices": [
         {
-          "text": "Tu sobrino",
+          "text": "Tu suegro",
           "isCorrect": false
-        },
-        {
-          "text": "Tu primo",
-          "isCorrect": true
         },
         {
           "text": "Tu tío",
           "isCorrect": false
         },
         {
-          "text": "Tu hermano",
+          "text": "Tu papá",
+          "isCorrect": true
+        },
+        {
+          "text": "Tu cuñado",
           "isCorrect": false
         }
       ],
-      "explanation": "El hermano de tu padre es tu tío, y el hijo de tu tío es tu primo. Resolver parentescos paso a paso, de adentro hacia afuera, evita confusiones.",
+      "explanation": "Su suegro es el papá de su esposo, y su esposo es tu hermano. O sea, el papá de los dos.",
       "funFact": null
     },
     {
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 2,
-      "text": "Dos trenes salen a la vez de la misma estación, van por vías paralelas a la misma velocidad y al mismo destino. Uno tarda 1 hora y el otro tarda 60 minutos. ¿Cuál llega primero?",
+      "text": "Dos trenes salen juntos hacia el mismo destino. Uno tarda 1 hora y el otro, 60 minutos. ¿Cuál llega primero?",
       "choices": [
         {
           "text": "El que tarda 1 hora",
@@ -338,7 +338,8 @@
         }
       ],
       "explanation": "1 hora y 60 minutos son exactamente lo mismo, solo cambia la unidad. El enunciado disfraza una igualdad como si fuera una diferencia.",
-      "funFact": null
+      "funFact": null,
+      "key": "logica-30056505004500b7"
     },
     {
       "category": "logica",
@@ -370,18 +371,18 @@
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 3,
-      "text": "Si anteayer fue miércoles, ¿qué día será mañana?",
+      "text": "Si el mañana de ayer es viernes, ¿qué día es hoy?",
       "choices": [
         {
-          "text": "Sábado",
-          "isCorrect": true
-        },
-        {
-          "text": "Viernes",
+          "text": "Jueves",
           "isCorrect": false
         },
         {
-          "text": "Jueves",
+          "text": "Viernes",
+          "isCorrect": true
+        },
+        {
+          "text": "Sábado",
           "isCorrect": false
         },
         {
@@ -389,7 +390,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Si anteayer fue miércoles, ayer fue jueves y hoy es viernes. Por lo tanto, mañana será sábado. Conviene avanzar día por día en lugar de saltar de golpe.",
+      "explanation": "El mañana de ayer es… hoy mismo. La pregunta ya te había dicho el día.",
       "funFact": null
     },
     {
@@ -442,7 +443,7 @@
         }
       ],
       "explanation": "Con 2 podrías tener uno de cada color. Pero con 3, como solo hay 2 colores, al menos dos calcetines repetirán color obligatoriamente. Es el famoso principio del palomar.",
-      "funFact": "El principio del palomar dice que si hay más palomas que nidos, algún nido tendrá dos palomas."
+      "funFact": "El principio del palomar dice que si hay más palomas que nidos, algún nido tendrá al menos dos palomas."
     },
     {
       "category": "logica",
@@ -459,16 +460,16 @@
           "isCorrect": false
         },
         {
-          "text": "L",
-          "isCorrect": false
+          "text": "Ñ",
+          "isCorrect": true
         },
         {
           "text": "O",
-          "isCorrect": true
+          "isCorrect": false
         }
       ],
-      "explanation": "Los saltos en el abecedario crecen: A(+2)C, C(+3)F, F(+4)J. El siguiente salto es +5: J, K, L, M, N… ¡O!",
-      "funFact": null
+      "explanation": "Los saltos crecen de uno en uno: A (+2) C, (+3) F, (+4) J. El siguiente es +5: K, L, M, N… ¡Ñ! Si respondiste O, contaste con el abecedario inglés.",
+      "funFact": "El abecedario español tiene 27 letras: las 26 del inglés más la Ñ."
     },
     {
       "category": "logica",
@@ -499,7 +500,7 @@
           "isCorrect": true
         },
         {
-          "text": "1,5 kilos",
+          "text": "1 kilo y medio",
           "isCorrect": false
         },
         {
@@ -518,7 +519,7 @@
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 3,
-      "text": "Ana, Beto y Carla tienen un perro, un gato y un loro (no en ese orden). Ana no tiene aves, y Beto tiene el gato. ¿Qué mascota tiene Ana?",
+      "text": "Ana, Beto y Carla tienen un perro, un gato y un loro, no necesariamente en ese orden. Ana no tiene aves y Beto tiene el gato. ¿Qué mascota tiene Ana?",
       "choices": [
         {
           "text": "El loro",
@@ -538,13 +539,14 @@
         }
       ],
       "explanation": "Beto tiene el gato, así que Ana solo podría tener el perro o el loro. Como Ana no tiene aves, le queda el perro. Y Carla, por descarte, tiene el loro.",
-      "funFact": "A este método se le llama tabla de deducción y es la base de muchos pasatiempos de lógica."
+      "funFact": "A este método se le llama tabla de deducción y es la base de muchos pasatiempos de lógica.",
+      "key": "logica-675c7524d353168f"
     },
     {
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "Debes cruzar un río con un lobo, una cabra y un repollo. En la barca solo cabes tú y una cosa más. Si los dejas solos, el lobo se come a la cabra y la cabra al repollo. ¿Qué llevas primero?",
+      "text": "Cruzas un río con un lobo, una cabra y un repollo, de a uno por viaje. Solos, el lobo se come a la cabra y la cabra, el repollo. ¿Qué llevas primero?",
       "choices": [
         {
           "text": "El repollo",
@@ -564,20 +566,21 @@
         }
       ],
       "explanation": "Solo la cabra causa problemas por partida doble: come repollo y es comida por el lobo. Al llevarla primero, el lobo y el repollo quedan juntos sin peligro. La clave es identificar el elemento conflictivo.",
-      "funFact": "Este acertijo aparece escrito por primera vez hace más de 1200 años, atribuido al sabio medieval Alcuino de York."
+      "funFact": "Este acertijo aparece escrito por primera vez hace más de 1200 años, atribuido al sabio medieval Alcuino de York.",
+      "key": "logica-6124b195c5351ae0"
     },
     {
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "Si 3 gatos cazan 3 ratones en 3 minutos, ¿cuántos gatos se necesitan para cazar 100 ratones en 100 minutos?",
+      "text": "Si 3 gatos cazan 3 ratones en 3 minutos, ¿cuántos gatos hacen falta para cazar 99 ratones en 99 minutos?",
       "choices": [
         {
           "text": "3 gatos",
           "isCorrect": true
         },
         {
-          "text": "100 gatos",
+          "text": "99 gatos",
           "isCorrect": false
         },
         {
@@ -589,8 +592,9 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Cada gato caza 1 ratón cada 3 minutos. En 100 minutos, un gato caza unos 33 ratones, así que 3 gatos cazan alrededor de 100. Los mismos 3 gatos bastan: solo necesitan más tiempo.",
-      "funFact": null
+      "explanation": "Cada gato caza 1 ratón cada 3 minutos: 33 en 99 minutos. Con 3 gatos son 33 × 3 = 99. Bastan los mismos 3: lo que cambió fue el tiempo.",
+      "funFact": null,
+      "key": "logica-7c42fe8c038d7ae3"
     },
     {
       "category": "logica",
@@ -622,7 +626,7 @@
       "category": "logica",
       "type": "true_false",
       "difficulty": 4,
-      "text": "En una isla, los caballeros siempre dicen la verdad y los mentirosos siempre mienten. Es posible que un habitante de la isla diga: 'Yo soy mentiroso'.",
+      "text": "En una isla solo viven caballeros, que siempre dicen la verdad, y mentirosos, que siempre mienten. Alguien de la isla podría decir: 'Yo soy mentiroso'.",
       "choices": [
         {
           "text": "Verdadero",
@@ -634,33 +638,35 @@
         }
       ],
       "explanation": "Un caballero no puede decirlo porque estaría mintiendo, y un mentiroso tampoco porque estaría diciendo la verdad. Nadie de la isla puede pronunciar esa frase: es una paradoja.",
-      "funFact": "Es una variante de la paradoja del mentiroso, planteada en la antigua Grecia por Epiménides de Creta."
+      "funFact": "Es prima de la paradoja del mentiroso, 'esta frase es falsa', que se le atribuye al griego Eubulides de Mileto, del siglo IV antes de Cristo.",
+      "key": "logica-078b2df072a72845"
     },
     {
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "Estás fuera de una habitación con 3 interruptores; solo uno enciende la lámpara de adentro. Puedes entrar una única vez. ¿Cómo descubres cuál es?",
+      "text": "Hay 3 interruptores afuera de un cuarto cerrado y solo uno prende el viejo bombillo de adentro. Entras una sola vez. Además de la luz, ¿qué pista te dice cuál es?",
       "choices": [
         {
-          "text": "Es imposible con una sola entrada",
+          "text": "El ruido del interruptor",
           "isCorrect": false
         },
         {
-          "text": "Pruebas los tres a la vez",
-          "isCorrect": false
-        },
-        {
-          "text": "Miras por debajo de la puerta",
-          "isCorrect": false
-        },
-        {
-          "text": "Enciendes uno un rato, lo apagas, enciendes otro y al entrar tocas la bombilla",
+          "text": "El calor del bombillo",
           "isCorrect": true
+        },
+        {
+          "text": "El color del cable",
+          "isCorrect": false
+        },
+        {
+          "text": "La sombra de la puerta",
+          "isCorrect": false
         }
       ],
-      "explanation": "Si la lámpara está encendida, es el segundo interruptor. Si está apagada pero caliente, era el primero (estuvo prendida un rato). Si está apagada y fría, es el tercero. El truco es usar una pista extra: el calor.",
-      "funFact": null
+      "explanation": "Prendes el primero unos minutos, lo apagas, prendes el segundo y entras. Encendido: es el segundo. Apagado pero caliente: el primero. Apagado y frío: el tercero.",
+      "funFact": null,
+      "key": "logica-eac817e7b5d4cc48"
     },
     {
       "category": "logica",
@@ -718,27 +724,28 @@
       "category": "logica",
       "type": "multiple_choice",
       "difficulty": 5,
-      "text": "Ana mira una foto y dice: 'No tengo hermanos ni hermanas, pero el padre de esta persona es el hijo de mi padre'. ¿Quién aparece en la foto?",
+      "text": "Un hombre mira la foto de un niño y dice: 'No tengo hermanos ni hermanas, pero el padre de este niño es el hijo de mi padre'. ¿Quién es el niño?",
       "choices": [
+        {
+          "text": "Él mismo, de pequeño",
+          "isCorrect": false
+        },
         {
           "text": "Su hijo",
           "isCorrect": true
         },
         {
-          "text": "Su padre",
-          "isCorrect": false
-        },
-        {
-          "text": "Ella misma",
-          "isCorrect": false
-        },
-        {
           "text": "Su sobrino",
+          "isCorrect": false
+        },
+        {
+          "text": "Su padre, de niño",
           "isCorrect": false
         }
       ],
-      "explanation": "Como Ana no tiene hermanos, 'el hijo de mi padre'... ¡es ella misma! Entonces la frase queda: 'el padre de esta persona soy yo'. La persona de la foto es su hijo (o hija).",
-      "funFact": "Los acertijos de parentesco se resuelven reemplazando cada expresión por la persona concreta, de adentro hacia afuera."
+      "explanation": "Como no tiene hermanos, 'el hijo de mi padre' solo puede ser él mismo. La frase queda: 'el padre de este niño soy yo'. El niño es su hijo.",
+      "funFact": "Los acertijos de parentesco se resuelven reemplazando cada expresión por la persona concreta, de adentro hacia afuera.",
+      "key": "logica-17a6effbb50b3b1a"
     },
     {
       "category": "matematica",
@@ -795,28 +802,28 @@
     {
       "category": "matematica",
       "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Cuántos ceros tiene un millón escrito en cifras?",
+      "difficulty": 3,
+      "text": "En una noticia en inglés lees '1 billion dollars'. ¿Cuánto es en español?",
       "choices": [
         {
-          "text": "5",
+          "text": "Un billón",
           "isCorrect": false
         },
         {
-          "text": "7",
-          "isCorrect": false
-        },
-        {
-          "text": "8",
-          "isCorrect": false
-        },
-        {
-          "text": "6",
+          "text": "Mil millones",
           "isCorrect": true
+        },
+        {
+          "text": "Cien millones",
+          "isCorrect": false
+        },
+        {
+          "text": "Un millón",
+          "isCorrect": false
         }
       ],
-      "explanation": "Un millón se escribe 1.000.000: un uno seguido de seis ceros. Cada grupo de tres ceros multiplica por mil: mil (3 ceros) por mil (3 ceros) da un millón (6 ceros).",
-      "funFact": "Un billón en español tiene 12 ceros, ¡pero el 'billion' en inglés solo tiene 9! Por eso hay tantas confusiones al traducir."
+      "explanation": "El 'billion' inglés tiene 9 ceros; el billón nuestro, 12. Traducirlo a la ligera infla la cifra mil veces.",
+      "funFact": null
     },
     {
       "category": "matematica",
@@ -886,7 +893,7 @@
         }
       ],
       "explanation": "Cada número es el doble del anterior: 16 × 2 = 32. Es una progresión geométrica, el mismo patrón del crecimiento explosivo que vemos en virus o intereses compuestos.",
-      "funFact": "Si duplicaras un grano de arroz por cada casilla de un tablero de ajedrez, al final tendrías más granos que arena hay en la Tierra."
+      "funFact": "Si pones 1 grano de arroz en la primera casilla de un tablero de ajedrez y duplicas en cada una, al final necesitas más de 18 trillones de granos: cientos de años de la cosecha mundial de arroz."
     },
     {
       "category": "matematica",
@@ -925,7 +932,7 @@
           "isCorrect": true
         },
         {
-          "text": "2,5",
+          "text": "2 y medio",
           "isCorrect": false
         },
         {
@@ -1016,7 +1023,7 @@
         }
       ],
       "explanation": "Una hora tiene 60 minutos y media hora tiene 30: 60 + 30 = 90 minutos. Ojo con el tiempo: funciona en base 60, no en base 10, por eso 'una hora y media' no es 150.",
-      "funFact": "El sistema de base 60 para medir el tiempo lo inventaron los babilonios hace unos 4000 años."
+      "funFact": "Contar de 60 en 60 viene de los sumerios, en Mesopotamia, hace más de 4000 años. Los babilonios lo heredaron y todavía manda en tu reloj."
     },
     {
       "category": "matematica",
@@ -1060,32 +1067,32 @@
         }
       ],
       "explanation": "Es la sucesión de Fibonacci: cada número es la suma de los dos anteriores. 5 + 8 = 13.",
-      "funFact": "Los números de Fibonacci aparecen en la naturaleza: en las espirales de los girasoles, las piñas y los caracoles."
+      "funFact": "Los números de Fibonacci aparecen en las espirales de los girasoles y de las piñas. Lo de los caracoles, en cambio, es un mito."
     },
     {
       "category": "matematica",
       "type": "multiple_choice",
-      "difficulty": 3,
-      "text": "Una camiseta cuesta 200 y tiene 15% de descuento. ¿Cuánto pagas?",
+      "difficulty": 4,
+      "text": "Te rebajan 20 % y, en la caja, otro 20 % de lo que queda. ¿Cuánto te ahorras en total?",
       "choices": [
         {
-          "text": "185",
+          "text": "40 %",
           "isCorrect": false
         },
         {
-          "text": "170",
+          "text": "44 %",
+          "isCorrect": false
+        },
+        {
+          "text": "36 %",
           "isCorrect": true
         },
         {
-          "text": "175",
-          "isCorrect": false
-        },
-        {
-          "text": "160",
+          "text": "30 %",
           "isCorrect": false
         }
       ],
-      "explanation": "El 10% de 200 es 20 y el 5% es 10, así que el 15% es 30. Entonces pagas 200 − 30 = 170. Descomponer porcentajes en 10% + 5% simplifica el cálculo.",
+      "explanation": "Algo de 1000 pesos baja a 800, y el segundo 20 % sale de los 800: pagas 640. Te ahorras 360, el 36 %.",
       "funFact": null
     },
     {
@@ -1129,7 +1136,7 @@
           "isCorrect": false
         },
         {
-          "text": "15",
+          "text": "17",
           "isCorrect": false
         },
         {
@@ -1138,7 +1145,7 @@
         }
       ],
       "explanation": "Son los números primos: los que solo se pueden dividir por 1 y por sí mismos. Después del 11 viene el 13 (el 12 se divide por 2, 3, 4 y 6, así que no es primo).",
-      "funFact": "Los números primos son la base del cifrado que protege tus contraseñas y compras por internet."
+      "funFact": "Los números primos ayudan a proteger tus compras por internet: es fácil multiplicar dos primos gigantes y dificilísimo deshacer la cuenta."
     },
     {
       "category": "matematica",
@@ -1240,27 +1247,28 @@
       "category": "matematica",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "Un bate y una pelota cuestan 1,10 en total. El bate cuesta 1,00 más que la pelota. ¿Cuánto cuesta la pelota?",
+      "text": "Un bate y una pelota cuestan 110 pesos en total. El bate cuesta 100 pesos más que la pelota. ¿Cuánto cuesta la pelota?",
       "choices": [
         {
-          "text": "0,10",
+          "text": "10 pesos",
           "isCorrect": false
         },
         {
-          "text": "0,05",
+          "text": "5 pesos",
           "isCorrect": true
         },
         {
-          "text": "1,00",
+          "text": "100 pesos",
           "isCorrect": false
         },
         {
-          "text": "0,15",
+          "text": "15 pesos",
           "isCorrect": false
         }
       ],
-      "explanation": "Si la pelota costara 0,10, el bate costaría 1,10 y juntos sumarían 1,20: ¡demasiado! La pelota cuesta 0,05 y el bate 1,05: la diferencia es exactamente 1,00 y la suma 1,10.",
-      "funFact": "Más de la mitad de los estudiantes de universidades como Harvard y MIT respondieron mal esta pregunta en un estudio famoso."
+      "explanation": "Si la pelota costara 10, el bate costaría 110 y juntos serían 120. La pelota cuesta 5 y el bate 105: la diferencia es 100 y la suma, 110.",
+      "funFact": "Más de la mitad de los estudiantes de universidades como Harvard y MIT respondieron mal esta pregunta en un estudio famoso.",
+      "key": "matematica-7e8cb3132e2b5844"
     },
     {
       "category": "matematica",
@@ -1292,27 +1300,27 @@
       "category": "matematica",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "¿Cuántos segundos tiene un día completo?",
+      "text": "Un millón de segundos son unos 11 días. ¿Cuánto son mil millones de segundos?",
       "choices": [
         {
-          "text": "3.600",
+          "text": "Unos 3 meses",
           "isCorrect": false
         },
         {
-          "text": "1.440",
+          "text": "Unos 3 años",
           "isCorrect": false
         },
         {
-          "text": "86.400",
+          "text": "Casi 32 años",
           "isCorrect": true
         },
         {
-          "text": "36.000",
+          "text": "Unos 300 años",
           "isCorrect": false
         }
       ],
-      "explanation": "24 horas × 60 minutos × 60 segundos = 86.400. Paso a paso: 24 × 60 = 1.440 minutos por día, y 1.440 × 60 = 86.400 segundos.",
-      "funFact": "Tu corazón late aproximadamente una vez por segundo: unos 100.000 latidos cada día."
+      "explanation": "Mil veces 11 días y medio da 31 años y 8 meses. Esa es la distancia entre un millonario y un milmillonario.",
+      "funFact": null
     },
     {
       "category": "matematica",
@@ -1321,23 +1329,23 @@
       "text": "¿Cuánto es 111 × 111?",
       "choices": [
         {
-          "text": "11.111",
+          "text": "11 111",
           "isCorrect": false
         },
         {
-          "text": "12.321",
+          "text": "12 321",
           "isCorrect": true
         },
         {
-          "text": "12.221",
+          "text": "12 221",
           "isCorrect": false
         },
         {
-          "text": "13.331",
+          "text": "13 331",
           "isCorrect": false
         }
       ],
-      "explanation": "Los 'repunos' forman pirámides al elevarse al cuadrado: 11 × 11 = 121 y 111 × 111 = 12321. Las cifras suben hasta la cantidad de unos (3) y luego bajan: 1-2-3-2-1.",
+      "explanation": "Un número hecho solo de unos, multiplicado por sí mismo, forma una pirámide: 11 × 11 = 121 y 111 × 111 = 12 321. Sube hasta la cantidad de unos y luego baja.",
       "funFact": "El patrón sigue: 1111 × 1111 = 1234321, ¡una pirámide numérica perfecta!"
     },
     {
@@ -1355,7 +1363,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Cada doblez duplica el grosor: tras 42 dobleces, una hoja de 0,1 mm mide 0,1 mm × 2⁴², unos 440.000 km, más que los 384.400 km hasta la Luna. Así de poderoso es el crecimiento exponencial.",
+      "explanation": "Cada doblez duplica el grosor: tras 42 dobleces, una hoja de 0.1 mm mide unos 440 000 km. La Luna está a 384 400. Así de rápido crece lo que se duplica.",
       "funFact": "En la práctica es imposible: el récord mundial de dobleces de una hoja de papel es de solo 12."
     },
     {
@@ -1373,7 +1381,7 @@
           "isCorrect": false
         },
         {
-          "text": "7,5 grados",
+          "text": "7 grados y medio",
           "isCorrect": true
         },
         {
@@ -1381,7 +1389,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "A las 3:15 el minutero apunta exactamente al 3, pero la aguja de la hora ya avanzó un cuarto del camino entre el 3 y el 4. Ese tramo mide 30 grados, y un cuarto de 30 es 7,5 grados.",
+      "explanation": "A las 3:15 el minutero apunta exactamente al 3, pero la aguja de la hora ya avanzó un cuarto del camino entre el 3 y el 4. Ese tramo mide 30 grados, y un cuarto de 30 es 7 grados y medio.",
       "funFact": "Las agujas de un reloj se superponen exactamente 22 veces al día, no 24 como muchos creen."
     },
     {
@@ -1407,13 +1415,13 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Los múltiplos de 3 van del 3 al 99: 3 × 1 hasta 3 × 33. Basta dividir 100 ÷ 3 = 33,33… y quedarse con la parte entera: 33 números.",
+      "explanation": "Los múltiplos de 3 van del 3 al 99: 3 × 1 hasta 3 × 33. Basta dividir 100 ÷ 3 = 33.33… y quedarse con la parte entera: 33 números.",
       "funFact": null
     },
     {
       "category": "matematica",
       "type": "multiple_choice",
-      "difficulty": 5,
+      "difficulty": 4,
       "text": "Un nenúfar duplica su tamaño cada día y cubre todo el lago en 48 días. ¿Qué día cubría exactamente la mitad del lago?",
       "choices": [
         {
@@ -1466,7 +1474,7 @@
       "category": "capciosas",
       "type": "multiple_choice",
       "difficulty": 1,
-      "text": "Si tienes 3 manzanas y tomas 2, ¿cuántas manzanas tienes?",
+      "text": "Hay 3 manzanas en la mesa y tomas 2. ¿Cuántas manzanas tienes?",
       "choices": [
         {
           "text": "1",
@@ -1485,8 +1493,9 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Si TOMAS 2 manzanas, esas 2 están en tus manos: tienes 2. La trampa está en que el cerebro quiere restar 3 − 2 = 1, pero nadie dijo que regalaras nada.",
-      "funFact": null
+      "explanation": "Tomaste 2, así que tienes 2. El cerebro corre a restar 3 − 2 = 1, pero esa es la que quedó en la mesa.",
+      "funFact": null,
+      "key": "capciosas-f81dee991a5cdb10"
     },
     {
       "category": "capciosas",
@@ -1539,32 +1548,6 @@
       ],
       "explanation": "Sin encender primero el fósforo, no puedes encender nada más. La pregunta te hace elegir entre las opciones 'grandes' y olvidar el paso previo indispensable.",
       "funFact": null
-    },
-    {
-      "category": "capciosas",
-      "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Qué animal pone huevos: el gallo o la gallina?",
-      "choices": [
-        {
-          "text": "El gallo",
-          "isCorrect": false
-        },
-        {
-          "text": "Ambos",
-          "isCorrect": false
-        },
-        {
-          "text": "Ninguno",
-          "isCorrect": false
-        },
-        {
-          "text": "La gallina",
-          "isCorrect": true
-        }
-      ],
-      "explanation": "Solo las hembras ponen huevos: la gallina. El gallo es el macho y no pone huevos jamás. Parece obvio, pero cuando respondemos rápido, a veces lo obvio se escapa.",
-      "funFact": "Una gallina puede poner alrededor de 300 huevos al año."
     },
     {
       "category": "capciosas",
@@ -1637,7 +1620,7 @@
           "isCorrect": false
         },
         {
-          "text": "No hay humo: es un tren eléctrico",
+          "text": "A ninguna parte",
           "isCorrect": true
         }
       ],
@@ -1659,7 +1642,7 @@
           "isCorrect": false
         },
         {
-          "text": "Ninguno: fue Noé, no Moisés",
+          "text": "Ninguno",
           "isCorrect": true
         },
         {
@@ -1681,7 +1664,7 @@
           "isCorrect": false
         },
         {
-          "text": "Los chalecos no tienen mangas",
+          "text": "De ningún color",
           "isCorrect": true
         },
         {
@@ -1700,53 +1683,55 @@
       "category": "capciosas",
       "type": "multiple_choice",
       "difficulty": 2,
-      "text": "Antes de acostarte a dormir, ¿qué es lo primero que harás mañana al despertar?",
+      "text": "Estás dormido y tocan la puerta: es tu mamá con el desayuno. Trae pan, queso, un jugo y una caja de leche. ¿Qué abres primero?",
       "choices": [
         {
-          "text": "Desayunar",
+          "text": "La puerta",
           "isCorrect": false
         },
         {
-          "text": "Abrir los ojos",
+          "text": "La caja de leche",
+          "isCorrect": false
+        },
+        {
+          "text": "Los ojos",
           "isCorrect": true
         },
         {
-          "text": "Apagar la alarma",
-          "isCorrect": false
-        },
-        {
-          "text": "Levantarte",
+          "text": "El jugo",
           "isCorrect": false
         }
       ],
-      "explanation": "Antes de cualquier otra cosa, al despertar abres los ojos. Las otras acciones vienen después. Las capciosas suelen esconder el paso más básico y automático de todos.",
-      "funFact": null
+      "explanation": "Estabas dormido: antes que la puerta, abres los ojos. La comida está ahí solo para distraerte.",
+      "funFact": null,
+      "key": "capciosas-69d2123dbad9fda0"
     },
     {
       "category": "capciosas",
       "type": "multiple_choice",
       "difficulty": 2,
-      "text": "Conduces un autobús: suben 7 personas, bajan 3, luego suben 5 y bajan 2. ¿De qué color son los ojos del conductor?",
+      "text": "Vas manejando un autobús: suben 7 personas, bajan 3, luego suben 5 y bajan 2. ¿Cuántos años tiene el chofer?",
       "choices": [
         {
-          "text": "Del color de tus propios ojos",
+          "text": "La suma de los pasajeros",
+          "isCorrect": false
+        },
+        {
+          "text": "Los mismos que tú",
           "isCorrect": true
         },
         {
-          "text": "Marrones",
+          "text": "Más que los pasajeros",
           "isCorrect": false
         },
         {
-          "text": "No se puede saber",
-          "isCorrect": false
-        },
-        {
-          "text": "Azules",
+          "text": "Siete",
           "isCorrect": false
         }
       ],
-      "explanation": "La primera palabra lo dice todo: 'Conduces'. ¡El conductor eres tú! Los números de pasajeros son puro distractor para que olvides el comienzo del enunciado.",
-      "funFact": null
+      "explanation": "El chofer eres tú: lo dice el principio, 'Vas manejando'. Los pasajeros están ahí para que se te olvide.",
+      "funFact": null,
+      "key": "capciosas-e7a90243e519d018"
     },
     {
       "category": "capciosas",
@@ -1785,7 +1770,7 @@
           "isCorrect": false
         },
         {
-          "text": "Nada: un hoyo está vacío",
+          "text": "Nada",
           "isCorrect": true
         },
         {
@@ -1793,7 +1778,7 @@
           "isCorrect": false
         },
         {
-          "text": "Depende del terreno",
+          "text": "Medio metro cúbico",
           "isCorrect": false
         }
       ],
@@ -1899,11 +1884,11 @@
           "isCorrect": false
         },
         {
-          "text": "El río Sena",
+          "text": "El Arco de Triunfo",
           "isCorrect": false
         },
         {
-          "text": "El Louvre",
+          "text": "El estadio del PSG",
           "isCorrect": false
         },
         {
@@ -1921,11 +1906,11 @@
       "text": "Dos personas nacieron de la misma madre, el mismo día, el mismo año y a la misma hora, pero NO son mellizas ni gemelas. ¿Cómo se explica?",
       "choices": [
         {
-          "text": "Es imposible",
+          "text": "Una fue adoptada",
           "isCorrect": false
         },
         {
-          "text": "Son trillizas: nacieron tres, no dos",
+          "text": "Son trillizas",
           "isCorrect": true
         },
         {
@@ -1933,7 +1918,7 @@
           "isCorrect": false
         },
         {
-          "text": "Una fue adoptada",
+          "text": "Son la misma persona",
           "isCorrect": false
         }
       ],
@@ -1965,23 +1950,23 @@
       "text": "¿Qué palabra del español está escrita incorrectamente en todos los diccionarios?",
       "choices": [
         {
-          "text": "Ninguna, los diccionarios no tienen errores",
-          "isCorrect": false
-        },
-        {
           "text": "Ortografía",
           "isCorrect": false
         },
         {
-          "text": "La palabra 'incorrectamente'",
+          "text": "Electrodoméstico",
+          "isCorrect": false
+        },
+        {
+          "text": "Incorrectamente",
           "isCorrect": true
         },
         {
-          "text": "Diccionario",
+          "text": "Murciélago",
           "isCorrect": false
         }
       ],
-      "explanation": "La palabra 'incorrectamente' aparece escrita en los diccionarios… y ella misma 'está escrita incorrectamente' según el juego de palabras del enunciado. Es una trampa autorreferente.",
+      "explanation": "Búscala en cualquier diccionario: la palabra 'incorrectamente' está escrita así, 'incorrectamente'. En todos.",
       "funFact": null
     },
     {
@@ -2031,7 +2016,7 @@
     {
       "category": "capciosas",
       "type": "multiple_choice",
-      "difficulty": 5,
+      "difficulty": 4,
       "text": "¿Cuántas veces se escribe el dígito 9 en los números del 1 al 100?",
       "choices": [
         {
@@ -2057,15 +2042,15 @@
     {
       "category": "capciosas",
       "type": "multiple_choice",
-      "difficulty": 5,
-      "text": "Un hombre cae desde una escalera de 20 metros y no sufre ni un rasguño. ¿Cómo es posible?",
+      "difficulty": 2,
+      "text": "Un hombre se cae de una escalera de 20 metros, da contra el cemento y no sufre ni un rasguño. ¿Cómo es posible?",
       "choices": [
         {
-          "text": "Cayó sobre un colchón",
+          "text": "Cayó de pie, como los gatos",
           "isCorrect": false
         },
         {
-          "text": "Es un superhéroe",
+          "text": "Llevaba puesto un casco",
           "isCorrect": false
         },
         {
@@ -2073,64 +2058,66 @@
           "isCorrect": true
         },
         {
-          "text": "La escalera estaba acostada",
+          "text": "Es un superhéroe",
           "isCorrect": false
         }
       ],
       "explanation": "El enunciado dice que la ESCALERA mide 20 metros, no que él cayera desde 20 metros de altura. Estaba parado en el primer escalón. Atribuimos la medida a la caída sin que nadie lo afirme.",
-      "funFact": null
+      "funFact": null,
+      "key": "capciosas-aaa558657a77455f"
     },
     {
       "category": "capciosas",
       "type": "multiple_choice",
-      "difficulty": 5,
-      "text": "Tengo dos monedas que suman 30 centavos y una de ellas NO es de 10 centavos. ¿Qué monedas son?",
+      "difficulty": 3,
+      "text": "Tengo dos monedas que suman 30 pesos y una de ellas NO es de 5. ¿Qué monedas son?",
       "choices": [
         {
-          "text": "Dos de 15 centavos",
+          "text": "Dos de 15",
           "isCorrect": false
         },
         {
-          "text": "Es imposible",
-          "isCorrect": false
-        },
-        {
-          "text": "Tres de 10 centavos",
-          "isCorrect": false
-        },
-        {
-          "text": "Una de 20 y una de 10: la de 20 es la que no es de 10",
+          "text": "Una de 25 y una de 5",
           "isCorrect": true
+        },
+        {
+          "text": "Una de 29 y una de 1",
+          "isCorrect": false
+        },
+        {
+          "text": "Una de 28 y una de 2",
+          "isCorrect": false
         }
       ],
-      "explanation": "El enunciado dice que UNA de ellas no es de 10 centavos… ¡pero la otra sí puede serlo! Una moneda de 20 y una de 10 suman 30 y cumplen la condición al pie de la letra.",
-      "funFact": "Este acertijo enseña a distinguir entre 'una no es' y 'ninguna es', una diferencia clave en lógica."
+      "explanation": "Una no es de 5: la de 25. ¡Pero la otra sí! El acertijo dice 'una de ellas', no 'ninguna'.",
+      "funFact": "Este acertijo enseña a distinguir entre 'una no es' y 'ninguna es', una diferencia clave en lógica.",
+      "key": "capciosas-cde0ed283e74903d"
     },
     {
       "category": "curiosidades",
       "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Qué es el Sol?",
+      "difficulty": 3,
+      "text": "Visto desde el espacio, ¿de qué color es el Sol?",
       "choices": [
         {
-          "text": "Un planeta",
+          "text": "Amarillo",
           "isCorrect": false
         },
         {
-          "text": "Una estrella",
+          "text": "Anaranjado",
+          "isCorrect": false
+        },
+        {
+          "text": "Rojo",
+          "isCorrect": false
+        },
+        {
+          "text": "Blanco",
           "isCorrect": true
-        },
-        {
-          "text": "Un satélite",
-          "isCorrect": false
-        },
-        {
-          "text": "Un cometa",
-          "isCorrect": false
         }
       ],
-      "explanation": "El Sol es una estrella: una enorme bola de gas que produce su propia luz y calor mediante fusión nuclear. Los planetas, en cambio, solo reflejan la luz que reciben.",
-      "funFact": "Dentro del Sol cabrían aproximadamente 1.300.000 planetas Tierra."
+      "explanation": "Su luz mezcla todos los colores, y juntos se ven blancos. El amarillo se lo pone nuestra atmósfera.",
+      "funFact": null
     },
     {
       "category": "curiosidades",
@@ -2155,86 +2142,78 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Júpiter es tan grande que dentro de él cabrían más de 1.300 Tierras. Es un gigante gaseoso, compuesto principalmente de hidrógeno y helio, como una estrella que no llegó a encenderse.",
-      "funFact": "La Gran Mancha Roja de Júpiter es una tormenta más grande que la Tierra que lleva siglos activa."
+      "explanation": "Dentro de Júpiter cabrían más de 1300 Tierras. Es un gigante gaseoso, casi todo hidrógeno y helio: no tiene suelo donde pararse.",
+      "funFact": "La Gran Mancha Roja de Júpiter es una tormenta más ancha que la Tierra que lleva por lo menos 190 años dando vueltas."
     },
     {
       "category": "curiosidades",
-      "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Cuál es el océano más grande del mundo?",
+      "type": "true_false",
+      "difficulty": 4,
+      "text": "Australia es más ancha que la Luna.",
       "choices": [
         {
-          "text": "El Atlántico",
-          "isCorrect": false
-        },
-        {
-          "text": "El Índico",
-          "isCorrect": false
-        },
-        {
-          "text": "El Ártico",
-          "isCorrect": false
-        },
-        {
-          "text": "El Pacífico",
+          "text": "Verdadero",
           "isCorrect": true
+        },
+        {
+          "text": "Falso",
+          "isCorrect": false
         }
       ],
-      "explanation": "El Pacífico cubre más de 165 millones de km²: es más grande que todos los continentes juntos. Su nombre se lo puso el explorador Magallanes porque lo encontró tranquilo ('pacífico') al cruzarlo.",
-      "funFact": "El punto más profundo del planeta, la fosa de las Marianas, está en el Pacífico y baja casi 11 kilómetros."
+      "explanation": "De costa a costa, Australia mide casi 4000 km; el diámetro de la Luna es de 3476. Eso sí: en superficie, la Luna gana de lejos.",
+      "funFact": null
     },
     {
       "category": "curiosidades",
       "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Cuál es el país más grande del mundo por superficie?",
+      "difficulty": 5,
+      "text": "¿Qué país tiene más husos horarios en todo el mundo?",
       "choices": [
         {
           "text": "Rusia",
-          "isCorrect": true
+          "isCorrect": false
+        },
+        {
+          "text": "Estados Unidos",
+          "isCorrect": false
         },
         {
           "text": "China",
           "isCorrect": false
         },
         {
-          "text": "Canadá",
-          "isCorrect": false
-        },
-        {
-          "text": "Estados Unidos",
-          "isCorrect": false
+          "text": "Francia",
+          "isCorrect": true
         }
       ],
-      "explanation": "Rusia mide unos 17 millones de km², casi el doble que Canadá, el segundo. Es tan extensa que abarca 11 husos horarios: cuando en un extremo amanece, en el otro ya es de noche.",
-      "funFact": "Rusia ocupa territorio en dos continentes: Europa y Asia."
+      "explanation": "Francia tiene 12, gracias a sus territorios de ultramar, como Martinica, Guayana y Tahití. Rusia tiene 11, y China, una sola hora para todo el país.",
+      "funFact": null
     },
     {
       "category": "curiosidades",
       "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "¿Cuál es el animal terrestre más rápido del mundo?",
+      "difficulty": 3,
+      "text": "¿Cuál es el animal más rápido del planeta?",
       "choices": [
         {
-          "text": "El león",
+          "text": "El guepardo",
           "isCorrect": false
         },
         {
-          "text": "El guepardo",
+          "text": "El pez vela",
+          "isCorrect": false
+        },
+        {
+          "text": "El halcón peregrino",
           "isCorrect": true
         },
         {
           "text": "El caballo",
           "isCorrect": false
-        },
-        {
-          "text": "La liebre",
-          "isCorrect": false
         }
       ],
-      "explanation": "El guepardo alcanza más de 100 km/h en carreras cortas: acelera como un auto deportivo. Su cuerpo aerodinámico, columna flexible y cola timón lo hacen un velocista perfecto.",
-      "funFact": "Solo puede mantener esa velocidad unos segundos: si la presa aguanta, el guepardo se rinde agotado."
+      "explanation": "En picada llega a unos 320 km/h, el triple que el guepardo. El guepardo solo es el rey en tierra.",
+      "funFact": null
     },
     {
       "category": "curiosidades",
@@ -2285,7 +2264,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "La luz viaja a 300.000 km por segundo, y aun así tarda unos 8 minutos y 20 segundos en recorrer los 150 millones de km que nos separan del Sol. Siempre vemos el Sol como era 8 minutos atrás.",
+      "explanation": "La luz viaja a 300 000 km por segundo, y aun así tarda unos 8 minutos y 20 segundos en llegar desde el Sol. Siempre lo vemos como era hace 8 minutos.",
       "funFact": "Cuando miras estrellas lejanas, ves luz que salió hace cientos o miles de años: mirar el cielo es mirar el pasado."
     },
     {
@@ -2362,32 +2341,6 @@
       "category": "curiosidades",
       "type": "multiple_choice",
       "difficulty": 2,
-      "text": "¿Cuántos huesos tiene el cuerpo de un adulto humano?",
-      "choices": [
-        {
-          "text": "106",
-          "isCorrect": false
-        },
-        {
-          "text": "306",
-          "isCorrect": false
-        },
-        {
-          "text": "206",
-          "isCorrect": true
-        },
-        {
-          "text": "150",
-          "isCorrect": false
-        }
-      ],
-      "explanation": "Un adulto tiene 206 huesos. Más de la mitad están en las manos y los pies: cada mano tiene 27 y cada pie 26. El esqueleto es una obra de ingeniería liviana y resistente.",
-      "funFact": "El fémur, el hueso del muslo, es proporcionalmente más resistente que el hormigón."
-    },
-    {
-      "category": "curiosidades",
-      "type": "multiple_choice",
-      "difficulty": 2,
       "text": "¿Por qué los flamencos son de color rosado?",
       "choices": [
         {
@@ -2403,7 +2356,7 @@
           "isCorrect": false
         },
         {
-          "text": "Para atraer pareja cambian de color a voluntad",
+          "text": "Cambian de color para atraer pareja",
           "isCorrect": false
         }
       ],
@@ -2509,19 +2462,19 @@
     {
       "category": "curiosidades",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 2,
       "text": "¿Qué porcentaje de la superficie de la Tierra está cubierto por agua, aproximadamente?",
       "choices": [
         {
-          "text": "50%",
+          "text": "51%",
           "isCorrect": false
         },
         {
-          "text": "60%",
+          "text": "61%",
           "isCorrect": false
         },
         {
-          "text": "90%",
+          "text": "91%",
           "isCorrect": false
         },
         {
@@ -2534,29 +2487,22 @@
     },
     {
       "category": "curiosidades",
-      "type": "multiple_choice",
-      "difficulty": 3,
-      "text": "¿Con cuántos huesos nace aproximadamente un bebé humano?",
+      "type": "true_false",
+      "difficulty": 2,
+      "text": "Un adulto tiene más huesos que un bebé recién nacido.",
       "choices": [
         {
-          "text": "206, igual que un adulto",
+          "text": "Verdadero",
           "isCorrect": false
         },
         {
-          "text": "Alrededor de 300",
+          "text": "Falso",
           "isCorrect": true
-        },
-        {
-          "text": "Alrededor de 100",
-          "isCorrect": false
-        },
-        {
-          "text": "Alrededor de 500",
-          "isCorrect": false
         }
       ],
-      "explanation": "Los bebés nacen con unos 300 huesos, muchos de ellos blandos y separados para facilitar el parto y el crecimiento. Con los años, varios se fusionan hasta quedar los 206 del adulto.",
-      "funFact": "El cráneo del bebé tiene zonas blandas llamadas fontanelas que se cierran durante los primeros dos años de vida."
+      "explanation": "El bebé nace con unos 300. Al crecer, muchos se van pegando entre sí y quedan los 206 del adulto.",
+      "funFact": "El cráneo del bebé tiene zonas blandas llamadas fontanelas que se cierran durante los primeros dos años de vida.",
+      "key": "curiosidades-e6dd644091af4ed4"
     },
     {
       "category": "curiosidades",
@@ -2608,16 +2554,16 @@
         }
       ],
       "explanation": "Un desierto se define por la falta de precipitaciones, no por el calor ni la arena. La Antártida casi no recibe lluvia ni nieve nueva, y con 14 millones de km² supera ampliamente al Sahara.",
-      "funFact": "Hay valles secos en la Antártida donde no llueve ni nieva desde hace aproximadamente 2 millones de años."
+      "funFact": "En los Valles Secos de la Antártida cae tan poca nieve (entre 3 y 50 milímetros de agua al año) que el suelo está casi siempre pelado: es de los lugares más secos del planeta."
     },
     {
       "category": "curiosidades",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "¿Qué animal tiene huellas dactilares casi indistinguibles de las humanas?",
+      "text": "¿Qué animal, que ni siquiera es primate, tiene huellas dactilares casi iguales a las tuyas?",
       "choices": [
         {
-          "text": "El chimpancé",
+          "text": "El mapache",
           "isCorrect": false
         },
         {
@@ -2625,16 +2571,17 @@
           "isCorrect": true
         },
         {
-          "text": "El gorila",
+          "text": "El oso panda",
           "isCorrect": false
         },
         {
-          "text": "El mapache",
+          "text": "El canguro",
           "isCorrect": false
         }
       ],
-      "explanation": "Las huellas dactilares del koala son tan parecidas a las humanas que podrían confundir un análisis forense. Lo curioso es que evolucionaron por separado: un caso de evolución convergente.",
-      "funFact": "Se cree que las huellas les ayudan a evaluar por tacto las hojas de eucalipto que comen."
+      "explanation": "Las huellas del koala se parecen tanto a las nuestras que cuesta distinguirlas. Las de los chimpancés también, pero ellos son parientes; el koala llegó a lo mismo por su cuenta.",
+      "funFact": "Se cree que las huellas les ayudan a evaluar por tacto las hojas de eucalipto que comen.",
+      "key": "curiosidades-85f27ad531a4d35a"
     },
     {
       "category": "curiosidades",
@@ -2652,7 +2599,7 @@
         }
       ],
       "explanation": "Los tiburones aparecieron hace unos 450 millones de años, mientras que los primeros árboles verdaderos surgieron hace unos 385 millones. Los tiburones les llevan unos 65 millones de años de ventaja.",
-      "funFact": "Los tiburones también son más antiguos que los anillos de Saturno y sobrevivieron a las cinco grandes extinciones masivas."
+      "funFact": "Los tiburones ya estaban aquí antes que los dinosaurios y siguieron después: han pasado por al menos cuatro de las cinco grandes extinciones."
     },
     {
       "category": "curiosidades",
@@ -2677,34 +2624,35 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Un rayo calienta el aire a unos 30.000 °C, unas cinco veces la temperatura de la superficie del Sol (5.500 °C). Eso sí: el interior del Sol alcanza 15 millones de grados, fuera de competencia.",
+      "explanation": "Un rayo calienta el aire a unos 30 000 °C, unas cinco veces la superficie del Sol (5500 °C). El centro del Sol, con 15 millones de grados, sí le gana.",
       "funFact": "El trueno es el sonido del aire expandiéndose de forma explosiva por ese calentamiento instantáneo."
     },
     {
       "category": "curiosidades",
       "type": "multiple_choice",
       "difficulty": 4,
-      "text": "Se encontró miel comestible en tumbas del antiguo Egipto. ¿Por qué la miel casi nunca se echa a perder?",
+      "text": "Un frasco de miel bien cerrado puede pasar años en la despensa sin dañarse. ¿Por qué?",
       "choices": [
         {
-          "text": "Porque tiene poca agua, es ácida y contiene compuestos antibacterianos",
+          "text": "Porque las abejas la hierven",
+          "isCorrect": false
+        },
+        {
+          "text": "Porque tiene poca agua y es ácida",
           "isCorrect": true
         },
         {
-          "text": "Porque las abejas la esterilizan con calor",
+          "text": "Porque le echan conservantes",
           "isCorrect": false
         },
         {
-          "text": "Porque contiene conservantes que le agregan los apicultores",
-          "isCorrect": false
-        },
-        {
-          "text": "Es un mito: la miel vence al año",
+          "text": "Porque es pura azúcar refinada",
           "isCorrect": false
         }
       ],
-      "explanation": "La miel tiene muy poca agua, es ácida y contiene peróxido de hidrógeno natural: un ambiente donde las bacterias no pueden vivir. Bien sellada, puede durar miles de años.",
-      "funFact": "Arqueólogos hallaron miel de unos 3.000 años en tumbas egipcias, todavía en buen estado."
+      "explanation": "La miel casi no tiene agua y es ácida, así que a la mayoría de los microbios les cuesta crecer en ella. Pero no es estéril.",
+      "funFact": "Nunca le des miel a un bebé de menos de un año: puede traer esporas de botulismo, que su intestino todavía no sabe frenar.",
+      "key": "curiosidades-cbfd5c23839d7160"
     },
     {
       "category": "curiosidades",
@@ -2735,7 +2683,7 @@
     {
       "category": "curiosidades",
       "type": "true_false",
-      "difficulty": 5,
+      "difficulty": 3,
       "text": "Las hormigas no tienen pulmones.",
       "choices": [
         {
@@ -2765,7 +2713,7 @@
           "isCorrect": false
         },
         {
-          "text": "Más de 1.000 veces",
+          "text": "Más de 1000 veces",
           "isCorrect": true
         },
         {
@@ -2773,7 +2721,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "En pleno vuelo, el corazón de un colibrí puede superar los 1.000 latidos por minuto para alimentar sus alas, que baten unas 50 veces por segundo. Es uno de los metabolismos más acelerados del reino animal.",
+      "explanation": "En pleno vuelo, el corazón de un colibrí puede pasar de 1000 latidos por minuto para mover unas alas que baten unas 50 veces por segundo.",
       "funFact": "Para ahorrar energía por la noche, los colibríes entran en 'torpor': su corazón baja a menos de 100 latidos por minuto."
     },
     {
@@ -2953,60 +2901,61 @@
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 2,
-      "text": "¿Cuántas letras tiene la palabra 'cuatro'?",
+      "difficulty": 4,
+      "text": "¿Cuál es el único número que tiene tantas letras como vale?",
       "choices": [
         {
-          "text": "4",
+          "text": "Cuatro",
           "isCorrect": false
         },
         {
-          "text": "5",
-          "isCorrect": false
-        },
-        {
-          "text": "7",
-          "isCorrect": false
-        },
-        {
-          "text": "6",
+          "text": "Cinco",
           "isCorrect": true
+        },
+        {
+          "text": "Seis",
+          "isCorrect": false
+        },
+        {
+          "text": "Diez",
+          "isCorrect": false
         }
       ],
-      "explanation": "c-u-a-t-r-o: 6 letras. La trampa está en confundir el significado del número (4) con la palabra escrita, que tiene 6 letras. ¡Atención al nivel de la pregunta: habla de letras, no de cantidades!",
-      "funFact": "En español, 'cinco' es el único número cuya cantidad de letras coincide con su valor: tiene 5 letras."
+      "explanation": "C-i-n-c-o: cinco letras. Cuatro tiene 6, seis tiene 4 y diez también 4. Ningún otro número en español lo logra.",
+      "funFact": null
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
       "difficulty": 2,
-      "text": "Si escribes la palabra 'zorra' al revés, ¿qué obtienes?",
+      "text": "Si escribes la palabra 'animal' al revés, ¿qué obtienes?",
       "choices": [
-        {
-          "text": "Otra palabra sin sentido",
-          "isCorrect": false
-        },
-        {
-          "text": "La palabra 'arroz'",
-          "isCorrect": true
-        },
         {
           "text": "La misma palabra",
           "isCorrect": false
         },
         {
-          "text": "La palabra 'rosa'",
+          "text": "'Lámina', sin la tilde",
+          "isCorrect": true
+        },
+        {
+          "text": "La palabra 'alma'",
+          "isCorrect": false
+        },
+        {
+          "text": "Una palabra que no existe",
           "isCorrect": false
         }
       ],
-      "explanation": "z-o-r-r-a leída al revés es a-r-r-o-z. Cuando dos palabras distintas se forman una al invertir la otra, se llaman bifrontes o anacíclicas.",
-      "funFact": "Otros bifrontes en español: 'sal' y 'las', 'sol' y 'los', 'aires' y 'seria'."
+      "explanation": "a-n-i-m-a-l al revés es l-a-m-i-n-a: 'lámina', solo le falta la tilde. Cuando una palabra se vuelve otra al leerla al revés, se llama bifronte.",
+      "funFact": "Otros bifrontes en español: 'sal' y 'las', 'sol' y 'los', 'aires' y 'seria'.",
+      "key": "percepcion-c050d3dff12afb71"
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 2,
-      "text": "¿Qué animal se esconde dentro de la palabra 'zaPATOs'?",
+      "difficulty": 1,
+      "text": "¿Qué animal se esconde dentro de la palabra 'zapatos'?",
       "choices": [
         {
           "text": "Un gato",
@@ -3026,12 +2975,13 @@
         }
       ],
       "explanation": "Dentro de 'zapatos' están seguidas las letras P-A-T-O: za-PATO-s. Encontrar palabras ocultas dentro de otras entrena la percepción visual del lenguaje.",
-      "funFact": "Otro ejemplo: dentro de 'camaleón' se esconde un 'león'."
+      "funFact": "Otro ejemplo: dentro de 'camaleón' se esconde un 'león'.",
+      "key": "percepcion-76c6987e702db9d3"
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 2,
+      "difficulty": 1,
       "text": "Lee con atención: Ana compró 3 manzanas, 2 peras y 1 sandía. ¿Cuántas frutas compró en total?",
       "choices": [
         {
@@ -3052,7 +3002,7 @@
         }
       ],
       "explanation": "3 + 2 + 1 = 6 frutas. El desafío no es la suma, sino retener los tres datos del enunciado sin volver a leerlo. La memoria de trabajo guarda unos pocos elementos a la vez: úsala bien.",
-      "funFact": "La memoria de trabajo del ser humano retiene en promedio 7 elementos, con una variación de 2 más o 2 menos."
+      "funFact": "Durante años se dijo que la memoria de trabajo guarda 7 cosas a la vez; los estudios más recientes dicen que son unas 4."
     },
     {
       "category": "percepcion",
@@ -3075,28 +3025,28 @@
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
-      "text": "¿Cuántas letras tiene la palabra 'murciélago'?",
+      "difficulty": 4,
+      "text": "¿Qué tienen en común 'murciélago', 'eucalipto' y 'abuelito'?",
       "choices": [
         {
-          "text": "9",
+          "text": "Tienen diez letras",
           "isCorrect": false
         },
         {
-          "text": "11",
+          "text": "Vienen del griego antiguo",
           "isCorrect": false
         },
         {
-          "text": "10",
+          "text": "Son esdrújulas",
+          "isCorrect": false
+        },
+        {
+          "text": "Tienen las cinco vocales",
           "isCorrect": true
-        },
-        {
-          "text": "12",
-          "isCorrect": false
         }
       ],
-      "explanation": "m-u-r-c-i-é-l-a-g-o: 10 letras exactas. Contar de dos en dos (mu-rc-ié-la-go: 5 pares) reduce los errores de conteo.",
-      "funFact": "'Murciélago' es famosa por contener las cinco vocales sin repetir ninguna."
+      "explanation": "Cada una usa a, e, i, o, u una sola vez. 'Educación' también. ¿Cuál otra encuentras?",
+      "funFact": null
     },
     {
       "category": "percepcion",
@@ -3127,7 +3077,7 @@
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 2,
       "text": "En la frase 'El perro de Pedro persigue palomas por el parque', ¿cuántas palabras empiezan con P?",
       "choices": [
         {
@@ -3148,12 +3098,12 @@
         }
       ],
       "explanation": "Perro, Pedro, persigue, palomas, por y parque: 6 palabras. Las palabras cortas como 'por' son las que más se escapan al contar rápido.",
-      "funFact": "Las frases donde casi todas las palabras empiezan igual se llaman aliteraciones y son un recurso poético."
+      "funFact": "Una frase donde todas las palabras empiezan con la misma letra se llama tautograma: 'Pedro pintó puertas para Paula'."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 2,
       "text": "¿Cuál de estas palabras NO se puede formar reordenando las letras de 'AMOR'?",
       "choices": [
         {
@@ -3165,7 +3115,7 @@
           "isCorrect": false
         },
         {
-          "text": "ROMANO",
+          "text": "RAMA",
           "isCorrect": true
         },
         {
@@ -3173,13 +3123,13 @@
           "isCorrect": false
         }
       ],
-      "explanation": "ROMA, RAMO y MORA usan exactamente las letras A, M, O y R. 'ROMANO' necesita 6 letras, incluidas dos O y una N que 'AMOR' no tiene. Un anagrama debe usar las mismas letras, ni más ni menos.",
-      "funFact": "'AMOR' es una mina de anagramas: Roma, ramo, mora, armo y omar."
+      "explanation": "ROMA, RAMO y MORA usan las cuatro letras de AMOR. RAMA necesita dos A, y en AMOR solo hay una.",
+      "funFact": "'AMOR' esconde ROMA, RAMO, MORA, ARMO y hasta un nombre: OMAR."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 1,
       "text": "¿Cuál de estas palabras no encaja con las demás: manzana, pera, zanahoria, uva?",
       "choices": [
         {
@@ -3200,33 +3150,33 @@
         }
       ],
       "explanation": "Manzana, pera y uva son frutas; la zanahoria es una hortaliza (una raíz comestible). Encontrar al intruso exige descubrir qué propiedad comparten los demás.",
-      "funFact": "Las zanahorias originales eran moradas o blancas; las naranjas se popularizaron en los Países Bajos en el siglo XVII."
+      "funFact": "Las primeras zanahorias cultivadas, hace unos 1100 años en Asia Central, eran moradas y amarillas. La naranja se impuso en Europa siglos después."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
       "difficulty": 3,
-      "text": "¿Cuál de estas palabras NO es un palíndromo: oro, ojo, oso, ola?",
+      "text": "¿Cuál de estas frases se lee igual al derecho y al revés?",
       "choices": [
         {
-          "text": "Ola",
+          "text": "Anita lava la ropa",
+          "isCorrect": false
+        },
+        {
+          "text": "Anita lava la tina",
           "isCorrect": true
         },
         {
-          "text": "Ojo",
+          "text": "La tina de Anita",
           "isCorrect": false
         },
         {
-          "text": "Oso",
-          "isCorrect": false
-        },
-        {
-          "text": "Oro",
+          "text": "Lava la tina, Anita",
           "isCorrect": false
         }
       ],
-      "explanation": "Oro, ojo y oso se leen igual al derecho y al revés. 'Ola' al revés es 'alo', que no es lo mismo. En palabras de 3 letras basta comparar la primera con la última.",
-      "funFact": "Uno de los palíndromos de frase más conocidos en español es: 'Anita lava la tina'."
+      "explanation": "Léela de atrás para adelante: a-n-i-t-a-l-a-v-a-l-a-t-i-n-a. Se llama palíndromo. Prueba con 'la ruta natural'.",
+      "funFact": null
     },
     {
       "category": "percepcion",
@@ -3317,7 +3267,7 @@
           "isCorrect": false
         },
         {
-          "text": "Celeste",
+          "text": "Amarillo",
           "isCorrect": false
         }
       ],
@@ -3501,34 +3451,34 @@
     {
       "category": "palabras",
       "type": "multiple_choice",
-      "difficulty": 1,
-      "text": "En español, ¿cómo se escribe la onomatopeya del canto del gallo?",
+      "difficulty": 2,
+      "text": "En Japón, ¿qué animal dice 'nyan nyan'?",
       "choices": [
         {
-          "text": "Muu",
+          "text": "El pato",
           "isCorrect": false
         },
         {
-          "text": "Cuac",
+          "text": "La rana",
           "isCorrect": false
         },
         {
-          "text": "Quiquiriquí",
+          "text": "El perro",
+          "isCorrect": false
+        },
+        {
+          "text": "El gato",
           "isCorrect": true
-        },
-        {
-          "text": "Pío pío",
-          "isCorrect": false
         }
       ],
-      "explanation": "En español el gallo hace 'quiquiriquí'. Las onomatopeyas imitan sonidos reales, pero cada idioma las adapta a su manera.",
-      "funFact": "El mismo gallo dice 'cock-a-doodle-doo' en inglés y 'cocorico' en francés: el gallo no cambia, ¡cambian los oídos!"
+      "explanation": "Así maúllan los gatos en japonés. Y nuestro gallo, que canta 'quiquiriquí', en inglés dice 'cock-a-doodle-doo'.",
+      "funFact": null
     },
     {
       "category": "palabras",
       "type": "multiple_choice",
       "difficulty": 1,
-      "text": "¿Cuál de estas formas está escrita correctamente?",
+      "text": "¿Cómo se escribe esta forma del verbo 'haber'?",
       "choices": [
         {
           "text": "Avía",
@@ -3548,7 +3498,8 @@
         }
       ],
       "explanation": "La forma correcta del verbo 'haber' es 'había', con H inicial y B. La H es muda, por eso genera tantas dudas al escribir: no se oye, pero cuenta.",
-      "funFact": "La H del español era una F en latín: 'harina' viene de 'farina'."
+      "funFact": "Muchas H del español fueron una F en latín: 'harina' viene de 'farina' y 'hijo', de 'filius'. La de 'haber' no: en latín ya se escribía con H, 'habere'.",
+      "key": "palabras-a30ec3c325affa89"
     },
     {
       "category": "palabras",
@@ -3792,7 +3743,7 @@
         }
       ],
       "explanation": "El abecedario español tiene 27 letras: las 26 del alfabeto latino básico más la Ñ. Desde 2010, la 'ch' y la 'll' ya no se consideran letras independientes sino dígrafos.",
-      "funFact": "La RAE eliminó la 'ch' y la 'll' como letras del abecedario en su Ortografía de 2010."
+      "funFact": "Antes del acuerdo de 1994, la CH y la LL tenían sección propia en el diccionario: 'chocolate' no estaba en la C."
     },
     {
       "category": "palabras",
@@ -3819,32 +3770,6 @@
       ],
       "explanation": "Los días de la semana terminados en S no cambian en plural: solo cambia el artículo, 'el lunes' → 'los lunes'. Lo mismo pasa con martes, miércoles, jueves y viernes.",
       "funFact": "En cambio, sábado y domingo sí cambian: sábados y domingos."
-    },
-    {
-      "category": "palabras",
-      "type": "multiple_choice",
-      "difficulty": 3,
-      "text": "¿Qué idioma tiene más hablantes nativos en el mundo?",
-      "choices": [
-        {
-          "text": "Inglés",
-          "isCorrect": false
-        },
-        {
-          "text": "Hindi",
-          "isCorrect": false
-        },
-        {
-          "text": "Chino mandarín",
-          "isCorrect": true
-        },
-        {
-          "text": "Español",
-          "isCorrect": false
-        }
-      ],
-      "explanation": "El chino mandarín supera los 900 millones de hablantes nativos. El inglés tiene más hablantes TOTALES (sumando quienes lo aprenden como segunda lengua), pero menos nativos que el mandarín.",
-      "funFact": "La diferencia entre hablantes nativos y totales explica por qué distintas listas de 'idiomas más hablados' no coinciden."
     },
     {
       "category": "palabras",
@@ -3883,7 +3808,7 @@
           "isCorrect": false
         },
         {
-          "text": "El origen y la historia de las palabras",
+          "text": "El origen de las palabras",
           "isCorrect": true
         },
         {
@@ -3973,14 +3898,14 @@
           "isCorrect": true
         }
       ],
-      "explanation": "'Ojalá' viene del árabe hispánico 'law šá lláh': 'si Dios quisiera'. Refleja los casi 800 años de presencia árabe en la península ibérica.",
-      "funFact": "El español tiene unas 4.000 palabras de origen árabe: almohada, aceituna, azúcar, alcalde y muchas que empiezan con 'al-'."
+      "explanation": "'Ojalá' viene de una frase del árabe hispánico que nombra a Alá, es decir, a Dios. Es un recuerdo de los casi 800 años de presencia árabe en la península ibérica.",
+      "funFact": "El español tiene unas 4000 palabras de origen árabe: almohada, aceituna, azúcar, alcalde y muchas que empiezan con 'al-'."
     },
     {
       "category": "palabras",
       "type": "true_false",
       "difficulty": 4,
-      "text": "El español es el segundo idioma del mundo con más hablantes nativos, después del chino mandarín.",
+      "text": "El español tiene más hablantes nativos que el inglés.",
       "choices": [
         {
           "text": "Verdadero",
@@ -3991,8 +3916,9 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Con alrededor de 500 millones de hablantes nativos, el español supera al inglés en lengua materna y solo queda detrás del mandarín. En hablantes totales, el inglés pasa al frente.",
-      "funFact": "El país con más hispanohablantes es México, con más de 120 millones."
+      "explanation": "Unos 484 millones de personas aprendieron español en la cuna; inglés, unos 390 millones. El inglés solo gana cuando se cuenta a quienes lo aprendieron después.",
+      "funFact": "El país con más hispanohablantes es México, con más de 120 millones.",
+      "key": "palabras-b119cebc2fdf83e9"
     },
     {
       "category": "palabras",
@@ -4042,14 +3968,14 @@
       "category": "palabras",
       "type": "multiple_choice",
       "difficulty": 5,
-      "text": "¿Cuál es la palabra más larga aceptada por el diccionario de la Real Academia Española?",
+      "text": "¿Cuál es la palabra más larga con entrada propia en el diccionario de la RAE?",
       "choices": [
         {
           "text": "Otorrinolaringología",
           "isCorrect": false
         },
         {
-          "text": "Anticonstitucionalmente",
+          "text": "Esternocleidomastoideo",
           "isCorrect": false
         },
         {
@@ -4061,8 +3987,9 @@
           "isCorrect": true
         }
       ],
-      "explanation": "'Electroencefalografista' (23 letras) es la palabra más larga recogida en el diccionario de la RAE: la persona especializada en hacer electroencefalogramas. Las otras son largas, pero le quedan cortas o no superan sus 23 letras.",
-      "funFact": "En el habla popular suele citarse 'anticonstitucionalmente', pero tiene 22 letras: una menos."
+      "explanation": "'Electroencefalografista' tiene 23 letras: es quien hace electroencefalogramas. 'Esternocleidomastoideo', el músculo del cuello, se queda en 22.",
+      "funFact": "'Anticonstitucionalmente' también tiene 23 letras, pero no tiene entrada propia en el diccionario.",
+      "key": "palabras-41f471bf22b729f6"
     },
     {
       "category": "palabras",
@@ -4075,7 +4002,7 @@
           "isCorrect": false
         },
         {
-          "text": "La K",
+          "text": "La Ñ",
           "isCorrect": false
         },
         {
@@ -4087,7 +4014,7 @@
           "isCorrect": false
         }
       ],
-      "explanation": "La W es la letra menos frecuente del español: aparece casi solo en préstamos de otros idiomas, como 'web' o 'kiwi'. La K le sigue de cerca por la misma razón.",
+      "explanation": "La W y la K se pelean el último lugar: según el texto que se cuente, gana una u otra. Las dos aparecen casi solo en palabras prestadas, como 'web' o 'kilo'.",
       "funFact": "La W entró oficialmente al abecedario español recién en 1969."
     },
     {

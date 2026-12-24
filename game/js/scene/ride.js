@@ -14,6 +14,8 @@ const LOW_SKY = 110;
 const RIVALS = ['laguna', 'prisa', 'despiste', 'embuste', 'olvido'];
 
 const keyOf = ({ topic, gold }) => (gold ? `gold:${topic}` : topic);
+/** Whether this phone needs fewer pixels: one ride finds out and the next ones already know. */
+let slow = false;
 
 /** Draws an SVG fragment once into a bitmap. */
 export async function raster(inner, x, y, w, h, scale) {
@@ -111,7 +113,7 @@ export class RideScene {
     const box = this.canvas.getBoundingClientRect();
     this.w = Math.max(280, box.width || 390);
     this.h = Math.max(150, box.height || 250);
-    this.pixel = Math.min(this.slow ? 1.25 : 2, window.devicePixelRatio || 1);
+    this.pixel = Math.min(slow ? 1.25 : 2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(this.w * this.pixel);
     this.canvas.height = Math.round(this.h * this.pixel);
     this.rail = this.h - 46;
@@ -138,12 +140,12 @@ export class RideScene {
 
   /** Cheap phones get fewer pixels as soon as half of the frames take longer than 22 ms. */
   measure(ms) {
-    if (this.slow || ms > 400) return;
+    if (slow || ms > 400) return;
     this.frames.push(ms);
     if (this.frames.length < 90) return;
     const median = this.frames.sort((a, b) => a - b)[45];
     this.frames = [];
-    if (median > 22) { this.slow = true; this.resize(); }
+    if (median > 22) { slow = true; this.resize(); }
   }
 
   stop() {

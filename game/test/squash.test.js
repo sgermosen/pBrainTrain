@@ -95,6 +95,14 @@ test('the right button of a mouse presses nothing', () => {
   assert.equal(clicks.length, 0);
 });
 
+test('a link is left to the browser, which has its own menu for a finger that stays', () => {
+  button = under = { ...makeButton(), closest: (selector) => (selector === 'button' ? null : button) };
+  hear('pointerdown');
+  hear('contextmenu');
+  hear('pointerup', { timeStamp: 900 });
+  assert.equal(clicks.length, 0);
+});
+
 test('a button that was switched off under the finger stays quiet', () => {
   hear('pointerdown');
   button.disabled = true;

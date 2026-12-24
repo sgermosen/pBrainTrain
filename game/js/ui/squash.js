@@ -19,7 +19,7 @@ export function squash(root) {
   };
   root.addEventListener('pointerdown', (event) => {
     release();
-    pressed = event.target.closest?.('button:not(:disabled)');
+    pressed = event.target.closest?.('button:not(:disabled), a.btn');
     pressed?.classList.add('down');
     finger = pressed && event.pointerType !== 'mouse' ? { button: pressed, id: event.pointerId, since: event.timeStamp, long: false } : null;
     clicked = false;

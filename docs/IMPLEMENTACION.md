@@ -50,7 +50,7 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 - **User** — una sola fila contiene todo el estado "caliente" del jugador (vidas,
   XP, nivel, monedas, racha, contadores agregados). El perfil completo se
   resuelve con **una lectura por clave primaria**: decisión clave para escalar.
-- **Category / Question / Choice** — contenido del juego (164 preguntas seed en
+- **Category / Question / Choice** — contenido del juego (161 preguntas seed en
   6 categorías, con `explanation` didáctica y `funFact`). Una partida o un
   duelo guardan los ids de sus preguntas y se corrigen por los ids de las opciones,
   así que **un id nunca cambia de significado**: al corregir textos en el panel se
@@ -225,7 +225,7 @@ Presupuesto de recursos: con 1M de usuarios registrados y ~2–5% activos/día
 
 ### 3.6 Contenido seed
 
-`backend/src/BrainTrain.Api/Data/Seed/questions.es.json` (164 preguntas es-LA,
+`backend/src/BrainTrain.Api/Data/Seed/questions.es.json` (161 preguntas es-LA,
 6 categorías, dificultad 1–5, cada una con explicación didáctica) y
 `achievements.es.json` (26 logros bronze→diamond). Se cargan automáticamente al
 primer arranque con base vacía (`Database:SeedOnStartup`).

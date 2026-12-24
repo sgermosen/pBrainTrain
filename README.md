@@ -19,7 +19,7 @@ su explicación; fallar también enseña.
 ```bash
 # Requisito: .NET 10 SDK (https://dot.net)
 
-# 1. API con SQLite + contenido sembrado (164 preguntas, 26 logros)
+# 1. API con SQLite + contenido sembrado (161 preguntas y 8 con imagen, 26 logros)
 cd backend/src/BrainTrain.Api && dotnet run     # http://localhost:5116
 
 # 2. Pruebas

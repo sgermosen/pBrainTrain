@@ -380,7 +380,7 @@ async function playLine(api, run, { wrong = [], doubled = null } = {}) {
 test('a challenge travels in its link: the same five, even with another bank, and both trains at the end', async () => {
   const { api: ana } = game({ seed: 1 });
   const sent = await playLine(ana, await ana.start({ kind: 'daily' }), { wrong: [2], doubled: 1 });
-  assert.match(sent.dare, /^reto=[0-9a-z]+\.11011\.1\.[0-9a-z]{20}$/);
+  assert.match(sent.dare, /^reto-[0-9a-z]+-11011-1-[0-9a-z]{20}$/);
 
   const luis = new Game({ seed: 9, now: () => NOON, questions: ana.bank.filter((q) => !ana.dailyKeys().includes(q.key) || sent.dare.includes(tagOf(q.key))).slice().reverse() });
   const dare = await luis.dare(`#${sent.dare}`);
@@ -441,7 +441,7 @@ test('«Esta me ganó» carries one question, and what is not a link of ours is 
   assert.equal(one.state.lanes[0][0].question.text, missed.text);
   const end = await reply(luis, one, one.state, 0, true);
   assert.deepEqual([end.result.kind, end.result.profile.today.rides, end.result.coins], ['one', 0, 0]);
-  for (const text of ['', '#', '#reto=', '#esta=zzzz', '#reto=fz8.11011.1.aaaaaaaaaaaaaaaaaaaa', '#esta=<img>', `#${missed.dare}x`]) assert.equal(await luis.dare(text), null, text);
+  for (const text of ['', '#', '#reto-', '#esta-zzzz', '#reto-fz8-11011-1-aaaaaaaaaaaaaaaaaaaa', '#esta-<img>', `#${missed.dare}x`]) assert.equal(await luis.dare(text), null, text);
 });
 
 test('Don Embuste begins with what was missed, goes on with what was met, and leaves with what he makes you believe', async () => {

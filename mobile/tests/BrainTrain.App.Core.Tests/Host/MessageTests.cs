@@ -110,7 +110,7 @@ public class HostMessageTests
         Assert.Equal("""{"t":"back"}""", HostMessage.Back);
         Assert.Equal("""{"t":"sleep","on":true}""", HostMessage.Sleep(true));
         Assert.Equal("""{"t":"sleep","on":false}""", HostMessage.Sleep(false));
-        Assert.Equal("""{"t":"link","hash":"#esta=0abc"}""", HostMessage.Link("#esta=0abc"));
+        Assert.Equal("""{"t":"link","hash":"#esta-0abc"}""", HostMessage.Link("#esta-0abc"));
         Assert.Equal("""{"t":"link","hash":"#\"}//"}""", HostMessage.Link("#\"}//"));
     }
 }
