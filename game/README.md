@@ -15,9 +15,9 @@ A whole ride happens on the phone, without signal: the engine is `js/engine/game
 
 ```bash
 node game/dev/serve.mjs                       # http://localhost:5180
-node --test game/test/game.test.js            # one file at a time: passing the folder does not work on Windows
-node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last daily rematch train week tabs   # plays it like a person and saves pictures
-node game/dev/bank.mjs                        # packs content/ into js/engine/content.js
+cd game && npm test                           # every test; one file: node test/game.test.js
+node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week tabs   # plays it like a person and saves pictures
+node game/dev/bank.mjs                        # packs content/ into js/engine/content.js and writes the days that are missing in the calendar
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
@@ -39,9 +39,11 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
 - A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known.
-- Stars are the coal left. Without coal, exactly one piece short and with something missed, there is one last stop, free: a question just missed.
+- Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
+- Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
-- The sidings say why a wagon is a good choice up to station 4 and after two losses. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars. Bots check it (`test/world.test.js`).
+- The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars. Bots check it (`test/world.test.js`).
+- The till and the station against the clock keep a record.
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.
 
@@ -62,11 +64,16 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 
 Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on.
 
-**The day.** Three rides are a good day: a new station or stretch, a rematch of five or more, or the daily express. After the fifth the game itself says that it is enough. With five or more wagons waiting, the main button offers the rematch every other ride.
+**The day.** One ride, won or lost, and the day is done: the week counts days and never what is missing. Three rides make it a great one.
 
-**The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two.
+- **The promise.** Every day leaves one question for tomorrow, without its answer. The next day it comes first, alone, and leads to the next station.
+- **The goodbye.** After the fifth ride (the tenth on the very first day), and then after every two, the game itself says that it is enough. «Hasta mañana» puts the map to sleep until the next ride.
+- **The rematch.** With five or more wagons waiting, the main button offers it once a day, after the first ride. «Ahora no» puts it away until tomorrow.
+- **Coming back.** After three days away nobody hears what was lost. For that day the sidings give advice and every station gives way a little.
 
-**Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5. They buy paint and tools, never the way on.
+**The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
+
+**Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. They buy paint and tools, never the way on.
 
 **What the texts never say:** that the game makes anybody more intelligent, improves memory or helps with a condition; that something will never be forgotten; that it is addictive; that time is running out.
 
@@ -76,8 +83,9 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 
 | Call | Does |
 |---|---|
-| `journey()` | World, stations with stars, the next stretch of the open line (`free`, once the stations are done), profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`) |
-| `start({ kind: 'level', level })`, `start({ kind: 'rematch' })`, `start({ kind: 'daily' })` | Starts a ride or gives back the one left halfway |
+| `journey()` | World, stations with stars, the next stretch of the open line (`free`, once the stations are done), profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`: the promise, the rematch or the next station) |
+| `start({ kind: 'level', level })`, `start({ kind: 'rematch' })`, `start({ kind: 'promise' })`, `start({ kind: 'daily' })` | Starts a ride or gives back the one left halfway |
+| `later()`, `rest()` | «Ahora no» to the rematch; «Hasta mañana» |
 | `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option, the reason, what it did to the memory, the new state and, at the end, the result |
 | `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove two options; forgive one; send the front wagon to the back |
 | `inspect(runId, choice)` | The answer to Don Soleno |
