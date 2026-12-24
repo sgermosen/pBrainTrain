@@ -33,7 +33,7 @@ const host = await new Host().connect();
 const sound = new Sound(settings());
 const { haptics } = host;
 const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 } : { store: host.store });
-const deps = { api, sound, haptics, link: meta('share-link'), share: (text) => host.share(text) };
+const deps = { api, sound, haptics, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
 
 /** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
 host.onBack = () => {

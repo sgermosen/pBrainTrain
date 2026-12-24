@@ -12,7 +12,7 @@ export function squash(root) {
   };
   root.addEventListener('pointerdown', (event) => {
     release();
-    pressed = event.target.closest?.('button:not(:disabled)');
+    pressed = event.target.closest?.('button:not(:disabled), a.btn');
     pressed?.classList.add('down');
   });
   for (const name of ['pointerup', 'pointercancel']) root.addEventListener(name, release);

@@ -21,15 +21,18 @@ const BRAND = 'BrainTrain';
 export const shareText = (result, base) => lines(`${BRAND} · Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
 export const oneText = ({ text, dare, missed }, base) => lines(`${BRAND} · ${missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?'}`, `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
 
-/** A button that shares and tells what became of it. */
-function shareButton(cls, label, text, { sound, share }) {
-  const button = h('button', {
-    class: cls,
+/**
+ * A button that shares and tells what became of it. A page inside another one is not allowed to open the share sheet of
+ * the phone (`framed`): there it is a link that opens WhatsApp with the text written, and the copy is for any other chat.
+ */
+function shareButton(cls, label, text, { sound, share, framed }) {
+  const button = h(framed ? 'a' : 'button', {
+    class: cls, href: framed ? `https://wa.me/?text=${encodeURIComponent(text)}` : null,
     onclick: async () => {
       sound.tap();
       const how = await share(text);
       if (how === 'copied') button.textContent = 'Copiado: pégalo en el chat';
-      if (how === 'failed') button.textContent = 'No se pudo. Copia el texto a mano';
+      if (how === 'failed' && !framed) button.textContent = 'No se pudo. Copia el texto a mano';
       setTimeout(() => { button.textContent = label; }, 3200);
     },
   }, label);
@@ -37,8 +40,7 @@ function shareButton(cls, label, text, { sound, share }) {
 }
 
 export function shareStrip(result, deps, cls = 'btn sun big') {
-  const text = shareText(result, deps.link);
-  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', text, deps));
+  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, shareText(result)), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', shareText(result, deps.link), deps));
 }
 
 export const shareDiary = (text, deps) => shareButton('btn soft', 'Enviar mi prueba', text, deps);
