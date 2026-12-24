@@ -473,7 +473,7 @@ export function playedOn(board) {
  * @returns [what, points, least, most], the cheap ones first: the points are not played until somebody asks
  */
 function promisesOf(board, of) {
-  const { brave = false, lanes } = board, readings = readingsOf(board), reward = brave ? 'arrive' : 'three';
+  const { brave = false, lanes } = board, readings = readingsOf(board), sidings = SIDINGS.slice(0, lanes.length), reward = brave ? 'arrive' : 'three';
   const least = (names) => Math.min(...names.map((name) => of(name).arrive));
   const most = (names, key = 'arrive') => Math.max(...names.map((name) => of(name)[key]));
   const each = (...ends) => ends.flatMap((end) => readings.map((way) => way + end));
@@ -485,22 +485,27 @@ function promisesOf(board, of) {
     ['following, arrivals', () => least(readings), brave ? 65 : 85, brave ? 85 : 100],
     ['a child who follows, arrivals', () => least(each(' child')), brave ? 45 : 75],
     ['following instead of random, arrivals', () => least(readings) - of('random').arrive, 12],
-    ['following instead of a single siding, arrivals', () => least(readings) - most(SIDINGS.slice(0, lanes.length)), 0],
+    ['following instead of a single siding, arrivals', () => least(readings) - most(sidings), 0],
     ['looking behind, arrivals', () => of('behind').arrive, brave ? 60 : 85],
     ['thinking, arrivals', () => of('thinker').arrive, brave ? 65 : 85, brave ? 85 : 100],
     [`thinking instead of following, ${gain}`, () => more(readings), brave ? 10 : 20],
     [`thinking instead of looking behind, ${gain}`, () => more(['behind']), brave ? 5 : 10],
-    [`thinking instead of a habit, ${gain}`, () => more(Object.keys(HABITS)), 0],
+    [`thinking instead of a habit, ${gain}`, () => more([...sidings, ...Object.keys(HABITS)]), 0],
     ...['follower', 'thinker'].map((way) => [`questions of the ${way}`, () => of(way).questions, 5, 9]),
     ...Object.keys(runsOf(board)).filter((name) => name.includes('weak')).map((name) => [`${name}, arrivals`, () => of(name).arrive, 55]),
   ];
 }
 
-const isKept = ([, points, least, most = 100]) => { const value = points(); return value >= least && value <= most; };
-/** The first promise that a board breaks, if any. It plays no more than it needs to know. */
-export const flawOf = (board, of = playedOn(board)) => promisesOf(board, of).find((promise) => !isKept(promise))?.[0];
+/** How far a value is from where it should be. */
+const lack = ([, points, least, most = 100]) => { const value = points(); return Math.max(0, least - value, value - most); };
 /** What a board does not keep, in words: [] for a good one. */
-export const broken = (board, of = playedOn(board)) => promisesOf(board, of).filter((promise) => !isKept(promise)).map(([what, points, least, most = 100]) => `${what}: ${round(points())}, not ${least} to ${most}`);
+export const broken = (board, of = playedOn(board)) => promisesOf(board, of).filter(lack).map(([what, points, least, most = 100]) => `${what}: ${round(points())}, not ${least} to ${most}`);
+/** The same in points, for whoever looks for boards: 0 for a good one. Over `enough` it is Infinity, and the rest is not played. */
+export function debtOf(board, of = playedOn(board), enough = Infinity) {
+  let debt = 0;
+  for (const promise of promisesOf(board, of)) if ((debt += lack(promise)) > enough) return Infinity;
+  return debt;
+}
 
 /* ---------- The table for people ---------- */
 
