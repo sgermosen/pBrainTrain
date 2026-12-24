@@ -201,16 +201,19 @@ test('whoever leaves a run halfway keeps the coins of the steel won in it, once'
 });
 
 test('out of coal and one piece short, the question just learned is the last chance', async () => {
-  const { api } = game();
-  await pass(api, 1);
-  const run = await api.start({ kind: 'level', level: 2 });
-  // 6 coal for 4 pieces: three right and three wrong leave one missing.
-  let { state } = run;
-  for (const right of [true, true, true, false, false, false]) state = (await reply(api, run, state, state.lanes[0].length ? 0 : 1, right)).state;
-  assert.equal(state.status, 'active');
-  assert.ok(state.lastStop.question);
-  const { result } = await reply(api, run, state, -1, true);
-  assert.deepEqual([result.won, result.stars, result.saved], [true, 1, true]);
+  for (const right of [true, false]) {
+    const { api } = game();
+    await pass(api, 1);
+    const run = await api.start({ kind: 'level', level: 2 });
+    // 6 coal for 4 pieces: three right and three wrong leave one missing.
+    let { state } = run;
+    for (const good of [true, true, true, false, false, false]) state = (await reply(api, run, state, state.lanes[0].length ? 0 : 1, good)).state;
+    assert.deepEqual([state.status, state.ahead], ['active', 1]);
+    assert.ok(state.lastStop.question);
+    const { result, state: end } = await reply(api, run, state, -1, right);
+    assert.deepEqual([result.won, result.stars, end.ahead], right ? [true, 1, 1] : [false, 0, 0]);
+    assert.equal(Boolean(result.saved), right);
+  }
 });
 
 test('whoever knew everything and still fell short is told what the order was missing', async () => {
