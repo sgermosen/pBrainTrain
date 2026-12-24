@@ -137,26 +137,63 @@ export function perfectRun(level, limit = 9) {
   return Infinity;
 }
 
-/** The coal that would be left without one more miss, with the wagons in sight and the ones on their way back; null if they are not enough to finish. */
+const ALL = Object.values(TOPICS);
+
+/**
+ * The most coal that could be left without one more miss, with the wagons in sight and the ones on their way back; null
+ * if they are not enough to finish. The screen asks for it after every answer, so it tries every way with a few numbers
+ * instead of playing them out with `take`; the test checks that both say the same.
+ */
 export function coalAtBest(yard, sight = 3) {
-  let layer = [{ ...yard, lanes: yard.lanes.map((lane) => lane.slice(0, sight)) }];
-  while (layer.length) {
+  const kinds = [...new Set(yard.order.map((slot) => slot.kind))];
+  // The pieces that are missing, four bits for each kind.
+  const placesOf = (names) => names.filter((kind) => kinds.includes(kind)).map((kind) => kinds.indexOf(kind) * 4);
+  const fit = (open, places) => { for (const at of places) if ((open >> at) & 15) return open - (1 << at); return open; };
+  const [chest, gold] = [placesOf(['chest']), placesOf(['gold'])];
+  // A siding is a chain, so that taking its front wagon or putting one back copies nothing.
+  let links = 0;
+  const link = (wagon, next) => ({ id: ++links, next, topic: ALL.indexOf(wagon.topic) + 1, times: wagon.double ? 2 : 1, chest: wagon.chest, free: wagon.free, wild: wagon.wild, places: placesOf([wagon.topic, 'any', ...(wagon.wild ? ALL : [])]) });
+  const returning = yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, wagon, made: new Map() }));
+  const frees = [...yard.lanes.flat(), ...yard.away.map((a) => a.wagon)].filter((w) => w.free).length;
+  const tail = chain(yard.train);
+  let layer = [{
+    rows: yard.lanes.map((lane) => lane.slice(0, sight).reduceRight((next, wagon) => link(wagon, next), null)), coal: yard.coal,
+    topic: tail ? ALL.indexOf(yard.train.at(-1).topic) + 1 : 0, tail, open: yard.order.reduce((sum, { kind, full }) => sum + (full ? 0 : 1 << (kinds.indexOf(kind) * 4)), 0),
+  }];
+  let best = null;
+  for (let turn = 1; layer.length; turn++) {
+    const back = returning.filter((a) => a.turns === turn);
     const next = new Map();
-    let best = null;
     for (const from of layer) {
-      for (let lane = 0; lane < from.lanes.length; lane++) {
-        if (!from.lanes[lane].length) continue;
-        const after = take(from, lane, true);
-        if (isComplete(after)) { best = Math.max(best ?? 0, after.coal); continue; }
-        if (after.coal < 1) continue;
+      // A question never leaves more coal than there was, except when the wagon is free.
+      if (best !== null && from.coal + frees <= best) continue;
+      for (let lane = 0; lane < from.rows.length; lane++) {
+        const wagon = from.rows[lane];
+        if (!wagon) continue;
+        let { coal, topic, tail: joined, open } = from;
+        if (!wagon.free) coal -= 1;
+        if (wagon.chest) open = fit(open, chest);
+        for (let i = 0; i < wagon.times; i++) {
+          const as = wagon.wild && joined ? topic : wagon.topic;
+          open = fit(open, wagon.places);
+          joined = as === topic ? joined + 1 : 1;
+          topic = as;
+          if (joined === GOLD) { topic = joined = 0; open = fit(open, gold); coal += 1; }
+        }
+        if (!open) { best = Math.max(best ?? 0, coal); continue; }
+        if (coal < 1) continue;
+        const rows = [...from.rows];
+        rows[lane] = wagon.next;
+        for (const a of back) {
+          if (!a.made.has(rows[a.lane])) a.made.set(rows[a.lane], link(a.wagon, rows[a.lane]));
+          rows[a.lane] = a.made.get(rows[a.lane]);
+        }
         // Ways that leave the same wagons, the same tail and the same order are one: the one with more coal.
-        const tail = after.train.slice(-2).map((w) => (w.gold ? 'gold' : w.topic));
-        const key = [after.lanes.map((l) => l.map((w) => w.id)).join('/'), tail, after.order.map((s) => Number(s.full))].join(';');
-        if (!(next.get(key)?.coal >= after.coal)) next.set(key, after);
+        const key = rows.reduce((sum, row) => sum * 64 + (row?.id ?? 0), open) * 64 + topic * 4 + joined;
+        if (!(next.get(key)?.coal >= coal)) next.set(key, { rows, coal, topic, tail: joined, open });
       }
     }
-    if (best !== null) return best;
     layer = [...next.values()];
   }
-  return null;
+  return best;
 }
