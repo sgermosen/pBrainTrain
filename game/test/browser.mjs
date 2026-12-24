@@ -58,8 +58,9 @@ export async function openBrowser() {
     endpoint,
     /** @param beside another page, to be a second tab that shares its storage */
     async page({ width = 390, height = 844, scale = 2, touch = true, beside = null } = {}) {
-      // A context of its own: nothing is shared with other pages, and none of them is ever in the background.
-      const { browserContextId } = beside ?? await send('Target.createBrowserContext');
+      // A context of its own: nothing is shared with other pages, and none of them is ever in the background. It goes
+      // away with whoever opened it, also when a script is cut: a page left alone goes on drawing the train for nobody.
+      const { browserContextId } = beside ?? await send('Target.createBrowserContext', { disposeOnDetach: true });
       contexts.add(browserContextId);
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
