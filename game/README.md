@@ -18,6 +18,8 @@ node game/dev/serve.mjs                       # http://localhost:5180
 cd game && npm test                           # every test; one file: node test/game.test.js
 node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week tabs   # plays it like a person and saves pictures
 node game/dev/bank.mjs                        # packs content/ into js/engine/content.js and writes the days that are missing in the calendar
+node game/dev/bots.mjs 8 b12                  # what the bots get at station 8 and on board 12 of the open line; without arguments, at every yard of the map
+node game/dev/boards.mjs measure              # after changing a board: writes its numbers down for test/world.test.js
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
@@ -43,12 +45,12 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
-- The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars. Bots check it (`test/world.test.js`).
+- The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.
 
-**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
+**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
 
 **Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch.
 
