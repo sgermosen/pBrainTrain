@@ -320,6 +320,35 @@ public class PushRoutingTests : IClassFixture<ApiFactory>
         Assert.Equal(new[] { alive, apnsToken }.Order(), tokens.Order());
     }
 
+    /// <summary>At 9 p.m. in Santo Domingo it is already tomorrow in UTC.</summary>
+    [Fact]
+    public async Task TheReminder_IsForWhoeverPlayedYesterday_AndNotToday()
+    {
+        using var factory = new ApiFactory();
+        async Task PlayAsync(int day, string token)
+        {
+            factory.Clock.StopAt(new DateTimeOffset(2026, 12, day, 21, 0, 0, TimeSpan.FromHours(-4)));
+            var client = factory.CreateClient();
+            await client.NewGuestAsync();
+            await client.PostJson("/api/v1/me/devices", new DeviceTokenRequest(StorePlatform.GooglePlay, token));
+            await client.PlayAsync(factory);
+        }
+        await PlayAsync(6, "played-yesterday");
+        await PlayAsync(7, "played-today");
+
+        var reached = new TaskCompletionSource();
+        var fcm = new FakeChannel(StorePlatform.GooglePlay, _ => { reached.TrySetResult(); return PushResult.Sent; });
+        using var reminder = new StreakReminderService(factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            new PushService([fcm]), factory.Services.GetRequiredService<GameClock>(),
+            Options.Create(new PushOptions { StreakReminderEnabled = true, StreakReminderHourUtc = 1 }),
+            NullLogger<StreakReminderService>.Instance);
+        await reminder.StartAsync(default);
+        await reached.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        await reminder.StopAsync(default); // waits for the sweep to end
+
+        Assert.Equal(["played-yesterday"], fcm.Sent);
+    }
+
     [Theory]
     [InlineData(StorePlatform.PayPal, "token-cualquiera", "bad_platform")]
     [InlineData(StorePlatform.Test, "token-cualquiera", "bad_platform")]

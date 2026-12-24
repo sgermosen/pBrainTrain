@@ -548,6 +548,25 @@ public class StorePurchaseApiTests : IClassFixture<StoreApiFactory>
         Assert.True(bought.Profile.PremiumUntilUtc > DateTime.UtcNow.AddDays(29));
     }
 
+    [Fact]
+    public async Task AppStore_OneTransactionFromTwoAccountsAtOnce_IsCreditedToOne()
+    {
+        var (one, other) = (_factory.CreateClient(), _factory.CreateClient());
+        await one.NewGuestAsync();
+        await other.NewGuestAsync();
+        var tx = Random.Shared.NextInt64(2_000_000_000_000_000, 2_999_999_999_999_999).ToString();
+        _factory.Apple.Add(tx, "braintrain.coins.pack300");
+
+        _factory.Probe.SaveRace.Arm(2); // for both of them Apple says yes and nobody has redeemed it yet
+        var answers = await Task.WhenAll(new[] { one, other }.Select(client => Task.Run(() => client.PostJson("/api/v1/store/purchase",
+            new PurchaseRequest(StorePlatform.AppStore, "braintrain.coins.pack300", tx, "")))));
+
+        Assert.Single(answers, a => a.StatusCode == HttpStatusCode.OK);
+        var refused = Assert.Single(answers, a => a.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal("duplicate_receipt", (await refused.ReadProblemAsync()).Title);
+        Assert.Equal(300, (await one.MeAsync()).Coins + (await other.MeAsync()).Coins);
+    }
+
     /// <summary>The address of a purchase of Google ends in its token, which is what redeems it.</summary>
     [Fact]
     public void TheCallsToTheStores_AreNotWrittenInTheLog() =>
