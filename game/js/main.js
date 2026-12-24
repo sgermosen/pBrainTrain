@@ -3,6 +3,7 @@ import { Game } from './engine/game.js';
 import { Host } from './host.js';
 import { showArrival } from './ui/arrival.js';
 import { BossScreen } from './ui/boss-screen.js';
+import { diaryText } from './ui/diary.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
@@ -121,7 +122,7 @@ async function openMap(focus) {
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
-        journey: map.journey, steel,
+        journey: map.journey, steel, deps, diary: meta('demo') ? diaryText(await api.diary()) : null,
         onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
         onClassic: host.inside ? () => host.send('open', { what: 'classic' }) : null,
         onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,

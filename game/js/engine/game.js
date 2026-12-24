@@ -29,11 +29,14 @@ const MANY = 5;
 /** Days that are kept one by one, and results of the express that a link can be compared with. The rest are only counted. */
 const DAYS_KEPT = 30;
 const LINES_KEPT = 14;
+/** Rides in the diary, and the longest that one can say it took: whoever leaves one open for lunch was not playing. */
+const TRIPS_KEPT = 150;
+const TRIP_SECONDS = 600;
 /** What is left halfway, as the player would call it. */
 const PLACES = { daily: 'el Expreso del día', rematch: 'la revancha', duel: 'el reto', one: 'la pregunta que te mandaron', promise: 'la pregunta que te prometí' };
 const FRESH = {
   coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
-  days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], offset: 0, saves: 0,
+  days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
 };
 
 export class GameError extends Error {
@@ -152,6 +155,7 @@ export class Game {
   /** «Ahora no»: the rematch is not offered again until tomorrow. */
   async later() {
     this.today().asked = true;
+    this.note({ kind: 'later' });
     return this.journey();
   }
 
@@ -172,6 +176,18 @@ export class Game {
       number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, record: this.player.best[type] ?? 0,
       tools: type === 'yard' ? this.unlocked() : [], news: news ? { tool: news[0], gift: news[1].gift } : null,
     };
+  }
+
+  /** One line for each ride that ends. It never leaves the phone unless the player sends it (js/ui/diary.js). */
+  note({ kind, number = 0, at }, { won = false, stars = 0, right = 0, wrong = 0 } = {}) {
+    const seconds = at ? Math.min(TRIP_SECONDS, Math.round((this.clock() - at) / 1000)) : 0;
+    this.player.trips = [...this.player.trips, { day: this.day(), kind, number, won, stars, right, wrong, seconds }].slice(-TRIPS_KEPT);
+  }
+
+  /** What a test of the game with people wants to know. */
+  async diary() {
+    const { trips, offset } = this.player;
+    return this.net({ trips, current: this.current(), stations: STATIONS.length, profile: this.profile(), skipped: Math.round(offset / DAY_MS) });
   }
 
   /** What the player has earned for good, newest first. */
@@ -215,7 +231,7 @@ export class Game {
     }[kind]();
     this.today().resting = false;
     this.player.rides += 1;
-    this.player.runs[kind] = Object.assign(run, { id: `${this.player.rides}-${Math.floor(this.random() * 1e9).toString(36)}`, kind, day: this.day(), status: 'active' });
+    this.player.runs[kind] = Object.assign(run, { id: `${this.player.rides}-${Math.floor(this.random() * 1e9).toString(36)}`, kind, day: this.day(), at: this.clock(), status: 'active' });
     return this.net(this.open(run));
   }
 
@@ -748,6 +764,7 @@ export class Game {
       dayMet: ride && today.rides === 1, greatDay: ride && today.rides === GREAT_DAY, closing: ride && over >= 0 && over % 2 === 0, teaser: this.teaser(),
       next: won && run.kind === 'level' ? run.number + 1 : null, newcomer: this.current() === 1, profile: this.profile(),
     };
+    this.note(run, run.result);
     return run.result;
   }
 

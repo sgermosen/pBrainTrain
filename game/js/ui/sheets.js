@@ -9,7 +9,7 @@ import { orderOf } from '../core/yard.js';
 import { dayStrip, teaserCard, weekText } from './day.js';
 import { h, number, openSheet } from './dom.js';
 import { RIVALS } from './rivals.js';
-import { dayName, shareStrip, versusTable } from './share.js';
+import { dayName, shareDiary, shareStrip, versusTable } from './share.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const stars = (n) => h('div', { class: 'ticket-stars', role: 'img', 'aria-label': `${n} de 3 estrellas`, svg: [0, 1, 2].map((i) => svg(i < n ? star() : star('#EFE4D2', '#D8C6A8'), { x: -16, y: -16, w: 32, h: 32 })).join('') });
@@ -153,8 +153,8 @@ export function closingSheet(root, { profile, teaser, onDone, onStay }) {
     [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
 }
 
-/** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. */
-export function trainSheet(root, { journey, steel, onPaint, onClassic, onSkip }) {
+/** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. @param diary only while the game is being tried out */
+export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClassic, onSkip }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
   let { profile } = journey;
   const art = h('div', { class: 'train-art' });
@@ -173,14 +173,15 @@ export function trainSheet(root, { journey, steel, onPaint, onClassic, onSkip })
   draw();
   const fact = (value, label) => h('li', {}, h('b', {}, number(value)), h('span', {}, label));
   const keepers = Object.entries(profile.rivals).filter(([, n]) => n > 0);
-  const roll = (title) => h('div', { class: 'sheet-roll' }, art, title,
+  const roll = (title, done) => h('div', { class: 'sheet-roll' }, art, title,
     h('ul', { class: 'facts' }, fact(total, `de ${journey.levels.length * 3} estrellas`), fact(profile.gold, 'de oro'), fact(profile.steel, 'de acero')),
     paints,
     keepers.length ? [h('h3', {}, 'Vagones que te deben'), h('ul', { class: 'keepers' }, keepers.map(([key, n]) => h('li', {}, h('span', { svg: svg(rival(key), RIVAL_BOX) }), h('span', {}, h('b', {}, `${RIVALS[key].name} · ${plural(n, 'vagón', 'vagones')}`), h('small', {}, RIVALS[key].does)))))] : null,
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo otra vez y vuelve a brillar.' : f.text)))))
-      : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'));
-  return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
-    onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null, onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null)]);
+      : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
+    onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null);
+  return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
+    diary ? shareDiary(diary, deps) : null, onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null)]);
 }
 

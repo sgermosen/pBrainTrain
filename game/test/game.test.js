@@ -781,6 +781,18 @@ test('the days of travel never stop counting, and what is kept of them does not 
   assert.ok(JSON.stringify(api.player).length < size * 1.02, 'fifty days more take no more room');
 });
 
+test('the diary keeps a line for each ride that ends, and for each rematch put away', async () => {
+  const { api, clock } = game();
+  const run = await api.start({ kind: 'level', level: 1 });
+  clock.at += 95000;
+  await playYard(api, run, (state) => ({ lane: useful(state), right: true }));
+  await api.later();
+  await api.start({ kind: 'level', level: 2 });
+  const { trips, current, stations } = await api.diary();
+  assert.deepEqual([current, stations], [2, 12]);
+  assert.deepEqual(trips.map(({ kind, number, won, stars, seconds }) => [kind, number, won, stars, seconds]), [['level', 1, true, 3, 95], ['later', 0, false, 0, 0]], 'a ride left halfway is not in it');
+});
+
 test('coins buy tools and paint, never the way on', async () => {
   const { api } = game();
   assert.deepEqual(Object.keys((await api.journey()).shop), ['whistle', 'brake', 'shunt', 'paints']);

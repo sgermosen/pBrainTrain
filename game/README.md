@@ -21,6 +21,7 @@ node game/dev/bank.mjs                        # packs content/ into js/engine/co
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
+With `<meta name="demo">` in `index.html` the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`) and move to the next day. A version for the stores must not have that line.
 The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
 
 ## Folders
@@ -92,6 +93,7 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `judge(runId, step, choice)` | True or false to Don Embuste |
 | `finish(runId, { right, wrong })` | Ends a station against the clock or a landslide |
 | `abandon(runId)`, `buy({ item, paint })`, `train()` | Get off; the shop; what has been earned for good |
+| `diary()` | The rides of each day, for «Enviar mi prueba» |
 
 Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothing_due`, `not_found`, `step_mismatch`, `not_allowed`, `no_tool`, `no_coins`. `test/game.test.js` fixes how all this behaves.
 

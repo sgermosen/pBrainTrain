@@ -41,6 +41,7 @@ export function shareStrip(result, deps, cls = 'btn sun big') {
   return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', text, deps));
 }
 
+export const shareDiary = (text, deps) => shareButton('btn soft', 'Enviar mi prueba', text, deps);
 export const shareOne = (fact, deps) => shareButton('btn soft', fact.missed ? 'Esta me ganó: pásala' : 'Pasársela a mi gente', oneText(fact, deps.link), deps);
 
 /** Both trains, one above the other: who knew what. */
