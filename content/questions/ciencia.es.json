@@ -1390,16 +1390,16 @@
   {
     "key": "ciencia-cosquillas-cerebro",
     "difficulty": 1,
-    "text": "¿Por qué no puedes hacerte cosquillas a ti mismo?",
+    "text": "¿Por qué tus propias cosquillas no te hacen reír?",
     "options": [
-      "Tu cerebro ya lo espera",
+      "Tu cerebro ya las espera",
       "Tu piel se acostumbra",
       "Te falta velocidad",
       "Tus manos están tibias"
     ],
     "why": "Adivina cada movimiento antes de que llegue y le quita la gracia. Un aguafiestas.",
     "back": {
-      "text": "¿Quién te arruina las cosquillas cuando te las haces tú mismo?",
+      "text": "¿Quién te arruina tus propias cosquillas?",
       "options": [
         "Tu cerebro",
         "Tu piel",
@@ -1409,8 +1409,8 @@
     },
     "trap": null,
     "claim": {
-      "truth": "Tu cerebro te arruina las cosquillas que te haces tú mismo.",
-      "lie": "Tu piel te arruina las cosquillas que te haces tú mismo."
+      "truth": "Tu cerebro te arruina tus propias cosquillas.",
+      "lie": "Tu piel te arruina tus propias cosquillas."
     },
     "countries": [],
     "sources": [
@@ -1645,7 +1645,7 @@
   {
     "key": "ciencia-altura-despertar",
     "difficulty": 3,
-    "text": "¿A qué hora del día eres más alto?",
+    "text": "¿A qué hora del día mides más?",
     "options": [
       "Al despertar",
       "Al mediodía",
@@ -1664,8 +1664,8 @@
     },
     "trap": null,
     "claim": {
-      "truth": "Por la mañana eres más alto que por la noche.",
-      "lie": "Por la noche eres más alto que por la mañana."
+      "truth": "Por la mañana mides más que por la noche.",
+      "lie": "Por la noche mides más que por la mañana."
     },
     "countries": [],
     "sources": [
@@ -2463,9 +2463,9 @@
       "La mitad",
       "Una tercera parte"
     ],
-    "why": "Ni dormido se apaga del todo ninguna parte. Lo que te pasa antes del café ya es otro misterio.",
+    "why": "Ni mientras duermes se apaga del todo ninguna parte. Lo que te pasa antes del café ya es otro misterio.",
     "back": {
-      "text": "Te quedas dormido. ¿Qué parte del cerebro se apaga por completo?",
+      "text": "Te duermes. ¿Qué parte del cerebro se apaga por completo?",
       "options": [
         "Ninguna",
         "La de la memoria",
