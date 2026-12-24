@@ -482,7 +482,7 @@ export class Game {
    * over: not even the best luck gets there any more.
    */
   outlook({ type, number, status, yard, lastStop }) {
-    if (type === 'line' || status !== 'active' || lastStop) return { best: null, ahead: lastStop ? 1 : status === 'won' ? starsFor(yard) : 0, good: null, over: false };
+    if (type === 'line' || status !== 'active' || lastStop) return { best: null, ahead: status === 'won' ? starsFor(yard) : lastStop && status === 'active' ? 1 : 0, good: null, over: false };
     const best = coalAtBest(yard);
     const leftBy = (lane) => { if (!yard.lanes[lane].length) return null; const after = take(yard, lane, true); return isComplete(after) ? after.coal : after.coal ? coalAtBest(after) : null; };
     const good = this.hinted(number) && best !== null ? yard.lanes.flatMap((_, lane) => (leftBy(lane) === best ? [lane] : [])) : null;
