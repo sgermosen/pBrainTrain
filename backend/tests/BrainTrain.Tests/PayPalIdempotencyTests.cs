@@ -216,6 +216,47 @@ public class HttpPayPalGatewayTests
         Assert.Equal(PayPalCaptureOutcome.Unknown, (await gateway.CaptureOrderAsync("X", default)).Outcome);
     }
 
+    /// <summary>Taken for a refusal, the page would forget an order that is charged, or about to be, and sell it again.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict, """{ "name": "RESOURCE_CONFLICT", "details": [ { "issue": "PREVIOUS_REQUEST_IN_PROGRESS" } ] }""")]
+    [InlineData(HttpStatusCode.Unauthorized, """{ "name": "AUTHENTICATION_FAILURE" }""")]
+    [InlineData(HttpStatusCode.Created, """{ "id": "X", "status": "COMPLETED" }""")]
+    [InlineData(HttpStatusCode.Created, """
+        { "id": "X", "status": "COMPLETED", "purchase_units": [ { "payments": { "captures": [
+          { "id": "CAP-1", "status": "COMPLETED", "amount": { "currency_code": "USD", "value": "1.99" } } ] } } ] }
+        """)]
+    public async Task ACaptureThatDoesNotSayWhatWasCharged_IsInDoubt(HttpStatusCode status, string body)
+    {
+        var (gateway, _) = Create(_ => Json(status, body));
+        Assert.Equal(PayPalCaptureOutcome.Unknown, (await gateway.CaptureOrderAsync("X", default)).Outcome);
+    }
+
+    [Fact]
+    public async Task TheCapture_AsksPayPalForTheWholeOrder()
+    {
+        IEnumerable<string>? prefer = null;
+        var (gateway, _) = Create(request =>
+        {
+            request.Headers.TryGetValues("Prefer", out prefer);
+            return Json(HttpStatusCode.Created, CaptureCompleted);
+        });
+        await gateway.CaptureOrderAsync("X", default);
+        Assert.Equal(["return=representation"], prefer ?? []);
+    }
+
+    [Fact]
+    public async Task ATokenThatPayPalRefuses_IsNotUsedAgain()
+    {
+        var refused = true;
+        var (gateway, handler) = Create(_ =>
+            refused ? Json(HttpStatusCode.Unauthorized, "{}") : Json(HttpStatusCode.OK, OrderCompleted));
+        await Assert.ThrowsAsync<HttpRequestException>(() => gateway.GetOrderAsync("X", default));
+
+        refused = false;
+        Assert.NotNull(await gateway.GetOrderAsync("X", default));
+        Assert.Equal(2, handler.Calls.Count(c => c == "POST /v1/oauth2/token"));
+    }
+
     [Fact]
     public async Task CapturaDeclinada_Falla()
     {

@@ -9,15 +9,15 @@
 
 - [ ] VPS con Ubuntu 24.04, dominio apuntando al servidor (ej. `api.tudominio.com`)
 - [ ] PostgreSQL instalado y ajustado (sección 1.3)
-- [ ] `Jwt__Key` generada y en variables de entorno (¡nunca en git!)
+- [ ] `Jwt__Key` generada, y todos los secretos en `/etc/braintrain/braintrain.env` (sección 1.5; ¡nunca en git!)
 - [ ] API publicada con systemd + nginx + HTTPS (secciones 1.4–1.6)
 - [ ] `Store:AllowTestReceipts=false` en producción (es el valor por defecto)
-- [ ] URL de producción puesta en `MauiProgram.ApiBaseUrl` (Release)
+- [ ] App compilada con `-p:ApiBaseUrl` (la URL de producción) y `-p:WebStoreLink=false` (secciones 2.3 y 3.3)
 - [ ] Keystore Android creado y respaldado (sección 2.2)
 - [ ] Cuenta Google Play ($25 una vez) y/o Apple Developer ($99/año)
 - [ ] Productos IAP creados con los IDs exactos de `appsettings.json` (incluye `braintrain.premium.month` y `braintrain.premium.year`)
-- [ ] Billing real conectado (sección 2.6 / 3.5) y verificador de recibos del servidor (sección 4)
-- [ ] AdMob configurado (sección 6) y `SandboxAdService` reemplazado por la implementación real
+- [ ] Credenciales de Google Play y del App Store en el servidor, con sus avisos de reembolso (sección 4)
+- [ ] AdMob configurado: IDs al compilar la app y verificación del servidor (sección 6)
 - [ ] PayPal: app creada en developer.paypal.com con su webhook, y `PayPal__ClientId`/`PayPal__Secret`/`PayPal__WebhookId` en el servidor (sección 7)
 - [ ] Portal de pagos accesible en `https://api.tudominio.com/portal`
 - [ ] Política de privacidad publicada en una URL (obligatoria en ambas tiendas; menciona anuncios y compras)
@@ -85,13 +85,30 @@ dotnet publish -c Release -o publish
 rsync -av publish/ braintrain@TU-SERVIDOR:/home/braintrain/api/
 ```
 
-### 1.5 Variables de entorno y systemd
+### 1.5 Secretos, variables de entorno y systemd
 
 Genera la clave JWT (una sola vez, guárdala en un gestor de contraseñas):
 
 ```bash
-openssl rand -base64 64
+openssl rand -base64 48
 ```
+
+Los secretos van en un archivo aparte, fuera del repositorio y con permisos 600, porque la unidad de
+systemd la puede leer cualquier usuario del servidor:
+
+```bash
+install -d -m 700 /etc/braintrain
+install -m 600 /dev/null /etc/braintrain/braintrain.env
+nano /etc/braintrain/braintrain.env
+```
+
+```ini
+# Sin comentarios al final de una línea. Lo que lleve \ o comillas (JSON, PEM) va entre comillas simples.
+ConnectionStrings__Postgres=Host=localhost;Database=braintrain;Username=braintrain;Password=CAMBIA-ESTA-CONTRASEÑA;Maximum Pool Size=40
+Jwt__Key=PEGA-AQUI-LA-CLAVE-GENERADA
+```
+
+Las demás secciones añaden ahí sus líneas; después de cada cambio, `systemctl restart braintrain`.
 
 Crea `/etc/systemd/system/braintrain.service`:
 
@@ -109,8 +126,7 @@ User=braintrain
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 Environment=Database__Provider=postgres
-Environment=ConnectionStrings__Postgres=Host=localhost;Database=braintrain;Username=braintrain;Password=CAMBIA-ESTA-CONTRASEÑA;Maximum Pool Size=40
-Environment=Jwt__Key=PEGA-AQUI-LA-CLAVE-GENERADA
+EnvironmentFile=/etc/braintrain/braintrain.env
 # Límite de memoria de seguridad para el proceso de la API
 MemoryMax=1200M
 
@@ -188,10 +204,9 @@ keytool -genkeypair -v -keystore braintrain-release.keystore \
 
 ### 2.3 Configurar la app para Release
 
-En `mobile/src/BrainTrain.App/MauiProgram.cs` pon tu dominio real en `ApiBaseUrl` (bloque `#else`).
-
-Compila el bundle firmado (las propiedades de firma van por línea de comandos,
-no en el csproj, para no filtrar secretos):
+Todo lo que cambia entre compilaciones se pasa por línea de comandos (la lista completa está en los
+comentarios de `BrainTrain.App.csproj`): así ni los secretos ni los IDs quedan en el repositorio.
+`WebStoreLink=false` quita de la app el enlace al portal de PayPal, que las tiendas no permiten.
 
 ```bash
 cd mobile/src/BrainTrain.App
@@ -200,9 +215,13 @@ dotnet publish -f net10.0-android -c Release \
   -p:AndroidSigningKeyStore=/ruta/braintrain-release.keystore \
   -p:AndroidSigningKeyAlias=braintrain \
   -p:AndroidSigningKeyPass=env:KEY_PASS \
-  -p:AndroidSigningStorePass=env:STORE_PASS
+  -p:AndroidSigningStorePass=env:STORE_PASS \
+  -p:ApiBaseUrl=https://api.tudominio.com/ \
+  -p:WebStoreLink=false
 # Resultado: bin/Release/net10.0-android/publish/com.sgrysoft.braintrain-Signed.aab
 ```
+
+El job manual de CI hace lo mismo (sección 8.3).
 
 ### 2.4 Crear la ficha en Play Console
 
@@ -233,52 +252,18 @@ Play Console → Monetizar → Productos → Productos integrados → crea **exa
 | `braintrain.lives.pack15` | Reserva de energía (15 vidas) | $1.99 |
 | `braintrain.coins.pack300` | Bolsa de monedas (300) | $1.99 |
 | `braintrain.coins.pack1000` | Cofre de monedas (1000) | $4.99 |
+| `braintrain.premium.month` | Premium mensual (30 días) | $2.99 |
+| `braintrain.premium.year` | Premium anual (365 días) | $19.99 |
 
-### 2.6 Conectar el billing real en la app
+Deja desactivada la compra de varias unidades: el servidor acredita una por compra.
 
-La app ya tiene la interfaz lista (`IPlatformPurchaser`). Para producción:
+### 2.6 La compra en la app (ya implementada)
 
-```bash
-cd mobile/src/BrainTrain.App
-dotnet add package Plugin.InAppBilling
-```
-
-Crea `Services/PlayStorePurchaser.cs`:
-
-```csharp
-using Plugin.InAppBilling;
-using BrainTrain.App.Core;
-
-public sealed class PlayStorePurchaser : IPlatformPurchaser
-{
-    public async Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default)
-    {
-        var billing = CrossInAppBilling.Current;
-        try
-        {
-            if (!await billing.ConnectAsync()) return null;
-            var purchase = await billing.PurchaseAsync(productId, ItemType.InAppPurchase);
-            if (purchase is null) return null;
-            // El token de compra es el "recibo" que valida nuestro backend
-            return new PlatformPurchase("GooglePlay", purchase.TransactionIdentifier ?? purchase.Id, purchase.PurchaseToken);
-        }
-        finally { await billing.DisconnectAsync(); }
-    }
-}
-```
-
-y en `MauiProgram.cs` cambia el registro en Release:
-
-```csharp
-#if DEBUG
-        services.AddSingleton<IPlatformPurchaser, SandboxPurchaser>();
-#else
-        services.AddSingleton<IPlatformPurchaser, PlayStorePurchaser>();
-#endif
-```
-
-> Nota: los productos consumibles deben consumirse (`billing.ConsumePurchaseAsync`)
-> tras el canje exitoso en el backend, para poder recomprarlos.
+En Release la app compra con Google Play Billing (`StorePurchaser`, con
+`Plugin.InAppBilling`): cobra, manda el recibo al servidor y solo consume la compra
+cuando el servidor la acredita. Si algo falla entre medias, la compra queda abierta y
+se vuelve a mandar al abrir la app. En Debug compra en el sandbox del backend, salvo
+con `-p:UseStoreBilling=true`.
 
 ### 2.7 Lanzamiento
 
@@ -310,7 +295,9 @@ cd mobile/src/BrainTrain.App
 dotnet publish -f net10.0-ios -c Release \
   -p:ArchiveOnBuild=true \
   -p:CodesignKey="Apple Distribution: TU NOMBRE (TEAMID)" \
-  -p:CodesignProvision="BrainTrain AppStore"
+  -p:CodesignProvision="BrainTrain AppStore" \
+  -p:ApiBaseUrl=https://api.tudominio.com/ \
+  -p:WebStoreLink=false
 # Sube el .ipa con Transporter (App Store Connect → apps de macOS)
 ```
 
@@ -319,33 +306,49 @@ dotnet publish -f net10.0-ios -c Release \
 1. Crear app → bundle `com.sgrysoft.braintrain`, nombre `BrainTrain — Juegos Mentales`, español (México/Latam).
 2. Capturas: 6.9" (1320×2868) y 6.5" (1284×2778) — usa los renders como base o el simulador.
 3. Clasificación: 4+. Privacidad: igual que en Play (email opcional, deviceId, compras).
-4. **IAP**: crea los mismos 4 productos (tipo *Consumable*) con los mismos IDs.
+4. **IAP**: crea los mismos 6 productos (tipo *Consumable*) con los mismos IDs.
 5. Notas para revisión: indica que se puede jugar como invitado (sin login) —
    Apple lo exige y BrainTrain ya lo cumple.
 
 ### 3.5 StoreKit en la app
 
-El mismo `Plugin.InAppBilling` funciona en iOS: `PlayStorePurchaser` sirve tal
-cual (cambia `"GooglePlay"` por `DeviceInfo.Platform == DevicePlatform.iOS ?
-"AppStore" : "GooglePlay"` y usa `purchase.TransactionIdentifier` como recibo).
+El mismo `StorePurchaser` compra con StoreKit en iOS: no hay nada que añadir.
 
 ---
 
-## 4. Verificación de recibos en el servidor (producción)
+## 4. Recibos y reembolsos en el servidor (producción)
 
-El backend rechaza toda compra no verificada. Para producción implementa en
-`backend/src/BrainTrain.Api/Services/StoreService.cs` (interfaz `IPurchaseVerifier`):
+El backend pregunta a cada tienda antes de acreditar una compra
+(`Services/PurchaseVerifiers.cs`) y retira lo que la tienda reembolsa. Sin sus
+credenciales, las compras de esa tienda responden 503 y quedan sin acreditar. Van en
+`/etc/braintrain/braintrain.env` (sección 1.5):
 
-- **Google:** crea una *service account* en Google Cloud → dale acceso en Play
-  Console (Configuración → Acceso a API) → llama a
-  `androidpublisher.googleapis.com/androidpublisher/v3/applications/{pkg}/purchases/products/{productId}/tokens/{token}`
-  y comprueba `purchaseState == 0`. Guarda el JSON de la service account como
-  secreto del servidor (variable de entorno o archivo con permisos 600).
-- **Apple:** usa la App Store Server API (`GET /inApps/v1/transactions/{id}`)
-  con una clave de App Store Connect (tipo *In-App Purchase*), verificando el JWS.
+```ini
+# JSON de la service account, en una sola línea
+Store__GooglePlay__ServiceAccountJson='{"type":"service_account", ... }'
+Store__GooglePlay__PackageName=com.sgrysoft.braintrain
+Store__GooglePlay__RtdnToken=UN-SECRETO-LARGO-DE-16+CARACTERES
 
-Ambas integraciones son ~100 líneas; la interfaz, el anti-replay y el registro
-de recibos ya están hechos y probados.
+Store__AppStore__IssuerId=TU-ISSUER-ID
+Store__AppStore__KeyId=TU-KEY-ID
+# Contenido del .p8, con \n en cada salto de línea
+Store__AppStore__PrivateKeyP8='-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----'
+Store__AppStore__BundleId=com.sgrysoft.braintrain
+```
+
+- **Google, compras:** crea una *service account* en Google Cloud con la *Google Play
+  Android Developer API* activada e invítala en Play Console → Usuarios y permisos,
+  con permiso para ver datos financieros y para gestionar pedidos y suscripciones.
+- **Google, reembolsos:** crea un tema de Pub/Sub, dale el rol *Pub/Sub Publisher* a
+  `google-play-developer-notifications@system.gserviceaccount.com`, ponlo en Play
+  Console → Monetizar → Configuración de la monetización → Notificaciones en tiempo
+  real, y suscríbelo por *push* a
+  `https://api.tudominio.com/api/v1/store/notifications/google?token=EL-RTDN-TOKEN`.
+- **Apple, compras:** App Store Connect → Usuarios y acceso → Integraciones →
+  Compras dentro de la app → genera la clave. El `.p8` solo se descarga una vez.
+- **Apple, reembolsos:** App Store Connect → tu app → Información de la app →
+  App Store Server Notifications (versión 2), con la URL
+  `https://api.tudominio.com/api/v1/store/notifications/apple`.
 
 ---
 
@@ -374,58 +377,21 @@ Los usuarios Premium no ven anuncios (`profile.showAds == false` oculta la UI).
    Guarda sus IDs (`ca-app-pub-XXXX/ZZZZ`).
 3. Vincula AdMob con la ficha de Play cuando la app esté publicada (mejora eCPM).
 
-### 6.2 Integrar en la app MAUI
+### 6.2 Activarlos (la app ya los trae)
 
-```bash
-cd mobile/src/BrainTrain.App
-dotnet add package Plugin.MauiMTAdmob
-```
-
-`MauiProgram.cs`: `builder.UseMauiMTAdmob();` y en `Platforms/Android/AndroidManifest.xml`:
-
-```xml
-<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
-           android:value="ca-app-pub-XXXX~YYYY"/>
-```
-
-Crea `Services/AdmobAdService.cs` implementando `IAdService`:
-
-```csharp
-using Plugin.MauiMTAdmob;
-using BrainTrain.App.Core;
-
-public sealed class AdmobAdService : IAdService
-{
-    private const string RewardedId = "ca-app-pub-XXXX/ZZZZ"; // unidad recompensada
-    public bool BannerEnabled => true;
-
-    public async Task<bool> ShowRewardedAdAsync(CancellationToken ct = default)
-    {
-        var tcs = new TaskCompletionSource<bool>();
-        CrossMauiMTAdmob.Current.OnRewardedLoaded += (_, _) => CrossMauiMTAdmob.Current.ShowRewarded();
-        CrossMauiMTAdmob.Current.OnUserEarnedReward += (_, _) => tcs.TrySetResult(true);
-        CrossMauiMTAdmob.Current.OnRewardedFailedToLoad += (_, _) => tcs.TrySetResult(false);
-        CrossMauiMTAdmob.Current.OnRewardedClosed += (_, _) => tcs.TrySetResult(false);
-        CrossMauiMTAdmob.Current.LoadRewarded(RewardedId);
-        return await tcs.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
-    }
-
-    public Task ShowInterstitialIfDueAsync(CancellationToken ct = default) => Task.CompletedTask;
-}
-```
-
-y en `MauiProgram.cs` (Release): `services.AddSingleton<IAdService, AdmobAdService>();`
-en lugar de `SandboxAdService`. Usa los **IDs de prueba de Google** hasta publicar
-(rewarded test: `ca-app-pub-3940256099942544/5224354917`).
+1. Compila la app con los IDs: `-p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY`
+   (`AdMobAppIdIos` en iOS), `-p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ` y, si los usas,
+   `AdMobBannerId` y `AdMobInterstitialId`. Sin App ID, la app se compila sin
+   anuncios. En Debug usa sola los IDs de prueba de Google.
+2. En la unidad recompensada, activa la **verificación del servidor (SSV)** con la URL
+   `https://api.tudominio.com/api/v1/ads/ssv`. En producción la vida solo se acredita
+   cuando AdMob firma ese aviso (`Ads:RequireSsv`): sin este paso, los anuncios no dan nada.
 
 ### 6.3 Reglas importantes
 
 - App dirigida también a niños → en AdMob marca **tratamiento para menores**
   (TFCD) y usa solo anuncios aptos; en Play declara "sí muestra anuncios".
 - No pongas banner dentro del quiz (política de UX y de Google: nada de clics accidentales).
-- Opcional avanzado: verificación server-side (SSV) de rewarded — AdMob puede
-  llamar a tu servidor firmando cada recompensa; nuestro endpoint con tope
-  diario ya limita el abuso sin SSV.
 
 ## 7. Pagos: Google Pay / Play Billing, suscripciones y PayPal
 
@@ -437,22 +403,21 @@ bienes físicos/servicios). "Pagar con Google" les aparece automáticamente a lo
 usuarios dentro del flujo de Play Billing con sus tarjetas guardadas. Los pasos
 completos ya están en la sección 2.5–2.6. En resumen:
 
-1. Play Console → Monetizar → Productos integrados → crea los 6 IDs (tabla 2.5 + los 2 premium).
-2. App: `Plugin.InAppBilling` + `PlayStorePurchaser` (código en 2.6).
-3. Backend: verificador de recibos con service account (sección 4).
+1. Play Console → Monetizar → Productos integrados → crea los 6 IDs de la tabla 2.5.
+2. App: nada que hacer, ya compra con Play Billing (sección 2.6).
+3. Backend: las credenciales de la service account (sección 4).
 
 ### 7.2 Premium: ¿producto consumible o suscripción real?
 
 BrainTrain implementa Premium como **producto de días** (30/365): simple,
-funciona igual en Play, App Store y PayPal, y no requiere webhooks. Si más
+funciona igual en Play, App Store y PayPal, y no hay renovaciones que seguir. Si más
 adelante quieres **suscripción auto-renovable** de Play/App Store:
 
 1. Play Console → Monetizar → Suscripciones → crea `braintrain.premium.sub` con
    plan base mensual.
-2. Configura **RTDN** (Real-Time Developer Notifications) hacia un endpoint
-   nuevo del backend vía Pub/Sub para enterarte de renovaciones/cancelaciones y
-   actualizar `PremiumUntilUtc`.
-3. En App Store: App Store Server Notifications V2 (JWS) al mismo efecto.
+2. Los avisos de las tiendas ya llegan al backend (sección 4), pero solo atienden
+   reembolsos: habría que añadir las renovaciones y cancelaciones, que mueven
+   `PremiumUntilUtc`.
 
 ### 7.3 PayPal en el portal web (ya implementado)
 
@@ -467,13 +432,15 @@ Pasos para activarlo:
 
 1. https://developer.paypal.com → **Apps & Credentials** → Create App (tipo
    Merchant). Copia **Client ID** y **Secret** de *Sandbox*.
-2. En el servidor (systemd, junto a las demás variables):
+2. En `/etc/braintrain/braintrain.env` (sección 1.5):
 
 ```ini
-Environment=PayPal__ClientId=TU-CLIENT-ID
-Environment=PayPal__Secret=TU-SECRET
-Environment=PayPal__Mode=sandbox     # cambia a "live" al salir a producción
-Environment=PayPal__WebhookId=TU-WEBHOOK-ID     # el del paso 3
+PayPal__ClientId=TU-CLIENT-ID
+PayPal__Secret=TU-SECRET
+# "live" al salir a producción
+PayPal__Mode=sandbox
+# El del paso 3
+PayPal__WebhookId=TU-WEBHOOK-ID
 ```
 
 3. En la misma app, **Webhooks → Add Webhook** con la URL
@@ -491,7 +458,8 @@ Environment=PayPal__WebhookId=TU-WEBHOOK-ID     # el del paso 3
 
 > Nota de políticas: vender bienes digitales por web (portal) es válido; lo que
 > las tiendas prohíben es ofrecer *dentro de la app* enlaces para pagar por
-> fuera. No enlaces el portal desde la app iOS/Android.
+> fuera. La app trae ese enlace («Comprar en la web») y solo se quita al compilar
+> con `-p:WebStoreLink=false`: hazlo en todo lo que subas a Play o al App Store.
 
 ## 8. Notificaciones push (FCM), panel admin y CI
 
@@ -506,24 +474,28 @@ no; el día cambia a medianoche de Santo Domingo). La hora del aviso va en UTC:
    Android (`com.sgrysoft.braintrain`); descarga `google-services.json` para la app.
 2. Configuración del proyecto → Cuentas de servicio → **Generar clave privada**
    (JSON de service account).
-3. En el servidor (systemd): pega el JSON completo en una variable:
+3. En `/etc/braintrain/braintrain.env` (sección 1.5), con el JSON completo en una sola línea:
 
 ```ini
-Environment=Push__ServiceAccountJson={"type":"service_account", ... }
-Environment=Push__StreakReminderEnabled=true
-Environment=Push__StreakReminderHourUtc=23
+Push__ServiceAccountJson='{"type":"service_account", ... }'
+Push__StreakReminderEnabled=true
+Push__StreakReminderHourUtc=23
 ```
 
-4. En la app: agrega el paquete de Firebase Messaging para MAUI y registra el
-   token FCM con `POST /api/v1/me/devices` (el endpoint y la tabla ya existen).
+4. Compila la app con `-p:GoogleServicesJsonPath=/ruta/google-services.json`: sin ese
+   archivo arranca igual, pero no registra el dispositivo.
+
+En iOS el push sale directo por APNs, sin Firebase: `Push__Apns__KeyId`, `Push__Apns__TeamId`,
+`Push__Apns__PrivateKeyP8` y `Push__Apns__BundleId`.
 
 ### 8.2 Panel de administración
 
 `https://api.tudominio.com/admin` — métricas (usuarios, DAU, partidas, premium,
-compras) y CRUD de preguntas con invalidación de caché automática. Actívalo con:
+compras) y CRUD de preguntas con invalidación de caché automática. Actívalo en
+`/etc/braintrain/braintrain.env` (sección 1.5) con:
 
 ```ini
-Environment=Admin__Key=una-clave-larga-y-aleatoria-de-32+caracteres
+Admin__Key=una-clave-larga-y-aleatoria-de-32+caracteres
 ```
 
 La clave se ingresa en el propio panel (header `X-Admin-Key`). Sin clave
@@ -536,11 +508,14 @@ por #N» y ya no se edita ni se reactiva: solo la usan las partidas que ya la te
 
 ### 8.3 CI con GitHub Actions (ya incluido)
 
-`.github/workflows/ci.yml` corre en cada push/PR: pruebas del backend, pruebas
-móviles, pruebas del juego nuevo y de la página de pagos (Node), y build del APK
-Android (workload MAUI + SDK preinstalado del runner),
-subiendo el APK como artefacto. Para publicar el `.aab` firmado agrega los
-secretos del keystore (§2.3) en un job de release.
+`.github/workflows/ci.yml` corre en cada PR y en cada push a `master`: pruebas del
+backend con SQLite y con PostgreSQL (ahí se prueban las migraciones), pruebas
+móviles, pruebas del juego nuevo y de la página de pagos (Node), build del APK
+Android, que queda como artefacto, y build de iOS para el simulador.
+
+El `.aab` firmado para Google Play lo genera el job «Release Android», a mano:
+Actions → CI → *Run workflow*. Necesita los secretos del keystore (§2.3) y la
+variable `API_BASE_URL`, que se listan al principio de `ci.yml`.
 
 ## 9. Costos y capacidad (referencia)
 

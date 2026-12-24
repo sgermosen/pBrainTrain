@@ -389,6 +389,7 @@ jobs:
             -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASS
             -p:AndroidSigningStorePass=env:ANDROID_STORE_PASS
             -p:ApiBaseUrl="$api"
+            -p:WebStoreLink=false # Google Play does not allow a link to another way to pay
           )
           [ -z "$VERSION_CODE" ] || args+=(-p:ApplicationVersion="$VERSION_CODE")
           [ -z "$VERSION_NAME" ] || args+=(-p:ApplicationDisplayVersion="$VERSION_NAME")

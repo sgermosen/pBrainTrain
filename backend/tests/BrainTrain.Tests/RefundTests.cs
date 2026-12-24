@@ -430,10 +430,17 @@ public class RefundNotificationsNotConfiguredTests : IClassFixture<NoPayPalWebho
     }
 }
 
-/// <summary>Sin PayPal:WebhookId (y sin Google Play ni App Store): los avisos quedan desactivados.</summary>
+/// <summary>
+/// Without PayPal:WebhookId, Google Play or App Store the notices are off. Nor is there a database: a server that is
+/// not configured answers before asking it anything.
+/// </summary>
 public class NoPayPalWebhookApiFactory : ApiFactory
 {
-    protected override Dictionary<string, string?> ExtraSettings => new() { ["PayPal:WebhookId"] = "" };
+    protected override Dictionary<string, string?> ExtraSettings => new()
+    {
+        ["PayPal:WebhookId"] = "",
+        ["Database:AutoMigrate"] = "false"
+    };
 }
 
 /// <summary>C3: webhook de PayPal (verify-webhook-signature) contra la API, con PayPal simulado.</summary>

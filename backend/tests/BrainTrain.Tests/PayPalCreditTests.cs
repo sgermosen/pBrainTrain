@@ -161,6 +161,25 @@ public class PayPalCreditTests : IClassFixture<ApiFactory>
         await AssertCreditedOnceAsync(client, orderId);
     }
 
+    [Fact]
+    public async Task AChargeThatPayPalDoesNotShowYet_IsNotGivenUpForLost()
+    {
+        var (client, _, orderId) = await ApprovedOrderAsync();
+        await PayPal.CaptureOrderAsync(orderId, default); // charged, and the answer never got here
+        PayPal.ShowsOldOrders = true;
+        try
+        {
+            await AssertProblemAsync(HttpStatusCode.BadGateway, "paypal_unavailable", await CaptureAsync(client, orderId));
+        }
+        finally
+        {
+            PayPal.ShowsOldOrders = false;
+        }
+
+        await (await CaptureAsync(client, orderId)).ReadAs<PurchaseResponse>();
+        await AssertCreditedOnceAsync(client, orderId);
+    }
+
     // ------------------------------------------------------------------ what is not charged
 
     [Theory]
@@ -175,6 +194,16 @@ public class PayPalCreditTests : IClassFixture<ApiFactory>
             decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), currency, "", $"{productId}|{userId}", default);
 
         await AssertProblemAsync(status, title, await CaptureAsync(client, orderId));
+        Assert.Null(PayPal.CaptureIdOf(orderId));
+    }
+
+    [Fact]
+    public async Task ADeletedAccountWhosePageIsStillOpen_IsNotCharged()
+    {
+        var (client, _, orderId) = await ApprovedOrderAsync();
+        Assert.True((await client.PostJson("/api/v1/me/delete", new DeleteAccountRequest(null))).IsSuccessStatusCode);
+
+        await AssertProblemAsync(HttpStatusCode.Unauthorized, "user_not_found", await CaptureAsync(client, orderId));
         Assert.Null(PayPal.CaptureIdOf(orderId));
     }
 

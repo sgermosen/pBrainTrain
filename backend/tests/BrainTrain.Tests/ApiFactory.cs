@@ -76,6 +76,13 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>No test measures time with it: 100 s (the default) is not enough while the machine compiles something else.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.Timeout = TimeSpan.FromMinutes(5);
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
@@ -105,6 +112,9 @@ public sealed class FakePayPalGateway : IPayPalGateway
 
     /// <summary>PayPal answers a 5xx to every capture, without charging.</summary>
     public bool CapturesDown { get; set; }
+
+    /// <summary>PayPal still shows the orders as they were before the charge.</summary>
+    public bool ShowsOldOrders { get; set; }
 
     /// <summary>The browser of the buyer can change an order until it is charged.</summary>
     public void Reprice(string orderId, decimal amount)
@@ -193,7 +203,8 @@ public sealed class FakePayPalGateway : IPayPalGateway
     {
         ThrowIfOffline();
         lock (_orders)
-            return Task.FromResult(_orders.TryGetValue(orderId, out var o) ? ToOrder(o) : null);
+            return Task.FromResult(
+                _orders.TryGetValue(orderId, out var o) ? ShowsOldOrders ? BeforeTheCharge(o) : ToOrder(o) : null);
     }
 
     private void ThrowIfOffline()
@@ -204,6 +215,8 @@ public sealed class FakePayPalGateway : IPayPalGateway
 
     private static PayPalOrder ToOrder(FakeOrder o) =>
         new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.CaptureId, o.CustomId, o.Amount, o.Currency);
+
+    private static PayPalOrder BeforeTheCharge(FakeOrder o) => new("APPROVED", null, o.CustomId, o.Amount, o.Currency);
 }
 
 /// <summary>
