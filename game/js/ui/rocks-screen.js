@@ -81,7 +81,7 @@ export class RocksScreen extends Stage {
     this.scene.burst(10);
     this.setCombo(Math.min(6, this.combo));
     this.shout(CHEERS[this.right % CHEERS.length], '', Math.min(3, Math.floor(this.combo / 2)));
-    announce(`${text}: rota. Quedan ${this.left}.`);
+    announce(`${text}: rota. ${this.left === 1 ? 'Queda' : 'Quedan'} ${this.left}.`);
     if (this.left) return;
     this.locked = true;
     this.who.innerHTML = figure('soleno', 'happy');

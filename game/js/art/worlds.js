@@ -73,7 +73,7 @@ export const SIGHTS = {
   'balloon-red': { draw: () => balloon('#FF4668', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
   'balloon-blue': { draw: () => balloon('#2C93FF', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
   'balloon-green': { draw: () => balloon('#35BF5C', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
-  'balloon-yellow': { draw: () => balloon('#FFC531', '#FF8A3D'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
+  'balloon-yellow': { draw: () => balloon('#FFC531', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
 };
 
 export const PUFFS = [

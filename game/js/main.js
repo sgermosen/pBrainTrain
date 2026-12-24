@@ -37,7 +37,7 @@ const deps = { api, sound, haptics, link: meta('share-link'), framed: window.sel
 
 /** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
 host.onBack = () => {
-  if (root.querySelector('.sheet:not(.closing)')) root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  if (root.querySelector('.sheet:not(.closing)')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   else if (screen instanceof MapScreen || screen instanceof TitleScreen) host.send('exit');
   else if (screen?.finished) guard(() => openMap())();
   else screen?.pause();
@@ -151,6 +151,8 @@ async function goBack(result) {
 async function goOn(run, result) {
   const map = await openMap(run.level.number || undefined);
   if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey());
+  // Whoever did not wait for the train has already chosen where to go.
+  if (screen !== map || root.querySelector('.shade')) return;
   const { rides, great } = result.profile.today;
   if (result.closing) closing(result);
   else if (run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level')) map.deps.onPick(map.next);

@@ -39,7 +39,8 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 **The yard.** Up to three sidings with wagons; only the front one can be taken. Every question burns one coal, right or wrong. A right answer couples the wagon and fills a piece of the order. The station ends when the order is full.
 
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
-- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known.
+- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known and its four options.
+- The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
@@ -50,7 +51,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 
 **The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
 
-**Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch.
+**Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch. He speaks ten times at most, and the screen counts them: a fight lost by the limit says so. He never gives away the question that waits for tomorrow.
 
 **Memory.**
 
@@ -63,7 +64,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 | Two wins on different days, the last one a week or more after the miss (three for myths) | A steel wagon. It is never lost: a later miss only covers it with a cloud |
 | One steel wagon in three, 21 days later | It comes back once, by surprise |
 
-Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on.
+Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on. It stays with its question when the ride is left halfway, and goes with the miss.
 
 **The day.** One ride, won or lost, and the day is done: the week counts days and never what is missing. Three rides make it a great one.
 

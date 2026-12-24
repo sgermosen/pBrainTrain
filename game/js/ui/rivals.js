@@ -24,7 +24,7 @@ export const RIVALS = {
   },
   olvido: {
     name: 'El Olvido', does: 'Se lleva lo que ya sabías.',
-    takes: ['Esto lo sabías… ¿verdad?', 'Yo te lo guardo. No te acuerdes de mí.', 'Lo tenías en la punta de la lengua. Mañana te lo traigo.'],
+    takes: ['Esto lo sabías… ¿verdad?', 'Yo te lo guardo. No te acuerdes de mí.', 'Lo tenías en la punta de la lengua. Ahora lo tengo yo.'],
     gives: ['Ya no me acuerdo a qué vine.', 'Vaya, sí te acordabas.'],
   },
 };

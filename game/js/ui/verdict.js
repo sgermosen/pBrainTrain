@@ -1,0 +1,84 @@
+// What the platform says about a ride that has ended. Only words, so that test/words.test.js can read every sentence
+// with the results of real rides.
+import { EXTRA_SECONDS } from '../engine/world.js';
+import { plural } from './dom.js';
+import { lack } from './order.js';
+import { RIVALS } from './rivals.js';
+
+const NUMBER = { 2: 'dos', 3: 'tres' };
+const list = new Intl.ListFormat('es');
+const short = (n, one, many) => `${n === 1 ? 'faltó' : 'faltaron'} ${plural(n, one, many)}`;
+
+/** On the open line there is no station to reach: what counts is what was done. */
+const DONE = { yard: '¡Pedido entregado!', rocks: '¡Vía despejada!', till: '¡Todos cobrados!', pairs: '¡Llegaste a tiempo!' };
+export const reached = ({ title, type, free }) => (type === 'boss' ? '¡Le ganaste a Don Embuste!' : free ? DONE[type] : `¡Llegaste a ${title}!`);
+
+const nextStar = ({ stars }, { marks }) => (stars < 3 ? ` Con ${marks[stars - 1]} son ${NUMBER[stars + 1]} estrellas.` : '');
+
+/** What the ride was worth, and why it was not worth more. */
+const WON = {
+  yard({ saved, stars, coal, right, wrong }, level) {
+    if (saved) return 'Llegaste con lo último. ¡Qué nervios!';
+    if (stars === 3) return wrong ? 'Elegiste tan bien que el carbón te sobró.' : 'Te sobró carbón: viaje perfecto.';
+    const extra = level.spare - coal;
+    const fewest = level.coal - level.gift - level.spare;
+    if (!wrong) return `Las acertaste todas en ${plural(right, 'pregunta', 'preguntas')}. Por el mejor camino eran ${fewest}.`;
+    const left = coal ? `Te ${coal === 1 ? 'sobró' : 'sobraron'} ${coal} de carbón.` : 'Llegaste con el carbón justo.';
+    return `${left} ${extra <= wrong ? `Con ${plural(extra, 'fallo', 'fallos')} menos eran tres estrellas.` : `Con ${level.spare} de sobra son tres estrellas.`}`;
+  },
+  boss: ({ stars, wrong }) => (stars === 3 ? 'No te engañó ni una vez.' : `Te engañó ${plural(wrong, 'vez', 'veces')} y aun así se quedó sin mentiras.`),
+  rocks: ({ wrong }) => (wrong ? `Vía limpia, con ${plural(wrong, 'fallo', 'fallos')}. Sin fallos son tres estrellas.` : 'Vía limpia y sin un solo fallo.'),
+  till: (result, level) => `Cobraste bien a ${result.right} clientes.${nextStar(result, level)}`,
+  pairs: (result, level) => `${result.right} aciertos antes de que se apagara la luz.${nextStar(result, level)}`,
+};
+export const wonText = (result, level) => WON[result.type](result, level);
+
+/** What waits for whoever has lost twice in a row. */
+const GIFTS = {
+  yard: (n) => `te guardé ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
+  rocks: (n) => `la próxima vez te perdono ${plural(n, 'fallo', 'fallos')} más`, boss: (n) => `la próxima vez te ${n === 1 ? 'hace falta un acierto' : 'hacen falta dos aciertos'} menos`,
+};
+
+/** Whoever knew everything and still fell short needs a plan, not an answer. */
+const plan = (open) => `Las acertaste todas, pero no eran las del pedido. ${open.includes('gold') ? 'El oro sale con tres iguales, uno detrás del otro.' : open.includes('chest') ? 'Los cofres vienen detrás: saca primero lo de delante.' : 'Mira qué viene detrás antes de elegir vía.'}`;
+
+const LOST = {
+  yard({ short: left, wrong, open }, level, { order }) {
+    const { text, one } = lack(order);
+    return [`Te ${one ? 'faltó' : 'faltaron'} ${text}`, `${left === 1 ? 'Estuviste a nada. ' : ''}${wrong ? 'Lo que fallaste te sale otra vez, y ya sabes la respuesta.' : plan(open)}`];
+  },
+  // He takes the wagon away, or his turns run out with the wagon on its way.
+  boss: (result, level, { rope, pull, slack, rounds }) => ['Don Embuste ganó esta vez',
+    `${rope > -slack ? `Se acabaron los ${rounds} turnos y al vagón le ${short(pull - rope, 'paso', 'pasos')}. ` : ''}Las mentiras que ya oíste no las puede repetir.`],
+  rocks: () => ['Esas piedras eran duras', 'Aquí no hay prisa: lee cada una antes de tocarla.'],
+  till: ({ right }, { goal }) => [`Te ${short(goal - right, 'cliente', 'clientes')}`, 'Redondea primero y ajusta después: es más rápido.'],
+  pairs: ({ right }, { goal }) => [`Te ${short(goal - right, 'acierto', 'aciertos')}`, 'La próxima vez sale con otras parejas.'],
+};
+/** @returns a title and what comes under it. What this ride already had is not news. */
+export function lostText(result, level, state) {
+  const { type, gift } = result;
+  const [title, text] = LOST[type](result, level, state);
+  return [title, gift > level.gift ? `${text} Además, ${GIFTS[type](gift)}.` : text];
+}
+
+/** Who comes back tomorrow with what was missed, and what it takes to keep it. */
+export function heldText(facts) {
+  const gone = facts.filter((f) => f.missed && f.rival);
+  if (!gone.length) return null;
+  const [keepers, needs] = [[...new Set(gone.map((f) => f.rival))], [...new Set(gone.map((f) => f.need))]];
+  const days = needs.length === 1 ? `en ${NUMBER[needs[0]]} días distintos` : 'en días distintos';
+  return { keeper: keepers[0], text: `${list.format(keepers.map((k) => RIVALS[k].name))} ${keepers.length === 1 ? 'vuelve' : 'vuelven'} mañana con ${plural(gone.length, 'vagón', 'vagones')}. ${keepers.length > 1 ? 'Gánales' : 'Gánale'} ${days} y ${gone.length > 1 ? 'son tuyos' : 'es tuyo'}.` };
+}
+
+/** @returns a title and what comes under it */
+export function rematchText({ facts, recovered }) {
+  const steel = facts.filter((f) => f.steel).length;
+  if (!recovered) return [facts.length === 1 ? `${RIVALS[facts[0].rival].name} ganó esta vez` : 'Hoy ganaron ellos', `${facts.length === 1 ? 'Vuelve' : 'Vuelven'} mañana. Esta vez con la respuesta fresca.`];
+  return [`¡${plural(recovered, 'vagón recuperado', 'vagones recuperados')}!`,
+    steel ? `${steel === 1 ? 'Uno ya es de acero: lo acertaste' : `${steel} ya son de acero: los acertaste`} en días distintos.`
+      : recovered === 1 ? 'Vuelve en unos días, a ver si de verdad te lo quedaste.' : 'Vuelven en unos días, a ver si de verdad te los quedaste.'];
+}
+
+/** Against somebody the points decide; alone, how many wagons arrived. */
+export const lineTitle = ({ points, best, versus }) => (!versus ? (points === best ? '¡Tren completo!' : `${points} de ${best} vagones`)
+  : points > versus.points ? `¡Ganaste ${points} a ${versus.points}!` : points === versus.points ? `¡Empate a ${points}!` : `Te ganó ${versus.points} a ${points}`);
