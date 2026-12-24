@@ -18,7 +18,7 @@
 - [ ] Productos IAP creados con los IDs exactos de `appsettings.json` (incluye `braintrain.premium.month` y `braintrain.premium.year`)
 - [ ] Billing real conectado (sección 2.6 / 3.5) y verificador de recibos del servidor (sección 4)
 - [ ] AdMob configurado (sección 6) y `SandboxAdService` reemplazado por la implementación real
-- [ ] PayPal: app creada en developer.paypal.com y `PayPal__ClientId`/`PayPal__Secret` en el servidor (sección 7)
+- [ ] PayPal: app creada en developer.paypal.com con su webhook, y `PayPal__ClientId`/`PayPal__Secret`/`PayPal__WebhookId` en el servidor (sección 7)
 - [ ] Portal de pagos accesible en `https://api.tudominio.com/portal`
 - [ ] Política de privacidad publicada en una URL (obligatoria en ambas tiendas; menciona anuncios y compras)
 
@@ -458,8 +458,10 @@ adelante quieres **suscripción auto-renovable** de Play/App Store:
 
 El backend incluye la integración completa de **PayPal Orders v2** y un portal
 web en `/portal`: el usuario inicia sesión con su cuenta del juego, elige
-producto y paga con PayPal; el servidor crea la orden, la captura, valida monto
-y usuario, y acredita con anti-replay (`PurchaseReceipts`).
+producto y paga con PayPal; el servidor crea la orden, valida monto y usuario,
+la cobra y acredita con anti-replay (`PurchaseReceipts`). Si el cobro sale y la
+acreditación falla, la página vuelve a mandar la misma orden y, si el comprador
+ya se fue, la acredita el aviso de PayPal (webhook, paso 3).
 
 Pasos para activarlo:
 
@@ -471,13 +473,21 @@ Pasos para activarlo:
 Environment=PayPal__ClientId=TU-CLIENT-ID
 Environment=PayPal__Secret=TU-SECRET
 Environment=PayPal__Mode=sandbox     # cambia a "live" al salir a producción
+Environment=PayPal__WebhookId=TU-WEBHOOK-ID     # el del paso 3
 ```
 
-3. Prueba en `https://api.tudominio.com/portal` con una cuenta sandbox de
+3. En la misma app, **Webhooks → Add Webhook** con la URL
+   `https://api.tudominio.com/api/v1/paypal/webhook` y estos cuatro eventos:
+   `PAYMENT.CAPTURE.COMPLETED` (acredita un cobro que quedó sin acreditar) y
+   `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` y
+   `PAYMENT.CAPTURE.REVERSED` (retiran lo negado o reembolsado). Copia su
+   **Webhook ID** en `PayPal__WebhookId`: sin él, el webhook responde 503.
+4. Prueba en `https://api.tudominio.com/portal` con una cuenta sandbox de
    comprador (developer.paypal.com → Testing Tools → Sandbox Accounts).
-4. Para producción: crea/usa las credenciales **Live** de la misma app,
-   `PayPal__Mode=live`, y haz una compra real pequeña de verificación.
-5. Los precios PayPal salen de `Store:Products[].PriceUsd` en `appsettings.json`.
+5. Para producción: crea/usa las credenciales **Live** de la misma app, con su
+   propio webhook, `PayPal__Mode=live`, y haz una compra real pequeña de
+   verificación.
+6. Los precios PayPal salen de `Store:Products[].PriceUsd` en `appsettings.json`.
 
 > Nota de políticas: vender bienes digitales por web (portal) es válido; lo que
 > las tiendas prohíben es ofrecer *dentro de la app* enlaces para pagar por

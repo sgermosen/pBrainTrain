@@ -99,7 +99,8 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | GET | `/api/v1/me/skills` | ✔ | Radar de precisión por categoría (perfil cerebral) |
 | GET/POST/PUT/DELETE | `/api/admin/*` | X-Admin-Key | Métricas + CRUD de preguntas (panel en `/admin`) |
 | POST | `/api/v1/paypal/create-order` | ✔ | Crea orden PayPal server-side |
-| POST | `/api/v1/paypal/capture` | ✔ | Captura, valida monto/usuario y acredita |
+| POST | `/api/v1/paypal/capture` | ✔ | Valida monto/usuario, cobra la orden y acredita |
+| POST | `/api/v1/paypal/webhook` | firma de PayPal | Avisos de PayPal: acredita el cobro que quedó sin acreditar y retira lo reembolsado o negado |
 | GET | `/portal` | — | Portal web de pagos (PayPal JS SDK) |
 | GET | `/health` | — | Health check para monitoreo |
 
