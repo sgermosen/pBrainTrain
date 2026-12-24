@@ -45,9 +45,9 @@ export function win(fact, day) {
 /** A rematch lost takes one win away and nothing else. */
 export const slip = (fact, day, rival) => ({ ...fact, day, rival, wins: Math.max(0, fact.wins - 1), dueDay: day + 1 });
 
-/** What one answer leaves behind. Help repairs the ride, never the memory. */
+/** What one answer leaves behind. Help repairs the ride, never the memory. Before its day a rematch cannot be won or lost, but whatever is missed comes back tomorrow. */
 export function learn(fact, { right, helped = false, day, rival = null }) {
-  if (!right) return !fact?.rival ? lose(day, rival, fact) : isDue(fact, day) ? slip(fact, day, rival) : { ...fact, rival };
+  if (!right) return !fact?.rival ? lose(day, rival, fact) : isDue(fact, day) ? slip(fact, day, rival) : { ...fact, rival, dueDay: day + 1 };
   if (!fact) return meet(day, helped);
   if (fact.rival) return helped ? { ...fact, day, dueDay: Math.max(fact.dueDay, day + 1) } : win(fact, day);
   if (helped) return fact.known ? { ...fact, day } : { ...fact, day, dueDay: day + 1 };

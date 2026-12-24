@@ -34,7 +34,9 @@ function answerOf(api, runId, lane) {
 
 async function reply(api, run, state, lane, right, elapsedMs = READ) {
   const answer = answerOf(api, run.runId, lane);
-  return api.answer(run.runId, { step: state.step, lane, option: right ? answer : (answer + 1) % 4, elapsedMs });
+  const { hidden } = (state.lastStop ?? state.lanes[lane][0]).question;
+  const option = right ? answer : [1, 2, 3].map((i) => (answer + i) % 4).find((i) => !hidden.includes(i));
+  return api.answer(run.runId, { step: state.step, lane, option, elapsedMs });
 }
 
 /** Plays a yard with a rule: `play(state)` gives the siding and whether to be right. */
@@ -344,8 +346,38 @@ test('the brake forgives one miss', async () => {
   await api.brake(run.runId, 0, 0);
   const saved = await reply(api, run, run.state, 0, false);
   assert.deepEqual([saved.resolved, saved.state.coal, saved.state.step], [false, run.state.coal, 0]);
-  assert.equal(saved.state.lanes[0][0].question.hidden.length, 1);
+  const { hidden } = saved.state.lanes[0][0].question;
+  assert.equal(hidden.length, 1);
+  const twice = await api.answer(run.runId, { step: 0, lane: 0, option: hidden[0], elapsedMs: READ });
+  assert.deepEqual([twice.resolved, twice.state.coal], [false, run.state.coal], 'an option that is gone cannot be missed');
   assert.equal((await reply(api, run, saved.state, 0, true)).wasCorrect, true);
+});
+
+test('help belongs to its question: it stays there if the ride is left, and a wagon that comes back has its four options again', async () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const { api } = game({ seed });
+    reach(api, 8);
+    api.player.tools = { whistle: 1, brake: 1, shunt: 0 };
+    const run = await api.start({ kind: 'level', level: 8 });
+    const [first, second] = run.state.lanes.map(([w]) => w.question.id);
+    await api.whistle(run.runId, 0, 0);
+    let { state } = await api.start({ kind: 'level', level: 8 });
+    assert.deepEqual(state.lanes.map(([w]) => [w.question.helped, w.question.hidden.length]), [[true, 2], [false, 0], [false, 0]]);
+    ({ state } = await reply(api, run, state, 1, true));
+    assert.equal(api.player.facts[second].known, true, 'nobody helped with this one');
+
+    ({ state } = await reply(api, run, state, 0, false));
+    for (let i = 0; i < 2; i++) ({ state } = await reply(api, run, state, 2, true));
+    const [back] = state.lanes[0];
+    assert.deepEqual([back.question.id, back.question.helped, back.question.hidden], [first, false, []], `seed ${seed}`);
+
+    await api.brake(run.runId, state.step, 0);
+    const options = [0, 1, 2, 3].filter((i) => i !== answerOf(api, run.runId, 0));
+    for (const option of options.slice(0, 2)) ({ state } = await api.answer(run.runId, { step: state.step, lane: 0, option, elapsedMs: READ }));
+    if (state.status !== 'active' || state.lastStop) continue;
+    for (let i = 0; i < 2; i++) ({ state } = await reply(api, run, state, 1, true));
+    if (state.status === 'active' && !state.lastStop) assert.deepEqual(state.lanes[0][0].question.hidden, [], `seed ${seed}`);
+  }
 });
 
 test('the daily express is the same for everybody, once a day, and one wagon counts as two', async () => {
@@ -426,6 +458,42 @@ test('the link of an express already done compares on any day, however it was pl
   assert.equal((await luis.dare(today.dare)).mine?.points, today.points, 'the express of yesterday');
 });
 
+test('a challenge read before midnight and played after it leaves the express of the new day alone', async () => {
+  const { api: ana } = game({ seed: 1 });
+  const sent = await playLine(ana, await ana.start({ kind: 'daily' }), { wrong: [2] });
+  const { api: luis, later } = game({ seed: 3 });
+  const dare = await luis.dare(sent.dare);
+  assert.equal(dare.start, 'daily');
+  later(1);
+  const result = await playLine(luis, await luis.start({ kind: dare.start, rival: dare }));
+  assert.deepEqual([result.day, result.versus.points], [ana.day(), 5]);
+  assert.equal((await luis.journey()).daily.result, null);
+  assert.equal((await playLine(luis, await luis.start({ kind: 'daily' }))).day, luis.day());
+
+  // «Tu viaje te espera», left open until the next day: that ride is over, and it is said.
+  const { api: eva, later: sleep } = game({ seed: 4, day: 2 });
+  const old = await eva.start({ kind: 'duel', rival: await eva.dare(sent.dare) });
+  await reply(eva, old, old.state, 0, true);
+  await eva.start({ kind: 'one', key: eva.bank[0].key });
+  sleep(1);
+  await assert.rejects(eva.start({ kind: 'duel' }), { code: 'not_found' });
+  await assert.rejects(eva.start({ kind: 'one' }), { code: 'not_found' });
+});
+
+test('two friends sent the same five: the one to beat is the last link opened', async () => {
+  const [{ api: ana }, { api: eva }, { api: luis, later }] = [game({ seed: 1 }), game({ seed: 2 }), game({ seed: 3 })];
+  const first = await playLine(ana, await ana.start({ kind: 'daily' }));
+  const second = await playLine(eva, await eva.start({ kind: 'daily' }), { wrong: [0, 1, 2, 3, 4] });
+  for (const kind of ['daily', 'duel']) {
+    const run = await luis.start({ kind, rival: await luis.dare(first.dare) });
+    await reply(luis, run, run.state, 0, true);
+    const result = await playLine(luis, await luis.start({ kind, rival: await luis.dare(second.dare) }));
+    assert.deepEqual([result.points, result.versus.points], [6, 0], kind);
+    luis.player.lines = {};
+    later(1);
+  }
+});
+
 test('«Esta me ganó» carries one question, and what is not a link of ours is nothing', async () => {
   const { api } = game();
   assert.equal(new Set(api.bank.map((q) => tagOf(q.key))).size, api.bank.length, 'every tag finds one question');
@@ -487,6 +555,17 @@ test('a hundred fights against Don Embuste: never without a lie to tell, never o
       ({ state } = await api.judge(run.runId, state.step, big ? said.findIndex((c) => c.lie) : said[0].lie ? 0 : 1));
     }
     assert.ok(lies >= 1);
+  }
+});
+
+test('Don Embuste never gives away the question that opens tomorrow', async () => {
+  const { api } = game();
+  const [one, ...rest] = BANK.filter((q) => q.difficulty < 4);
+  api.player.teaser = { key: one.key, day: api.day() };
+  api.bank = [one, ...rest.slice(0, 30)];
+  for (let i = 0; i < 40; i++) {
+    const run = api.nextClaims({ step: i % 10, used: [] });
+    assert.ok(!run.said.some(({ key }) => key === one.key));
   }
 });
 
@@ -623,6 +702,17 @@ test('whoever comes back after some days finds the train as it was, and the stat
   assert.equal((await api.journey()).profile.today.back, true);
   later(1);
   assert.deepEqual([(await api.journey()).profile.today.back, (await api.journey()).levels[6].coal], [false, 7]);
+});
+
+test('midnight in the middle of a ride takes nothing away of what was given at its start', async () => {
+  const { api, later } = game();
+  await pass(api, 1);
+  reach(api, 4);
+  later(3);
+  const { runId, level } = await api.start({ kind: 'level', level: 4 });
+  assert.deepEqual([level.picks, level.gift], [4, 1]);
+  later(1);
+  assert.equal((await api.finish(runId, { right: 12, wrong: 3 })).result.won, true);
 });
 
 test('against the clock there is a mark to beat, the same for every station of its kind', async () => {
@@ -781,6 +871,41 @@ test('the days of travel never stop counting, and what is kept of them does not 
   assert.ok(JSON.stringify(api.player).length < size * 1.02, 'fifty days more take no more room');
 });
 
+test('a flight to the west, or a clock put right, does not count one day twice', async () => {
+  const { api, later } = game();
+  reach(api, 4);
+  let days;
+  for (const step of [1, -1, 1, 0]) {
+    ({ result: { profile: { days } } } = await api.finish((await api.start({ kind: 'level', level: 4 })).runId, { right: 0, wrong: 9 }));
+    later(step);
+  }
+  assert.equal(days, 2);
+
+  // A ride with the clock a month ahead leaves its question for a day that is a month away.
+  later(30);
+  await pass(api, 1);
+  later(-30);
+  assert.equal((await api.journey()).teaser, null);
+  await pass(api, 1);
+  assert.ok((await api.journey()).teaser);
+  later(1);
+  assert.equal((await api.journey()).suggest, 'promise');
+
+  const run = await api.start({ kind: 'level', level: 4 });
+  later(-1);
+  await api.finish(run.runId, { right: 0, wrong: 9 });
+  assert.equal((await api.diary()).trips.at(-1).seconds, 0);
+});
+
+test('the map that went to sleep wakes up with a ride, also with one that was left halfway', async () => {
+  const { api } = game();
+  await pass(api, 1);
+  const run = await api.start({ kind: 'level', level: 2 });
+  await reply(api, run, run.state, 0, true);
+  assert.equal((await api.rest()).profile.today.resting, true);
+  assert.equal((await api.start({ kind: 'level', level: 2 })).profile.today.resting, false);
+});
+
 test('the diary keeps a line for each ride that ends, and for each rematch put away', async () => {
   const { api, clock } = game();
   const run = await api.start({ kind: 'level', level: 1 });
@@ -902,4 +1027,33 @@ test('a ride whose question is not in the bank any more is over, and the express
 
   const { api: same } = game({ store });
   assert.equal(same.player.runs.level.id, later.player.runs.level.id, 'with its questions, a ride goes on');
+});
+
+test('a save of another version opens: what was missed may be gone, and a station may be something else', async () => {
+  let copy = null;
+  const store = { load: () => copy, save: (text) => { copy = text; } };
+  const { api } = game({ store });
+  await pass(api, 1);
+  const lost = await api.start({ kind: 'level', level: 2 });
+  await playYard(api, lost, () => ({ lane: 0, right: false }));
+  const { missed } = api.player.levels[2];
+  assert.equal(missed.length, 3);
+  const { api: later } = game({ store, seed: 3, questions: BANK.filter((q) => !missed.includes(q.key)) });
+  const { profile } = await later.journey();
+  const held = Object.entries(api.player.facts).filter(([key, fact]) => fact.rival && !missed.includes(key)).length;
+  assert.deepEqual([profile.held, Object.values(profile.rivals).reduce((sum, n) => sum + n)], [held, held], 'a rival holds nothing that is not there');
+  assert.equal((await later.start({ kind: 'level', level: 2 })).state.step, 0);
+
+  reach(later, 16);
+  const yard = await later.start({ kind: 'level', level: 15 });
+  await reply(later, yard, yard.state, 0, true);
+  later.player.runs.level.number = 16;
+  later.save();
+  const { api: now } = game({ store, seed: 4 });
+  assert.equal((await now.journey()).active, null);
+  assert.equal((await now.start({ kind: 'level', level: 16 })).type, 'rocks');
+
+  now.player.today = { day: now.day(), rides: 2 };
+  now.save();
+  assert.deepEqual((await game({ store, seed: 5 }).api.journey()).profile.today, { rides: 2, learned: 0, recovered: 0, back: false, resting: false, great: 3 });
 });
