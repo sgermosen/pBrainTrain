@@ -10,7 +10,7 @@ public static class ExtrasEndpoints
     /// <summary>One review pack every 2 minutes per player.</summary>
     internal static readonly TimeSpan PracticePackCooldown = TimeSpan.FromMinutes(2);
 
-    /// <summary>The review looks at the player's latest games: a pack costs the same however much they have played.</summary>
+    /// <summary>The review looks at the latest finished games: a pack costs the same however much they have played.</summary>
     private const int PracticeSessionsScanned = 50;
 
     public static void MapExtras(this IEndpointRouteBuilder app)
@@ -117,10 +117,9 @@ public static class ExtrasEndpoints
         // Served in COMPLETED games, and still served today.
         var snap = await catalog.GetAsync(ct);
         var servedCsvs = await db.GameSessions.AsNoTracking()
-            .Where(s => s.UserId == userId)
+            .Where(s => s.UserId == userId && s.CompletedAtUtc != null)
             .OrderByDescending(s => s.StartedAtUtc)
             .Take(PracticeSessionsScanned)
-            .Where(s => s.CompletedAtUtc != null)
             .Select(s => s.QuestionIdsCsv)
             .ToListAsync(ct);
         var seen = servedCsvs.SelectMany(GameService.ParseIds)

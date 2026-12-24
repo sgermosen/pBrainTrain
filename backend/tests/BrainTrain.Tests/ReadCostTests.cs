@@ -121,7 +121,7 @@ public class ReadCostTests : IClassFixture<ApiFactory>
     });
 
     [Fact]
-    public async Task TheReview_LooksAtTheLast50Games()
+    public async Task TheReview_LooksAtTheLast50FinishedGames()
     {
         var client = _factory.CreateClient();
         var userId = (await client.NewGuestAsync()).Profile.Id;
@@ -130,11 +130,13 @@ public class ReadCostTests : IClassFixture<ApiFactory>
         await AddGameAsync(userId, minutesAgo: 60, oldest);
         for (var i = 1; i < 50; i++)
             await AddGameAsync(userId, minutesAgo: 60 - i, others);
+        for (var i = 0; i < 50; i++)
+            await AddGameAsync(userId, minutesAgo: 5, others, completed: false);
 
         var pack = await ReviewAsync(client);
         Assert.Equal(new[] { oldest, others }.Order(), pack.Questions.Select(q => q.Id).Order());
 
-        await AddGameAsync(userId, minutesAgo: 1, others, completed: false); // open games are games too
+        await AddGameAsync(userId, minutesAgo: 1, others);
         _factory.Clock.Advance(TimeSpan.FromMinutes(2));
 
         pack = await ReviewAsync(client);
