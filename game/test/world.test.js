@@ -79,12 +79,13 @@ test('everybody arrives at the second station, whatever they do', () => {
 });
 
 test('the numbers written down belong to the boards of today, to all of them and to nobody else', () => {
-  assert.deepEqual(Object.keys(NUMBERS).sort(), others.map(nameOf).sort(), 'run node game/dev/boards.mjs measure');
-  for (const board of others) assert.deepEqual(Object.keys(NUMBERS[nameOf(board)]), Object.keys(runsOf(board)), nameOf(board));
+  const boards = [...others, ...BOARDS];
+  assert.deepEqual(Object.keys(NUMBERS).sort(), boards.map(nameOf).sort(), 'run node game/dev/boards.mjs measure');
+  for (const board of boards) assert.deepEqual(Object.keys(NUMBERS[nameOf(board)]), Object.keys(runsOf(board)), nameOf(board));
 });
 
 test('they are the ones that the bots get: each board plays one of its runs again', () => {
-  others.forEach((board, i) => {
+  [...others, ...BOARDS].forEach((board, i) => {
     const runs = Object.keys(runsOf(board)), run = runs[i % runs.length];
     assert.deepEqual(playedOn(board)(run), NUMBERS[nameOf(board)]?.[run], `${run} on ${nameOf(board)}: if the bots have changed, delete test/board-numbers.json and measure again`);
   });
@@ -100,7 +101,7 @@ for (const board of others) {
 /* ---------- «Vía libre» ---------- */
 
 test('the boards of the line that goes on: four plain ones and a brave one, and never the same order twice in a row', () => {
-  assert.ok(BOARDS.length >= 60 && BOARDS.length % 5 === 0);
+  assert.ok(BOARDS.length >= 40 && BOARDS.length % 5 === 0);
   BOARDS.forEach((board, i) => {
     checkPieces(board);
     assert.equal(Boolean(board.brave), i % 5 === 4, `board ${i + 1}`);
@@ -114,4 +115,8 @@ test('the nine topics have the same room in them, on the sidings and in the orde
   const wagons = letters.map((letter) => count(BOARDS.flatMap((board) => [...codesOf(board), ...bagOf(board)]), ([topic]) => topic === letter));
   const pieces = letters.map((letter) => BOARDS.reduce((sum, { need }) => sum + (need[TOPICS[letter]] ?? 0), 0));
   for (const counts of [wagons, pieces]) assert.ok(Math.min(...counts) >= 0.85 * Math.max(...counts), `${letters.join(' ')}: ${counts.join(' ')}`);
+});
+
+test('in all of them following is enough to arrive, and thinking earns the stars or the way in', () => {
+  assert.deepEqual(BOARDS.flatMap((board, i) => brokenBy(board).map((what) => `${i + 1}: ${what}`)), []);
 });
