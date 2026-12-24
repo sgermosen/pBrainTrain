@@ -101,7 +101,7 @@ export class BossScreen extends Stage {
     this.mood(wasCorrect ? 'beaten' : 'smug');
     if (wasCorrect) { sound.right(this.combo); haptics.success(); this.scene.burst(big ? 40 : 14); this.shout(big ? '¡Vale por dos!' : '¡No te engaña!', '', big ? 3 : Math.min(3, this.combo - 1)); }
     else { sound.wrong(); haptics.error(); this.scene.shake = 1; setTimeout(() => sound.rival('embuste'), 500); }
-    const verdict = big ? (wasCorrect ? '¡Esa era! La verdad es esta:' : 'Era la tachada. La verdad es esta:') : lie ? '¡Embuste! La verdad es esta:' : 'Era verdad';
+    const verdict = big ? (wasCorrect ? '¡Esa era! La verdad es esta:' : 'Era la tachada. La verdad es esta:') : lie ? `${wasCorrect ? '¡Era embuste!' : 'Te engañó.'} La verdad es esta:` : wasCorrect ? '¡Sí, era verdad!' : 'Pues era verdad';
     const said = REPLIES[!wasCorrect && !result && state.rope - 1 <= -state.slack ? 'close' : lie ? (wasCorrect ? 'caught' : 'fooled') : wasCorrect ? 'honest' : 'doubted'];
     this.bubble.className = `boss-bubble ${wasCorrect ? 'good' : 'bad'}`;
     // Among four, the words need the room of the face and of the ones that were true.

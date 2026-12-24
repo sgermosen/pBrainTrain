@@ -316,7 +316,7 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .verdict { min-height: 92px; border-radius: 26px; color: #fff; font: 1.6875rem var(--display); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35), 0 8px 0 var(--d); background: var(--b); transition: transform .06s, box-shadow .06s, opacity .15s; }
 .verdict.lie { --b: #C2233A; --d: #85132A; } .verdict.truth { --b: var(--good); --d: var(--good-d); }
 .verdict.down, .verdict.chosen { transform: translateY(6px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35), 0 2px 0 var(--d); }
-.verdict.wrong, .boss-answers .dim { opacity: .35; } .verdict.right { outline: 5px solid #fff; }
+.verdict.wrong, .boss-answers .dim { opacity: .35; } .verdict.wrong { opacity: .6; text-decoration: line-through 4px; } .verdict.right { outline: 5px solid #fff; }
 
 /* ---------- Title ---------- */
 .scene.tall { flex: 1; height: auto; }

@@ -98,6 +98,8 @@ export class Game {
     const day = this.day();
     // Whoever comes back after some days finds the stations a little easier until they go to sleep again.
     if (p.today?.day !== day) p.today = { ...NEW_DAY, day, back: p.days.length > 0 && day - p.days.at(-1) >= LONG_AWAY };
+    // A ride with the clock ahead promised its question for a day that has not come: it waits for tomorrow.
+    if (p.teaser?.day > day) p.teaser.day = day;
     return p.today;
   }
 
@@ -759,7 +761,7 @@ export class Game {
     if (ride) {
       today.rides += 1;
       if (!p.days.includes(this.day())) { p.days = [...p.days, this.day()].slice(-DAYS_KEPT); p.travelled += 1; }
-      if (!p.teaser || p.teaser.day > this.day()) p.teaser = this.promise();
+      p.teaser ??= this.promise();
     }
     const over = today.rides - (p.travelled > 1 ? DAY_LIMIT : FIRST_DAY_LIMIT);
 

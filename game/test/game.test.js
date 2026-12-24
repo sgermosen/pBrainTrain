@@ -882,12 +882,13 @@ test('a flight to the west, or a clock put right, does not count one day twice',
   assert.equal(days, 2);
 
   // A ride with the clock a month ahead leaves its question for a day that is a month away.
+  api.player.teaser = null;
   later(30);
   await pass(api, 1);
+  const { teaser } = await api.journey();
+  assert.ok(teaser);
   later(-30);
-  assert.equal((await api.journey()).teaser, null);
-  await pass(api, 1);
-  assert.ok((await api.journey()).teaser);
+  assert.equal((await api.journey()).teaser, teaser, 'it waits for tomorrow, whatever the clock said');
   later(1);
   assert.equal((await api.journey()).suggest, 'promise');
 
