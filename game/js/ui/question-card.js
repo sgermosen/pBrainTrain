@@ -1,13 +1,12 @@
 // One question on a card: it rises, takes one answer and then tells why.
 import { FLAVORS, icon, svg } from '../art/sprites.js';
-import { h, reducedMotion, wait } from './dom.js';
+import { h, reducedMotion } from './dom.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5,12.5 L10,17.5 L19,7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7,7 L17,17 M17,7 L7,17" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
-const SKIP_AFTER = 550;
-/** Reading takes about 0.3 s a word, and a moment to find where it starts. */
-const readingTime = (text) => 900 + 300 * text.split(/\s+/).length;
+/** A tap that comes sooner was meant for the question. */
+const SKIP_AFTER = 400;
 
 const sized = (text) => (text.length > 95 ? 'long' : text.length > 60 ? 'mid' : '');
 const colours = ({ base, dark, light }) => ({ '--c': base, '--cd': dark, '--cl': light });
@@ -88,12 +87,11 @@ export class QuestionCard extends Card {
     this.options[i].querySelector('.mark').innerHTML = sign;
   }
 
-  /** The question turns into its own fact, and stays as long as it takes to read it. A tap goes on. */
-  async tell(why, note = null) {
-    const ms = readingTime(why);
-    this.ask.replaceChildren(note ?? '', h('p', { class: `question fact ${sized(why) || 'mid'}` }, why), h('button', { class: 'skip', style: { '--ms': `${ms}ms` } }, 'Toca para seguir'));
-    const tapped = wait(SKIP_AFTER).then(() => new Promise((done) => { for (const event of ['pointerdown', 'click']) this.element.addEventListener(event, done, { once: true }); }));
-    // Whoever asks for calm decides when to go on.
-    await (reducedMotion() ? tapped : Promise.race([wait(ms), tapped]));
+  /** The question turns into its own fact and stays until a tap: everybody reads at their own pace. */
+  tell(why, note = null) {
+    this.ask.replaceChildren(note ?? '', h('p', { class: `question fact ${sized(why) || 'mid'}` }, why), h('button', { class: 'skip' }, 'Toca para seguir'));
+    return new Promise((done) => {
+      setTimeout(() => { for (const event of ['pointerdown', 'click']) this.element.addEventListener(event, done, { once: true }); }, SKIP_AFTER);
+    });
   }
 }

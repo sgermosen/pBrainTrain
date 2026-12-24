@@ -36,30 +36,56 @@ public sealed class QuestionCatalog(
     IServiceScopeFactory scopeFactory, IMemoryCache cache, IOptions<GameOptions> options)
 {
     private const string Key = "question-catalog";
-    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private readonly SemaphoreSlim _loading = new(1, 1);
+    private readonly Lock _changing = new();
+    private int _changes;
 
     public async ValueTask<CatalogSnapshot> GetAsync(CancellationToken ct = default)
     {
-        if (cache.TryGetValue<CatalogSnapshot>(Key, out var snap) && snap is not null)
-            return snap;
+        if (cache.TryGetValue<CatalogSnapshot>(Key, out var cached) && cached is not null)
+            return cached;
 
-        await Gate.WaitAsync(ct);
+        await _loading.WaitAsync(ct);
         try
         {
-            if (cache.TryGetValue<CatalogSnapshot>(Key, out snap) && snap is not null)
-                return snap;
+            while (true)
+            {
+                if (cache.TryGetValue(Key, out cached) && cached is not null)
+                    return cached;
 
-            snap = await LoadAsync(ct);
-            cache.Set(Key, snap, TimeSpan.FromMinutes(options.Value.CatalogCacheMinutes));
-            return snap;
+                var changes = Volatile.Read(ref _changes);
+                var loaded = await LoadAsync(ct);
+                if (TryKeep(loaded, changes))
+                    return loaded;
+            }
         }
         finally
         {
-            Gate.Release();
+            _loading.Release();
         }
     }
 
-    public void Invalidate() => cache.Remove(Key);
+    /// <summary>To be called after every change of the content.</summary>
+    public void Invalidate()
+    {
+        lock (_changing)
+        {
+            _changes++;
+            cache.Remove(Key);
+        }
+    }
+
+    /// <summary>Not if the content changed while it was loading: it may have been read before that.</summary>
+    private bool TryKeep(CatalogSnapshot loaded, int changesBefore)
+    {
+        lock (_changing)
+        {
+            if (_changes != changesBefore)
+                return false;
+            cache.Set(Key, loaded, TimeSpan.FromMinutes(options.Value.CatalogCacheMinutes));
+            return true;
+        }
+    }
 
     private async Task<CatalogSnapshot> LoadAsync(CancellationToken ct)
     {

@@ -1,14 +1,15 @@
 // Sheets that rise over the screen: the order of a station, the daily express, the rematch, the player's
 // train, the week, the pause and the end of the day.
 import { figure, nameOf } from '../art/cast.js';
+import { logo, LOGO_BOX } from '../art/logo.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispa, coin, FLAVORS, loco, soleno, star, svg, wagon } from '../art/sprites.js';
 import { lump, slotArt, steelWagon, TOOLS, wagonArt } from '../art/yard.js';
 import { orderOf } from '../core/yard.js';
-import { dayStrip, weekText } from './day.js';
+import { dayStrip, teaserCard, weekText } from './day.js';
 import { h, number, openSheet } from './dom.js';
 import { RIVALS } from './rivals.js';
-import { dayName, shareStrip, versusTable } from './share.js';
+import { dayName, shareDiary, shareStrip, versusTable } from './share.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const stars = (n) => h('div', { class: 'ticket-stars', role: 'img', 'aria-label': `${n} de 3 estrellas`, svg: [0, 1, 2].map((i) => svg(i < n ? star() : star('#EFE4D2', '#D8C6A8'), { x: -16, y: -16, w: 32, h: 32 })).join('') });
@@ -25,29 +26,32 @@ function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
   return { close, sheet };
 }
 
-const ticketShape = (head, body, foot) => [h('div', { class: 'ticket-head' }, head), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
+const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticket-head' }, head, h('button', { class: 'close', 'aria-label': 'Ahora no', onclick: () => done(), svg: CROSS })), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
 /** Somebody looks over the edge of the sheet; the words roll and the buttons stay in sight, whatever the size of the text. */
 const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
 const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
 const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
+const CROSS = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+/** Every way in has a way out in sight: these words, or the cross of a ticket. */
+const notNow = (done, action) => quiet('Ahora no', () => done(action));
 
-const REMATCH = 7;
-const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja del colmado', pairs: 'Contra reloj', boss: 'El gran embustero' };
+const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de la tienda', pairs: 'Contra reloj', boss: 'El gran embustero' };
 
 /** What a station asks for, drawn when it can be drawn. */
 function task(level) {
-  const { type, need, coal, goal, seconds, waves, picks, rounds } = level;
+  const { type, need, coal, goal, seconds, waves, picks, marks, record } = level;
   if (type === 'yard') {
     return [h('div', { class: 'ticket-order' }, orderOf(need).map(({ kind }, i, { length }) => h('span', { style: { '--n': length }, svg: slotArt(kind) }))),
       h('p', { class: 'ticket-goal' }, h('span', { class: 'ticket-lump', svg: lump() }), `${coal} de carbón`), h('p', { class: 'small' }, 'Cada pregunta gasta uno, aciertes o no.')];
   }
+  const more = marks && `Con ${marks[0]}, dos estrellas. Con ${marks[1]}, tres.`;
   const [title, hint] = {
-    rocks: [`${waves} derrumbes`, `Rompe solo las piedras que te pidan. Tienes ${picks} picos.`],
-    till: [`Cobra bien a ${goal} clientes`, `En ${seconds} segundos.`],
-    pairs: [`${goal} aciertos en ${seconds} segundos`, 'Dos opciones. Toca la correcta.'],
-    boss: ['¿Verdad o embuste?', `Descúbrelo antes de que hable ${rounds} veces.`],
+    rocks: [`${waves} derrumbes`, `Rompe solo las piedras que te pidan. Si fallas ${picks} veces, se acaba.`],
+    till: [`Cobra bien a ${goal} clientes`, `En ${seconds} segundos. ${more}`],
+    pairs: [`${goal} aciertos en ${seconds} segundos`, `Dos opciones: toca la correcta. ${more}`],
+    boss: ['¿Verdad o embuste?', 'Si aciertas, el vagón de oro viene hacia ti. Si te engaña, se va con él.'],
   }[type];
-  return [h('p', { class: 'ticket-goal' }, title), h('p', { class: 'small' }, hint)];
+  return [h('p', { class: 'ticket-goal' }, title), h('p', { class: 'small' }, hint), record ? h('p', { class: 'record' }, `Tu récord: ${record}`) : null];
 }
 
 /** The only shop of tools is here, before getting on: inside a station nothing is sold. */
@@ -68,14 +72,18 @@ function toolbox({ tools, news }, profile, shop, onBuy) {
 
 export function ticketSheet(root, { level, world, profile, shop, onRide, onBuy }) {
   const [key, line] = level.says;
-  return dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
+  const open = dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
     h('div', { class: 'ticket-who', svg: figure(key) }),
-    ticketShape([h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
+    ticketShape(done, [h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
       [level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
+  // When not everything fits, the order and the coal come before the joke.
+  const body = open.sheet.querySelector('.ticket-body');
+  body.classList.toggle('tight', body.scrollHeight > body.clientHeight + 4);
+  return open;
 }
 
 export function dailySheet(root, { daily, deps, onRide }) {
-  return dialog(root, { cls: 'ticket daily', title: 'Expreso del día' }, (done, title) => ticketShape(
+  return dialog(root, { cls: 'ticket daily', title: 'Expreso del día' }, (done, title) => ticketShape(done,
     [h('small', {}, dayName(daily.day)), title, h('span', {}, `${daily.questions} preguntas, iguales para todo el mundo`)],
     daily.result
       ? [h('p', { class: 'ticket-goal' }, 'Ya hiciste el de hoy'), shareStrip(daily.result, deps), h('p', { class: 'small' }, 'Mañana sale otro.')]
@@ -84,34 +92,37 @@ export function dailySheet(root, { daily, deps, onRide }) {
     daily.result ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
 }
 
+/** Whoever comes from a chat may not know where they are. */
+const brand = (line) => h('div', { class: 'brand' }, h('span', { svg: svg(logo(), LOGO_BOX) }), h('p', { class: 'small' }, line));
+
 /** Somebody has sent a link. @param dare what the engine read in it */
 export function dareSheet(root, { dare, deps, onRide }) {
   const { kind, day, topics, points, mine } = dare;
   const best = topics.length + 1;
   if (kind === 'one') {
-    return dialog(root, { cls: 'ask-sheet', title: 'Esta le ganó a alguien' }, (done, title) => askShape(chispaFace('happy'),
-      [title, h('p', {}, `Te la mandaron para ver si tú sí la sabes. Tema: ${FLAVORS[topics[0]].name}.`)], [go(done, onRide, 'A ver'), quiet('Ahora no', () => done())]));
+    return dialog(root, { cls: 'ask-sheet', title: 'Te mandaron una pregunta' }, (done, title) => askShape(chispaFace('happy'),
+      [title, h('p', {}, `A ver si tú la sabes. Tema: ${FLAVORS[topics[0]].name}.`), brand('Un tren, preguntas cortas y ninguna prisa.')], [go(done, onRide, 'Ver la pregunta'), notNow(done)]));
   }
-  return dialog(root, { cls: 'ticket daily', title: '¡Te retaron!' }, (done, title) => ticketShape(
-    [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, `${points} de ${best} vagones`)],
+  return dialog(root, { cls: 'ticket daily', title: '¡Te retaron!' }, (done, title) => ticketShape(done,
+    [h('small', {}, `Expreso del ${dayName(day)}`), title, h('span', {}, `Trajo ${points} de ${best} vagones. ¿Y tú?`)],
     mine ? [h('p', { class: 'ticket-goal' }, mine.points > points ? `¡Ganaste ${mine.points} a ${points}!` : mine.points === points ? `Empate a ${points}` : `Te ganó ${points} a ${mine.points}`), versusTable(mine, dare), shareStrip({ ...mine, versus: dare }, deps)]
       : [h('div', { class: 'ticket-order' }, topics.map((topic) => h('span', { title: FLAVORS[topic].name, svg: wagonArt(topic) }))),
-        h('p', { class: 'ticket-says' }, 'Te tocan las mismas cinco preguntas. Uno de los vagones vale doble: guárdalo para la que te sepas.')],
+        h('p', { class: 'ticket-says' }, 'Te tocan las mismas cinco preguntas. Uno de los vagones vale doble: guárdalo para la que te sepas.'), brand('Un tren, cinco preguntas, dos minutos.')],
     mine ? h('button', { class: 'btn soft', onclick: () => done() }, 'Volver al mapa') : go(done, onRide)));
 }
 
 /** Who is bringing wagons back today. */
-export function rematchSheet(root, { profile, onRide }) {
+export function rematchSheet(root, { profile, onRide, onLater }) {
   const here = Object.entries(profile.rivals).filter(([, n]) => n > 0);
   return dialog(root, { cls: 'ask-sheet', title: 'La revancha' }, (done, title) => askShape(
     h('div', { class: 'gang' }, here.map(([key]) => h('span', { svg: svg(rival(key), RIVAL_BOX) }))),
-    [title, h('p', {}, `Hoy te ${profile.due === 1 ? 'traen 1 vagón' : `traen ${profile.due} vagones`} de vuelta. Con cada uno que ganes en días distintos, más cerca queda de ser de acero.`)],
-    [go(done, onRide, profile.due > REMATCH ? `Jugar los primeros ${REMATCH}` : 'Quitárselos'), quiet('Ahora no', () => done())]));
+    [title, h('p', {}, `Hoy te ${profile.due === 1 ? 'traen 1 vagón' : `traen ${profile.due} vagones`} de vuelta. El vagón que ganes en varios días distintos se vuelve de acero.`)],
+    [go(done, onRide, profile.due === 1 ? 'Quitárselo' : 'Quitárselos'), notNow(done, onLater)]));
 }
 
-export function confirmSheet(root, { title, text, yes, no, onYes, onNo }) {
+export function confirmSheet(root, { title, text, yes, no, face = 'oops', onYes }) {
   return dialog(root, { cls: 'ask-sheet', title, role: 'alertdialog' }, (done, heading) => askShape(
-    chispaFace('oops'), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done(onNo)) : null]));
+    chispaFace(face), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done()) : null]));
 }
 
 /** Leaving costs nothing: the run waits where it was. */
@@ -130,22 +141,20 @@ export function pauseSheet(root, { sound, keeps, onClose, onRestart, onExit, onS
 
 export function weekSheet(root, { profile, teaser }) {
   return dialog(root, { cls: 'ask-sheet', title: 'Tu semana' }, (done, title) => askShape(
-    chispaFace(profile.today.rides >= profile.today.goal ? 'joy' : 'happy'),
-    [title, dayStrip(profile), h('p', {}, weekText(profile)), teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Mañana, la primera pregunta es esta:'), h('b', {}, teaser)) : null],
-    go(done, null, 'Seguir')));
+    chispaFace(profile.today.rides ? 'joy' : 'happy'), [title, dayStrip(profile), h('p', {}, weekText(profile)), teaserCard(teaser)], go(done, null, 'Volver al mapa')));
 }
 
-/** Five rides are a good day. The game says so itself, and leaves something for tomorrow. */
+/** The game itself says that it is enough for today, and leaves something for tomorrow. */
 export function closingSheet(root, { profile, teaser, onDone, onStay }) {
   return dialog(root, { cls: 'ask-sheet closing-day', title: 'Fin de la línea por hoy' }, (done, title) => askShape(
     who(soleno('happy'), { x: -52, y: -100, w: 118, h: 106 }, 'wide'),
-    [title, h('p', {}, `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. El tren también descansa: mañana hay más.`),
-    teaser ? h('div', { class: 'teaser' }, h('small', {}, 'Te dejo una para pensar:'), h('b', {}, teaser), h('small', {}, 'Mañana te digo la respuesta.')) : null],
+    [title, h('p', {}, `${profile.today.learned ? `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. ` : ''}El tren también descansa: mañana hay más.`),
+    teaserCard(teaser, 'Te dejo una para pensar. Mañana la contestas:')],
     [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
 }
 
-/** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. */
-export function trainSheet(root, { journey, steel, onPaint, onClassic, onSkip }) {
+/** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. @param diary only while the game is being tried out */
+export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClassic, onSkip }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
   let { profile } = journey;
   const art = h('div', { class: 'train-art' });
@@ -164,14 +173,15 @@ export function trainSheet(root, { journey, steel, onPaint, onClassic, onSkip })
   draw();
   const fact = (value, label) => h('li', {}, h('b', {}, number(value)), h('span', {}, label));
   const keepers = Object.entries(profile.rivals).filter(([, n]) => n > 0);
-  const roll = (title) => h('div', { class: 'sheet-roll' }, art, title,
+  const roll = (title, done) => h('div', { class: 'sheet-roll' }, art, title,
     h('ul', { class: 'facts' }, fact(total, `de ${journey.levels.length * 3} estrellas`), fact(profile.gold, 'de oro'), fact(profile.steel, 'de acero')),
     paints,
     keepers.length ? [h('h3', {}, 'Vagones que te deben'), h('ul', { class: 'keepers' }, keepers.map(([key, n]) => h('li', {}, h('span', { svg: svg(rival(key), RIVAL_BOX) }), h('span', {}, h('b', {}, `${RIVALS[key].name} · ${plural(n, 'vagón', 'vagones')}`), h('small', {}, RIVALS[key].does)))))] : null,
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo otra vez y vuelve a brillar.' : f.text)))))
-      : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'));
-  return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
-    onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null, onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null)]);
+      : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
+    onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null);
+  return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
+    diary ? shareDiary(diary, deps) : null, onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null)]);
 }
 

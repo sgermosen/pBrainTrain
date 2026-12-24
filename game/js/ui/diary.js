@@ -1,0 +1,19 @@
+// What somebody who is trying the game out sends back. There is no server, so this text is the only news of how a
+// test went: what they played each day, for how long and whether they came back.
+import { dayName } from './share.js';
+
+const NAMES = { daily: 'expreso', duel: 'reto', rematch: 'revancha', one: 'pregunta de un chat', promise: 'promesa' };
+
+function said({ kind, number, won, stars, right, wrong }) {
+  if (kind === 'level') return `${number} ${won ? '★'.repeat(stars) : '✗'}`;
+  if (kind === 'later') return 'revancha: ahora no';
+  return right + wrong === 1 ? `${NAMES[kind]} ${right ? '✓' : '✗'}` : `${NAMES[kind]} ${right}/${right + wrong}`;
+}
+
+export function diaryText({ trips, current, stations, profile, skipped }) {
+  const days = new Map();
+  for (const trip of trips) days.set(trip.day, [...(days.get(trip.day) ?? []), trip]);
+  const lines = [...days].map(([day, all]) => `${dayName(day)}, ${Math.max(1, Math.round(all.reduce((sum, t) => sum + t.seconds, 0) / 60))} min: ${all.map(said).join(' · ')}`);
+  return ['BrainTrain · mi prueba', ...lines, `Voy por la estación ${current} de ${stations}. De acero: ${profile.steel}. Me deben: ${profile.held}.`,
+    skipped ? `(Adelanté ${skipped} ${skipped === 1 ? 'día' : 'días'}.)` : null].filter(Boolean).join('\n');
+}

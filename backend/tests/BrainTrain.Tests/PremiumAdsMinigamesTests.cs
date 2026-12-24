@@ -208,4 +208,12 @@ public class PremiumAdsMinigamesTests : IClassFixture<ApiFactory>
         var html = await resp.Content.ReadAsStringAsync();
         Assert.Contains("Portal de recargas", html);
     }
+
+    /// <summary>A browser refuses a module that is not served as JavaScript.</summary>
+    [Fact]
+    public async Task ThePortal_FindsItsModule()
+    {
+        var module = await _factory.CreateClient().GetAsync("/portal/order.js");
+        Assert.Equal((HttpStatusCode.OK, "text/javascript"), (module.StatusCode, module.Content.Headers.ContentType?.MediaType));
+    }
 }

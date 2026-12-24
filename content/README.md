@@ -63,7 +63,7 @@ node content/blind.mjs grade musica answers.txt   # compares "key: B" lines with
 4. **Wrong options are real mistakes**: what people actually believe. No jokes that nobody would choose, no "Depende", "Ninguna de las anteriores", "No se sabe".
 5. **`why` is the punchline.** One surprise, told like a friend. It does not repeat the question, does not begin with "Correcto", and gives no study advice.
 6. **Every number, date, "first", "only" and "most" has a source that says exactly that.** Popular myths are the usual trap: check them twice, or make the myth the wrong option.
-7. **Latin American Spanish with "tú"**, natural for anybody from Mexico to Argentina. Words that insult somewhere stay out: coger, concha, bicho, zorra, cuero, pija, polla, cajeta, pendejo.
+7. **Latin American Spanish with "tú"**, natural for anybody from Mexico to Argentina. Words that insult somewhere stay out: coger, concha, bicho, zorra, cuero, pija, polla, cajeta, pendejo, and pico for the tool. Nobody knows who is playing: no «tú mismo» and no «dormido».
 8. **Numbers**: comma for thousands from five digits (12,000) and none with four (1840, 3098 m); decimal point. Titles between « ».
 9. **No homework.** Sums, antonyms, syllables and "¿en qué año…?" are not fun. Ask what came first, how, why, who, where.
 10. **Safe for a child and an aunt.** No politics of today, religion as opinion, tragedies, bodies, alcohol as a virtue, or jokes about a people. Care with Dominican and Haitian matters.

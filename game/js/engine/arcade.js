@@ -39,14 +39,15 @@ export function rocksFor(sets, random, waves) {
   }));
 }
 
-const GOODS = [['mango', 'mangos'], ['coco', 'cocos'], ['arepa', 'arepas'], ['helado', 'helados'], ['guineo', 'guineos'], ['jugo', 'jugos']];
+const GOODS = [['un mango', 'mangos'], ['un coco', 'cocos'], ['una arepa', 'arepas'], ['un helado', 'helados'], ['una piña', 'piñas'], ['un jugo', 'jugos']];
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** The shop counter: the sums of every day, a bit harder every four customers. */
 export function tillFor(random, customers = 30) {
   const between = (min, max) => min + Math.floor(random() * (max - min + 1));
   const kinds = [
-    () => { const n = between(2, 4); const price = between(2, 6) * 5; return [`${n} ${pick(GOODS, random)[1]} a $${price}`, n * price]; },
-    () => { const [a, b] = [between(3, 9) * 5, between(3, 9) * 5]; const [x, y] = shuffled(GOODS, random); return [`Un ${x[0]} de $${a} y un ${y[0]} de $${b}`.replace(/Un (arepa)/, 'Una $1').replace(/un (arepa)/, 'una $1'), a + b]; },
+    () => { const n = between(2, 4); const price = between(2, 6) * 5; return [`${n} ${pick(GOODS, random)[1]} de $${price}`, n * price]; },
+    () => { const [a, b] = [between(3, 9) * 5, between(3, 9) * 5]; const [x, y] = shuffled(GOODS, random); return [`${capital(x[0])} de $${a} y ${y[0]} de $${b}`, a + b]; },
     () => { const paid = pick([50, 100], random); const cost = between(3, paid / 5 - 2) * 5; return [`Cuesta $${cost} y paga con $${paid}. ¿Cuánto le devuelves?`, paid - cost]; },
     () => { const n = between(2, 5); const each = between(4, 15); return [`$${n * each} entre ${n} amigos`, each]; },
     () => { const price = between(3, 12) * 20; return [`$${price} con la mitad de descuento`, price / 2]; },

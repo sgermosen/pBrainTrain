@@ -12,13 +12,22 @@ export class RocksScreen extends Stage {
     const { picks, waves } = run.level;
     Object.assign(this, { wave: 0, right: 0, wrong: 0, combo: 0, slips: [] });
     this.picks = Array.from({ length: picks }, () => h('span', { class: 'pick', svg: pick }));
+    this.lives = h('div', { class: 'picks', role: 'img' }, this.picks);
     this.waves = Array.from({ length: waves }, () => h('i'));
-    this.hud.append(h('div', { class: 'steps', 'aria-hidden': true }, this.waves), h('div', { class: 'picks', role: 'img', 'aria-label': `Te quedan ${picks} picos` }, this.picks));
+    this.hud.append(h('div', { class: 'steps', 'aria-hidden': true }, this.waves), this.lives);
     this.ask = h('h1', { tabindex: '-1' });
-    this.pile = h('div', { class: 'pile' });
+    this.pile = h('div', { class: 'pile', onscroll: () => this.peek() });
     this.who = h('span', { class: 'order-who', svg: figure('soleno') });
     this.board.append(h('div', { class: 'rocks-ask' }, this.ask, this.who), this.pile);
+    this.count();
   }
+
+  count() { this.lives.setAttribute('aria-label', `Fallos que te quedan: ${this.run.level.picks - this.wrong}`); }
+
+  /** With very large letters some rocks stay under the edge, and the pile says so. */
+  peek() { this.pile.classList.toggle('more', this.pile.scrollHeight - this.pile.scrollTop - this.pile.clientHeight > 16); }
+
+  resized() { this.peek(); }
 
   async mount() {
     await super.mount({ topics: ['palabras'], train: [{ topic: 'palabras' }] });
@@ -36,6 +45,8 @@ export class RocksScreen extends Stage {
     this.left = rocks.filter((r) => r.hit).length;
     this.rocks = rocks.map((rocky, i) => h('button', { class: 'rock', style: { '--i': i, '--tilt': `${((i * 37) % 7) - 3}deg` }, onclick: (e) => this.hit(e.currentTarget, rocky) }, h('span', { class: 'rock-art', svg: rock(i + this.wave * 2) }), h('b', {}, rocky.text)));
     this.pile.replaceChildren(...this.rocks);
+    this.pile.scrollTop = 0;
+    this.peek();
     this.deps.sound.crack();
     this.scene.shake = 1;
     announce(`${ask}. Hay ${rocks.length} piedras.`);
@@ -52,6 +63,7 @@ export class RocksScreen extends Stage {
       if (note) { el.append(h('small', {}, note)); this.slips.push({ right: text, text: `${note}.` }); }
       const broken = this.picks[this.picks.length - this.wrong];
       broken?.classList.add('broken');
+      this.count();
       sound.wrong();
       haptics.error();
       this.shout('¡Esa no!');

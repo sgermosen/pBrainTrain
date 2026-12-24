@@ -3,12 +3,14 @@
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { LOCO, locoBody, WAGON, wagonBody, wheel } from '../art/sprites.js';
 import { PUFFS, SIGHTS, SPRINKLES } from '../art/worlds.js';
-import { goldBody } from '../art/yard.js';
+import { goldBody, steelBody } from '../art/yard.js';
 
 const BIG = 0.84;
 const SMALL = 0.6;
 const GAP = 4;
 const LOOSE = 16;
+/** Pixels between the bar and the rails under which a balloon has no sky of its own. */
+const LOW_SKY = 110;
 const RIVALS = ['laguna', 'prisa', 'despiste', 'embuste', 'olvido'];
 
 const keyOf = ({ topic, gold }) => (gold ? `gold:${topic}` : topic);
@@ -81,11 +83,12 @@ export class RideScene {
     for (const topic of topics) await this.loadWagon(`gold:${topic}`);
   }
 
-  /** @param key a topic, or `gold:` and a topic */
+  /** @param key a topic, alone or after `gold:` or `steel:` */
   async loadWagon(key) {
     const { wagons } = this.sprites;
     if (wagons.has(key)) return;
-    if (key.startsWith('gold:')) { const full = await raster(goldBody(key.slice(5)), -2, -66, 62, 66, this.pixel); wagons.set(key, { full, unknown: full }); return; }
+    const [metal, topic] = key.split(':');
+    if (topic) { const full = await raster({ gold: goldBody, steel: steelBody }[metal](topic), -2, -66, 62, 66, this.pixel); wagons.set(key, { full, unknown: full }); return; }
     const [full, unknown] = await Promise.all([
       raster(wagonBody(key), -2, -56, 62, 56, this.pixel), raster(wagonBody(key, { unknown: true }), -2, -56, 62, 56, this.pixel)]);
     wagons.set(key, { full, unknown });
@@ -112,6 +115,9 @@ export class RideScene {
     this.canvas.width = Math.round(this.w * this.pixel);
     this.canvas.height = Math.round(this.h * this.pixel);
     this.rail = this.h - 46;
+    // What crosses the window flies under whatever covers the top of it.
+    const cover = this.canvas.parentElement?.querySelector('.hud')?.getBoundingClientRect();
+    this.ceiling = cover ? cover.bottom - box.top : 0;
   }
 
   start() {
@@ -177,9 +183,10 @@ export class RideScene {
     if (right) this.flash = 1;
   }
 
-  /** Right answer: the loose wagon hits the coupler, and whoever was riding it goes flying. */
-  couple() {
+  /** Right answer: the loose wagon hits the coupler, and whoever was riding it goes flying. One that is theirs for good joins as steel. */
+  couple({ steel = false } = {}) {
     if (!this.loose.length) return;
+    if (steel) for (const w of this.loose) { const key = `steel:${w.key}`; this.loadWagon(key).then(() => { w.key = key; w.pop = 1.7; }); }
     this.loose.forEach((w, i) => {
       if (w.rider) this.flying.push({ rider: w.rider, x: this.looseX() + 24 * this.size, y: this.rail - 40 * this.size, vx: -70, vy: -330, turn: 0, life: 1.6 });
       Object.assign(w, { unknown: false, rider: null, target: 0, gap: w.gap + i * 34, pop: 1, snap: true });
@@ -190,10 +197,12 @@ export class RideScene {
     this.burst(14);
   }
 
-  /** Three equal wagons have become a golden one. */
+  /** Three equal wagons have become a golden one. The ones in front of it stay as they are. */
   async melt(train) {
     await Promise.all(train.map((w) => this.loadWagon(keyOf(w))));
+    const ahead = this.wagons.slice(0, train.findLastIndex((w) => w.gold));
     this.hitch(train);
+    this.wagons.splice(0, ahead.length, ...ahead);
     const gold = this.wagons.findLast((w) => w.key.startsWith('gold:'));
     if (gold) Object.assign(gold, { pop: 1.7, jolt: 1 });
     this.flash = 1;
@@ -217,8 +226,9 @@ export class RideScene {
   }
 
   /** Something worth noticing drifts across the window. */
-  pass(key, seconds = 7) {
-    if (this.sprites.sights.has(key)) this.sights.push({ key, t: 0, seconds });
+  async pass(key, seconds = 7) {
+    await this.loadSight(key);
+    this.sights.push({ key, t: 0, seconds });
   }
 
   /** Whatever was passing leaves now: a question about it must not be answered by looking. */
@@ -328,9 +338,12 @@ export class RideScene {
     ctx.fillRect(-4, this.rail - 90, w + 8, 100);
     this.drawStrip('waves', performance.now() / 90);
     this.drawStrip('boats', performance.now() / 160);
-    this.drawSights();
+    // On a low screen there is no sky left under the bar: what flies comes closer, in front of the hills.
+    const low = this.rail - this.ceiling < LOW_SKY;
+    if (!low) this.drawSights();
     this.drawStrip('coast');
     this.drawStrip('dunes');
+    if (low) this.drawSights(0.62);
     this.drawStrip('track');
     if (this.dark > 0.02) this.drawDusk();
     if (this.tunnel) this.drawTunnel();
@@ -535,13 +548,15 @@ export class RideScene {
     }
   }
 
-  drawSights() {
+  drawSights(size = 1) {
     for (const s of this.sights) {
       const def = SIGHTS[s.key];
+      const scale = def.scale * size;
       const t = s.t / s.seconds;
       const x = lerp(this.w + 50, -60, t);
+      const y = Math.max(this.ceiling + 6 - def.box[1] * scale, this.rail - def.y + 58);
       this.ctx.globalAlpha = s.leaving ? s.leaving / 0.3 : 1;
-      this.sprite(this.sprites.sights.get(s.key), x, this.rail - def.y + 58 + Math.sin(s.t * 1.6) * 5, def.scale);
+      this.sprite(this.sprites.sights.get(s.key), x, y + Math.sin(s.t * 1.6) * 5 * size, scale);
     }
     this.ctx.globalAlpha = 1;
   }

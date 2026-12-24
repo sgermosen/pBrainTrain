@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chain, coalAtBest, missing, openYard, perfectRun, shunt, standing, starsFor, take } from '../js/core/yard.js';
+import { seeded } from '../js/core/random.js';
+import { chain, coalAtBest, inReach, isComplete, missing, openYard, perfectRun, shunt, standing, starsFor, take, wagonOf } from '../js/core/yard.js';
 
 const yard = (over = {}) => openYard({ lanes: ['M M M S', 'S D S', 'W M D'], coal: 7, spare: 2, need: { musica: 3, any: 2 }, ...over });
 const fronts = (state) => state.lanes.map((lane) => lane[0]?.topic);
@@ -131,4 +132,57 @@ test('the coal at best counts doubles, chests and the coal of the gold, and only
   const missed = take(yard({ lanes: ['S2 M W', 'D', 'P'], need: { any: 4 }, coal: 4 }), 0, false);
   assert.equal(coalAtBest(missed), 0, 'the double that was missed comes back in time');
   assert.equal(coalAtBest({ ...missed, away: [] }), null);
+});
+
+test('the coal at best is what playing every way out would give', () => {
+  /** Every way to go on without a miss, one wagon at a time and with the real rules. */
+  const played = (state) => state.lanes.reduce((best, lane, i) => {
+    if (!lane.length) return best;
+    const after = take(state, i, true);
+    const left = isComplete(after) ? after.coal : after.coal > 0 ? played(after) : null;
+    return left === null ? best : Math.max(best ?? 0, left);
+  }, null);
+  const needs = [{ musica: 3, any: 1 }, { sabor: 2, musica: 1, gold: 1 }, { chest: 1, gold: 1 }, { musica: 3, sabor: 1 }, { any: 4, gold: 1 }];
+  const marks = ['', '', '', '2', 'g'];
+  let found = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const chance = seeded(seed);
+    const any = (list) => list[Math.floor(chance() * list.length)];
+    const code = () => any(['S', 'M', 'M', 'W']) + any(marks);
+    let state = openYard({ lanes: [0, 1, 2].map(() => `${code()} ${code()} ${code()}`), coal: 4 + (seed % 2), spare: 2, need: needs[seed % needs.length] });
+    if (seed % 3 === 0) Object.assign(state.lanes[0][0], { free: true, wild: true });
+    for (let step = 0; step < 3 && standing(state) === 'on'; step++) {
+      const best = coalAtBest(state);
+      assert.equal(best, played(state), `seed ${seed}, step ${step}`);
+      found += Number(best !== null);
+      state = take(state, Math.floor(chance() * 3), chance() < 0.6, { refill: (id) => wagonOf(code(), id) });
+    }
+  }
+  assert.ok(found > 40, `${found} that can be finished`);
+});
+
+test('nobody is told that it is over while luck could still save the ride', () => {
+  const plain = (over) => inReach({ ...yard({ lanes: ['S M W', 'M S W', 'W S M'], need: { any: 5 } }), ...over });
+  assert.equal(plain({ coal: 5 }), true);
+  assert.equal(plain({ coal: 4 }), true, 'three in a row give one coal back');
+  assert.equal(plain({ coal: 3 }), false);
+  assert.equal(plain({ coal: 3, missed: 1 }), true, 'the last chance loads the fifth');
+  assert.equal(plain({ coal: 3, missed: 1, saved: true }), false);
+  // Whatever the real yard manages to win was in reach at every step.
+  const random = (() => { let n = 11; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; })();
+  let won = 0;
+  for (let ride = 0; ride < 400; ride++) {
+    let state = yard({ lanes: ['M2 S D', 'S D2 M', 'D M S'], coal: 5, need: { musica: 3, any: 3 } });
+    const seen = [];
+    let id = 100;
+    while (standing(state) === 'on') {
+      seen.push(inReach(state, 2));
+      const lane = Math.floor(random() * 3);
+      state = take(state, lane, random() < 0.8, { refill: () => ({ id: id++, topic: ['musica', 'sabor', 'deporte'][Math.floor(random() * 3)], double: random() < 0.2, chest: false }) });
+    }
+    if (standing(state) === 'lost') continue;
+    won += 1;
+    assert.ok(seen.every(Boolean));
+  }
+  assert.ok(won > 40, String(won));
 });

@@ -5,8 +5,9 @@ import { figure, nameOf } from '../art/cast.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispaHead, FLAVORS, icon, soleno, star, svg } from '../art/sprites.js';
 import { cargo, cargoBox, goldWagon, lump, slotArt, TOOLS, wagonArt } from '../art/yard.js';
-import { chain, coalAtBest, missing } from '../core/yard.js';
+import { chain } from '../core/yard.js';
 import { announce, fly, h, pulse, reducedMotion, wait } from './dom.js';
+import { asks, lack } from './order.js';
 import { Card, QuestionCard } from './question-card.js';
 import { gives, RIVALS, takes } from './rivals.js';
 import { Stage } from './stage.js';
@@ -17,17 +18,18 @@ const COLORS = { Rojo: '#FF4668', Azul: '#2C93FF', Verde: '#35BF5C', Amarillo: '
 const HAND = '<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M17,53 C11,46 6,39 4,33 C3,29 8,27 11,30 L16,35 V9 C16,3 25,3 25,9 V24 C26,20 33,21 33,26 C34,22 41,24 41,29 C42,27 46,29 46,33 C46,42 43,48 40,53 Z" fill="#fff" stroke="#2B1650" stroke-width="3" stroke-linejoin="round"/></svg>';
 const LESSONS = {
   1: ['Toca el vagón y responde.', 'Cada respuesta gasta 1 de carbón.', 'El carbón que te sobra se vuelve estrellas.'],
-  2: ['Ahora hay dos vías. Tú decides cuál tomas.', 'Si fallas, un rival se lleva el vagón. Pronto te lo trae.'],
-  3: ['Tres iguales seguidos hacen un vagón de oro.', 'Y el vagón de oro te devuelve 1 de carbón.'],
-  5: ['Mira el pedido y el carbón antes de elegir vía.'],
+  2: ['Dos vías. Solo sale el vagón de delante: tú eliges de cuál.', 'Si fallas, un rival se lleva el vagón. Pronto te lo trae.'],
+  3: ['Lo que te piden puede venir detrás: abre paso.', 'Tres iguales seguidos hacen un vagón de oro, y te devuelve 1 de carbón.'],
+  5: ['Mira el pedido y lo que viene detrás antes de elegir vía.'],
   7: ['La Diva pide oro: tres iguales seguidos.'],
-  8: ['Los vagones dobles valen por dos.'],
+  8: ['Los vagones dobles valen por dos, pero traen preguntas más difíciles.'],
   10: ['Los cofres vienen detrás: hay que sacar lo de delante.'],
 };
 /** How big the first, second and third wagon of a siding are, and where their art starts and ends. */
 const SCALE = [1, 0.6, 0.48];
 const EDGE = { left: 13, single: 70, double: 126 };
 
+const STARS = [0, 1, 2];
 const heat = (combo) => (combo >= 5 ? 3 : combo >= 3 ? 2 : combo === 2 ? 1 : 0);
 const face = (key, mood = 'smug') => svg(rival(key, mood), RIVAL_BOX);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -56,7 +58,8 @@ export class YardScreen extends Stage {
     } else {
       this.heap = h('span', { class: 'heap' });
       this.count = h('b');
-      this.coal = h('div', { class: 'coal', role: 'img' }, this.heap, this.count);
+      this.stars = STARS.map(() => h('i', { svg: svg(star(), { x: -16, y: -16, w: 32, h: 32 }) }));
+      this.coal = h('div', { class: 'coal', role: 'img' }, this.heap, this.count, h('span', { class: 'ahead' }, this.stars));
       this.lumps = [];
       this.hud.append(this.coal);
       this.slots = state.order.map(({ kind }) => h('li', { class: 'slot', svg: slotArt(kind) }));
@@ -64,7 +67,7 @@ export class YardScreen extends Stage {
       this.who = h('span', { class: 'order-who', svg: figure(this.customer) });
       this.order = h('div', { class: 'order' }, h('ul', { class: 'slots', 'aria-label': `Pedido de ${nameOf(this.customer)}` }, this.slots), this.who);
     }
-    this.sidings = h('div', { class: `sidings${state.lanes.length === 1 ? ' one' : ''}` }, state.lanes.map((_, i) => h('button', { class: 'siding', onclick: () => this.take(i) }, h('span', { class: 'plate' }))));
+    this.sidings = h('div', { class: `sidings${state.lanes.length === 1 ? ' one' : ''}` }, state.lanes.map((_, i) => h('button', { class: 'siding', onclick: (e) => this.pick(i, e) }, h('span', { class: 'plate' }))));
     this.tip = h('p', { class: 'tip' });
     this.foot = h('footer', { class: 'foot' }, h('span', { class: 'foot-face', svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) }), this.tip);
     if (this.run.level.tools?.includes('shunt') && state.lanes.length > 1) {
@@ -92,6 +95,7 @@ export class YardScreen extends Stage {
 
   draw() {
     this.drawCoal();
+    this.drawStars();
     this.drawOrder();
     this.state.lanes.forEach((wagons, i) => this.drawSiding(i, wagons));
     this.drawFoot();
@@ -99,17 +103,25 @@ export class YardScreen extends Stage {
 
   drawCoal(coal = this.state.coal) {
     if (this.line) { this.drawSteps(); return; }
-    const marked = Math.min(2, this.state.spare);
     while (this.lumps.length < Math.max(coal, this.run.level.coal)) {
-      const i = this.lumps.length;
-      const el = h('span', { class: 'lump' }, h('span', { svg: lump() }), i < marked ? h('i', { svg: svg(star(), { x: -16, y: -16, w: 32, h: 32 }) }) : null);
+      const el = h('span', { class: 'lump', svg: lump() });
       this.lumps.push(el);
       this.heap.append(el);
     }
     this.lumps.forEach((el, i) => el.classList.toggle('on', i < coal));
     this.count.textContent = String(coal);
     this.coal.classList.toggle('low', coal <= 2);
-    this.coal.setAttribute('aria-label', `Carbón: ${coal}. Con ${this.state.spare} o más al llegar ganas tres estrellas.`);
+  }
+
+  /** The stars that this ride is still heading for. One goes out the moment that it is lost. */
+  drawStars() {
+    if (!this.stars) return;
+    const { coal, ahead } = this.state;
+    this.stars.forEach((el, i) => {
+      if (el.classList.contains('on') && i >= ahead) pulse(el, 'out');
+      el.classList.toggle('on', i < ahead);
+    });
+    this.coal.setAttribute('aria-label', `Carbón: ${coal}. Vas para ${plural(ahead, 'estrella', 'estrellas')}.`);
   }
 
   drawSteps() {
@@ -152,7 +164,7 @@ export class YardScreen extends Stage {
     for (const [key, value] of Object.entries({ '--c': base, '--cd': dark, '--cl': light })) el.style.setProperty(key, value);
     plate.style.left = `${places[0].x + end(front) * places[0].k + 8}px`;
     plate.style.right = `${second ? width - places[1].x - EDGE.left * places[1].k + 4 : 14}px`;
-    const [reason, kind] = this.reason(wagons);
+    const [reason, kind] = this.reason(wagons, i);
     plate.replaceChildren(h('b', {}, name), reason ? h('small', { class: kind ?? '' }, reason) : '');
     el.querySelectorAll('.away').forEach((chip) => chip.remove());
     this.state.away.filter((a) => a.lane === i).forEach((a, n) => el.append(h('span', { class: 'away', style: { '--n': n } }, h('span', { svg: face(a.wagon.rival) }), `vuelve en ${a.turns}`)));
@@ -175,38 +187,57 @@ export class YardScreen extends Stage {
     car.style.transform = `translateX(${x}px) scale(${k})`;
   }
 
-  /** What is true about the front wagon. The first stations also say why it is a good choice; later, that is the game. */
-  reason([front, ...behind]) {
+  /** What is true about the front wagon. The first stations also say what it is good for; later, that is the game. */
+  reason([front, ...behind], lane) {
     if (front.promised) return ['la pregunta que te prometí', 'hot'];
     if (front.warm) return ['para calentar: no gasta carbón', 'hot'];
     if (front.free) return [`${RIVALS[front.rival].name} te lo trae: no gasta carbón`, 'hot'];
-    if (front.again) return ['ya viste la respuesta', 'hot'];
-    const advice = this.run.level.hints && this.advice(front, behind);
+    const { good, lanes } = this.state;
+    if (front.again) return [lanes.length === 1 ? 'ya la viste' : 'ya viste la respuesta', 'hot'];
+    const advice = this.run.level.hints && ((good?.includes(lane) && this.advice(front, behind)) || this.use(front));
     if (advice) return advice;
     if (front.chest) return ['lleva un cofre', 'gold'];
     return [front.double ? 'vale por dos' : ''];
   }
 
+  /** Why this siding is one of the best. With a single one there is nothing to choose: it only says what comes. */
   advice(front, behind) {
-    const { order, train } = this.state;
-    const wants = (kind) => order.some((s) => s.kind === kind && !s.full);
+    const { order, train, lanes } = this.state;
+    const alone = lanes.length === 1;
     const links = train.at(-1)?.topic === front.topic ? chain(train) : 0;
-    if (links === 2 || (links === 1 && front.double)) return ['¡este te da el vagón de oro!', 'gold'];
-    if (wants('chest') && behind.some((w) => w.chest)) return ['detrás viene un cofre'];
-    if (links === 1 && (wants('gold') || wants(front.topic) || this.run.level.number === 1)) return ['con este van dos iguales'];
-    return wants(front.topic) ? ['está en el pedido'] : null;
+    if (links === 2 || (links === 1 && front.double)) return [alone ? '¡da oro!' : '¡este da el vagón de oro!', 'gold'];
+    if (alone) return links ? ['¡van dos!'] : null;
+    if (front.chest) return ['lleva un cofre', 'gold'];
+    if (asks(order, 'chest') && behind[0]?.chest) return ['detrás viene un cofre'];
+    if (asks(order, front.topic)) return [links ? 'está en el pedido: ¡van dos!' : 'está en el pedido'];
+    const next = behind.find((w) => asks(order, w.topic));
+    return next ? [`abre paso a ${FLAVORS[next.topic].name}`] : null;
+  }
+
+  /** Whether the order wants the front wagon, best choice or not. */
+  use({ topic, chest }) {
+    const { order, train, lanes } = this.state;
+    if (lanes.length === 1) return null;
+    if (asks(order, topic)) return ['está en el pedido'];
+    return asks(order, 'any') || (chest && asks(order, 'chest')) || (asks(order, 'gold') && train.at(-1)?.topic === topic) ? null : ['no hace falta'];
   }
 
   drawFoot() {
-    const { state } = this;
-    const lesson = LESSONS[this.run.level.number]?.[state.step];
-    const left = missing(state);
-    const tight = !this.line && state.coal <= left && coalAtBest(state) === 0;
-    this.tip.textContent = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : lesson
-      ?? (tight ? 'Carbón justo. ¡Ni un fallo más!'
-        : state.coal < left ? `Te faltan ${left} y te queda carbón para ${state.coal}.${this.run.level.hints ? ' ¡Busca el vagón de oro!' : ''}`
-          : `Te ${left === 1 ? 'falta 1 vagón' : `faltan ${left} vagones`} y te queda carbón para ${state.coal}.`);
+    this.tip.textContent = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : this.advise();
     if (this.shuntTool) this.drawTool(this.shuntTool, 'shunt');
+  }
+
+  /** One sentence at a time: what the last choice cost, the lesson of the station, or what is missing. */
+  advise() {
+    const { step, order, coal, best, over } = this.state;
+    const { text, one } = lack(order);
+    const need = `${one ? 'Falta' : 'Faltan'} ${text}`;
+    if (this.detour) return `Bien, pero esa vía te costó una estrella. ${need}.`;
+    const lesson = LESSONS[this.run.level.number]?.[step];
+    if (lesson) return lesson;
+    if (over) return `${need}, y el carbón ya no da. Lo que aprendas sí cuenta.`;
+    if (best === null) return `${need}, y con lo que se ve no alcanza. ¡A buscar!`;
+    return best ? `${need}. Te queda carbón para ${coal}.` : `Carbón justo: ¡ni un fallo más! ${need}.`;
   }
 
   /* ---------- Tools ---------- */
@@ -317,6 +348,24 @@ export class YardScreen extends Stage {
     if (this.line) this.take(0);
   }
 
+  /** Where the screen gives hints, a tap on a wagon that cannot leave yet says which one goes first. */
+  pick(i, { detail, clientX, clientY }) {
+    const [front, ...behind] = this.state.lanes[i];
+    // The box of a wagon has room to spare around the drawing: over it hangs the name of the front one.
+    const under = ({ id }) => {
+      const { left, top, width, height } = this.cars.get(id).getBoundingClientRect();
+      const [x, y] = [(clientX - left) / width, (clientY - top) / height];
+      return x > 0.15 && x < 0.95 && y > 0.32;
+    };
+    // A key press has no place on the screen (detail is 0): it always means the siding.
+    const stuck = detail && this.run.level.hints && !this.busy && !this.arming && behind.some((w) => w.topic !== front.topic && under(w));
+    if (!stuck) { this.take(i); return; }
+    this.tip.textContent = `Ese no puede salir todavía. Primero va el de delante: ${FLAVORS[front.topic].name}.`;
+    announce(this.tip.textContent);
+    pulse(this.cars.get(front.id), 'first');
+    this.deps.sound.tick();
+  }
+
   async take(i) {
     if (this.busy || this.paused) return;
     const [wagon] = this.state.lanes[i];
@@ -377,6 +426,8 @@ export class YardScreen extends Stage {
     this.card.resolve(option, feedback.correctOption);
     if (!feedback.freed && !before.lastStop) sound.coal();
     this.drawCoal(before.lastStop ? before.coal : before.coal - (feedback.freed ? 0 : 1));
+    this.drawStars();
+    this.detour = feedback.wasCorrect && this.state.best !== null && this.state.ahead < before.ahead;
     if (feedback.wasCorrect) await this.celebrate(feedback, before); else await this.stumble(feedback, elapsedMs);
     if (this.gone) return;
     this.card.sink();
@@ -399,7 +450,7 @@ export class YardScreen extends Stage {
     const { sound, haptics } = this.deps;
     const { state } = this;
     const last = Boolean(before.lastStop);
-    this.scene.couple();
+    this.scene.couple({ steel });
     this.scene.dusk(false);
     this.setCombo(last ? 5 : state.combo);
     if (last) sound.startRide();
@@ -407,24 +458,37 @@ export class YardScreen extends Stage {
     haptics.success();
     if (from && !last) sound.tumble();
     const words = CHEERS[heat(state.combo)];
-    this.shout(last ? '¡Llegamos!' : steel ? '¡Ya es tuyo!' : recovered ? '¡Recuperado!' : repaired ? '¡Arreglado!' : words[(state.step + state.combo) % words.length], '', steel || recovered || last ? 3 : repaired ? 2 : heat(state.combo));
+    if (steel) this.steel(before.lanes[this.lane][0]);
+    else this.shout(last ? '¡Llegamos!' : recovered ? '¡Recuperado!' : repaired ? '¡Arreglado!' : words[(state.step + state.combo) % words.length], '', recovered || last ? 3 : repaired ? 2 : heat(state.combo));
     announce(`Correcto. ${why}`);
     this.fill(before);
-    const note = from && !last ? h('p', { class: 'note' }, h('span', { svg: face(from, 'beaten') }), steel ? `«${gives(from)}» Ese vagón ya es de acero.` : `«${gives(from)}»`) : null;
+    const note = from && !last ? h('p', { class: 'note' }, h('span', { svg: face(from, 'beaten') }), `«${gives(from)}»`) : null;
     await Promise.all([this.card.tell(why, note), gold ? this.fuse() : null, result && this.slots ? wait(700) : null]);
+  }
+
+  /** The promise of the game kept: something missed long ago is known for good. */
+  steel({ since }) {
+    this.deps.sound.gold();
+    this.scene.burst(40);
+    announce('Vagón de acero.');
+    this.word('¡Vagón de acero!', `Se te fue hace ${plural(since, 'día', 'días')}. Ya es tuyo.`, 2400);
+  }
+
+  /** Where the last wagon of the train is on the screen. */
+  tail() {
+    const { left, top } = this.canvas.getBoundingClientRect();
+    return { left: left + Math.max(10, this.scene.tailX()), top: top + this.scene.rail - 46, width: 46, height: 44 };
   }
 
   /** What has just been won flies to its place in the order. */
   fill(before) {
     if (!this.slots) return;
     const filled = this.state.order.flatMap((slot, i) => (slot.full && !before.order[i].full ? [i] : []));
-    const { left, top } = this.canvas.getBoundingClientRect();
     filled.forEach(async (i, n) => {
       const { kind } = this.state.order[i];
       if (kind === 'gold') await wait(1100); else await wait(n * 160);
-      const tail = { left: left + Math.max(10, this.scene.tailX()), top: top + this.scene.rail - 46, width: 46, height: 44 };
       const art = kind === 'gold' ? svg(goldWagon('musica'), { x: -2, y: -58, w: 60, h: 60 }) : kind === 'any' ? wagonArt(this.state.train.at(-1).topic) : slotArt(kind);
-      await fly(this.element, art, tail, this.slots[i], { lift: 20 });
+      await fly(this.element, art, this.tail(), this.slots[i], { lift: 20 });
       this.slots[i].classList.add('full');
       this.deps.sound.tap();
       this.thank();
@@ -439,6 +503,7 @@ export class YardScreen extends Stage {
     if (this.state.status === 'active') this.joy = setTimeout(() => { this.who.innerHTML = figure(this.customer); }, 1300);
   }
 
+  /** The word goes over the train, never over what the player is reading, and the coal is seen to come out of the wagon. */
   async fuse() {
     await wait(reducedMotion() ? 0 : 640);
     if (this.gone) return;
@@ -446,11 +511,12 @@ export class YardScreen extends Stage {
     sound.gold();
     haptics.success();
     await this.scene.melt(this.state.train);
-    if (this.line) { announce('¡Vagón de oro!'); await this.word('¡Vagón de oro!', '', 1200); return; }
+    this.shout('¡Vagón de oro!', this.line ? 'Tres iguales' : 'Tres iguales: +1 de carbón', 3, 2600);
+    announce(`¡Vagón de oro! Tres iguales seguidos.${this.line ? '' : ' Te devuelve un carbón.'}`);
+    if (this.line) return;
+    await fly(this.element, lump(), this.tail(), this.lumps[this.state.coal - 1] ?? this.coal, { ms: 620, lift: 20 });
     this.drawCoal();
     pulse(this.coal, 'bump');
-    announce('¡Vagón de oro! Te devuelve un carbón.');
-    await this.word('¡Vagón de oro!', '+1 de carbón', 1300);
   }
 
   async stumble({ rival: taker, right, why, state, result }, elapsedMs) {
@@ -461,7 +527,7 @@ export class YardScreen extends Stage {
     haptics.error();
     const line = takes(taker, elapsedMs);
     const mine = state.away.at(-1);
-    const note = result && !this.line ? '' : this.line ? 'Mañana te lo trae de vuelta.' : mine ? `Vuelve a su vía en ${plural(mine.turns, 'pregunta', 'preguntas')}. Ya sabes la respuesta.` : '';
+    const note = result && !this.line ? '' : this.line ? 'Mañana te lo trae de vuelta.' : mine ? `El vagón vuelve a su vía en ${plural(mine.turns, 'pregunta', 'preguntas')}. Ya sabes la respuesta.` : '';
     announce(`No era esa. La respuesta es ${right}. ${why} ${note}`);
     await wait(reducedMotion() ? 60 : 560);
     if (this.gone) return;
@@ -479,7 +545,7 @@ export class YardScreen extends Stage {
 
   /* ---------- Special moments ---------- */
 
-  /** Out of coal and one piece short: the question just learned is the last chance. */
+  /** Out of coal and one piece short: the question just learned is one more chance. */
   async lastStop(wagon) {
     const { sound } = this.deps;
     this.busy = true;
@@ -487,15 +553,16 @@ export class YardScreen extends Stage {
     sound.stopRide();
     sound.drumroll();
     this.scene.dusk(true);
-    announce('Última parada. Te falta un vagón y no queda carbón.');
-    await this.word('¡Última parada!', 'Sin carbón y te falta 1 vagón', 1900);
+    const { text } = lack(this.state.order);
+    announce(`Última oportunidad. No queda carbón y falta ${text}.`);
+    await this.word('¡Última oportunidad!', `Sin carbón, y falta ${text}`, 2300);
     if (this.gone) return;
     this.scene.bring(wagon);
     this.ask(wagon);
   }
 
   /** Don Soleno asks about what has just happened. */
-  async inspect({ ask, options }) {
+  async inspect({ ask, options, prize }) {
     this.busy = true;
     this.scene.clearSights();
     const { sound, haptics, api } = this.deps;
@@ -506,7 +573,8 @@ export class YardScreen extends Stage {
     const choice = await new Promise((done) => {
       this.swatches = options.map((name, i) => h('button', { class: 'swatch', onclick: () => done(i) }, swatchArt(name), name));
       this.card = new Card('inspector-card', h('div', { class: 'chip plain' }, 'Pregunta del revisor'),
-        [h('div', { class: 'inspector' }, who, h('div', { class: 'bubble' }, h('h1', { class: 'question mid', tabindex: '-1' }, ask))), h('div', { class: 'swatches' }, this.swatches)]);
+        [h('div', { class: 'inspector' }, who, h('div', { class: 'bubble' }, h('h1', { class: 'question mid', tabindex: '-1' }, ask))),
+          h('p', { class: 'stake' }, prize ? `Si aciertas, ${prize} monedas. Si no, no pierdes nada.` : 'No gasta carbón ni quita estrellas.'), h('div', { class: 'swatches' }, this.swatches)]);
       this.card.rise(this.field);
     });
     this.swatches.forEach((el) => { el.disabled = true; });
@@ -520,13 +588,13 @@ export class YardScreen extends Stage {
       who.innerHTML = art('happy');
       sound.coin();
       haptics.success();
-      this.shout('¡Buen ojo!', `+${coins} monedas`, 2);
+      this.shout('¡Buen ojo!', coins ? `+${coins} monedas` : '', 2);
     } else {
       this.swatches[choice].classList.add('wrong');
       sound.tick();
       this.shout('Se te pasó');
     }
-    announce(wasCorrect ? `Buen ojo. Ganas ${coins} monedas.` : `Se te pasó. Era ${options[correctOption]}.`);
+    announce(wasCorrect ? `Buen ojo.${coins ? ` Ganas ${coins} monedas.` : ''}` : `Se te pasó. Era ${options[correctOption]}.`);
     await wait(1500);
     if (this.gone) return;
     this.card.sink();

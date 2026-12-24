@@ -58,9 +58,10 @@ export class Stage {
   }
 
   /** A word in the sky. */
-  shout(text, extra = '', heat = 0) {
+  shout(text, extra = '', heat = 0, ms = 1250) {
     this.cheer.replaceChildren(rimmed('b', text), extra ? rimmed('span', extra) : '');
     this.cheer.dataset.heat = heat;
+    this.cheer.style.setProperty('--ms', `${ms}ms`);
     pulse(this.cheer, 'pop');
   }
 

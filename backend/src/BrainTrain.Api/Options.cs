@@ -221,8 +221,8 @@ public sealed class PayPalOptions
     public string Mode { get; set; } = "sandbox";
 
     /// <summary>
-    /// Id del webhook registrado en la app REST de PayPal (eventos PAYMENT.CAPTURE.REFUNDED,
-    /// REVERSED y DENIED → /api/v1/paypal/webhook). Vacío → el webhook responde 503.
+    /// Id of the webhook of the PayPal REST app, subscribed to PAYMENT.CAPTURE.COMPLETED, REFUNDED, REVERSED and
+    /// DENIED at /api/v1/paypal/webhook. Empty: the webhook answers 503.
     /// </summary>
     public string WebhookId { get; set; } = string.Empty;
     public string Currency { get; set; } = "USD";

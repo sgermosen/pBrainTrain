@@ -1,5 +1,7 @@
 using System.Data.Common;
+using BrainTrain.Domain;
 using BrainTrain.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BrainTrain.Tests;
@@ -56,8 +58,30 @@ public sealed class DatabaseProbe
     /// <summary>Runs before each query, with its SQL.</summary>
     public Func<string, Task>? OnReading { get; set; }
 
+    /// <summary>Runs when the rows of a query have been read and whoever asked for them does not have them yet, with its SQL.</summary>
+    public Func<string, Task>? OnRead { get; set; }
+
     /// <summary>Runs before each ExecuteUpdate or ExecuteDelete, with its SQL.</summary>
     public Func<string, Task>? OnBulkWriting { get; set; }
+
+    public static bool StoresAReceipt(AppDbContext db) =>
+        db.ChangeTracker.Entries<PurchaseReceipt>().Any(e => e.State == EntityState.Added);
+
+    /// <summary>Runs a request with a database that fails every time a purchase receipt is about to be stored.</summary>
+    public async Task<HttpResponseMessage> WithFailingReceiptsAsync(Func<Task<HttpResponseMessage>> request)
+    {
+        OnSaving = db => StoresAReceipt(db)
+            ? throw new DbUpdateException("The disk is full (simulated).", new IOException("No space left on device"))
+            : Task.CompletedTask;
+        try
+        {
+            return await request();
+        }
+        finally
+        {
+            OnSaving = null;
+        }
+    }
 
     public IInterceptor[] Interceptors => [new SaveInterceptor(this), new TransactionInterceptor(this), new CommandInterceptor(this)];
 
@@ -91,6 +115,14 @@ public sealed class DatabaseProbe
             CancellationToken cancellationToken = default)
         {
             if (probe.OnReading is { } hook && command.CommandText.StartsWith("SELECT", StringComparison.Ordinal))
+                await hook(command.CommandText);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult> DataReaderClosingAsync(
+            DbCommand command, DataReaderClosingEventData eventData, InterceptionResult result)
+        {
+            if (probe.OnRead is { } hook)
                 await hook(command.CommandText);
             return result;
         }

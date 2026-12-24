@@ -20,7 +20,8 @@ public enum DuelVerdict
 /// in progress only waits for the rival. The window of a player is the one that gives session_expired when
 /// submitting (Game:SessionExpiryMinutes), counted from the start of THEIR game: the challenger's starts when the
 /// duel is created and the rival's when they join. Out of it a player can no longer submit, and neither can
-/// somebody who deleted their account (their id is null), so the result is decided.
+/// somebody who deleted their account (their id is null), so the result is decided. A duel from the versions in
+/// which the rival could go first, still without the score of the challenger, has nothing to compare: it expires.
 /// </summary>
 public static class DuelRules
 {
@@ -35,6 +36,9 @@ public static class DuelRules
                        || (duel.ChallengerScore is null && age > sessionWindow)
                     ? DuelVerdict.Expire
                     : DuelVerdict.None;
+
+            case DuelStatus.InProgress when duel.ChallengerScore is null:
+                return DuelVerdict.Expire;
 
             case DuelStatus.InProgress when duel.OpponentScore is not null:
                 return DuelVerdict.Complete;

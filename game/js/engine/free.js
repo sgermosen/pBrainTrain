@@ -1,5 +1,6 @@
-// «Vía libre»: after the last station the line goes on, one order after another. The boards were chosen with bots
-// (game/dev/boards.mjs); here each one goes to a customer who likes what it asks for, and says it their own way.
+// «Vía libre»: after the last station the line goes on. Three orders and then something else, as on the map: rocks, the
+// till, the clock, and Don Embuste every twelve. The boards were chosen with bots (game/dev/boards.mjs); here each one
+// goes to a customer who likes what it asks for, and says it their own way.
 import { BOARDS } from './boards.js';
 import { NAMES, STATIONS } from './world.js';
 
@@ -21,7 +22,7 @@ const VOICES = {
     ['Lo prometido es deuda: {o}.', 'Aquí ya nadie debe nada.'],
   ] },
   cajera: { likes: ['ingenio'], lines: [
-    ['{O}. ¿Efectivo o tarjeta?', 'Cuadró perfecto. ¿Necesitas funda?'],
+    ['{O}. ¿Efectivo o tarjeta?', 'Cuadró perfecto. ¿Necesitas bolsa?'],
     ['Siguiente… {O}, por favor.', 'Gracias por su compra. ¡Siguiente!'],
     ['Anota: {o}. Y sin redondear.', 'Cuentas claras. Da gusto contigo.'],
   ] },
@@ -52,6 +53,32 @@ const VOICES = {
   ] },
 };
 
+/** What is said on the stretches that are not a yard, by turns, and who may say it: somebody who does not ask right before or after. */
+const BREAKS = {
+  rocks: [['soleno'], [
+    ['Otra vez el cerro. Le puse una multa, y ni caso.', 'Multa pagada. En piedras.'],
+    ['Llovió anoche y el cerro vino de visita.', 'Se fue la visita. Al fin.'],
+    ['Esto no lo mueve ni el burro. Lo mueves tú.', 'El burro te manda saludos.'],
+  ]],
+  till: [['cajera', 'tata', 'refran'], [
+    ['Volvieron los clientes, y con más hambre.', 'Cuadró. Hoy cerramos temprano.'],
+    ['La calculadora se me fue de vacaciones.', '¿Ves? Ni falta nos hizo.'],
+    ['Hay fila hasta la esquina. ¡Cobra tú!', 'Te apunto para el turno del sábado.'],
+  ]],
+  pairs: [['farero', 'capitana', 'pirata'], [
+    ['La luz parpadea. Creo que te está llamando.', 'Ya está quieta. Le caíste bien.'],
+    ['Compara rápido, que la luna me hace competencia.', 'Hoy brillaste más que la luna.'],
+    ['Se me gasta la bombilla. ¿Me ayudas?', 'Con eso alcanza para otra noche.'],
+  ]],
+  boss: [['embuste'], [
+    ['¿Me extrañaste? Yo a ti no. Y eso es mentira.', 'Te dejé ganar. Bueno… casi.'],
+    ['Vengo reformado. Palabra de loro.', 'Palabra de loro: esa no me la esperaba.'],
+    ['Traigo mentiras recién hechas. Están calientitas.', 'Se me acabaron. Voy por más.'],
+  ]],
+};
+const EVERY = 4;
+const BOSS_EVERY = 12;
+
 const COUNT = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 const PIECE = { any: (n) => `${COUNT[n]} de lo que sea`, gold: (n) => `${COUNT[n]} de oro`, chest: (n) => (n === 1 ? 'un cofre' : `${COUNT[n]} cofres`) };
 
@@ -72,12 +99,26 @@ const GUESTS = BOARDS.reduce((guests, { need }) => {
   return [...guests, { who, turn: turns(who) }];
 }, []);
 
+/** A stretch without a yard works like the station of the map that taught it. */
+function breakAt(free) {
+  const boss = free % BOSS_EVERY === 0;
+  const turn = boss ? free / BOSS_EVERY - 1 : free / EVERY - 1 - Math.floor(free / BOSS_EVERY);
+  const type = boss ? 'boss' : ['rocks', 'till', 'pairs'][turn % 3];
+  const [voices, lines] = BREAKS[type];
+  const [ask, thanks] = lines[(boss ? turn : Math.floor(turn / 3)) % 3];
+  const next = free - free / EVERY;
+  const near = [next - 1, next].map((yard) => GUESTS[yard % BOARDS.length].who);
+  return { ...STATIONS.find((s) => s.type === type), says: [voices.find((who) => !near.includes(who)), ask, thanks] };
+}
+
 /** The station number `number`, past the last one of the map. The boards start over when they run out. */
 export function freeStation(number) {
   const free = number - STATIONS.length;
-  const i = (free - 1) % BOARDS.length;
-  const lap = Math.floor((free - 1) / BOARDS.length);
+  const base = { number, free, title: `Tramo ${free}` };
+  if (free % EVERY === 0) return { ...breakAt(free), ...base };
+  const yard = free - 1 - Math.floor(free / EVERY);
+  const i = yard % BOARDS.length;
   const { who, turn } = GUESTS[i];
-  const [ask, thanks] = VOICES[who].lines[(turn + lap) % 3];
-  return { number, free, title: `Tramo ${free}`, type: 'yard', inspector: free % 2 === 0, ...BOARDS[i], says: [who, say(ask, inWords(BOARDS[i].need)), thanks] };
+  const [ask, thanks] = VOICES[who].lines[(turn + Math.floor(yard / BOARDS.length)) % 3];
+  return { ...base, type: 'yard', inspector: yard % 2 === 1, ...BOARDS[i], says: [who, say(ask, inWords(BOARDS[i].need)), thanks] };
 }

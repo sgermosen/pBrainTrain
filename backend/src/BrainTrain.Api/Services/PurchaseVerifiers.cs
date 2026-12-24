@@ -7,42 +7,59 @@ using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Services;
 
-/// <summary>
-/// Verificación de recibos por plataforma contra la tienda (nunca se otorga una compra sin
-/// verificar): true = compra válida, false = recibo inválido (402 invalid_receipt). Lanza
-/// <see cref="GameError"/> 503 store_&lt;plataforma&gt;_not_configured si faltan las credenciales,
-/// 502 store_unavailable si la tienda no responde (la app reintenta: no se cobra dos veces) y 402
-/// purchase_pending si el pago aún no se completó.
-/// </summary>
+/// <summary>What the store answers about a receipt. ValidToAcknowledge: it also waits to hear that it was delivered.</summary>
+public enum PurchaseCheck { Invalid, Valid, ValidToAcknowledge }
+
+/// <summary>Checks the receipts of the app with the store that issued them. No purchase is credited without it.</summary>
 public interface IPurchaseVerifier
 {
-    Task<bool> VerifyAsync(StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct);
+    /// <summary>
+    /// Throws <see cref="GameError"/> 503 store_&lt;platform&gt;_not_configured without credentials, 502
+    /// store_unavailable if the store does not answer (the app sends it again: nothing is charged twice) and 402
+    /// purchase_pending while the payment is not complete.
+    /// </summary>
+    Task<PurchaseCheck> VerifyAsync(StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct);
+
+    /// <summary>
+    /// Tells the store that the purchase was delivered, so only once its credit is saved: what nobody acknowledges is
+    /// refunded by Google after 3 days, and that refund is all that is left to a player who paid and got nothing.
+    /// It never fails: the app consumes the purchase when it gets the answer, and that acknowledges it too.
+    /// </summary>
+    Task AcknowledgeAsync(StorePlatform platform, string productId, string transactionId, string receipt);
 }
 
-/// <summary>Elige el verificador de la plataforma. PayPal se acredita con /paypal/capture, nunca con un recibo del cliente.</summary>
+/// <summary>Picks the verifier of the platform. PayPal is credited by /paypal/capture, never with a receipt of the client.</summary>
 public sealed class PurchaseVerifier(
     GooglePlayPurchaseVerifier googlePlay,
     AppStorePurchaseVerifier appStore,
     IOptions<StoreOptions> options,
     ILogger<PurchaseVerifier> logger) : IPurchaseVerifier
 {
-    public Task<bool> VerifyAsync(StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct)
+    public async Task<PurchaseCheck> VerifyAsync(
+        StorePlatform platform, string productId, string transactionId, string receipt, CancellationToken ct)
     {
         switch (platform)
         {
             case StorePlatform.Test:
-                return Task.FromResult(options.Value.AllowTestReceipts && receipt == "TEST-OK");
+                return Check(options.Value.AllowTestReceipts && receipt == "TEST-OK");
             case StorePlatform.GooglePlay:
-                // Contrato con la app: TransactionId = orderId y Receipt = purchaseToken.
-                return googlePlay.VerifyAsync(productId, transactionId, receipt, ct);
+                // Agreed with the app: TransactionId = orderId and Receipt = purchaseToken.
+                return await googlePlay.VerifyAsync(productId, transactionId, receipt, ct);
             case StorePlatform.AppStore:
-                // TransactionId = transactionId de StoreKit; la verdad la da Apple (el JWS del cliente no hace falta).
-                return appStore.VerifyAsync(productId, transactionId, ct);
+                // TransactionId = the transactionId of StoreKit. Apple is asked, so the client's JWS is not needed.
+                return Check(await appStore.VerifyAsync(productId, transactionId, ct));
             default:
-                logger.LogWarning("Recibo de {Platform} rechazado: esa plataforma no se canjea con recibos", platform);
-                return Task.FromResult(false);
+                logger.LogWarning("Receipt of {Platform} refused: that platform is not redeemed with receipts", platform);
+                return PurchaseCheck.Invalid;
         }
     }
+
+    public Task AcknowledgeAsync(StorePlatform platform, string productId, string transactionId, string receipt) =>
+        platform == StorePlatform.GooglePlay
+            ? googlePlay.AcknowledgeAsync(productId, transactionId, receipt)
+            : Task.CompletedTask;
+
+    private static PurchaseCheck Check(bool valid) => valid ? PurchaseCheck.Valid : PurchaseCheck.Invalid;
 }
 
 /// <summary>Errores comunes de la verificación con las tiendas.</summary>
@@ -56,13 +73,12 @@ internal static class StoreErrors
 }
 
 /// <summary>
-/// Google Play Developer API (purchases.products): la cuenta de servicio obtiene un token OAuth2
-/// (JWT RS256, como el push de FCM) y consulta
-/// GET androidpublisher/v3/applications/{paquete}/purchases/products/{producto}/tokens/{token}.
-/// Exige purchaseState = 0 (pagada) y que coincidan el producto y el orderId; si la compra no
-/// está reconocida (acknowledgementState = 0) la reconoce con :acknowledge para que Google no la
-/// reembolse sola a los 3 días (la app además la consume al confirmar el servidor).
-/// Productos de una unidad: la compra de varias unidades debe seguir desactivada en Play Console.
+/// Google Play Developer API (purchases.products): the service account gets an OAuth2 token (a JWT signed with
+/// RS256, like the push of FCM) and asks
+/// GET androidpublisher/v3/applications/{package}/purchases/products/{product}/tokens/{token}.
+/// The purchase must be paid (purchaseState = 0) and be of the same product and orderId. While its
+/// acknowledgementState is 0, Google waits for the POST of :acknowledge.
+/// One unit per purchase: buying several at once must stay off in the Play Console.
 /// </summary>
 public sealed class GooglePlayPurchaseVerifier
 {
@@ -88,34 +104,32 @@ public sealed class GooglePlayPurchaseVerifier
 
     public bool IsConfigured => _tokens is not null;
 
-    public async Task<bool> VerifyAsync(string productId, string orderId, string purchaseToken, CancellationToken ct)
+    public async Task<PurchaseCheck> VerifyAsync(string productId, string orderId, string purchaseToken, CancellationToken ct)
     {
         if (!IsConfigured)
             throw new GameError(503, "store_googleplay_not_configured",
                 "Las compras de Google Play no están configuradas en el servidor (Store__GooglePlay__ServiceAccountJson y Store__GooglePlay__PackageName).");
 
-        // Los purchaseToken de Play rondan los 200 caracteres.
+        // The purchaseToken of Play has about 200 characters.
         if (purchaseToken.Length > 1024)
-            return false;
+            return PurchaseCheck.Invalid;
 
-        var url = $"{ApiBase}/{Uri.EscapeDataString(_opt.PackageName)}/purchases/products/{Uri.EscapeDataString(productId)}"
-                  + $"/tokens/{Uri.EscapeDataString(purchaseToken)}";
         try
         {
-            using var resp = await SendAsync(HttpMethod.Get, url, content: null, ct);
+            using var resp = await SendAsync(HttpMethod.Get, PurchaseUrl(productId, purchaseToken), content: null, ct);
             if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone or HttpStatusCode.BadRequest)
             {
-                _logger.LogInformation("Google Play no reconoce la compra {OrderId} de {ProductId}: HTTP {Status}",
+                _logger.LogInformation("Google Play does not know the purchase {OrderId} of {ProductId}: HTTP {Status}",
                     orderId, productId, (int)resp.StatusCode);
-                return false;
+                return PurchaseCheck.Invalid;
             }
             if (!resp.IsSuccessStatusCode)
             {
                 if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                    _logger.LogError("Google Play rechazó la cuenta de servicio (HTTP {Status}): revisa sus permisos en Play Console",
+                    _logger.LogError("Google Play refused the service account (HTTP {Status}): check its permissions in the Play Console",
                         (int)resp.StatusCode);
                 else
-                    _logger.LogWarning("Google Play respondió HTTP {Status} al verificar {OrderId}", (int)resp.StatusCode, orderId);
+                    _logger.LogWarning("Google Play answered HTTP {Status} about the purchase {OrderId}", (int)resp.StatusCode, orderId);
                 throw StoreErrors.Unavailable();
             }
 
@@ -127,44 +141,45 @@ public sealed class GooglePlayPurchaseVerifier
                     "El pago todavía está pendiente en Google Play: se acreditará cuando se complete.");
             if (state != 0)
             {
-                _logger.LogInformation("Compra {OrderId} de Google Play no pagada (purchaseState {State})", orderId, state);
-                return false;
+                _logger.LogInformation("The purchase {OrderId} of Google Play is not paid (purchaseState {State})", orderId, state);
+                return PurchaseCheck.Invalid;
             }
             if (JsonFields.Str(purchase, "orderId") != orderId
                 || JsonFields.Str(purchase, "productId") is { } pid && pid != productId)
             {
-                _logger.LogWarning("La compra de Google Play no coincide con el recibo enviado ({OrderId}, {ProductId})", orderId, productId);
-                return false;
+                _logger.LogWarning("The purchase of Google Play is not the one of the receipt ({OrderId}, {ProductId})", orderId, productId);
+                return PurchaseCheck.Invalid;
             }
             if (JsonFields.Int(purchase, "quantity") is > 1)
-                _logger.LogWarning("Compra {OrderId} de {Quantity} unidades: se acredita una (desactiva la compra múltiple en Play Console)",
+                _logger.LogWarning("The purchase {OrderId} is of {Quantity} units and one is credited: turn off multi-quantity in the Play Console",
                     orderId, JsonFields.Int(purchase, "quantity"));
-            if (JsonFields.Int(purchase, "acknowledgementState") == 0)
-                await AcknowledgeAsync(url, orderId, ct);
-            return true;
+            return JsonFields.Int(purchase, "acknowledgementState") == 0 ? PurchaseCheck.ValidToAcknowledge : PurchaseCheck.Valid;
         }
         catch (Exception e) when (StoreErrors.IsTransient(e, ct))
         {
-            _logger.LogWarning(e, "No se pudo verificar la compra {OrderId} con Google Play", orderId);
+            _logger.LogWarning(e, "The purchase {OrderId} could not be checked with Google Play", orderId);
             throw StoreErrors.Unavailable();
         }
     }
 
-    /// <summary>Reconoce la compra. Si falla no pasa nada grave: la app la consume (eso también la reconoce).</summary>
-    private async Task AcknowledgeAsync(string purchaseUrl, string orderId, CancellationToken ct)
+    public async Task AcknowledgeAsync(string productId, string orderId, string purchaseToken)
     {
         try
         {
-            using var resp = await SendAsync(HttpMethod.Post, purchaseUrl + ":acknowledge",
-                () => new StringContent("{}", Encoding.UTF8, "application/json"), ct);
+            using var resp = await SendAsync(HttpMethod.Post, PurchaseUrl(productId, purchaseToken) + ":acknowledge",
+                () => new StringContent("{}", Encoding.UTF8, "application/json"), CancellationToken.None);
             if (!resp.IsSuccessStatusCode)
-                _logger.LogWarning("Google Play no reconoció la compra {OrderId}: HTTP {Status}", orderId, (int)resp.StatusCode);
+                _logger.LogWarning("Google Play did not take the acknowledgement of {OrderId}: HTTP {Status}", orderId, (int)resp.StatusCode);
         }
-        catch (Exception e) when (StoreErrors.IsTransient(e, ct))
+        catch (Exception e) when (StoreErrors.IsTransient(e, CancellationToken.None))
         {
-            _logger.LogWarning(e, "No se pudo reconocer la compra {OrderId} en Google Play", orderId);
+            _logger.LogWarning(e, "The purchase {OrderId} could not be acknowledged to Google Play", orderId);
         }
     }
+
+    private string PurchaseUrl(string productId, string purchaseToken) =>
+        $"{ApiBase}/{Uri.EscapeDataString(_opt.PackageName)}/purchases/products/{Uri.EscapeDataString(productId)}"
+        + $"/tokens/{Uri.EscapeDataString(purchaseToken)}";
 
     /// <summary>Envía con el token de la cuenta de servicio; ante un 401 renueva el token y reintenta una vez.</summary>
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, Func<HttpContent>? content, CancellationToken ct)

@@ -360,7 +360,7 @@
       "«Prohibido estacionar»",
       "«Prohibido hacer ruido»"
     ],
-    "why": "Para enterarte, ya lo leíste. Estás multado.",
+    "why": "Para enterarte, ya lo leíste. Aquí está tu multa.",
     "back": {
       "text": "¿Cuál de estas órdenes no se puede cumplir, ni queriendo?",
       "options": [
@@ -473,7 +473,7 @@
   {
     "key": "ingenio-chofer-de-la-guagua",
     "difficulty": 2,
-    "text": "Vas manejando una guagua. Suben 5 pasajeros y bajan 2. ¿Qué edad tiene el chofer?",
+    "text": "Vas manejando un autobús. Suben 5 pasajeros y bajan 2. ¿Qué edad tiene el chofer?",
     "options": [
       "Tu misma edad",
       "Tres años",
@@ -492,11 +492,7 @@
     },
     "trap": "trick",
     "claim": null,
-    "countries": [
-      "DO",
-      "CU",
-      "PR"
-    ],
+    "countries": [],
     "sources": [],
     "validUntil": null
   },
@@ -1722,14 +1718,14 @@
   {
     "key": "ingenio-tres-arepas",
     "difficulty": 4,
-    "text": "En tu budare caben 2 arepas y cada una se asa 5 minutos por lado. ¿Cuál es el menor tiempo para asar 3?",
+    "text": "En tu sartén caben 2 arepas y cada una se asa 5 minutos por lado. ¿Cuál es el menor tiempo para asar 3?",
     "options": [
       "15 minutos",
       "20 minutos",
       "10 minutos",
       "30 minutos"
     ],
-    "why": "A los 5 minutos sacas una a medio asar y metes la tercera. El budare nunca queda con un hueco vacío.",
+    "why": "A los 5 minutos sacas una a medio asar y metes la tercera. Nunca queda un hueco vacío.",
     "back": {
       "text": "En el comal caben 4 tortillas y cada una va un minuto por lado. ¿Cuál es el menor tiempo para hacer 6?",
       "options": [

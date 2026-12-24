@@ -17,8 +17,9 @@ function taunt({ points, versus }) {
   return points > versus.points ? `Te gané ${points} a ${versus.points}. ¿Quién sigue?` : `Me ganaste ${versus.points} a ${points}. Mañana va la revancha.`;
 }
 
-export const shareText = (result, base) => lines(`Expreso del día · ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
-export const oneText = ({ text, dare, missed }, base) => lines(missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?', `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
+const BRAND = 'BrainTrain';
+export const shareText = (result, base) => lines(`${BRAND} · Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
+export const oneText = ({ text, dare, missed }, base) => lines(`${BRAND} · ${missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?'}`, `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
 
 /** A button that shares and tells what became of it. */
 function shareButton(cls, label, text, { sound, share }) {
@@ -35,12 +36,13 @@ function shareButton(cls, label, text, { sound, share }) {
   return button;
 }
 
-export function shareStrip(result, deps) {
+export function shareStrip(result, deps, cls = 'btn sun big') {
   const text = shareText(result, deps.link);
-  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), shareButton('btn sun big', result.versus ? 'Devolver el reto' : 'Retar a mi gente', text, deps));
+  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, text), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', text, deps));
 }
 
-export const shareOne = (fact, deps, cls = 'btn soft') => shareButton(cls, fact.missed ? 'Esta me ganó: pásala' : 'Pasársela a mi gente', oneText(fact, deps.link), deps);
+export const shareDiary = (text, deps) => shareButton('btn soft', 'Enviar mi prueba', text, deps);
+export const shareOne = (fact, deps) => shareButton('btn soft', fact.missed ? 'Esta me ganó: pásala' : 'Pasársela a mi gente', oneText(fact, deps.link), deps);
 
 /** Both trains, one above the other: who knew what. */
 export function versusTable({ topics, marks, doubleAt, points }, rival) {

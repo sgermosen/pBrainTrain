@@ -1,7 +1,8 @@
-# CI de BrainTrain.
+# CI of BrainTrain.
 #
-# En cada push a master y en cada PR: pruebas del backend con SQLite y con PostgreSQL, pruebas
-# móviles (Core), build Android (Release) y build iOS para el simulador.
+# On every push to master and on every PR: the tests of the backend with SQLite and with PostgreSQL,
+# of the mobile client (Core), of the game and of the payments page, an Android build (Release) and
+# an iOS build for the simulator.
 #
 # Manual (Actions > CI > Run workflow): además genera el .aab firmado para Google Play, después de
 # que pasen las pruebas. Necesita, en Settings > Secrets and variables > Actions:
@@ -67,6 +68,27 @@ jobs:
 
       - name: Pruebas móviles (motores + E2E contra la API real)
         run: dotnet test mobile/tests/BrainTrain.App.Core.Tests --nologo
+
+  web:
+    name: Game and payments page (Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Test the game
+        run: npm test
+        working-directory: game
+
+      - name: Test the payments page
+        run: node --test backend/tests/portal/order.test.js
 
   backend-postgres:
     name: Pruebas backend (PostgreSQL)
@@ -242,7 +264,7 @@ jobs:
   android-release:
     name: Release Android (.aab firmado)
     if: github.event_name == 'workflow_dispatch'
-    needs: [tests, backend-postgres]
+    needs: [tests, web, backend-postgres]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

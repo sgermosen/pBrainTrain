@@ -67,6 +67,9 @@ public interface IPayPalGateway
 
     /// <summary>GET /v2/payments/refunds/{id}: la captura a la que pertenece un reembolso; null si no existe.</summary>
     Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct);
+
+    /// <summary>GET /v2/payments/captures/{id}: the custom_id of the order that was captured; null if it has none.</summary>
+    Task<string?> GetCaptureCustomIdAsync(string captureId, CancellationToken ct);
 }
 
 /// <summary>Implementación real contra api-m(.sandbox).paypal.com con OAuth client-credentials.</summary>
@@ -161,17 +164,21 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         return new PayPalCaptureResult(PayPalCaptureOutcome.Failed, null);
     }
 
-    public async Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct)
+    public async Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct) =>
+        await GetAsync($"/v2/checkout/orders/{Uri.EscapeDataString(orderId)}", ct) is { } json ? ParseOrder(json) : null;
+
+    /// <summary>The body of a resource; null if it does not exist.</summary>
+    private async Task<string?> GetAsync(string path, CancellationToken ct)
     {
         var token = await GetTokenAsync(ct);
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"{_opt.BaseUrl}/v2/checkout/orders/{Uri.EscapeDataString(orderId)}");
+        using var req = new HttpRequestMessage(HttpMethod.Get, _opt.BaseUrl + path);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var resp = await http.SendAsync(req, ct);
         if (resp.StatusCode == HttpStatusCode.NotFound)
             return null;
         resp.EnsureSuccessStatusCode();
-        return ParseOrder(await resp.Content.ReadAsStringAsync(ct));
+        return await resp.Content.ReadAsStringAsync(ct);
     }
 
     public async Task<bool> VerifyWebhookSignatureAsync(PayPalWebhookSignature signature, string webhookId, string rawEvent, CancellationToken ct)
@@ -210,16 +217,18 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
 
     public async Task<string?> GetRefundCaptureIdAsync(string refundId, CancellationToken ct)
     {
-        var token = await GetTokenAsync(ct);
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"{_opt.BaseUrl}/v2/payments/refunds/{Uri.EscapeDataString(refundId)}");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        using var resp = await http.SendAsync(req, ct);
-        if (resp.StatusCode == HttpStatusCode.NotFound)
+        if (await GetAsync($"/v2/payments/refunds/{Uri.EscapeDataString(refundId)}", ct) is not { } json)
             return null;
-        resp.EnsureSuccessStatusCode();
-        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+        using var doc = JsonDocument.Parse(json);
         return UpCaptureId(doc.RootElement);
+    }
+
+    public async Task<string?> GetCaptureCustomIdAsync(string captureId, CancellationToken ct)
+    {
+        if (await GetAsync($"/v2/payments/captures/{Uri.EscapeDataString(captureId)}", ct) is not { } json)
+            return null;
+        using var doc = JsonDocument.Parse(json);
+        return JsonFields.Str(doc.RootElement, "custom_id");
     }
 
     /// <summary>
@@ -297,7 +306,7 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         return new PayPalOrder(status, captureId, customId, amount, currency);
     }
 
-    private static (decimal Amount, string Currency) ReadAmount(JsonElement amount) => (
+    internal static (decimal Amount, string Currency) ReadAmount(JsonElement amount) => (
         decimal.Parse(amount.GetProperty("value").GetString()!, CultureInfo.InvariantCulture),
         amount.GetProperty("currency_code").GetString() ?? "");
 
@@ -318,8 +327,8 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
 }
 
 /// <summary>
-/// Flujo de compra vía PayPal para el portal web: crear orden → aprobar en la
-/// UI de PayPal → capturar y acreditar en el servidor (nunca se confía en el cliente).
+/// The PayPal purchase of the web portal: the server creates the order, the buyer approves it at PayPal, and the
+/// server captures it, which is the charge, and credits it. The client is never trusted.
 /// </summary>
 public sealed class PayPalCheckoutService(
     IPayPalGateway gateway,
@@ -346,12 +355,10 @@ public sealed class PayPalCheckoutService(
     }
 
     /// <summary>
-    /// Captura y acredita UNA sola vez (idempotente). Si PayPal responde ORDER_ALREADY_CAPTURED
-    /// (un reintento, o una captura anterior cuya respuesta se perdió) o no se sabe cómo terminó
-    /// la llamada (5xx, corte de red, timeout), se consulta la orden con GET
-    /// /v2/checkout/orders/{id}: si está COMPLETED y coinciden usuario, monto y producto, se
-    /// acredita solo si esa captura aún no se acreditó. Repetir la captura devuelve lo que ya se
-    /// acreditó, sin volver a sumarlo.
+    /// Charges an order and credits it, once however many times it is sent. What it sells, to whom and for how much
+    /// is checked before charging, so that nobody pays for something that cannot be credited. From the charge on
+    /// nothing depends on the browser any more, and there are two ways left to the credit if this one fails: the page
+    /// sends the same order again, and PayPal sends the notice of the payment (<see cref="PayPalWebhookService"/>).
     /// </summary>
     public async Task<PurchaseResponse> CaptureAsync(long userId, string orderId, CancellationToken ct)
     {
@@ -359,55 +366,86 @@ public sealed class PayPalCheckoutService(
         if (string.IsNullOrWhiteSpace(orderId) || orderId.Length > 64)
             throw new GameError(400, "bad_order", "Orden inválida.");
 
-        var order = await CaptureOrLookUpAsync(orderId, ct);
-        if (order is not { IsCompleted: true })
-            throw new GameError(402, "paypal_not_completed", "El pago no se completó.");
+        var order = await LookUpAsync(orderId, ct) ?? throw NotCompleted();
+        var product = ProductFor(userId, order);
+        if (order.Status != "COMPLETED")
+        {
+            order = await ChargeAsync(orderId);
+            product = ProductFor(userId, order); // what was charged is what counts: an order can be changed until then
+        }
+        if (!order.IsCompleted)
+            throw NotCompleted();
 
-        // El custom_id viene de NUESTRA creación de orden vía la API de PayPal (no del cliente).
-        var parts = (order.CustomId ?? "").Split('|');
-        var product = parts.Length == 2 ? store.FindProduct(parts[0]) : null;
-        if (product is null || !long.TryParse(parts[1], out var orderUserId))
-            throw new GameError(400, "unknown_product", "La orden no corresponde a un producto válido.");
-        if (orderUserId != userId)
-            throw new GameError(403, "wrong_user", "La orden pertenece a otra cuenta.");
-        if (order.Amount < product.PriceUsd || !order.Currency.Equals(_opt.Currency, StringComparison.OrdinalIgnoreCase))
-            throw new GameError(402, "amount_mismatch", "El monto pagado no coincide con el producto.");
-
-        // La captura de PayPal es la transacción: el índice único (Platform, TransactionId) y
-        // GrantOnceAsync garantizan una sola acreditación aunque lleguen reintentos simultáneos.
         return await store.GrantOnceAsync(userId, product, StorePlatform.PayPal,
-            transactionId: order.CaptureId!, receipt: $"paypal:{orderId}", ct);
+            transactionId: order.CaptureId!, receipt: $"paypal:{orderId}", CancellationToken.None);
     }
 
-    /// <summary>Captura la orden o, si no se sabe cómo quedó, la consulta en PayPal.</summary>
-    private async Task<PayPalOrder?> CaptureOrLookUpAsync(string orderId, CancellationToken ct)
+    /// <summary>What a custom_id written by <see cref="CreateOrderAsync"/> sells, and to whom. Null: not a sale of this game.</summary>
+    internal (StoreProduct Product, long UserId)? PurchaseOf(string? customId)
+    {
+        var parts = (customId ?? "").Split('|');
+        return parts.Length == 2 && store.FindProduct(parts[0]) is { } product && long.TryParse(parts[1], out var userId)
+            ? (product, userId)
+            : null;
+    }
+
+    internal bool IsPaid(StoreProduct product, decimal amount, string currency) =>
+        amount >= product.PriceUsd && currency.Equals(_opt.Currency, StringComparison.OrdinalIgnoreCase);
+
+    private StoreProduct ProductFor(long userId, PayPalOrder order)
+    {
+        if (PurchaseOf(order.CustomId) is not { } purchase)
+            throw new GameError(400, "unknown_product", "La orden no corresponde a un producto válido.");
+        if (purchase.UserId != userId)
+            throw new GameError(403, "wrong_user", "La orden pertenece a otra cuenta.");
+        if (!IsPaid(purchase.Product, order.Amount, order.Currency))
+            throw new GameError(402, "amount_mismatch", "El monto pagado no coincide con el producto.");
+        return purchase.Product;
+    }
+
+    /// <summary>Captures the order. If PayPal does not say how it ended (5xx, network), or it already was, asks for the order.</summary>
+    private async Task<PayPalOrder> ChargeAsync(string orderId)
     {
         PayPalCaptureResult capture;
         try
         {
-            capture = await gateway.CaptureOrderAsync(orderId, ct);
+            capture = await gateway.CaptureOrderAsync(orderId, CancellationToken.None);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (StoreErrors.IsTransient(e, CancellationToken.None))
         {
-            // Se perdió la respuesta: PayPal pudo haber capturado igual.
-            logger.LogWarning(e, "Captura PayPal de la orden {OrderId} sin respuesta; se consulta la orden", orderId);
+            logger.LogWarning(e, "PayPal gave no answer to the capture of the order {OrderId}: asking for the order", orderId);
             capture = new PayPalCaptureResult(PayPalCaptureOutcome.Unknown, null);
         }
+        if (capture is { Outcome: PayPalCaptureOutcome.Completed, Order: { } charged })
+            return charged;
+        if (capture.Outcome == PayPalCaptureOutcome.Failed)
+            throw NotCompleted();
 
-        if (capture.Outcome is PayPalCaptureOutcome.Completed or PayPalCaptureOutcome.Failed)
-            return capture.Order;
+        var order = await LookUpAsync(orderId, CancellationToken.None);
+        if (order is { IsCompleted: true })
+            return order;
+        // A capture without an answer may still go through, so it cannot be given up for lost.
+        throw capture.Outcome == PayPalCaptureOutcome.Unknown ? Unavailable() : NotCompleted();
+    }
 
+    private async Task<PayPalOrder?> LookUpAsync(string orderId, CancellationToken ct)
+    {
         try
         {
             return await gateway.GetOrderAsync(orderId, ct);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (StoreErrors.IsTransient(e, ct))
         {
-            logger.LogWarning(e, "No se pudo consultar la orden PayPal {OrderId}", orderId);
-            throw new GameError(502, "paypal_unavailable",
-                "No pudimos confirmar el pago con PayPal. Inténtalo de nuevo en unos minutos: no se cobra dos veces.");
+            logger.LogWarning(e, "PayPal could not be asked for the order {OrderId}", orderId);
+            throw Unavailable();
         }
     }
+
+    /// <summary>The page forgets the order on this code, so it may only mean that there is nothing to credit.</summary>
+    private static GameError NotCompleted() => new(402, "paypal_not_completed", "El pago no se completó.");
+
+    private static GameError Unavailable() => new(502, "paypal_unavailable",
+        "No pudimos confirmar el pago con PayPal. Inténtalo de nuevo en unos minutos: no se cobra dos veces.");
 
     private void EnsureConfigured()
     {
@@ -418,19 +456,22 @@ public sealed class PayPalCheckoutService(
 }
 
 /// <summary>
-/// Webhook de PayPal (C3): verifica cada evento con verify-webhook-signature (PayPal:WebhookId) y
-/// revoca la captura en PAYMENT.CAPTURE.REFUNDED o REVERSED (reembolso, contracargo) y en
-/// PAYMENT.CAPTURE.DENIED (una captura pendiente que PayPal terminó negando). Cualquier reembolso,
-/// también uno parcial, retira el producto entero: BrainTrain no hace reembolsos parciales.
-/// Solo se revocan capturas que BrainTrain acreditó: la cuenta de PayPal puede cobrar otras cosas.
+/// The notices of PayPal (C3), each verified with verify-webhook-signature (PayPal:WebhookId).
+/// PAYMENT.CAPTURE.COMPLETED credits a charge that was not credited when it was made: the browser left, or the save
+/// failed. REFUNDED and REVERSED (a refund, a chargeback) and DENIED (a pending charge that PayPal refused in the end)
+/// take back what was credited or, if they arrive first, leave nothing to credit. Any refund, also a partial one,
+/// takes back the whole product: BrainTrain makes no partial refunds. What the PayPal account charges for something
+/// else is left alone.
 /// </summary>
 public sealed class PayPalWebhookService(
     IPayPalGateway gateway,
+    PayPalCheckoutService checkout,
     StoreService store,
     IOptions<PayPalOptions> options,
     ILogger<PayPalWebhookService> logger)
 {
-    internal static readonly string[] RevokingEvents =
+    private const string Paid = "PAYMENT.CAPTURE.COMPLETED";
+    private static readonly string[] RevokingEvents =
         ["PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED", "PAYMENT.CAPTURE.DENIED"];
 
     private readonly PayPalOptions _opt = options.Value;
@@ -438,8 +479,8 @@ public sealed class PayPalWebhookService(
     public bool IsConfigured => _opt.IsConfigured && !string.IsNullOrWhiteSpace(_opt.WebhookId);
 
     /// <summary>
-    /// true = evento auténtico, procesado o ignorado a propósito (200); false = no viene firmado por
-    /// PayPal (400). Si PayPal no responde → 502 paypal_unavailable y PayPal lo reintenta.
+    /// true: a real notice, dealt with or ignored on purpose (200). false: PayPal did not sign it (400). Whatever may
+    /// go better another time (PayPal does not answer, a save that fails) is an error, so that PayPal sends it again.
     /// </summary>
     public async Task<bool> HandleAsync(IHeaderDictionary headers, string rawBody, CancellationToken ct)
     {
@@ -467,38 +508,82 @@ public sealed class PayPalWebhookService(
             var verified = await CallPayPalAsync(() => gateway.VerifyWebhookSignatureAsync(signature, _opt.WebhookId, rawBody, ct), ct);
             if (!verified)
             {
-                logger.LogWarning("Webhook de PayPal con firma inválida (transmisión {TransmissionId})", signature.TransmissionId);
+                logger.LogWarning("PayPal notice with a bad signature (transmission {TransmissionId})", signature.TransmissionId);
                 return false;
             }
 
-            var type = JsonFields.Str(root, "event_type");
-            if (type is null || !RevokingEvents.Contains(type))
+            var type = JsonFields.Str(root, "event_type") ?? "";
+            if (type != Paid && !RevokingEvents.Contains(type))
             {
-                logger.LogDebug("Evento {Type} de PayPal sin acción", type);
+                logger.LogDebug("Nothing to do for the PayPal notice {Type}", type);
                 return true;
             }
             if (!root.TryGetProperty("resource", out var resource) || resource.ValueKind != JsonValueKind.Object)
             {
-                logger.LogWarning("Evento {Type} de PayPal sin recurso", type);
+                logger.LogWarning("The PayPal notice {Type} has no resource", type);
                 return true;
             }
 
             var captureId = await CaptureIdAsync(type, JsonFields.Str(root, "resource_type"), resource, ct);
             if (string.IsNullOrEmpty(captureId) || captureId.Length > 256)
             {
-                logger.LogWarning("Evento {Type} de PayPal: no se pudo saber a qué captura corresponde", type);
+                logger.LogWarning("The PayPal notice {Type} does not say which capture it is about", type);
                 return true;
             }
-            var outcome = await store.RevokeAsync(StorePlatform.PayPal, captureId, productId: null, recordIfUnknown: false, ct);
-            logger.LogInformation("PayPal {Type} de la captura {CaptureId}: {Outcome}", type, captureId, outcome);
+            if (type == Paid)
+                await CreditAsync(captureId, resource, ct);
+            else
+                await RevokeAsync(type, captureId, resource, ct);
             return true;
         }
     }
 
-    /// <summary>DENIED trae la captura; REFUNDED y REVERSED, el reembolso (la captura va en su enlace "up").</summary>
+    /// <summary>Credits a charge, unless it already is, which is the usual thing: the notice arrives after the page.</summary>
+    private async Task CreditAsync(string captureId, JsonElement capture, CancellationToken ct)
+    {
+        if (checkout.PurchaseOf(JsonFields.Str(capture, "custom_id")) is not { } purchase)
+        {
+            logger.LogInformation("The PayPal capture {CaptureId} is not a sale of this game", captureId);
+            return;
+        }
+        var (amount, currency) = capture.TryGetProperty("amount", out var paid) ? HttpPayPalGateway.ReadAmount(paid) : (0, "");
+        if (!checkout.IsPaid(purchase.Product, amount, currency))
+        {
+            logger.LogError("The PayPal capture {CaptureId} of {Amount} {Currency} does not pay for {ProductId}: not credited",
+                captureId, amount, currency, purchase.Product.ProductId);
+            return;
+        }
+        try
+        {
+            await store.GrantOnceAsync(purchase.UserId, purchase.Product, StorePlatform.PayPal,
+                captureId, receipt: $"paypal:{captureId}", ct);
+        }
+        catch (GameError e)
+        {
+            // Refunded already, or the account is gone: the same notice again would change nothing.
+            logger.LogWarning("The PayPal capture {CaptureId} was not credited to {UserId}: {Code}", captureId, purchase.UserId, e.Code);
+        }
+    }
+
+    private async Task RevokeAsync(string type, string captureId, JsonElement resource, CancellationToken ct)
+    {
+        var outcome = await store.RevokeAsync(StorePlatform.PayPal, captureId, productId: null, recordIfUnknown: false, ct);
+        // Notices do not keep an order: a sale that is refunded before it is credited must not be credited any more.
+        if (outcome == RevokeOutcome.Unknown && await PurchaseOfAsync(captureId, resource, ct) is { } purchase)
+            outcome = await store.RevokeAsync(
+                StorePlatform.PayPal, captureId, purchase.Product.ProductId, recordIfUnknown: true, ct);
+        logger.LogInformation("PayPal {Type} of the capture {CaptureId}: {Outcome}", type, captureId, outcome);
+    }
+
+    /// <summary>What the capture sold. A refund may bring a custom_id of its own, or none: then the capture is asked for.</summary>
+    private async Task<(StoreProduct Product, long UserId)?> PurchaseOfAsync(string captureId, JsonElement resource, CancellationToken ct) =>
+        checkout.PurchaseOf(JsonFields.Str(resource, "custom_id"))
+        ?? checkout.PurchaseOf(await CallPayPalAsync(() => gateway.GetCaptureCustomIdAsync(captureId, ct), ct));
+
+    /// <summary>COMPLETED and DENIED bring the capture; REFUNDED and REVERSED, the refund, whose "up" link is the capture.</summary>
     private async Task<string?> CaptureIdAsync(string type, string? resourceType, JsonElement resource, CancellationToken ct)
     {
-        if (type == "PAYMENT.CAPTURE.DENIED" || resourceType == "capture")
+        if (type is Paid or "PAYMENT.CAPTURE.DENIED" || resourceType == "capture")
             return JsonFields.Str(resource, "id");
         if (HttpPayPalGateway.UpCaptureId(resource) is { } fromLink)
             return fromLink;
@@ -513,9 +598,9 @@ public sealed class PayPalWebhookService(
         {
             return await call();
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (Exception e) when (StoreErrors.IsTransient(e, ct))
         {
-            logger.LogWarning(e, "PayPal no respondió al procesar un webhook");
+            logger.LogWarning(e, "PayPal gave no answer while dealing with one of its notices");
             throw new GameError(502, "paypal_unavailable", "No se pudo confirmar el evento con PayPal.");
         }
     }

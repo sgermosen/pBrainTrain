@@ -45,16 +45,20 @@ public sealed class StoreService(
         // Before asking the store, so that a retry of the app does not cost another query there.
         await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
 
-        var valid = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, receipt, ct);
-        if (!valid)
+        var check = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, receipt, ct);
+        if (check == PurchaseCheck.Invalid)
             throw new GameError(402, "invalid_receipt", "No se pudo verificar la compra.");
 
-        return await ConcurrencyRetry.RunAsync(db, async () =>
+        var granted = await ConcurrencyRetry.RunAsync(db, async () =>
         {
             // And again: another request may have redeemed it meanwhile (the unique index brings us back here).
             await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
             return await GrantAsync(userId, product, req.Platform, req.TransactionId, receipt, ct);
         }, ct);
+
+        if (check == PurchaseCheck.ValidToAcknowledge)
+            await verifier.AcknowledgeAsync(req.Platform, req.ProductId, req.TransactionId, receipt);
+        return granted;
     }
 
     private async Task ThrowIfRedeemedAsync(StorePlatform platform, string transactionId, CancellationToken ct)

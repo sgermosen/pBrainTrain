@@ -99,7 +99,8 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 | GET | `/api/v1/me/skills` | ✔ | Radar de precisión por categoría (perfil cerebral) |
 | GET/POST/PUT/DELETE | `/api/admin/*` | X-Admin-Key | Métricas + CRUD de preguntas (panel en `/admin`) |
 | POST | `/api/v1/paypal/create-order` | ✔ | Crea orden PayPal server-side |
-| POST | `/api/v1/paypal/capture` | ✔ | Captura, valida monto/usuario y acredita |
+| POST | `/api/v1/paypal/capture` | ✔ | Valida monto/usuario, cobra la orden y acredita |
+| POST | `/api/v1/paypal/webhook` | firma de PayPal | Avisos de PayPal: acredita el cobro que quedó sin acreditar y retira lo reembolsado o negado |
 | GET | `/portal` | — | Portal web de pagos (PayPal JS SDK) |
 | GET | `/health` | — | Health check para monitoreo |
 
@@ -375,10 +376,14 @@ cd backend && dotnet test
 # sin vidas → tienda, compra sandbox, premium, vida por anuncio, reto diario,
 # recordatorios, upgrade de cuenta, auto-refresh de token)
 cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test
+
+# Juego nuevo y página de pagos del portal (Node 22, sin instalar nada)
+cd game && npm test
+node --test backend/tests/portal/order.test.js
 ```
 
-Ambas suites usan SQLite temporal con el seed completo: cada corrida ejercita
-también la carga de contenido real.
+Las dos suites de .NET usan SQLite temporal con el seed completo: cada corrida
+ejercita también la carga de contenido real.
 
 ## 6. Correr todo en local
 

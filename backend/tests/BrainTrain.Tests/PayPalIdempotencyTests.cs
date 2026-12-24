@@ -70,7 +70,7 @@ public class PayPalIdempotencyTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task CapturaDesdeOtraCuenta_NoLeQuitaElCreditoAlDueno()
+    public async Task AnotherAccount_IsRefused_AndTheOrderIsNotCharged()
     {
         var owner = _factory.CreateClient();
         await owner.NewGuestAsync();
@@ -79,8 +79,8 @@ public class PayPalIdempotencyTests : IClassFixture<ApiFactory>
         var intruder = _factory.CreateClient();
         await intruder.NewGuestAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await CaptureAsync(intruder, orderId)).StatusCode);
+        Assert.Null(Gateway.CaptureIdOf(orderId));
 
-        // La orden quedó capturada en PayPal: el dueño la acredita al confirmar (ya capturada → consulta).
         var credited = await (await CaptureAsync(owner, orderId)).ReadAs<PurchaseResponse>();
         Assert.Equal(300, credited.Profile.Coins);
         Assert.Equal(HttpStatusCode.Forbidden, (await CaptureAsync(intruder, orderId)).StatusCode);
@@ -321,6 +321,17 @@ public class HttpPayPalGatewayTests
     {
         var (gateway, _) = Create(_ => Json(HttpStatusCode.NotFound, """{ "name": "RESOURCE_NOT_FOUND" }"""));
         Assert.Null(await gateway.GetRefundCaptureIdAsync("X", default));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "{ \"id\": \"CAP-1\", \"custom_id\": \"braintrain.coins.pack300|42\" }", "braintrain.coins.pack300|42")]
+    [InlineData(HttpStatusCode.OK, "{ \"id\": \"CAP-1\" }", null)]
+    [InlineData(HttpStatusCode.NotFound, "{ \"name\": \"RESOURCE_NOT_FOUND\" }", null)]
+    public async Task ACapture_SaysWhatWasSold(HttpStatusCode status, string body, string? customId)
+    {
+        var (gateway, handler) = Create(_ => Json(status, body));
+        Assert.Equal(customId, await gateway.GetCaptureCustomIdAsync("CAP-1", default));
+        Assert.Contains("GET /v2/payments/captures/CAP-1", handler.Calls);
     }
 
     [Theory]

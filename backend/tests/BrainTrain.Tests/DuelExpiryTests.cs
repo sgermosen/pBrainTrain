@@ -48,7 +48,6 @@ public class DuelRulesTests
     [Fact]
     public void EnCurso()
     {
-        // The challenger always has a score here: nobody could join before.
         var created = TimeSpan.FromMinutes(90);
         // Both have submitted.
         Assert.Equal(DuelVerdict.Complete, Eval(Duel(DuelStatus.InProgress, created, 5, TimeSpan.FromMinutes(10), 3)));
@@ -61,6 +60,15 @@ public class DuelRulesTests
         // The limit of the wait for a rival no longer matters.
         Assert.Equal(DuelVerdict.None, Eval(Duel(DuelStatus.InProgress, TimeSpan.FromDays(3), 5, TimeSpan.FromMinutes(5))));
     }
+
+    /// <summary>The rival could join first in earlier versions, which left duels like these in the database.</summary>
+    [Theory]
+    [InlineData(5, 4)]
+    [InlineData(61, 4)]
+    [InlineData(61, null)]
+    public void InProgressWithoutTheScoreOfTheChallenger_Expires(int joinedMinutesAgo, int? opponentScore) =>
+        Assert.Equal(DuelVerdict.Expire, Eval(Duel(DuelStatus.InProgress, TimeSpan.FromDays(3),
+            joinedAgo: TimeSpan.FromMinutes(joinedMinutesAgo), opponentScore: opponentScore)));
 }
 
 /// <summary>Duels expire and are abandoned lazily: when they are listed, joined, matched or played.</summary>
@@ -127,6 +135,28 @@ public class DuelExpiryTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Gone, await LateSubmitAsync(c1, start));
         var duel = await c1.DuelAsync(start.Duel.Id);
         Assert.Equal((DuelStatus.Expired, null), (duel.Status, duel.Code));
+    }
+
+    /// <summary>In earlier versions the rival could join, and play, before the challenger did.</summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(null)]
+    public async Task ADuelTheRivalStartedFirst_Expires_AndBothCanListTheirDuels(int? opponentScore)
+    {
+        var (challenger, rival) = (await GuestAsync(_factory), await GuestAsync(_factory));
+        var duel = (await challenger.CreateDuelAsync()).Duel;
+        var (before, rivalId) = (await challenger.MeAsync(), (await rival.MeAsync()).Id);
+        var now = _factory.Clock.GetUtcNow().UtcDateTime;
+        await _factory.WithDbAsync(db => db.Duels.Where(d => d.Id == duel.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(d => d.Status, DuelStatus.InProgress)
+            .SetProperty(d => d.OpponentUserId, rivalId)
+            .SetProperty(d => d.OpponentJoinedAtUtc, now)
+            .SetProperty(d => d.OpponentScore, opponentScore)));
+        _factory.Clock.Advance(TimeSpan.FromMinutes(61));
+
+        foreach (var player in new[] { challenger, rival })
+            Assert.Equal(DuelStatus.Expired, (await player.DuelAsync(duel.Id)).Status);
+        Assert.Equal(before.Xp, (await challenger.MeAsync()).Xp);
     }
 
     [Fact]

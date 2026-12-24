@@ -2,7 +2,7 @@
 import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { at, chispaHead, coin, loco, star, svg } from '../art/sprites.js';
-import { dayText, ring } from './day.js';
+import { dayText, ring, teaserCard } from './day.js';
 import { h, nextFrame, number, pulse, reducedMotion, wait } from './dom.js';
 
 const TOKEN = { w: 122, h: 88, scale: 0.6 };
@@ -20,11 +20,11 @@ const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
 export class MapScreen {
-  /** @param deps { sound, haptics, onPick, onDaily, onRematch, onTrain, onWeek } */
+  /** @param deps { sound, haptics, onPick, onPromise, onDaily, onRematch, onTrain, onWeek } */
   constructor(journey, deps) {
     this.journey = journey;
     this.deps = deps;
-    this.element = this.build();
+    this.build();
   }
 
   build() {
@@ -32,14 +32,14 @@ export class MapScreen {
     this.nodes = STOPS.map((stop, i) => this.node(i + 1, stop));
     this.token = h('div', { class: 'token', 'aria-hidden': true });
     this.world = h('div', { class: 'world' }, h('div', { class: 'ground', svg: svg(mapArt(), { w: WIDTH, h: HEIGHT }) }),
-      h('div', { class: 'gate' }, h('small', {}, 'Próxima parada'), h('b', {}, journey.world.next), h('span', {}, 'Caña, caramelo y acertijos')), this.nodes, this.token);
+      h('div', { class: 'gate' }, h('b', {}, journey.world.next), h('small', {}, 'La vía está en obras. Mientras tanto, vía libre.')), this.nodes, this.token);
     this.scroller = h('div', { class: 'scroller', tabindex: '0', 'aria-label': `Mapa de ${journey.world.name}` }, h('div', { class: 'sizer' }, this.world));
     this.bar = h('header', { class: 'bar' });
     this.side = h('nav', { class: 'side', 'aria-label': 'Más viajes' });
-    this.play = h('button', { class: 'btn sun big', onclick: () => { if (this.journey.suggest === 'rematch') this.deps.onRematch(); else this.deps.onPick(this.next); } });
-    const screen = h('section', { class: 'screen map' }, this.scroller, this.bar, this.side, h('footer', { class: 'dock' }, this.play));
+    this.play = h('button', { onclick: () => ({ promise: () => this.deps.onPromise(), rematch: () => this.deps.onRematch(), level: () => this.deps.onPick(this.next) })[this.journey.suggest]() });
+    this.dock = h('footer', { class: 'dock' });
+    this.element = h('section', { class: 'screen map' }, this.scroller, h('div', { class: 'dark', 'aria-hidden': true }), this.bar, this.side, this.dock);
     this.refresh(journey);
-    return screen;
   }
 
   /** The station that comes next, or the next stretch of the open line. */
@@ -56,10 +56,11 @@ export class MapScreen {
 
   refresh(journey) {
     this.journey = journey;
-    const { profile } = journey;
+    const { profile, shop } = journey;
+    const affordable = shop.paints.some(({ key, price }) => !profile.paints.includes(key) && price <= profile.coins);
     this.bar.replaceChildren(
       h('button', { class: 'me', 'aria-label': 'Mi tren', onclick: () => this.deps.onTrain() }, h('span', { svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) })),
-      h('div', { class: 'purse', role: 'group', 'aria-label': `${profile.coins} monedas` }, h('span', { svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) }), h('b', {}, number(profile.coins))),
+      h('button', { class: `purse${affordable ? ' news' : ''}`, 'aria-label': `${profile.coins} monedas. ${affordable ? 'Te alcanza para pintar el tren' : 'Pintar el tren'}`, onclick: () => this.deps.onTrain() }, h('span', { svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) }), h('b', {}, number(profile.coins))),
       h('button', { class: 'today', 'aria-label': `${dayText(profile.today)}. Ver mi semana`, onclick: () => this.deps.onWeek() }, ring(profile.today), h('b', {}, dayText(profile.today))));
     this.token.innerHTML = svg(loco('happy', profile.paint), { x: -4, y: -84, w: TOKEN.w, h: TOKEN.h });
     const extra = (cls, name, label, art, box, badge, onclick) => h('button', { class: `extra ${cls}`, 'aria-label': label, onclick }, h('span', { svg: svg(art, box) }), h('b', {}, name), badge ? h('i', {}, badge) : null);
@@ -67,11 +68,18 @@ export class MapScreen {
     const [boldest] = Object.entries(profile.rivals).sort(([, a], [, b]) => b - a)[0];
     this.side.replaceChildren(
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
-      profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${profile.due} vagones por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
+      profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${profile.due} ${profile.due === 1 ? 'vagón' : 'vagones'} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
+    const { resting } = profile.today;
+    this.element.classList.toggle('night', resting);
+    this.dock.replaceChildren(resting ? teaserCard(journey.teaser) ?? '' : '', this.play);
+    this.play.className = resting ? 'btn soft' : 'btn sun big';
     const now = this.next;
-    const rematch = journey.suggest === 'rematch';
-    this.play.replaceChildren(...(rematch ? [h('span', {}, `${profile.due} vagones te esperan`), h('b', {}, 'La revancha')] : [h('span', {}, now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`), h('b', {}, journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')]));
+    const place = now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`;
+    this.play.replaceChildren(...{
+      promise: [h('span', {}, 'La que te prometí'), h('b', {}, 'Ver la pregunta')], rematch: [h('span', {}, `${profile.due} vagones te esperan`), h('b', {}, 'La revancha')],
+      level: [h('span', {}, place), h('b', {}, resting ? 'Un viaje más' : journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')],
+    }[journey.suggest]);
   }
 
   paint(el, level) {

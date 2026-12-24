@@ -13,10 +13,12 @@ export const goldBody = (topic) => `<g transform="translate(26 -47) scale(1.12)"
 export const goldWagon = (topic) => goldBody(topic) + wheels;
 
 /** Won back on other days until it stays: steel, with a brass plate. */
-export const steelWagon = (topic) => `<path d="M8,-38 Q26,-58 44,-38 Z" fill="${FLAVORS[topic].base}"/><path d="M13,-41 Q22,-50 32,-48" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+export const steelBody = (topic) => `<path d="M8,-38 Q26,-58 44,-38 Z" fill="${FLAVORS[topic].base}"/><path d="M13,-41 Q22,-50 32,-48" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
   <rect x="48" y="-13" width="9" height="3.6" rx="1.8" fill="${INK}"/><path d="M4,-34 H48 V-15 Q48,-9 42,-9 H10 Q4,-9 4,-15 Z" fill="#C9D4E3"/><path d="M4,-18 H48 V-15 Q48,-9 42,-9 H10 Q4,-9 4,-15 Z" fill="#93A3B9"/><path d="M10,-34 H20 L12,-9 H10 Q6,-9 5,-12 Z" fill="#fff" opacity=".5"/>
   <rect x="1" y="-38" width="50" height="7.5" rx="3.75" fill="#EEF3F9"/>${[8, 17, 35, 44].map((x) => `<circle cx="${x}" cy="-30.4" r="1.2" fill="#6F7F95"/>`).join('')}
-  <rect x="13" y="-28" width="26" height="14" rx="3.5" fill="${BRAND.sun}"/><rect x="13" y="-28" width="26" height="4" rx="2" fill="${BRAND.sunLight}"/><g transform="translate(26 -20.5) scale(.44)">${icon(FLAVORS[topic].icon, '#5B2A00', 3.4)}</g><rect x="5" y="-11.5" width="42" height="3.8" rx="1.9" fill="${INK}"/>${wheels}`;
+  <rect x="13" y="-28" width="26" height="14" rx="3.5" fill="${BRAND.sun}"/><rect x="13" y="-28" width="26" height="4" rx="2" fill="${BRAND.sunLight}"/><g transform="translate(26 -20.5) scale(.44)">${icon(FLAVORS[topic].icon, '#5B2A00', 3.4)}</g><rect x="5" y="-11.5" width="42" height="3.8" rx="1.9" fill="${INK}"/>`;
+
+export const steelWagon = (topic) => steelBody(topic) + wheels;
 
 /** Any topic will do. */
 const ANY = `<rect x="48" y="-13" width="9" height="3.6" rx="1.8" fill="${INK}"/><path d="M4,-34 H48 V-15 Q48,-9 42,-9 H10 Q4,-9 4,-15 Z" fill="#A79DBB"/><path d="M4,-18 H48 V-15 Q48,-9 42,-9 H10 Q4,-9 4,-15 Z" fill="#8A7FA3"/><rect x="1" y="-38" width="50" height="7.5" rx="3.75" fill="#D9D2E6"/><path d="M26,-29.5 V-14.5 M18.5,-22 H33.5" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>${wheels}`;

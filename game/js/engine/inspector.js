@@ -29,6 +29,9 @@ export function planVisit(random, last) {
   return { kind, after: AFTER, asked: false, ...plan, options: options ? (fixed ? options : shuffled(options, random)) : null };
 }
 
+/** The player left and came back: what crossed the window before is not fair to ask. */
+export const afterBreak = (visit) => (visit.asked || visit.kind === 'wagon' ? visit : { ...visit, kind: 'wagon', right: null, options: null, ...PLANS.wagon() });
+
 /** @param taken topics of the wagons of this run, in order */
 export function questionOf(visit, { taken, topics, names, random }) {
   if (visit.kind !== 'wagon') return visit;

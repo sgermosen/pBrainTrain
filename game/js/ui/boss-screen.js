@@ -6,8 +6,14 @@ import { announce, h, pulse, reducedMotion, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 const BOX = { x: -48, y: -124, w: 98, h: 132 };
-const GLOATS = ['¡Ja! ¿Y te lo creíste?', 'Una más y me llevo tu tren.', 'Lo digo con tanta seguridad…'];
-const GROANS = ['¡Me agarraste!', '¿Cómo lo supiste?', 'Bueno… casi era verdad.', '¡Shhh, no lo digas tan alto!'];
+/** What he says about his own words, once the player has judged them. */
+const REPLIES = {
+  caught: ['¡Me agarraste!', '¿Cómo lo supiste?', 'Bueno… casi era verdad.', '¡Shhh, no lo digas tan alto!'],
+  fooled: ['¡Ja! ¿Y te lo creíste?', 'Lo digo con tanta seguridad…'],
+  honest: ['Hasta a mí se me escapa una verdad.', 'Una de cada diez, para despistar.'],
+  doubted: ['¡Para una vez que no miento!', 'Y luego dicen que el desconfiado soy yo.'],
+  close: ['Una más y me llevo tu tren.'],
+};
 
 export class BossScreen extends Stage {
   constructor(run, deps) {
@@ -93,13 +99,14 @@ export class BossScreen extends Stage {
     this.mood(wasCorrect ? 'beaten' : 'smug');
     if (wasCorrect) { sound.right(this.combo); haptics.success(); this.scene.burst(big ? 40 : 14); this.shout(big ? '¡Vale por dos!' : '¡No te engaña!', '', big ? 3 : Math.min(3, this.combo - 1)); }
     else { sound.wrong(); haptics.error(); this.scene.shake = 1; setTimeout(() => sound.rival('embuste'), 500); }
-    const verdict = big ? (wasCorrect ? '¡Esa era la mentira!' : 'La mentira era la verde') : lie ? '¡Era embuste!' : 'Era verdad';
+    const verdict = big ? (wasCorrect ? '¡Esa era! La verdad es esta:' : 'Era la tachada. La verdad es esta:') : lie ? '¡Embuste! La verdad es esta:' : 'Era verdad';
+    const said = REPLIES[!wasCorrect && !result && state.rope - 1 <= -state.slack ? 'close' : lie ? (wasCorrect ? 'caught' : 'fooled') : wasCorrect ? 'honest' : 'doubted'];
     this.bubble.className = `boss-bubble ${wasCorrect ? 'good' : 'bad'}`;
     // Among four, the words need the room of the face and of the ones that were true.
     this.face.hidden = big;
     this.ring.classList.add('told');
-    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), h('p', { class: 'boss-truth' }, truth), h('p', {}, why), h('small', {}, wasCorrect ? `—${GROANS[step % GROANS.length]}` : `—${GLOATS[step % GLOATS.length]}`));
-    announce(`${wasCorrect ? 'Correcto' : 'Te engañó'}. ${verdict}. ${truth} ${why}`);
+    this.bubble.replaceChildren(h('p', { class: 'boss-lead' }, verdict), h('p', { class: 'boss-truth' }, truth), h('p', {}, why), h('small', {}, `—${said[step % said.length]}`));
+    announce(`${wasCorrect ? 'Correcto' : 'No era así'}. ${verdict} ${truth} ${why}`);
     await new Promise((done) => {
       const next = h('button', { class: 'btn sun big', onclick: () => { sound.tap(); done(); } }, result ? (result.won ? '¡A la estación!' : 'Seguir') : 'Que siga hablando');
       setTimeout(() => { if (!this.gone) { this.foot.append(next); this.roll.scrollTop = 0; next.focus({ preventScroll: true }); } }, reducedMotion() ? 100 : 500);
