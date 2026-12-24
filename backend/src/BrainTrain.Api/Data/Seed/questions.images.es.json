@@ -3,7 +3,7 @@
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 1,
       "text": "Observa la imagen: ¿cuántos triángulos hay?",
       "imagePath": "img/q/p1.png",
       "choices": [
@@ -24,14 +24,14 @@
           "isCorrect": true
         }
       ],
-      "explanation": "Hay exactamente 8. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
+      "explanation": "Son 8: cuatro parejas exactas.",
       "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 2,
-      "text": "Observa la imagen: ¿cuántos estrellas hay?",
+      "difficulty": 1,
+      "text": "Observa la imagen: ¿cuántas estrellas hay?",
       "imagePath": "img/q/p2.png",
       "choices": [
         {
@@ -51,13 +51,14 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Hay exactamente 7. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
-      "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
+      "explanation": "Son 7: tres parejas y una sola.",
+      "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar.",
+      "key": "percepcion-d5bbcefc44847a16"
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 1,
       "text": "Observa la imagen: ¿cuántos círculos hay?",
       "imagePath": "img/q/p3.png",
       "choices": [
@@ -78,13 +79,13 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Hay exactamente 8. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
+      "explanation": "Son 8: cuatro parejas exactas.",
       "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
+      "difficulty": 1,
       "text": "Observa la imagen: ¿cuántos cuadrados hay?",
       "imagePath": "img/q/p4.png",
       "choices": [
@@ -105,13 +106,13 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Hay exactamente 9. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
+      "explanation": "Son 9: cuatro parejas y uno solo.",
       "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 2,
+      "difficulty": 1,
       "text": "Observa la imagen: ¿cuántos triángulos hay?",
       "imagePath": "img/q/p5.png",
       "choices": [
@@ -132,14 +133,14 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Hay exactamente 6. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
+      "explanation": "Son 6: tres parejas exactas.",
       "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
     },
     {
       "category": "percepcion",
       "type": "multiple_choice",
-      "difficulty": 3,
-      "text": "Observa la imagen: ¿cuántos estrellas hay?",
+      "difficulty": 1,
+      "text": "Observa la imagen: ¿cuántas estrellas hay?",
       "imagePath": "img/q/p6.png",
       "choices": [
         {
@@ -159,8 +160,9 @@
           "isCorrect": true
         }
       ],
-      "explanation": "Hay exactamente 8. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
-      "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
+      "explanation": "Son 8: cuatro parejas exactas.",
+      "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar.",
+      "key": "percepcion-8fe10aa623c1d8e2"
     },
     {
       "category": "percepcion",
@@ -186,8 +188,8 @@
           "isCorrect": true
         }
       ],
-      "explanation": "Está en la cuarta fila. Barrer la imagen por filas, sin fijar la vista, hace saltar la diferencia de tono.",
-      "funFact": "La visión periférica detecta diferencias de contraste mejor que la visión central enfocada."
+      "explanation": "Está en la cuarta fila, el quinto círculo. Compara cada círculo con el de al lado y la diferencia salta.",
+      "funFact": "El centro de tu mirada es el que mejor distingue detalles y contrastes. Por eso, para hallar al diferente, pasea los ojos por toda la imagen."
     },
     {
       "category": "percepcion",
@@ -213,8 +215,8 @@
           "isCorrect": false
         }
       ],
-      "explanation": "Está en la primera fila. Barrer la imagen por filas, sin fijar la vista, hace saltar la diferencia de tono.",
-      "funFact": "La visión periférica detecta diferencias de contraste mejor que la visión central enfocada."
+      "explanation": "Está en la primera fila, el cuarto círculo. Compara cada círculo con el de al lado y la diferencia salta.",
+      "funFact": "El centro de tu mirada es el que mejor distingue detalles y contrastes. Por eso, para hallar al diferente, pasea los ojos por toda la imagen."
     }
   ]
 }

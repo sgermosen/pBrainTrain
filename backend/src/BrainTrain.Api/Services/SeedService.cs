@@ -180,15 +180,17 @@ public static class SeedService
             .ToListAsync(ct);
         if (unlinked.Count > 0)
         {
-            // a) Misma clave calculada: la pregunta tal como la sembró una versión anterior.
+            // a) The question as an earlier version loaded it. One whose words were corrected keeps as its
+            //    explicit key the one that its old words gave.
             var slugById = categories.Values.ToDictionary(c => c.Id, c => c.Slug);
-            var missingByNatural = missing.GroupBy(e => e.NaturalKey).ToDictionary(g => g.Key, g => g.First());
+            var missingByHash = missing.SelectMany(e => new[] { (Hash: e.NaturalKey, Entry: e), (Hash: e.Key, Entry: e) })
+                .GroupBy(x => x.Hash).ToDictionary(g => g.Key, g => g.First().Entry);
             foreach (var question in unlinked)
             {
                 if (!slugById.TryGetValue(question.CategoryId, out var slug)) continue;
-                if (!missingByNatural.Remove(ComputeSeedKey(slug, question.Text, question.ImagePath), out var entry)) continue;
+                if (!missingByHash.TryGetValue(ComputeSeedKey(slug, question.Text, question.ImagePath), out var entry)
+                    || !existingKeys.Add(entry.Key)) continue;
                 question.SeedKey = entry.Key;
-                existingKeys.Add(entry.Key);
                 linked++;
             }
 

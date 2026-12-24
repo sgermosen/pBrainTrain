@@ -16,7 +16,7 @@ namespace BrainTrain.Tests;
 /// </summary>
 public class SeedSyncTests
 {
-    private const int SeedQuestions = 172;   // 164 de questions.es.json + 8 con imagen
+    private const int SeedQuestions = 169;   // 161 in questions.es.json + 8 with a picture
     private const int SeedAchievements = 26;
     private const string FirstQuestionText =
         "Todos los gatos tienen bigotes. Michi es un gato. ¿Qué podemos concluir con seguridad?";
@@ -119,6 +119,25 @@ public class SeedSyncTests
         });
 
         Assert.Equal(new SeedResult(0, 0, 0, 0), await ReseedAsync(factory));
+    }
+
+    [Fact]
+    public async Task ACorrectedQuestion_IsRecognisedInADatabaseThatHasItsOldWordsAndNoKey()
+    {
+        const string oldWords = "Si tienes 3 manzanas y tomas 2, ¿cuántas manzanas tienes?";
+        const string key = "capciosas-f81dee991a5cdb10";
+        Assert.Equal(key, SeedService.ComputeSeedKey("capciosas", oldWords, null));
+
+        using var factory = new ApiFactory();
+        await WithDbAsync(factory, async db =>
+        {
+            await db.Questions.Where(q => q.SeedKey == key).ExecuteUpdateAsync(s => s.SetProperty(q => q.Text, oldWords));
+            await db.Questions.ExecuteUpdateAsync(s => s.SetProperty(q => q.SeedKey, (string?)null));
+        });
+
+        Assert.Equal(new SeedResult(0, QuestionsAdded: 0, QuestionsLinked: SeedQuestions, 0), await ReseedAsync(factory));
+        await WithDbAsync(factory, async db =>
+            Assert.Equal(oldWords, (await db.Questions.SingleAsync(q => q.SeedKey == key)).Text));
     }
 
     [Fact]

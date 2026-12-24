@@ -74,8 +74,11 @@ def square(x, y, s, color, rot=0):
 PALETTE = ["#6C4DF4", "#FFB300", "#4CAF50", "#EF5350", "#42A5F5", "#EC407A"]
 
 
-def count_shapes_question(idx, target_name, target_fn, decoys):
-    """Imagen con N objetivos + distractores; pregunta '¿cuántos hay?'."""
+COUNTS = {2: "dos", 3: "tres", 4: "cuatro", 5: "cinco"}
+
+
+def count_shapes_question(idx, how_many, target_name, target_fn, decoys):
+    """A picture with N targets among decoys; it asks how many there are."""
     target_n = rng.randint(6, 11)
     decoy_n = rng.randint(10, 14)
     pts = scatter_positions(target_n + decoy_n)
@@ -100,13 +103,17 @@ def count_shapes_question(idx, target_name, target_fn, decoys):
     return {
         "category": "percepcion",
         "type": "multiple_choice",
-        "difficulty": rng.choice([2, 3]),
-        "text": f"Observa la imagen: ¿cuántos {target_name} hay?",
+        "difficulty": 1,
+        "text": f"Observa la imagen: ¿{how_many} {target_name} hay?",
         "imagePath": f"img/q/{name}",
         "choices": [{"text": str(o), "isCorrect": o == target_n} for o in options],
-        "explanation": f"Hay exactamente {target_n}. Contar en grupos pequeños (de 2 o 3) y por zonas reduce los errores de conteo.",
+        "explanation": f"Son {target_n}: {COUNTS[target_n // 2]} parejas "
+                       + ("exactas." if target_n % 2 == 0 else "y una sola." if how_many == "cuántas" else "y uno solo."),
         "funFact": "El cerebro solo 'subitiza' (cuenta de un vistazo) hasta ~4 elementos; después necesita contar."
     }
+
+
+CIRCLES = ["primer", "segundo", "tercer", "cuarto", "quinto", "sexto"]
 
 
 def odd_color_question(idx):
@@ -135,8 +142,8 @@ def odd_color_question(idx):
         "text": "Uno de los círculos tiene un tono ligeramente distinto. ¿En qué fila está?",
         "imagePath": f"img/q/{name}",
         "choices": [{"text": f"En la {l} fila", "isCorrect": i == odd_r} for i, l in enumerate(labels)],
-        "explanation": f"Está en la {labels[odd_r]} fila. Barrer la imagen por filas, sin fijar la vista, hace saltar la diferencia de tono.",
-        "funFact": "La visión periférica detecta diferencias de contraste mejor que la visión central enfocada."
+        "explanation": f"Está en la {labels[odd_r]} fila, el {CIRCLES[odd_c]} círculo. Compara cada círculo con el de al lado y la diferencia salta.",
+        "funFact": "El centro de tu mirada es el que mejor distingue detalles y contrastes. Por eso, para hallar al diferente, pasea los ojos por toda la imagen."
     }
 
 
@@ -148,12 +155,12 @@ if __name__ == "__main__":
     print(f"Chromium ({browser.source}): {browser.path}")
     os.makedirs(IMG_OUT, exist_ok=True)
     questions = []
-    questions.append(count_shapes_question(1, "triángulos", triangle, [circle, square]))
-    questions.append(count_shapes_question(2, "estrellas", star, [circle, triangle]))
-    questions.append(count_shapes_question(3, "círculos", circle, [square, star]))
-    questions.append(count_shapes_question(4, "cuadrados", square, [triangle, star]))
-    questions.append(count_shapes_question(5, "triángulos", triangle, [star, square]))
-    questions.append(count_shapes_question(6, "estrellas", star, [square, circle]))
+    questions.append(count_shapes_question(1, "cuántos", "triángulos", triangle, [circle, square]))
+    questions.append(count_shapes_question(2, "cuántas", "estrellas", star, [circle, triangle]))
+    questions.append(count_shapes_question(3, "cuántos", "círculos", circle, [square, star]))
+    questions.append(count_shapes_question(4, "cuántos", "cuadrados", square, [triangle, star]))
+    questions.append(count_shapes_question(5, "cuántos", "triángulos", triangle, [star, square]))
+    questions.append(count_shapes_question(6, "cuántas", "estrellas", star, [square, circle]))
     questions.append(odd_color_question(7))
     questions.append(odd_color_question(8))
 
