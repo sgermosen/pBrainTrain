@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using BrainTrain.Api;
 using BrainTrain.Api.Services;
 using BrainTrain.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -545,6 +547,13 @@ public class StorePurchaseApiTests : IClassFixture<StoreApiFactory>
         Assert.True(bought.Profile.IsPremium);
         Assert.True(bought.Profile.PremiumUntilUtc > DateTime.UtcNow.AddDays(29));
     }
+
+    /// <summary>The address of a purchase of Google ends in its token, which is what redeems it.</summary>
+    [Fact]
+    public void TheCallsToTheStores_AreNotWrittenInTheLog() =>
+        Assert.False(_factory.Services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger($"System.Net.Http.HttpClient.{nameof(GooglePlayPurchaseVerifier)}.LogicalHandler")
+            .IsEnabled(LogLevel.Information));
 
     [Fact]
     public async Task AppStore_TransaccionRevocada_402()
