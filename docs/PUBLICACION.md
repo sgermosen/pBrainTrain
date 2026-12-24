@@ -236,9 +236,10 @@ El job manual de CI hace lo mismo (sección 8.3).
    - *Capturas (mín. 2, 1080×1920):* usa los renders de `docs/renders/` o capturas reales del emulador.
 3. **Clasificación de contenido:** cuestionario → categoría "Trivia", sin violencia → normalmente PEGI 3 / Everyone.
 4. **Seguridad de datos:** declara: email (opcional, solo cuentas registradas),
-   identificador de dispositivo (cuentas invitadas), compras. Sin publicidad. Sin datos compartidos con terceros.
-5. **Público objetivo:** si marcas "incluye niños", Play exige política familiar
-   (BrainTrain cumple: sin chat, sin UGC, sin anuncios).
+   identificador de dispositivo (cuentas invitadas), compras. Si compilas con AdMob (§6), declara también la
+   publicidad y los datos que recoge su SDK, que se comparten con Google; si no, «sin publicidad» y nada compartido.
+5. **Público objetivo:** si marcas "incluye niños", Play exige política familiar: BrainTrain no tiene chat ni
+   contenido de usuarios, y con AdMob los anuncios tienen que ser los aptos para niños (§6).
 6. **Política de privacidad:** URL obligatoria (publícala en tu dominio).
 
 ### 2.5 Productos dentro de la app
