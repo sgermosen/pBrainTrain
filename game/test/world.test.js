@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bagOf, fewest, measure, replay } from '../dev/bots.mjs';
+import { bagOf, broken, fewest, measure, nameOf, playedOn, replay, runsOf } from '../dev/bots.mjs';
 import { pick, seeded } from '../js/core/random.js';
 import { missing, openYard, perfectRun, standing, take, TOPICS, wagonOf } from '../js/core/yard.js';
 import { BOARDS } from '../js/engine/boards.js';
 import { STATIONS } from '../js/engine/world.js';
 
 const yards = STATIONS.filter((s) => s.type === 'yard');
-const [first, second] = yards;
+const [first, second, ...others] = yards;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
 const codesOf = ({ lanes }) => lanes.join(' ').split(' ');
 const count = (list, test) => list.filter(test).length;
+/** What every bot gets on every board. To play them all takes a minute of processor, so `node game/dev/boards.mjs measure` writes it down. */
+const NUMBERS = JSON.parse(readFileSync(new URL('board-numbers.json', import.meta.url), 'utf8'));
 
 test('the yard of the bots gives the same as the yard of the game', () => {
   const codeOf = ({ topic, double, chest }) => LETTER[topic] + (double ? '2' : '') + (chest ? 'g' : '');
@@ -74,6 +77,25 @@ test('the first station shows a golden wagon to almost everybody', () => {
 test('everybody arrives at the second station, whatever they do', () => {
   for (const way of ['random', 'favourite', 'follower', 'thinker', 'first', 'last']) assert.ok(measure(second, { way }).arrive >= 95, way);
 });
+
+test('the numbers written down belong to the boards of today, to all of them and to nobody else', () => {
+  assert.deepEqual(Object.keys(NUMBERS).sort(), others.map(nameOf).sort(), 'run node game/dev/boards.mjs measure');
+  for (const board of others) assert.deepEqual(Object.keys(NUMBERS[nameOf(board)]), Object.keys(runsOf(board)), nameOf(board));
+});
+
+test('they are the ones that the bots get: each board plays one of its runs again', () => {
+  others.forEach((board, i) => {
+    const runs = Object.keys(runsOf(board)), run = runs[i % runs.length];
+    assert.deepEqual(playedOn(board)(run), NUMBERS[nameOf(board)]?.[run], `${run} on ${nameOf(board)}: if the bots have changed, delete test/board-numbers.json and measure again`);
+  });
+});
+
+/** The promises that a board breaks, by its numbers. */
+const brokenBy = (board) => broken(board, (run) => NUMBERS[nameOf(board)][run]);
+
+for (const board of others) {
+  test(`${board.number} ${board.title}: following is enough to arrive, thinking earns ${board.brave ? 'the way in' : 'the stars'}`, () => assert.deepEqual(brokenBy(board), []));
+}
 
 /* ---------- «Vía libre» ---------- */
 
