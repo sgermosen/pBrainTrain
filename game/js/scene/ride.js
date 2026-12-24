@@ -125,9 +125,11 @@ export class RideScene {
   start() {
     if (this.running) return;
     this.running = true;
-    let last = performance.now();
+    let last = null;
     const loop = (now) => {
       if (!this.running) return;
+      // A busy phone runs the first frame late, and its time is from before this start: the ride begins with it.
+      last ??= now;
       const dt = Math.min(0.05, (now - last) / 1000);
       this.measure(now - last);
       last = now;
