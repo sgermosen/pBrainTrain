@@ -537,7 +537,8 @@ por #N» y ya no se edita ni se reactiva: solo la usan las partidas que ya la te
 ### 8.3 CI con GitHub Actions (ya incluido)
 
 `.github/workflows/ci.yml` corre en cada push/PR: pruebas del backend, pruebas
-móviles y build del APK Android (workload MAUI + SDK preinstalado del runner),
+móviles, pruebas del juego nuevo y de la página de pagos (Node), y build del APK
+Android (workload MAUI + SDK preinstalado del runner),
 subiendo el APK como artefacto. Para publicar el `.aab` firmado agrega los
 secretos del keystore (§2.3) en un job de release.
 

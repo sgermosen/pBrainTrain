@@ -355,10 +355,14 @@ cd backend && dotnet test
 # sin vidas → tienda, compra sandbox, premium, vida por anuncio, reto diario,
 # recordatorios, upgrade de cuenta, auto-refresh de token)
 cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test
+
+# Juego nuevo y página de pagos del portal (Node 22, sin instalar nada)
+cd game && npm test
+node --test backend/tests/portal/order.test.js
 ```
 
-Ambas suites usan SQLite temporal con el seed completo: cada corrida ejercita
-también la carga de contenido real.
+Las dos suites de .NET usan SQLite temporal con el seed completo: cada corrida
+ejercita también la carga de contenido real.
 
 ## 6. Correr todo en local
 
