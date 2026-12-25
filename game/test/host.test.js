@@ -51,6 +51,15 @@ test('it notices at once, before it has anything to save', async () => {
   assert.equal(recent.host.asked, undefined, 'the late news of its own words is not somebody else');
 });
 
+test('of the copies that could not be opened, the one that stays aside is the one with more in it', async () => {
+  const { store } = await tab();
+  const [long, short] = ['{"facts":{"a":1,"b":2},"saves":90', '{"facts":{},"saves":92'];
+  store.aside(short);
+  store.aside(long);
+  store.aside(short);
+  assert.equal(kept.get(`${KEY}.broken`), long);
+});
+
 test('a browser that forgets or forbids the storage does not stop the game', async () => {
   const { store, host } = await tab();
   store.save(save(5, 1));

@@ -5,6 +5,7 @@
 //   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what }, exit
 //   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }, link { hash }
 const KEY = 'braintrain.save';
+const ASIDE = `${KEY}.broken`;
 const ANSWER_MS = 2500;
 const SAVE_MS = 400;
 const BUZZ = { light: 10, success: [14, 40, 22], error: [34, 50, 34] };
@@ -22,7 +23,7 @@ function bridge() {
 }
 
 const local = {
-  get() { try { return localStorage.getItem(KEY); } catch { return null; } },
+  get(key = KEY) { try { return localStorage.getItem(key); } catch { return null; } },
   set(text, key = KEY) { try { localStorage.setItem(key, text); } catch { /* private mode: play without saving */ } },
 };
 
@@ -98,7 +99,8 @@ export class Host {
         this.waiting = text;
         this.timer ??= setTimeout(() => this.flush(), SAVE_MS);
       },
-      aside: (text) => local.set(text, `${KEY}.broken`),
+      // Whoever starts again may meet the same mistake with little in hand: the copy worth keeping is the long one.
+      aside: (text) => { if (text.length > (local.get(ASIDE)?.length ?? 0)) local.set(text, ASIDE); },
     };
   }
 

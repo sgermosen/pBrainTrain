@@ -12,6 +12,7 @@ import { figure } from '../js/art/cast.js';
 import { BOARDS } from '../js/engine/boards.js';
 import { freeStation } from '../js/engine/free.js';
 import { STATIONS } from '../js/engine/world.js';
+import { player, ride } from './play.mjs';
 
 const NOON = new Date(2026, 11, 23, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -728,8 +729,8 @@ test('whether the coal is enough depends on the wagons of the ride, not on what 
   const run = api.find(runId);
   const [front] = run.yard.lanes[0];
   const over = async (double) => {
-    front.double = double;
-    Object.assign(run.yard, { coal: 1, lanes: [[front]], order: [1, 2].map(() => ({ kind: front.topic, full: false })) });
+    const behind = ['another', 'another', front.topic].map((topic, i) => ({ ...front, id: 90 + i, topic, double: double && i === 2 }));
+    Object.assign(run.yard, { coal: 2, lanes: [[front, ...behind]], order: [1, 2, 3].map(() => ({ kind: front.topic, full: false })) });
     return (await api.start({ kind: 'level', level: 5 })).state.over;
   };
   assert.deepEqual([await over(true), await over(false)], [false, true]);
@@ -1116,13 +1117,36 @@ test('a save that got broken opens, and only what is broken starts again', async
   }
 });
 
+test('whoever closes the game at any moment of any ride finds it as it was', async () => {
+  const random = seeded(3);
+  const seen = { active: 0, last: 0, over: 0 };
+  const same = (api, where) => {
+    const text = JSON.stringify(api.player);
+    assert.deepEqual(new Game({ store: { load: () => text, save: () => {} } }).player, JSON.parse(text), where);
+  };
+  for (let seed = 1; seed <= 6; seed++) {
+    const { api, later } = player(seed, 14);
+    for (let day = 0; day < 2; day++, later(2)) {
+      for (const what of [{ kind: 'daily' }, ...[2, 3, 5, 8, 10, 11, 12, 14].map((level) => ({ kind: 'level', level })), { kind: 'rematch' }]) {
+        if (what.kind === 'rematch' && !api.dueKeys().length) continue;
+        await ride(api, what, random, 0.6, (state) => { seen[state.lastStop ? 'last' : 'active'] += 1; same(api, `${JSON.stringify(what)}, step ${state.step}`); });
+        seen.over += 1;
+        same(api, `${JSON.stringify(what)}, at its end`);
+      }
+    }
+  }
+  assert.ok(seen.active > 300 && seen.last > 3 && seen.over > 80, JSON.stringify(seen));
+});
+
 test('what cannot be opened at all stays aside, and the game starts again', async () => {
   class Worse extends Game { tidy() { throw new TypeError('a mistake of a new version'); } }
-  for (const [opened, text] of [[Game, '{"coins":4'], [Worse, '{"coins":4}']]) {
+  for (const [opened, text, count] of [[Game, '{"coins":4,"saves":90', 1], [Worse, '{"coins":4}', 1], [Worse, '{"coins":4,"saves":90}', 91]]) {
     const kept = [];
-    const store = { load: () => text, save: () => {}, aside: (copy) => kept.push(copy) };
+    let copy;
+    const store = { load: () => text, save: (now) => { copy = now; }, aside: (broken) => kept.push(broken) };
     const { current, profile } = await new opened({ store, now: () => NOON, questions: BANK }).journey();
     assert.deepEqual([kept, current, profile.coins], [[text], 1, 0]);
+    assert.equal(JSON.parse(copy).saves, count, 'of two copies the app keeps the one that was written more times: the new game goes on counting');
   }
 });
 
@@ -1133,7 +1157,7 @@ test('a save of another version opens: what was missed may be gone, and a statio
   await pass(api, 1);
   const lost = await api.start({ kind: 'level', level: 2 });
   await playYard(api, lost, () => ({ lane: 0, right: false }));
-  const { missed } = api.player.levels[2];
+  const missed = api.player.levels[2].missed.map(({ key }) => key);
   assert.equal(missed.length, 3);
   const { api: later } = game({ store, seed: 3, questions: BANK.filter((q) => !missed.includes(q.key)) });
   const { profile } = await later.journey();

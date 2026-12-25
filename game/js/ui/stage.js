@@ -94,6 +94,7 @@ export class Stage {
   async finish(result) {
     if (this.finished) return;
     this.finished = true;
+    this.result = result;
     const { sound } = this.deps;
     this.scene.dusk(false);
     this.scene.arrive();

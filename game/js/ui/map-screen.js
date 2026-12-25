@@ -69,7 +69,8 @@ export class MapScreen {
     this.side.replaceChildren(
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
       journey.sent ? extra('sent', 'Te retaron', `Te retaron: ${journey.sent.title} te espera`, ticket(), { x: -17, y: -17, w: 34, h: 34 }, '!', () => this.deps.onSent(journey.sent.kind)) : '',
-      profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
+      // Two doors at most: on a small phone a third one covers stations. What a friend sent is only for today.
+      profile.due && !journey.sent && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
     this.element.classList.toggle('night', resting);

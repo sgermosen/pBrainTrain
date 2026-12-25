@@ -6,7 +6,7 @@ const AGAIN_PX = 32;
 const BURST_MS = 600;
 /** What takes a tap: the card goes away wherever it is touched, and the shade closes its sheet. */
 const TAKES = 'button, a, summary, .card, .shade';
-/** A finger that leaves without a click (a scroll, a slide) is forgotten when this many have come after it. */
+/** A finger that left without a click (a slide) is forgotten when this many have come after it. */
 const FINGERS = 8;
 
 const takerOf = (target) => target?.closest?.(TAKES) ?? null;
@@ -18,6 +18,7 @@ const takerOf = (target) => target?.closest?.(TAKES) ?? null;
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
  * a long press. Neither does it for two fingers at once, and whoever plays with both thumbs lifts one after the other
  * has come down. In a game they are as good as a quick finger alone, so what they press gets its click from here.
+ * But a finger that stays while another one plays is only the hand that holds the phone: it presses nothing.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
  * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
@@ -43,9 +44,11 @@ export function squash(root, now = () => performance.now()) {
     if (stray) Object.assign(burst, { x, y, heard: timeStamp });
     else burst = on && { x, y, group: on.parentNode, since: timeStamp, heard: timeStamp };
     const others = [...fingers.values()].filter((finger) => finger.down);
-    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together: others.length > 0, long: false, clicked: false });
-    for (const other of others) other.together = true;
-    if (fingers.size > FINGERS) fingers.delete(fingers.keys().next().value);
+    // The last one to come down is the last of the list, also a mouse, which has always the same number.
+    fingers.delete(pointerId);
+    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together: others.length > 0, holds: false, long: false, clicked: false });
+    for (const other of others) Object.assign(other, { together: true, holds: true });
+    if (fingers.size > FINGERS) fingers.delete([...fingers].find(([, finger]) => !finger.down)?.[0]);
     if (stray) event.stopImmediatePropagation();
   }, { capture: true });
   root.addEventListener('pointerdown', (event) => {
@@ -61,7 +64,8 @@ export function squash(root, now = () => performance.now()) {
     const finger = fingers.get(pointerId);
     if (!finger) return;
     finger.down = false;
-    if (!finger.touch || finger.stray || !(finger.long || finger.together || timeStamp - finger.since >= LONG_MS)) return;
+    const stays = finger.long || timeStamp - finger.since >= LONG_MS;
+    if (!finger.touch || finger.stray || (stays ? finger.holds : !finger.together)) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;
@@ -76,8 +80,10 @@ export function squash(root, now = () => performance.now()) {
     return stray;
   };
   const strayTap = ({ target, pointerId }) => {
-    const finger = fingers.get(pointerId) ?? [...fingers.values()].at(-1);
-    fingers.delete(pointerId);
+    // Where the browser does not say whose click it is, it is of the last one.
+    const id = pointerId ?? [...fingers.keys()].at(-1);
+    const finger = fingers.get(id);
+    fingers.delete(id);
     return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== takerOf(target)));
   };
   root.addEventListener('click', (event) => {

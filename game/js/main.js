@@ -41,7 +41,7 @@ const deps = { api, sound, haptics, away, link: meta('share-link'), framed: wind
 host.onBack = () => {
   if (root.querySelector('.sheet:not(.closing)')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   else if (screen instanceof MapScreen || screen instanceof TitleScreen) host.send('exit');
-  else if (screen?.finished) guard(() => openMap())();
+  else if (screen?.finished) guard(() => goBack(screen.result))();
   else screen?.pause();
 };
 /** The map must not show yesterday, neither to whoever comes back nor to whoever leaves it open over midnight. */

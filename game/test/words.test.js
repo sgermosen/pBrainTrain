@@ -16,8 +16,19 @@ import { player, read, ride, said } from './play.mjs';
 test('the platform says what is true of any ride, in good Spanish', async () => {
   const random = seeded(11);
   const kinds = new Set();
+  const view = Object.create(YardScreen.prototype);
+  const look = (state, run) => {
+    if (run.type === 'boss') return;
+    Object.assign(view, { state, run });
+    state.lanes.forEach((lane, i) => {
+      if (state.lastStop || !lane.length) return;
+      const [plate, note] = [view.reason(lane, i)[0], view.noteFor(lane[0])];
+      if (plate) read(plate, 'plate');
+      if (note) read(wordsOf(note).join(' '), 'note');
+    });
+  };
   const hear = async (api, what, chance) => {
-    const { run, state, result } = await ride(api, what, random, chance);
+    const { run, state, result } = await ride(api, what, random, chance, look);
     kinds.add(`${result.kind} ${result.type} ${result.won}`);
     const held = heldText(result.facts);
     if (held) read(held.text, 'held');
@@ -170,12 +181,55 @@ test('what was missed in a lost ride comes in the next one, also what another da
     const missed = [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key))];
     const text = lostText(result, run.level, state)[1];
     assert.match(text, missed.length > 3 ? /Lo último que fallaste te sale otra vez/ : /Lo que fallaste te sale otra vez/);
+    // Tomorrow there is a promise too, and something to warm up.
+    later(whole % 2);
     const next = await api.start({ kind: 'level', level });
     const seated = Object.values(api.find(next.runId).seats).map((seat) => seat.key);
     for (const key of missed.slice(-3)) assert.ok(seated.includes(key), `seed ${seed}, station ${level}: ${key}`);
     whole += 1;
   }
   assert.ok(whole >= 8, `only ${whole} rides were lost`);
+});
+
+test('«ya sabes la respuesta» is true: what comes again is what was asked, in the same form', async () => {
+  const random = seeded(2);
+  const seen = { spot: 0, extra: 0, last: 0 };
+  for (let seed = 1; seed <= 40; seed++) {
+    const level = [5, 7, 8, 10, 11][seed % 5];
+    const { api, later } = player(seed, level - 1);
+    for (const old of [1, 2, 3]) await ride(api, { kind: 'level', level: old }, random, 0.4);
+    later(1);
+    const asked = new Map();
+    const { result } = await ride(api, { kind: 'level', level }, random, 0.55, ({ lanes, lastStop }) => {
+      for (const { question } of lanes.flat()) if (question) asked.set(question.id, question.text);
+      if (lastStop) { assert.equal(lastStop.question.text, asked.get(lastStop.question.id), `seed ${seed}: the last chance`); seen.last += 1; }
+    });
+    if (result.won || !result.wrong) continue;
+    later(seed % 2);
+    const { state } = await api.start({ kind: 'level', level });
+    const { seats } = api.find(`${api.player.runs.level.id}`);
+    for (const wagon of state.lanes.flat().filter((w) => w.again)) {
+      const { key, back } = seats[wagon.id];
+      const { text } = back ? api.byKey.get(key).back : api.byKey.get(key);
+      assert.equal(text, asked.get(key), `seed ${seed}, station ${level}`);
+      seen[wagon.wild ? 'extra' : 'spot'] += 1;
+    }
+  }
+  assert.ok(seen.spot > 10 && seen.extra > 3 && seen.last > 3, JSON.stringify(seen));
+});
+
+test('what was missed and won back since does not come again at that station', async () => {
+  const { api, later } = player(5, 7);
+  const [key] = api.bank.filter((q) => q.topic === 'ciencia').map((q) => q.key);
+  api.player.facts[key] = lose(api.day(), 'laguna');
+  api.player.levels[8] = { stars: 0, tries: 1, missed: [{ key, back: false }] };
+  const held = await api.start({ kind: 'level', level: 8 });
+  assert.ok(held.state.lanes.some(([w]) => w.question.id === key && w.again));
+  await api.abandon(held.runId);
+  later(8);
+  api.player.facts[key] = { ...meet(api.day()), steelDay: api.day() };
+  const { state } = await api.start({ kind: 'level', level: 8 });
+  assert.ok(!state.lanes.flat().some((w) => w.again || w.question?.id === key));
 });
 
 test('what is missing is counted as people count', () => {

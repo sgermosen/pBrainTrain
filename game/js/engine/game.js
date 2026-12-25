@@ -60,7 +60,8 @@ export class Game {
     try { Object.assign(this.player, JSON.parse(saved)); this.tidy(); } catch {
       // Nobody is left at the door. A better version may know how to open what this one could not.
       store.aside?.(saved);
-      this.player = structuredClone(FRESH);
+      // The count of saves goes on: the app keeps the copy that has been written more times.
+      this.player = { ...structuredClone(FRESH), saves: Number(this.player.saves) || 0 };
     }
   }
 
@@ -73,12 +74,13 @@ export class Game {
     const p = this.player;
     for (const [name, value] of Object.entries(FRESH)) if (value !== null && shape(p[name]) !== shape(value)) p[name] = structuredClone(value);
     const keep = (all, good = () => true) => Object.fromEntries(Object.entries(all).filter(([, one]) => shape(one) === 'object' && good(one)));
-    const seated = ({ yard, seats }) => !yard || yard.lanes.every(([wagon]) => !wagon || seats?.[wagon.id]);
+    const asks = ({ yard, lastStop, status }) => (!yard || status !== 'active' ? [] : lastStop ? [lastStop] : yard.lanes.flatMap((lane) => lane.slice(0, 1)));
+    const seated = (run) => asks(run).every((wagon) => run.seats?.[wagon.id]);
     const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull) && seated(run);
     const same = ({ kind, number, type }) => kind !== 'level' || stationAt(number)?.type === type;
     p.runs = keep(p.runs, (run) => { try { return whole(run) && same(run); } catch { return false; } });
     for (const name of ['levels', 'facts', 'lines']) p[name] = keep(p[name]);
-    for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((key) => this.byKey.has(key)) : [];
+    for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((one) => this.byKey.has(one?.key)) : [];
     if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;
     if (p.today) p.today = { ...NEW_DAY, ...p.today };
     p.travelled = Math.max(p.travelled, p.days.length);
@@ -89,8 +91,6 @@ export class Game {
     this.player.saves += 1;
     this.store.save(JSON.stringify(this.player));
   }
-
-  reset() { this.player = structuredClone(FRESH); this.save(); }
 
   /** Only for trying the game out: tomorrow, now. Rivals come back on other days. */
   skipDays(days = 1) { this.player.offset += days * DAY_MS; this.save(); }
@@ -276,23 +276,28 @@ export class Game {
     if (station.type === 'boss') return this.nextClaims({ ...base, pull: this.eased(station).win, slack: station.lose, rounds: station.rounds, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
 
     this.arm(number);
-    const { missed = [], stars } = this.player.levels[number] ?? {};
+    const { stars } = this.player.levels[number] ?? {};
     const run = this.yardRun({ ...base, ask: station.ask, bag: (station.bag ?? station.lanes.join(' ').replace(/[^A-Z ]/g, '')).split(' '), yard: openYard(station, gift), replay: Boolean(stars) });
     if (!this.player.levels[number]) OPENING[number]?.forEach((key) => { const wagon = this.byKey.has(key) && this.spot(run, key); if (wagon) this.seat(run, wagon, key); });
     if (station.inspector) { run.visit = planVisit(this.random, this.player.lastVisit); this.player.lastVisit = run.visit.kind; }
+    const missed = this.missed(number);
+    // The loss announced them, so they go before a promise, which waits for the next ride if there is no room.
+    missed.forEach(({ key, back }) => {
+      const marks = { rival: this.player.facts[key].rival, again: true };
+      const spot = this.spot(run, key);
+      if (spot) { Object.assign(spot, marks); this.seat(run, spot, key, back); }
+      // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
+      else this.insert(run, key, { ...marks, free: true }, back);
+    });
     this.promised(run);
     this.warmUp(run);
-    missed.forEach((key) => {
-      const marks = { rival: this.player.facts[key]?.rival ?? null, again: true };
-      const spot = this.spot(run, key);
-      if (spot) { Object.assign(spot, marks); this.seat(run, spot, key); }
-      // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
-      else this.insert(run, key, { ...marks, free: true });
-    });
     if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key), true));
     this.ready(run);
     return run;
   }
+
+  /** What was missed there in the last loss, in the form in which it was asked, but for what has been won back since. */
+  missed(number) { return (this.player.levels[number]?.missed ?? []).filter(({ key }) => this.player.facts[key]?.rival); }
 
   /** The first time at a station, the tool that was made for it. */
   arm(number) {
@@ -628,7 +633,7 @@ export class Game {
   }
 
   /** What this answer does to the player's memory of the fact. `recovered`: taken back on another day, without help. `since`: days it took to turn it into steel. */
-  remember(run, { key, helped }, right, elapsedMs) {
+  remember(run, { key, back, helped }, right, elapsedMs) {
     const { facts, form, teaser } = this.player;
     const before = facts[key];
     const today = this.day();
@@ -643,7 +648,7 @@ export class Game {
     // Paid at once: whoever leaves the run halfway keeps what they took back.
     if (recovered) this.today().recovered += 1;
     if (steel) { run.coins += COINS.steel; this.player.coins += COINS.steel; }
-    run.log.push({ key, right, recovered });
+    run.log.push({ key, back, right, recovered });
     return { rival, recovered, steel, since: steel ? today - before.missDay : null, wins: now.wins, need: now.need };
   }
 
@@ -660,9 +665,9 @@ export class Game {
   lastChance(run) {
     const { away, lanes } = run.yard;
     const held = away.at(-1)?.wagon ?? lanes.flat().find((w) => w.again);
-    const key = held ? run.seats[held.id].key : run.log.find((a) => !a.right).key;
+    const { key, back } = held ? run.seats[held.id] : run.log.find((a) => !a.right);
     run.lastStop = { id: 'last', topic: this.byKey.get(key).topic, double: false, chest: false, rival: held?.rival ?? null, again: true };
-    this.seat(run, run.lastStop, key);
+    this.seat(run, run.lastStop, key, back);
   }
 
   settleLastStop(run, right) {
@@ -769,12 +774,12 @@ export class Game {
     const firstWin = won && run.kind === 'level' && !before;
     let coins = 0;
     if (run.kind === 'level') {
-      const wrong = [...new Set((run.log ?? []).filter((a) => !a.right).map((a) => a.key))];
+      const wrong = new Map((run.log ?? []).filter((a) => !a.right).map(({ key, back }) => [key, { key, back }]));
       if (won) {
         coins += (firstWin ? (run.type === 'boss' ? COINS.boss : COINS.arrive) : 0) + Math.max(0, stars - before) * COINS.star;
         p.levels[run.number] = { stars: Math.max(stars, before) };
         p.gold += run.gold ?? 0;
-      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: wrong.slice(-MISSED_BACK) };
+      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: [...wrong.values()].slice(-MISSED_BACK) };
     }
     const five = run.kind === 'daily' || run.kind === 'duel';
     const points = five ? pointsOf(run.marks, run.doubleAt) : null;

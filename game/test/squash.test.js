@@ -225,6 +225,47 @@ test('two thumbs at once press both rocks: the browser sends no click for either
   assert.equal(heard.length, 2);
 });
 
+/** A finger of the other hand while a thumb rests on the screen: the browser sends no click for either. @returns how many presses it got */
+function tapBeside(at, pointerId, { ms = 60, on = makeButton() } = {}) {
+  let presses = 0;
+  on.dispatchEvent = () => { presses += 1; };
+  hear('pointerdown', { target: on, pointerId, timeStamp: at, clientX: 300 });
+  under = on;
+  hear('pointerup', { target: on, pointerId, timeStamp: at + ms, clientX: 300 });
+  return presses;
+}
+
+test('a thumb that rests on the screen does not make the game deaf, however long the other hand plays', () => {
+  hear('pointerdown', { target: nothing, pointerId: 1, timeStamp: 1000 });
+  const presses = Array.from({ length: 30 }, (_, i) => tapBeside(2000 + 700 * i, 2 + i, { ms: i % 3 ? 60 : 800 }));
+  assert.deepEqual(presses, Array(30).fill(1), 'the quick ones and the slow ones');
+});
+
+test('the thumb that was resting presses nothing when it goes away', () => {
+  const card = makeButton();
+  const heard = [];
+  card.dispatchEvent = () => heard.push(card);
+  hear('pointerdown', { target: card, pointerId: 1, timeStamp: 1000 });
+  assert.equal(tapBeside(2000, 2), 1);
+  under = card;
+  hear('pointerup', { target: card, pointerId: 1, timeStamp: 4000 });
+  assert.equal(heard.length, 0);
+  hear('pointerdown', { target: card, pointerId: 3, timeStamp: 6000 });
+  hear('pointerup', { target: card, pointerId: 3, timeStamp: 7000 });
+  assert.equal(heard.length, 1, 'alone it is a slow tap again');
+});
+
+test('a mouse and a finger may take turns, also in a browser that does not say whose click it is', () => {
+  const heard = [['mouse', 1], ['touch', 2], ['mouse', 1], ['touch', 3], ['mouse', 1]].map(([pointerType, pointerId], i) => {
+    button = under = makeButton();
+    const at = 1000 * (i + 1);
+    hear('pointerdown', { pointerType, pointerId, timeStamp: at });
+    hear('pointerup', { pointerType, pointerId, timeStamp: at + 60 });
+    return hear('click', { timeStamp: at + 60, detail: 1, pointerId: undefined });
+  });
+  assert.deepEqual(heard, Array(5).fill(true));
+});
+
 test('a flick is not the first tap of anything', () => {
   hear('pointerdown', { timeStamp: 1000 });
   hear('pointercancel', { timeStamp: 1040 });
