@@ -6,6 +6,8 @@ const AGAIN_MS = 350;
 const AGAIN_PX = 32;
 /** Whoever insists this long means it. */
 const BURST_MS = 600;
+/** A finger that moves more than this is no tap for the phone. */
+const SLIDE_PX = 8;
 /** What takes a tap: the card goes away wherever it is touched, and the shade closes its sheet. */
 const TAKES = 'button, a, summary, .card, .shade';
 /** A finger that left without a click (a slide) is forgotten when this many have come after it. */
@@ -18,8 +20,9 @@ const takerOf = (target) => target?.closest?.(TAKES) ?? null;
  * first rules out a scroll. The action itself still runs on click, so keyboards and screen readers work.
  *
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
- * a long press. Neither does it for two fingers at once, and whoever plays with both thumbs lifts one after the other
- * has come down. In a game they are as good as a quick finger alone, so what they press gets its click from here.
+ * a long press. Neither does it for one that slides a little, as they do in a hurry, nor for two fingers at once, and
+ * whoever plays with both thumbs lifts one after the other has come down. In a game they are as good as a quick finger
+ * alone, so what they press gets its click from here.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
  * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
@@ -37,7 +40,7 @@ export function squash(root, now = () => performance.now()) {
   };
   const soon = (first, at) => first !== null && at - first.heard < AGAIN_MS && at - first.since < BURST_MS;
   root.addEventListener('pointerdown', (event) => {
-    const { target, pointerId, pointerType, clientX: x, clientY: y, timeStamp } = event;
+    const { target, pointerId, pointerType, isPrimary, clientX: x, clientY: y, timeStamp } = event;
     const on = takerOf(target);
     const again = soon(burst, timeStamp) && Math.hypot(x - burst.x, y - burst.y) < AGAIN_PX;
     // Neighbours were there together: only what belongs to something else can have just appeared.
@@ -45,9 +48,11 @@ export function squash(root, now = () => performance.now()) {
     if (stray) Object.assign(burst, { x, y, heard: timeStamp });
     else burst = on && { x, y, group: on.parentNode, since: timeStamp, heard: timeStamp };
     const others = [...fingers.values()].filter((finger) => finger.down);
+    // A hand that was there before the game is in no list, but the browser knows that this finger is not the first.
+    const together = others.length > 0 || isPrimary === false;
     // The last one to come down is the last of the list, also a mouse, which has always the same number.
     fingers.delete(pointerId);
-    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together: others.length > 0, holds: false, long: false, clicked: false });
+    fingers.set(pointerId, { on, x, y, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together, holds: false, long: false, clicked: false });
     for (const other of others) Object.assign(other, { together: true, holds: true });
     if (fingers.size > FINGERS) fingers.delete([...fingers].find(([, finger]) => !finger.down)?.[0]);
     if (stray) event.stopImmediatePropagation();
@@ -71,7 +76,9 @@ export function squash(root, now = () => performance.now()) {
     if (!finger) return;
     finger.down = false;
     const ms = timeStamp - finger.since;
-    if (!finger.touch || finger.stray || (finger.holds && ms >= REST_MS) || !(finger.together || finger.long || ms >= LONG_MS)) return;
+    const moved = Math.hypot(clientX - finger.x, clientY - finger.y);
+    if (!finger.touch || finger.stray || moved > AGAIN_PX || (finger.holds && ms >= REST_MS)) return;
+    if (!(finger.together || finger.long || ms >= LONG_MS || moved > SLIDE_PX)) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;
@@ -85,12 +92,18 @@ export function squash(root, now = () => performance.now()) {
     if (stray) stroke.heard = timeStamp; else stroke = { group, since: timeStamp, heard: timeStamp };
     return stray;
   };
+  /** Safari does not say whose click it is, and on a busy phone the next finger is already down: it is of one that has left, from that same button if there is any. */
+  const ownerOf = (on) => {
+    const left = [...fingers].filter(([, finger]) => !finger.down);
+    const here = left.filter(([, finger]) => finger.on === on);
+    return (here.find(([, finger]) => !finger.clicked) ?? here[0] ?? left.at(-1) ?? [...fingers].at(-1))?.[0];
+  };
   const strayTap = ({ target, pointerId }) => {
-    // Where the browser does not say whose click it is, it is of the last one.
-    const id = pointerId ?? [...fingers.keys()].at(-1);
+    const on = takerOf(target);
+    const id = pointerId ?? ownerOf(on);
     const finger = fingers.get(id);
     fingers.delete(id);
-    return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== takerOf(target)));
+    return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== on));
   };
   root.addEventListener('click', (event) => {
     if (event.isTrusted && (event.detail ? strayTap(event) : strayKey(event))) { event.stopImmediatePropagation(); event.preventDefault(); }

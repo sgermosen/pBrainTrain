@@ -77,6 +77,8 @@ function show(next) {
   screen = next;
   stage.append(next.element);
   if (!old) return;
+  // While it is being covered it begins nothing new: a platform that comes late would sound and take the focus.
+  old.gone = true;
   next.element.classList.add('come');
   setTimeout(() => { old.unmount?.(); old.element.remove(); next.element.classList.remove('come'); }, 420);
 }
@@ -156,7 +158,7 @@ async function goHome() {
 }
 
 async function goBack(result) {
-  if (!await goHome() && result.closing) closing(result);
+  if (!await goHome() && result?.closing) closing(result);
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -204,7 +206,7 @@ async function openDare() {
 window.addEventListener('hashchange', () => {
   if (!linkWaits() || (screen?.run && !screen.finished)) return;
   uncover();
-  guard(goHome)();
+  guard(() => goBack(screen?.result))();
 });
 
 async function boot() {

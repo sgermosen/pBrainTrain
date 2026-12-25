@@ -68,6 +68,17 @@ test('also when the page was so slow that Android had given the touch up', () =>
   assert.equal(clicks.length, 1);
 });
 
+test('a long press that the browser took away is no hand that rests: the next finger is alone', () => {
+  hear('pointerdown', { pointerId: 1, timeStamp: 1000 });
+  hear('contextmenu');
+  hear('pointercancel', { pointerId: 1 });
+  button = under = makeButton();
+  hear('pointerdown', { pointerId: 2, timeStamp: 5000 });
+  hear('pointerup', { pointerId: 2, timeStamp: 5060 });
+  assert.equal(clicks.length, 0, 'its click comes from the browser');
+  assert.equal(hear('click', { pointerId: 2, timeStamp: 5060, detail: 1 }), true);
+});
+
 test('where nobody warns of a long press, the clock tells, and a late click does not count twice', () => {
   hear('pointerdown');
   hear('pointerup', { timeStamp: 900 });
@@ -93,6 +104,19 @@ test('whoever slides away regrets it', () => {
   under = makeButton();
   hear('pointerup', { timeStamp: 900 });
   assert.equal(clicks.length, 0);
+});
+
+test('a finger in a hurry slides a little and counts, once; a longer way is no tap', () => {
+  hear('pointerdown', { timeStamp: 1000 });
+  hear('pointerup', { timeStamp: 1080, clientX: 54, clientY: 73 });
+  assert.equal(clicks.length, 1);
+  hear('click', { timeStamp: 1080, detail: 1 });
+  assert.equal(clicks.length, 1, 'a phone that takes it for a tap is not heard twice');
+  for (const ms of [80, 900]) {
+    hear('pointerdown', { timeStamp: 3000 + ms });
+    hear('pointerup', { timeStamp: 3000 + 2 * ms, clientY: 100 });
+    assert.equal(clicks.length, 1, `in ${ms} ms`);
+  }
 });
 
 test('a scroll presses nothing', () => {
@@ -186,6 +210,19 @@ test('a page that does not say whose click it is takes the last finger', () => {
   assert.equal(hear('click', { timeStamp: 1260, detail: 1, pointerId: undefined }), false);
 });
 
+test('fast taps on a busy phone are all heard, also where nobody says whose click it is', () => {
+  const pile = {};
+  const rocks = Array.from({ length: 6 }, () => makeButton(pile));
+  const down = (i) => hear('pointerdown', { timeStamp: 1000 + 100 * i, pointerId: 10 + i, target: rocks[i], clientX: 40 * i });
+  const up = (i) => { under = rocks[i]; hear('pointerup', { timeStamp: 1060 + 100 * i, pointerId: 10 + i, target: rocks[i], clientX: 40 * i }); };
+  const click = (i) => hear('click', { timeStamp: 1060 + 100 * i, detail: 1, pointerId: undefined, target: rocks[i], clientX: 40 * i });
+  // The click of each one comes when the next finger is already down.
+  down(0);
+  const heard = rocks.map((_, i) => { up(i); if (i < 5) down(i + 1); return click(i); });
+  assert.deepEqual(heard, Array(6).fill(true));
+  assert.equal(hear('pointerdown', { timeStamp: 3000, pointerId: 20, target: nothing }) && hear('click', { timeStamp: 3060, detail: 1, pointerId: undefined, target: rocks[2] }), true, 'near a button is as good as on it');
+});
+
 test('a key that stays down presses once', () => {
   const stopped = (rest) => { let seen = false; hear('keydown', { ...rest, preventDefault() { seen = true; } }); return seen; };
   assert.deepEqual([stopped({ key: 'Enter' }), stopped({ key: 'Enter', repeat: true }), stopped({ key: 'Tab', repeat: true })], [false, true, false]);
@@ -239,6 +276,18 @@ test('a thumb that rests on the screen does not make the game deaf, however long
   hear('pointerdown', { target: nothing, pointerId: 1, timeStamp: 1000 });
   const presses = Array.from({ length: 30 }, (_, i) => tapBeside(2000 + 700 * i, 2 + i, { ms: i % 3 ? 60 : 800 }));
   assert.deepEqual(presses, Array(30).fill(1), 'the quick ones and the slow ones');
+});
+
+test('nor does one that was there before the game', () => {
+  const on = makeButton();
+  let presses = 0;
+  on.dispatchEvent = () => { presses += 1; };
+  under = on;
+  for (const at of [1000, 1700]) {
+    hear('pointerdown', { target: on, pointerId: at, isPrimary: false, timeStamp: at });
+    hear('pointerup', { target: on, pointerId: at, isPrimary: false, timeStamp: at + 60 });
+  }
+  assert.equal(presses, 2);
 });
 
 test('the thumb that was resting presses nothing when it goes away', () => {

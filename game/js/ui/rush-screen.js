@@ -2,7 +2,7 @@
 // customer who wants to go home. The answers are already here: a good answer must not wait for anything.
 import { figure, SHOPPERS } from '../art/cast.js';
 import { star, svg } from '../art/sprites.js';
-import { announce, h, pulse, reducedMotion, wait } from './dom.js';
+import { announce, h, pulse, reducedMotion, rolls, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 /** A phone may stop the page without saying so. A tick longer than this is an absence, not time to think. */
@@ -27,7 +27,7 @@ export class RushScreen extends Stage {
     this.ask = h('h1', { class: 'rush-ask', tabindex: '-1' });
     this.choices = h('div', { class: `rush-options ${run.type}` });
     this.shopper = run.type === 'till' ? h('div', { class: 'shopper', 'aria-hidden': true }) : null;
-    this.board.append(h('div', { class: `rush is-${run.type}` }, this.shopper ? h('div', { class: 'counter' }, h('div', { class: 'shopper-says' }, this.ask), this.shopper) : this.ask, this.choices));
+    this.board.append(rolls(h('div', { class: `rush is-${run.type}` }, this.shopper ? h('div', { class: 'counter' }, h('div', { class: 'shopper-says' }, this.ask), this.shopper) : this.ask, this.choices)));
   }
 
   async mount() {

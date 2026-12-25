@@ -1,7 +1,7 @@
 // A landslide: break only the rocks that belong to what is asked. No clock: reading is the whole game.
 import { figure } from '../art/cast.js';
 import { pick, rock } from '../art/rock.js';
-import { announce, h, peek, pulse, reducedMotion, wait } from './dom.js';
+import { announce, h, peek, pulse, reducedMotion, rolls, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 const CHEERS = ['¡Pum!', '¡Eso!', '¡Dulce!', '¡Fuera!', '¡Crac!'];
@@ -16,7 +16,7 @@ export class RocksScreen extends Stage {
     this.waves = Array.from({ length: waves }, () => h('i'));
     this.hud.append(h('div', { class: 'steps', 'aria-hidden': true }, this.waves), this.lives);
     this.ask = h('h1', { tabindex: '-1' });
-    this.pile = h('div', { class: 'pile', onscroll: () => peek(this.pile) });
+    this.pile = rolls(h('div', { class: 'pile', onscroll: () => peek(this.pile) }));
     this.who = h('span', { class: 'order-who', svg: figure('soleno') });
     this.board.append(h('div', { class: 'rocks-ask' }, this.ask, this.who), this.pile);
     this.count();
