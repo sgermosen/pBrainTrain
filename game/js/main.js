@@ -209,6 +209,8 @@ window.addEventListener('hashchange', async () => {
   // One that says nothing moves nobody.
   if (linkWaits() && !await api.dare(location.hash)) forgetLink();
   if (!linkWaits() || (screen?.run && !screen.finished)) return;
+  // The tab that had given way takes the game back, and the link with it.
+  if (host.away) { location.reload(); return; }
   uncover();
   guard(() => goBack(screen?.result))();
 });

@@ -769,6 +769,34 @@ test('whoever goes straight to a station finds the promise there, however many r
   }
 });
 
+test('what one ride asks leaves the station that waits, whatever its place in the siding', async () => {
+  const { api } = game();
+  reach(api, 5);
+  const run = api.find((await api.start({ kind: 'level', level: 5 })).runId);
+  for (const wagon of run.yard.lanes[0].slice(0, 3)) {
+    const { key } = api.bank.find((q) => q.topic === wagon.topic && Object.values(run.seats).every((seat) => seat.key !== q.key) && !api.player.facts[q.key]);
+    api.seat(run, wagon, key);
+    await playYard(api, await api.start({ kind: 'one', key }), () => ({ lane: 0, right: true }));
+    assert.ok(Object.values(run.seats).every((seat) => seat.key !== key));
+  }
+});
+
+test('help that was paid for stays with its question, also when another ride asks it', async () => {
+  const { api, later } = game();
+  for (const n of [1, 2, 3, 4]) await pass(api, n);
+  later(1);
+  api.player.tools = { whistle: 1, brake: 0, shunt: 0 };
+  const station = () => api.start({ kind: 'level', level: 5 });
+  const { runId, state: { lanes } } = await station();
+  const lane = lanes.findIndex(([w]) => w.promised);
+  await api.whistle(runId, 0, lane);
+  const front = async () => (await station()).state.lanes[lane][0];
+  const before = await front();
+  assert.deepEqual([before.promised, before.question.hidden.length], [true, 2]);
+  await playYard(api, await api.start({ kind: 'promise' }), () => ({ lane: 0, right: true }));
+  assert.deepEqual(await front(), before);
+});
+
 test('what a ride that waits has on board is not promised for tomorrow', async () => {
   const { api } = game();
   reach(api, 5);

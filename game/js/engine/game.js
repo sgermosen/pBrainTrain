@@ -664,12 +664,16 @@ export class Game {
     return { rival, recovered, steel, since: steel ? today - before.missDay : null, wins: now.wins, need: now.need };
   }
 
-  /** What has just been asked here (a promise, a debt, one of the five of the day) may be on a siding of the station that waits: that wagon asks something else, and has nothing to tell. */
+  /**
+   * What has just been asked here (a promise, a debt, one of the five of the day) may be on a siding of the station that
+   * waits: that wagon asks something else, and has nothing to tell. But help that was paid for stays with its question.
+   */
   letGo(here, key) {
     const { level: run } = this.player.runs;
     if (run === here || run?.status !== 'active' || !run.yard) return;
     for (const wagon of run.yard.lanes.flat()) {
-      if (run.seats[wagon.id]?.key !== key) continue;
+      const seat = run.seats[wagon.id];
+      if (seat?.key !== key || seat.helped) continue;
       delete run.seats[wagon.id];
       Object.assign(wagon, { rival: null, again: false, promised: false, warm: false, free: Boolean(wagon.wild) });
     }

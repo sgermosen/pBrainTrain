@@ -14,7 +14,8 @@
 }
 * { box-sizing: border-box; min-width: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
 html { font-size: var(--text, 100%); }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Two fingers do not enlarge the game: a ride would begin five times its size, where nothing rolls back. The letters follow the size chosen on the phone. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: pan-y; }
 body { background: #1C6E8C; color: var(--ink); font: 700 1rem/1.4 var(--body); }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 button:disabled { cursor: default; }

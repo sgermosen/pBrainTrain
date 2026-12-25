@@ -15,10 +15,10 @@ const FINGERS = 8;
 
 const takerOf = (target) => target?.closest?.(TAKES) ?? null;
 
-/** The list under a finger that goes on beyond its edge: there a slide is a way of looking. */
+/** The list under a finger that goes on beyond its edge: there a slide is a way of looking. One that fits does not, whatever flies out of it. */
 function listOf(target) {
   for (let el = target; el?.parentElement; el = el.parentElement) {
-    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+    if (el.scrollHeight > el.clientHeight + 1 && !el.classList.contains('fits') && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
   }
   return null;
 }
@@ -30,8 +30,8 @@ function listOf(target) {
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
  * a long press. Neither does it for one that slides a little, as they do in a hurry, nor for two fingers at once, and
  * whoever plays with both thumbs lifts one after the other has come down. In a game they are as good as a quick finger
- * alone, so what they press gets its click from here. And while a hand rests where nothing rolls, the browser rolls
- * nothing for the other fingers either: the list follows them from here too.
+ * alone, so what they press gets its click from here. And where two fingers enlarge nothing (see app.css), the browser
+ * rolls nothing for them either: the list follows one of them from here.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
  * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
@@ -74,7 +74,10 @@ export function squash(root, now = () => performance.now()) {
   root.addEventListener('pointermove', ({ target, pointerId, clientY }) => {
     const finger = fingers.get(pointerId);
     if (!finger?.touch || !finger.down || !finger.together) return;
-    if (finger.list === undefined && Math.abs(clientY - finger.y) > SLIDE_PX) Object.assign(finger, { list: listOf(target), at: finger.y });
+    if (finger.list === undefined && Math.abs(clientY - finger.y) > SLIDE_PX) {
+      const taken = [...fingers.values()].some((other) => other.down && other.list);
+      Object.assign(finger, { list: taken ? null : listOf(target), at: finger.y });
+    }
     if (finger.list) { finger.list.scrollTop += finger.at - clientY; finger.at = clientY; }
   });
   root.addEventListener('contextmenu', () => { const finger = [...fingers.values()].at(-1); if (finger) finger.long = finger.touch; });
@@ -94,7 +97,8 @@ export function squash(root, now = () => performance.now()) {
     const moved = Math.hypot(clientX - finger.x, clientY - finger.y);
     if (!finger.touch || finger.stray || moved > AGAIN_PX || (finger.holds && ms >= REST_MS)) return;
     if (!(finger.together || finger.long || ms >= LONG_MS || moved > SLIDE_PX)) return;
-    if (finger.list || (moved > SLIDE_PX && listOf(target))) return;
+    // After a long press nothing rolls any more: that one only trembles.
+    if (finger.list || (moved > SLIDE_PX && !finger.long && listOf(target))) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;
@@ -109,13 +113,13 @@ export function squash(root, now = () => performance.now()) {
     return stray;
   };
   /**
-   * Safari does not say whose click it is, and on a busy phone the next finger is already down: it is of one that has
-   * left, from that same button if there is any, and first of one that still waits for its click.
+   * Safari does not say whose click it is, and on a busy phone the next finger is already down: it is of the last one
+   * that has left, from that same button and without its click if there is any.
    */
   const ownerOf = (on) => {
     const left = [...fingers].filter(([, finger]) => !finger.down);
-    const [here] = left.filter(([, finger]) => finger.on === on).sort(([, a], [, b]) => Number(a.clicked) - Number(b.clicked) || Number(a.stray) - Number(b.stray));
-    return (here ?? left.at(-1) ?? [...fingers].at(-1))?.[0];
+    const here = left.filter(([, finger]) => finger.on === on);
+    return (here.filter(([, finger]) => !finger.clicked).at(-1) ?? here.at(-1) ?? left.at(-1) ?? [...fingers].at(-1))?.[0];
   };
   const strayTap = ({ target, pointerId }) => {
     const on = takerOf(target);
