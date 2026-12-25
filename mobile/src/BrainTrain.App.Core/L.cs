@@ -26,9 +26,9 @@ public static class L
     // ---------- The game, when the phone cannot show it ----------
     public static string Game_OldEngineTitle => T("Tu teléfono necesita una actualización", "Your phone needs an update", "Seu celular precisa de uma atualização");
     public static string Game_OldEngineText => T(
-        "El juego se dibuja con «Android System WebView», una pieza de Android, y la de este teléfono es muy vieja o está apagada.\n\nActualízala en la tienda y vuelve: tu progreso te espera.",
-        "The game is drawn by “Android System WebView”, a part of Android, and the one on this phone is too old or turned off.\n\nUpdate it in the store and come back: your progress is waiting for you.",
-        "O jogo é desenhado pelo “Android System WebView”, uma parte do Android, e o deste celular é muito antigo ou está desligado.\n\nAtualize na loja e volte: seu progresso espera por você.");
+        "El juego se dibuja con una pieza de Android («Android System WebView» o Chrome), y la de este teléfono es muy vieja o está apagada.\n\nActualízala en la tienda y vuelve: tu progreso te espera.",
+        "The game is drawn by a part of Android (“Android System WebView” or Chrome), and the one on this phone is too old or turned off.\n\nUpdate it in the store and come back: your progress is waiting for you.",
+        "O jogo é desenhado por uma parte do Android (“Android System WebView” ou Chrome), e a deste celular é muito antiga ou está desligada.\n\nAtualize na loja e volte: seu progresso espera por você.");
     public static string Game_OldEngineButton => T("Actualizar en la tienda", "Update it in the store", "Atualizar na loja");
     public static string Game_StoppedTitle => T("El juego se detuvo", "The game stopped", "O jogo parou");
     public static string Game_StoppedText => T(
