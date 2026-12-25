@@ -40,6 +40,8 @@ export class Host {
     this.onLink = () => {};
     this.onElsewhere = () => {};
     this.saved = null;
+    /** One of the app's own pages covers the game, or the app is not in front. The page of a web view is not hidden then. */
+    this.asleep = false;
   }
 
   /** Waits for the shell to say hello. If it never does, the page plays with its own copy of the progress. */
@@ -55,7 +57,7 @@ export class Host {
         try { message = JSON.parse(event.detail.message); } catch { return; }
         if (message.t === 'host') { this.greet(message); done(); }
         if (message.t === 'back') this.onBack();
-        if (message.t === 'sleep') { if (message.on) this.flush(); this.onSleep(message.on); }
+        if (message.t === 'sleep') { this.asleep = message.on; if (message.on) this.flush(); this.onSleep(message.on); }
         if (message.t === 'link') this.onLink(message.hash);
       });
       setTimeout(() => { this.late = !this.platform; done(); }, ANSWER_MS);

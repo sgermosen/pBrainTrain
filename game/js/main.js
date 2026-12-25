@@ -33,7 +33,9 @@ const host = await new Host().connect();
 const sound = new Sound(settings());
 const { haptics } = host;
 const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 } : { store: host.store });
-const deps = { api, sound, haptics, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
+/** Nobody is looking: neither the music nor the clocks go on. */
+const away = () => document.hidden || host.asleep;
+const deps = { api, sound, haptics, away, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
 
 /** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
 host.onBack = () => {
@@ -56,12 +58,12 @@ host.onElsewhere = () => {
   show(title);
   title.mount();
 };
-host.onSleep = (on) => { sound.sleep(on || document.hidden); if (!on) wake(); };
+host.onSleep = (on) => { sound.sleep(away()); if (!on) wake(); };
 host.onLink = (hash) => { location.hash = hash; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) host.flush(); });
 document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 document.addEventListener('keydown', () => sound.unlock(), { capture: true });
-document.addEventListener('visibilitychange', () => { sound.sleep(document.hidden); wake(); });
+document.addEventListener('visibilitychange', () => { sound.sleep(away()); wake(); });
 squash(document);
 
 let screen = null;

@@ -49,10 +49,10 @@ export class RushScreen extends Stage {
     super.unmount();
   }
 
-  /** The clock stands still while the game is paused or out of sight. */
+  /** The clock stands still while the game is paused or nobody looks. */
   tick() {
     const now = performance.now();
-    if (!this.paused && !document.hidden) this.left -= now - this.last;
+    if (!this.paused && !this.deps.away()) this.left -= now - this.last;
     this.last = now;
     const seconds = Math.max(0, Math.ceil(this.left / 1000));
     if (this.clock.textContent !== String(seconds)) {
