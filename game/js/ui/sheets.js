@@ -13,12 +13,12 @@ import { RIVALS } from './rivals.js';
 import { dayName, shareDiary, shareStrip, versusTable } from './share.js';
 
 const stars = (n) => h('div', { class: 'ticket-stars', role: 'img', 'aria-label': `${n} de 3 estrellas`, svg: [0, 1, 2].map((i) => svg(i < n ? star() : star('#EFE4D2', '#D8C6A8'), { x: -16, y: -16, w: 32, h: 32 })).join('') });
-const coinArt = () => h('span', { class: 'coin', svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) });
+export const coinArt = () => h('span', { class: 'coin', svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) });
 const who = (inner, box, wide = '') => h('div', { class: `ask-face ${wide}`, svg: svg(inner, box) });
-const chispaFace = (mood) => who(chispa(mood), { x: -42, y: -84, w: 84, h: 90 });
+export const chispaFace = (mood) => who(chispa(mood), { x: -42, y: -84, w: 84, h: 90 });
 
 /** Opens a dialog and gives its content a way to close it. */
-function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
+export function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
   let close = () => {};
   const id = `sheet-${cls.split(' ')[0]}`;
   const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id }, content((after) => { if (close()) after?.(); }, h('h2', { id }, title)));
@@ -28,9 +28,9 @@ function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
 
 const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticket-head' }, head, h('button', { class: 'close', 'aria-label': 'Ahora no', onclick: () => done(), svg: CROSS })), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
 /** Somebody looks over the edge of the sheet; the words roll and the buttons stay in sight, whatever the size of the text. */
-const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
-const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
-const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
+export const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
+export const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
+export const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
 const back = (done) => h('button', { class: 'btn soft', 'data-focus': true, onclick: () => done() }, 'Volver al mapa');
 const CROSS = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 /** Every way in has a way out in sight: these words, or the cross of a ticket. */
@@ -157,8 +157,11 @@ export function closingSheet(root, { profile, teaser, onDone, onStay }) {
     [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
 }
 
-/** The train belongs to the player: its colour, what is theirs for good and who is keeping the rest. @param diary only while the game is being tried out */
-export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClassic, onSkip }) {
+/**
+ * The train belongs to the player: its colour, what is theirs for good and who is keeping the rest.
+ * @param diary, onSkip, onPretend only while the game is being tried out. pretending: the shop of that trial is open
+ */
+export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onClassic, onSkip, onPretend }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
   let { profile } = journey;
   const art = h('div', { class: 'train-art' });
@@ -184,7 +187,9 @@ export function trainSheet(root, { journey, steel, diary, deps, onPaint, onClass
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo en días distintos y vuelve a brillar.' : f.text)))))
       : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
-    onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null);
+    quiet('¿Cómo se paga este juego?', () => done(onFunding)),
+    onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null,
+    onPretend ? quiet(pretending ? 'Quitar los anuncios y las compras de mentira' : 'Probar anuncios y compras (de mentira)', () => done(onPretend)) : null);
   return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
     diary ? shareDiary(diary, deps) : null, onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null)]);
 }

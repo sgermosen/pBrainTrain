@@ -20,7 +20,7 @@ const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
 export class MapScreen {
-  /** @param deps { sound, haptics, onPick, onPromise, onDaily, onSent, onRematch, onTrain, onWeek } */
+  /** @param deps { sound, haptics, booth, onPick, onPromise, onDaily, onSent, onRematch, onTrain, onBooth, onWeek } */
   constructor(journey, deps) {
     this.journey = journey;
     this.deps = deps;
@@ -58,9 +58,12 @@ export class MapScreen {
     this.journey = journey;
     const { profile, shop } = journey;
     const affordable = shop.paints.some(({ key, price }) => !profile.paints.includes(key) && price <= profile.coins);
+    // Where there is a shop the purse opens it, and the news about paint are at the door of the train.
+    const sells = Boolean(this.deps.booth?.sells(profile));
+    const paint = affordable ? 'Te alcanza para pintar el tren' : 'Pintar el tren';
     this.bar.replaceChildren(
-      h('button', { class: 'me', 'aria-label': 'Mi tren', onclick: () => this.deps.onTrain() }, h('span', { svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) })),
-      h('button', { class: `purse${affordable ? ' news' : ''}`, 'aria-label': `${profile.coins} monedas. ${affordable ? 'Te alcanza para pintar el tren' : 'Pintar el tren'}`, onclick: () => this.deps.onTrain() }, h('span', { svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) }), h('b', {}, number(profile.coins))),
+      h('button', { class: `me${sells && affordable ? ' news' : ''}`, 'aria-label': `Mi tren${sells && affordable ? `. ${paint}` : ''}`, onclick: () => this.deps.onTrain() }, h('span', { svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) })),
+      h('button', { class: `purse${affordable && !sells ? ' news' : ''}${sells ? ' shop' : ''}`, 'aria-label': `${profile.coins} monedas. ${sells ? 'Taquilla' : paint}`, onclick: () => (sells ? this.deps.onBooth() : this.deps.onTrain()) }, h('span', { svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) }), h('b', {}, number(profile.coins))),
       h('button', { class: 'today', 'aria-label': `${dayText(profile.today)}. Ver mi semana`, onclick: () => this.deps.onWeek() }, ring(profile.today), h('b', {}, dayText(profile.today))));
     this.token.innerHTML = svg(loco('happy', profile.paint), { x: -4, y: -84, w: TOKEN.w, h: TOKEN.h });
     const extra = (cls, name, label, art, box, badge, onclick) => h('button', { class: `extra ${cls}`, 'aria-label': label, onclick }, h('span', { svg: svg(art, box) }), h('b', {}, name), badge ? h('i', {}, badge) : null);

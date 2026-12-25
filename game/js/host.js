@@ -4,10 +4,15 @@
 // Messages are JSON in both directions.
 //   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what }, exit
 //   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }, link { hash }
+// About money (js/booth.js), and only in a build that has it switched on:
+//   page to shell: stock { once, many }, age { band }, video, buy { product }, restore, granted { receipt }
+//   shell to page: booth { videos, products: [{ id, price }] }, video { seen, why }, bought { product, receipt },
+//                  sold { product, why }, restored { found }
 const KEY = 'braintrain.save';
 const ASIDE = `${KEY}.broken`;
 const ANSWER_MS = 2500;
 const SAVE_MS = 400;
+const MONEY = ['booth', 'video', 'bought', 'sold', 'restored'];
 const BUZZ = { light: 10, success: [14, 40, 22], error: [34, 50, 34] };
 
 const inside = location.hostname === '0.0.0.1';
@@ -40,6 +45,7 @@ export class Host {
     this.onSleep = () => {};
     this.onLink = () => {};
     this.onElsewhere = () => {};
+    this.onMoney = () => {};
     this.saved = null;
     /** One of the app's own pages covers the game, or the app is not in front. The page of a web view is not hidden then. */
     this.asleep = false;
@@ -60,6 +66,7 @@ export class Host {
         if (message.t === 'back') this.onBack();
         if (message.t === 'sleep') { this.asleep = message.on; if (message.on) this.flush(); this.onSleep(message.on); }
         if (message.t === 'link') this.onLink(message.hash);
+        if (MONEY.includes(message.t)) this.onMoney(message);
       });
       setTimeout(() => { this.late = !this.platform; done(); }, ANSWER_MS);
     });

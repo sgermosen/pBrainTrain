@@ -4,8 +4,8 @@ import { dayName } from './share.js';
 
 const NAMES = { daily: 'expreso', duel: 'reto', rematch: 'revancha', one: 'pregunta de un chat', promise: 'promesa' };
 
-function said({ kind, number, won, stars, right, wrong }) {
-  if (kind === 'level') return `${number} ${won ? '★'.repeat(stars) : '✗'}`;
+function said({ kind, number, won, stars, right, wrong, fuel }) {
+  if (kind === 'level') return `${number} ${won ? '★'.repeat(stars) : '✗'}${fuel ? ' con más carbón' : ''}`;
   if (kind === 'later') return 'revancha: ahora no';
   return right + wrong === 1 ? `${NAMES[kind]} ${right ? '✓' : '✗'}` : `${NAMES[kind]} ${right}/${right + wrong}`;
 }

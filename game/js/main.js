@@ -1,7 +1,10 @@
 import { Sound } from './audio/sound.js';
+import { Booth } from './booth.js';
 import { Game } from './engine/game.js';
 import { Host } from './host.js';
+import { PretendShell } from './pretend.js';
 import { showArrival } from './ui/arrival.js';
+import { ageSheet, boothSheet, fundingSheet } from './ui/booth-sheets.js';
 import { BossScreen } from './ui/boss-screen.js';
 import { diaryText } from './ui/diary.js';
 import { MapScreen } from './ui/map-screen.js';
@@ -13,6 +16,7 @@ import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
 
 const SETTINGS = 'braintrain.settings';
+const PRETEND = 'braintrain.pretend';
 const BROKEN = 'braintrain.broken';
 const SCREENS = { yard: YardScreen, line: YardScreen, pairs: RushScreen, till: RushScreen, rocks: RocksScreen, boss: BossScreen };
 
@@ -28,6 +32,11 @@ function settings() {
   if (query.has('mute')) return { music: false, effects: false };
   try { return JSON.parse(localStorage.getItem(SETTINGS)) ?? {}; } catch { return {}; }
 }
+/** Whoever is trying the game out can also try what the app will sell. Nothing is charged there. */
+function pretends() {
+  if (!meta('demo')) return false;
+  try { return query.has('money') || localStorage.getItem(PRETEND) === 'on'; } catch { return false; }
+}
 
 const host = await new Host().connect();
 const sound = new Sound(settings());
@@ -35,7 +44,20 @@ const { haptics } = host;
 const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 } : { store: host.store });
 /** Nobody is looking: neither the music nor the clocks go on. */
 const away = () => document.hidden || host.asleep;
-const deps = { api, sound, haptics, away, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
+const booth = new Booth(pretends() ? new PretendShell(root) : host, api, {
+  askAge: () => new Promise((done) => {
+    let profile = null;
+    ageSheet(root, { onAge: async (date) => { ({ profile } = await api.tellAge(date)); }, onClose: () => done(profile) });
+  }),
+  onChange: () => refreshMap(),
+  onGrant: ({ news }) => { if (news) { sound.gold(); haptics.success(); } refreshMap(); },
+  onLate: ({ run, coins, profile }) => {
+    refreshMap();
+    confirmSheet(root, run ? { title: 'Aquí está tu carbón', text: `Tu tren sigue en ${run.level.title}.`, face: 'joy', yes: 'Seguir el viaje', no: 'Ahora no', onYes: () => ride({ kind: 'level', level: run.level.number }) }
+      : { title: 'Aquí están tus monedas', text: `Son ${coins} por el video. Ya tienes ${profile.coins}.`, face: 'joy', yes: 'Entendido' });
+  },
+});
+const deps = { api, sound, haptics, away, booth, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
 
 /** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
 host.onBack = () => {
@@ -115,10 +137,33 @@ const guard = (action) => async (...args) => {
   try { return await action(...args); } catch (error) { sorry(error); return null; }
 };
 
+/** What the map and the shop say about the player is out of date. */
+async function refreshMap() {
+  if (screen instanceof MapScreen) screen.refresh(await api.journey());
+  if (shop?.sheet.isConnected) shop.refresh();
+}
+
+let shop = null;
+/** What is for sale is only shown to whoever has said when they were born. For a child the purse goes back to opening the train. */
+const openBooth = guard(async () => {
+  if (!await booth.grown()) {
+    if (api.profile().age === 'child') screen.deps.onTrain();
+    return;
+  }
+  booth.open();
+  shop = boothSheet(root, {
+    booth, look: () => api.profile(), onFunding: openFunding,
+    onHelp: guard(async () => { if (await booth.help({ what: 'coins' })) { sound.coin(); await refreshMap(); } }),
+    onBuy: guard((product) => booth.buy(product)), onRestore: guard(() => booth.restore()),
+  });
+});
+/** Only an app that sells something asks for the age, so a child who said it is in one of those, though they are shown nothing. */
+const openFunding = guard(() => { const profile = api.profile(); fundingSheet(root, { on: booth.sells(profile) || profile.age === 'child' }); });
+
 async function openMap(focus) {
   const journey = await api.journey();
   const map = new MapScreen(journey, {
-    sound, haptics,
+    sound, haptics, booth, onBooth: openBooth,
     onPick: guard((level) => {
       const onRide = () => ride({ kind: 'level', level: level.number });
       if (map.journey.active?.level === level.number) onRide(); else ticketSheet(root, { level, onRide, ...map.journey, onBuy: guard(async (item) => { const { profile } = await api.buy({ item }); sound.coin(); map.refresh(await api.journey()); return profile; }) });
@@ -131,10 +176,11 @@ async function openMap(focus) {
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
-        journey: map.journey, steel, deps, diary: meta('demo') ? diaryText(await api.diary()) : null,
+        journey: map.journey, steel, deps, diary: meta('demo') ? diaryText(await api.diary()) : null, onFunding: openFunding,
         onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
         onClassic: host.inside ? () => host.send('open', { what: 'classic' }) : null,
         onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
+        pretending: pretends(), onPretend: meta('demo') ? () => { try { localStorage.setItem(PRETEND, pretends() ? 'off' : 'on'); } catch { return; } host.flush(); location.reload(); } : null,
       });
     }),
   });
@@ -175,8 +221,9 @@ async function goOn(run, result) {
 }
 
 /** A ride from the first question to the platform. */
-const ride = guard(async (what) => {
-  const run = await api.start(what);
+const ride = guard(async (what) => board(await api.start(what), what));
+
+async function board(run, what) {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
@@ -186,11 +233,17 @@ const ride = guard(async (what) => {
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
     onArrive: (result, current) => showArrival(current, result, {
       ...deps, onRetry: () => { if (result.closing) closing(result, () => ride(what)); else ride(what); }, onMap: guard(() => goBack(result)), onNext: guard(() => goOn(run, result)),
+      onDouble: guard(async () => { const given = await booth.help({ what: 'double', runId: run.runId }); if (given) sound.coin(); return given; }),
+      onRefuel: guard(async (by) => {
+        const fed = by === 'help' ? (await booth.help({ what: 'coal', runId: run.runId }))?.run : await api.refuel(run.runId);
+        if (fed) await board(fed, what);
+        return Boolean(fed);
+      }),
     }),
   });
   show(view);
   await view.mount();
-});
+}
 
 /** A link that comes in the middle of a ride waits in the address until the map is back. */
 const linkWaits = () => location.hash.length > 1;
@@ -245,6 +298,7 @@ async function boot() {
   }
   document.getElementById('boot')?.remove();
   host.send('drawn');
+  booth.open();
 }
 
 window.game = { api, openMap, ride, get screen() { return screen; } };

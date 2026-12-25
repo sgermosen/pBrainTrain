@@ -43,6 +43,14 @@ class El {
     this.parentNode = null;
   }
 
+  replaceWith(other) {
+    if (!this.parentNode) return;
+    const { children } = this.parentNode;
+    if (other instanceof El) other.parentNode = this.parentNode;
+    children.splice(children.indexOf(this), 1, other);
+    this.parentNode = null;
+  }
+
   addEventListener(type, listener) { (this.heard[type] ??= []).push(listener); }
 
   querySelectorAll(selector) { return this.children.filter((child) => child instanceof El).flatMap((child) => [...(fits(child, selector) ? [child] : []), ...child.querySelectorAll(selector)]); }

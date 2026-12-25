@@ -3,6 +3,7 @@ import { figure, nameOf } from '../art/cast.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispa, coin, FLAVORS, icon, star, svg } from '../art/sprites.js';
 import { goldWagon, lump } from '../art/yard.js';
+import { doubleUp, rescueCard } from './booth-sheets.js';
 import { dayStrip, teaserCard } from './day.js';
 import { announce, fly, h, number, plural, pulse, reducedMotion, wait } from './dom.js';
 import { shareOne, shareStrip, versusTable } from './share.js';
@@ -70,15 +71,15 @@ function views({ run, state, slips = [] }, result, { onNext, onRetry, onMap, ...
   }
   if (kind === 'rematch') {
     const [title, text] = rematchText(result);
-    return { title, face: recovered ? 'joy' : 'oops', body: [h('p', { class: 'arrival-note' }, text), prizes(result), day, learned(facts, 'Lo que jugaste', deps)], foot: [back] };
+    return { title, face: recovered ? 'joy' : 'oops', body: [h('p', { class: 'arrival-note' }, text), prizes(result), doubleUp(result, deps), day, learned(facts, 'Lo que jugaste', deps)], foot: [back] };
   }
   const beaten = record?.before ? h('p', { class: 'record' }, `¡Récord! Antes, ${record.before}.`) : null;
   if (!won) {
     const [title, text] = lostText(result, run.level, state);
-    return { title, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), beaten, dayMet ? day : null, learned(facts.filter((f) => f.missed), 'Para la próxima', deps), slipped(slips)], foot: [go('Otra vez', onRetry), quiet('Volver al mapa', onMap)] };
+    return { title, face: 'oops', body: [rescueCard(result, deps), h('p', { class: 'arrival-note' }, text), beaten, dayMet ? day : null, learned(facts.filter((f) => f.missed), 'Para la próxima', deps), slipped(slips)], foot: [go('Otra vez', onRetry), quiet('Volver al mapa', onMap)] };
   }
   return { title: reached(run.level), stars: true,
-    body: [h('p', { class: 'arrival-note' }, wonText(result, run.level)), beaten, thanks(run.level.says), prizes(result), day, held(facts), learned(facts, 'Lo que te llevas', deps), slipped(slips)],
+    body: [h('p', { class: 'arrival-note' }, wonText(result, run.level)), beaten, thanks(run.level.says), prizes(result), doubleUp(result, deps), day, held(facts), learned(facts, 'Lo que te llevas', deps), slipped(slips)],
     foot: [go('Seguir el viaje', onNext), stars < 3 ? quiet('Otra vez, por las tres estrellas', onRetry) : null] };
 }
 

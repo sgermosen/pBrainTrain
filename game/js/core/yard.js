@@ -119,8 +119,8 @@ export function inReach(yard, each = 1) {
   return Math.max(0, pieces) + Math.max(0, chests) <= (yard.missed && !yard.saved ? 1 : 0);
 }
 
-/** Every wasted coal costs a star and a golden wagon gives one back. The last chance is worth one star. */
-export const starsFor = ({ coal, spare, saved }) => (saved ? 1 : coal >= spare ? 3 : coal >= spare - 1 ? 2 : 1);
+/** Every wasted coal costs a star and a golden wagon gives one back. The last chance is worth one star, and so is coal from outside. */
+export const starsFor = ({ coal, spare, saved, fed = false }) => (saved || fed ? 1 : coal >= spare ? 3 : coal >= spare - 1 ? 2 : 1);
 
 /** Fewest questions of a flawless run: the coal of a station is this plus its spare. */
 export function perfectRun(level, limit = 9) {

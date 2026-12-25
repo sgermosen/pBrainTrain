@@ -69,4 +69,22 @@ export const PRICES = { whistle: 60, brake: 80, shunt: 50 };
 export const PAINTS = [
   { key: 'uva', name: 'Uva', price: 0 }, { key: 'fresa', name: 'Fresa', price: 150 }, { key: 'menta', name: 'Menta', price: 250 },
   { key: 'mango', name: 'Mango', price: 400 }, { key: 'cielo', name: 'Cielo', price: 600 }, { key: 'noche', name: 'Medianoche', price: 900 },
+  { key: 'dorada', name: 'Dorada', ticket: true },
 ];
+
+/**
+ * A ride that ran out of coal goes on with some more, once: what the best way still needs and a little to spare. If
+ * that is over `reach`, it is better to begin again. Whoever fell short without a single miss gets it for nothing.
+ */
+export const RESCUE = { price: 60, spare: 2, reach: 4 };
+
+/**
+ * What is sold for money, by the names that the stores know. Nobody needs any of it to go on. The prices are the
+ * store's: the game only shows them.
+ */
+export const PRODUCTS = { coins_300: { coins: 300 }, coins_1000: { coins: 1000 }, golden_ticket: { ticket: true } };
+/** A video that the player asks for gives one of these, so many times a day. The golden ticket gives them without the video. */
+export const HELPS_PER_DAY = 3;
+export const HELP_COINS = 25;
+/** Under the first age there are neither videos nor purchases. */
+export const AGES = { teen: 13, adult: 18 };

@@ -17,7 +17,8 @@ const nextStar = ({ stars }, { marks }) => (stars < 3 ? ` Con ${marks[stars - 1]
 
 /** What the ride was worth, and why it was not worth more. */
 const WON = {
-  yard({ saved, stars, coal, right, wrong }, level) {
+  yard({ saved, fuel, stars, coal, right, wrong }, level) {
+    if (fuel) return 'Llegaste con carbón de más. ¡Qué nervios!';
     if (saved) return 'Llegaste con lo último. ¡Qué nervios!';
     if (stars === 3) return wrong ? 'Elegiste tan bien que el carbón te sobró.' : 'Te sobró carbón: viaje perfecto.';
     const extra = level.spare - coal;

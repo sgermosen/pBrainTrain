@@ -85,8 +85,18 @@ export class YardScreen extends Stage {
     await super.mount({ topics: [...topics], train: state.train });
     this.draw();
     this.setCombo(state.combo);
-    await wait(reducedMotion() ? 60 : 560);
+    if (this.run.fed) await this.stoke(); else await wait(reducedMotion() ? 60 : 560);
     this.next();
+  }
+
+  /** A lost ride goes on: its new coal is counted into the heap. */
+  async stoke() {
+    this.shout('¡Más carbón!', `+${this.run.fed}`, 1);
+    for (let coal = this.state.coal - this.run.fed; coal <= this.state.coal; coal++) {
+      this.drawCoal(coal);
+      this.deps.sound.coal();
+      await wait(reducedMotion() ? 0 : 170);
+    }
   }
 
   resized() { this.draw(); }

@@ -23,7 +23,7 @@ node game/dev/boards.mjs measure              # after changing a board: writes i
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
-With `<meta name="demo">` in `index.html` the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`) and move to the next day. A version for the stores must not have that line.
+With `<meta name="demo">` in `index.html` the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`, also with `?money`). A version for the stores must not have that line.
 The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
 
 ## Folders
@@ -33,6 +33,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 | `js/core` | Pure rules: the yard, the memory across days, random numbers that repeat |
 | `js/engine` | The game of one player: stations, questions, coins, day, rematch, daily express. `content.js` is generated |
 | `js/ui` | Screens and sheets. They ask the engine and never know a right answer before the player has answered |
+| `js/booth.js` | What this app can sell and show, to whom, and what is given for it. `js/pretend.js` stands for the store while there is none |
 | `js/scene`, `js/art`, `js/audio` | The train on a canvas; every drawing as SVG; the band and the effects, synthesised. There are no image or audio files |
 | `dev`, `test` | Not shipped |
 
@@ -46,7 +47,8 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - After a lost ride, the next one at that station brings the last three questions that were missed, in the same words: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come, and what another ride asks meanwhile leaves the sidings of the one that waits: that wagon asks something else, unless help was already spent on it.
-- No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
+- A yard that is lost four coals or fewer from its station can go on, once in a ride, with what the best way still needs and two more. Whoever missed nothing gets it for nothing; the rest pay coins or a help of the day (see «Money»). That ride is worth one star. It is not offered at a station already won, nor where people are compared: the daily express, a challenge, the rematch.
+- No lives, no waiting, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
 - The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
 
@@ -80,7 +82,15 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
 
-**Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. They buy paint and tools, never the way on.
+**Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. Where the app sells something, also from a help of the day and from the store. They buy paint, tools and the coal of a lost ride, never the way on.
+
+**Money.** All of it is built and switched off: a build without it answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version how the game is paid for.
+
+- **The helps of a day**, three of them. The player asks for one and watches a video: 25 coins, the coins of an arrival again, or coal for a lost ride. No video ever starts by itself, and none comes between two questions.
+- **The store** sells 300 and 1,000 coins, and the golden ticket: paid once, it gives the helps without the videos, and the golden paint.
+- **The age** (month and year) is asked once, the first time that somebody opens the purse or asks for a video, before anything for sale is shown. It hints at nothing, stays on the phone and cannot be changed: the app only hears «teen» or «adult», and about a child it hears nothing. Under 13 there are neither videos nor purchases, and the purse opens the train.
+- **Nobody pays twice nor is left without it.** What the store has charged is told until the game answers `granted`, and that goes out only after the progress is saved; the receipts are kept, so the same purchase is given once. What a video is for is written down before the video: if the page dies behind it, the next one gives it.
+- **What is never done:** countdowns, prices crossed out, «last chance», chests with a surprise for money, selling at the moment of losing anything but the coal of that ride, asking to watch ads «to support us».
 
 **What the texts never say:** that the game makes anybody more intelligent, improves memory or helps with a condition; that something will never be forgotten; that it is addictive; that time is running out.
 
@@ -100,8 +110,12 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `finish(runId, { right, wrong })` | Ends a station against the clock or a landslide |
 | `abandon(runId)`, `buy({ item, paint })`, `train()` | Get off; the shop; what has been earned for good |
 | `diary()` | The rides of each day, for «Enviar mi prueba» |
+| `refuel(runId)` | The coal of a lost ride, for coins or for nothing (`result.rescue` says how much and at what price). The ride is active again: `start()` gives it back |
+| `want({ what, runId })`, `claim()` | Writes down what a help of the day is for (`coal`, `double`, `coins`); gives it. If that ride is gone it is worth coins |
+| `grant({ product, receipt })` | What the store has charged. The same receipt counts once |
+| `tellAge({ year, month })` | Keeps the first answer. `profile.age` is `unknown`, `child`, `teen` or `adult` |
 
-Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothing_due`, `not_found`, `step_mismatch`, `not_allowed`, `no_tool`, `no_coins`. `test/game.test.js` fixes how all this behaves.
+Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothing_due`, `not_found`, `step_mismatch`, `not_allowed`, `no_tool`, `no_coins`, `no_helps`, `bad_date`. `test/game.test.js` and `test/money.test.js` fix how all this behaves.
 
 ## Content
 

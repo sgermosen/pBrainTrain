@@ -155,6 +155,7 @@ export const PAINT = {
   mango:  { grape: '#FF7A2F', grapeDark: '#CC4E0C', grapeLight: '#FFB98A', night: '#7A2A05' },
   cielo:  { grape: '#2C93FF', grapeDark: '#1463C6', grapeLight: '#94CBFF', night: '#0B3A7C' },
   noche:  { grape: '#4A3A78', grapeDark: '#2F2356', grapeLight: '#8F7CC9', night: '#1A1038' },
+  dorada: { grape: '#F7B500', grapeDark: '#C07A00', grapeLight: '#FFE694', night: '#6A3B00', sun: '#6C4DFF', sunDark: '#4A2BC8', sunLight: '#C9BCFF' },
 };
 
 export function locoBody(mood = 'happy', paint = 'uva') {
@@ -301,6 +302,9 @@ export const star = (fill = BRAND.sun, edge = BRAND.sunDark) =>
 
 export const coin = () =>
   `<circle r="11" fill="${BRAND.sunDark}"/><circle cy="-1.3" r="10.3" fill="${BRAND.sun}"/><circle cy="-1.3" r="7.3" fill="none" stroke="${BRAND.sunDark}" stroke-width="1.6" opacity=".7"/><path d="M1.5,-7 L-3.6,-.4 H-.4 L-1.6,4.4 L3.8,-2.4 H.6 Z" fill="${BRAND.sunDark}"/>`;
+
+/** A video that the player may choose to watch. */
+export const clip = () => `<rect x="-13" y="-10" width="26" height="20" rx="5.5" fill="${BRAND.grape}"/><path d="M-3.4,-4.8 L5,0 L-3.4,4.8 Z" fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>`;
 
 /** A ticket for a ride that somebody sent. */
 export const ticket = (c = BRAND.mint, d = '#C91F43') =>
