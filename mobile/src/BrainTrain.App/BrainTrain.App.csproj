@@ -86,6 +86,28 @@
 		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.invalid/</ApiBaseUrl>
 	</PropertyGroup>
 
+	<!--
+	  Mono before 10.0.4 aborts when Android asks an app for its stacks (dotnet/runtime 121404): at every «not responding»
+	  and, on many Xiaomi and Redmi phones, at a slow start. An SDK that still brings one takes from NuGet a newer runtime and
+	  the AOT compiler of the same version, the only one whose code that runtime loads. A newer SDK is left alone.
+	-->
+	<PropertyGroup>
+		<BtMono Condition="'$(BtPlatform)' == 'android' and $([MSBuild]::VersionLessThan('$(BundledNETCoreAppPackageVersion)', '10.0.4'))">10.0.15</BtMono>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(BtMono)' != ''">
+		<FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="$(BtMono)" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-arm" Version="[$(BtMono)]" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-arm64" Version="[$(BtMono)]" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-x64" Version="[$(BtMono)]" />
+	</ItemGroup>
+	<Target Name="BtUseAotCompilerOfMono" BeforeTargets="_AndroidAotCompilation" Condition="'$(BtMono)' != ''">
+		<ItemGroup>
+			<_BtAotCompiler Include="@(MonoAotCrossCompiler)" Condition="'%(RuntimeIdentifier)' == '$(RuntimeIdentifier)'" />
+			<MonoAotCrossCompiler Remove="@(MonoAotCrossCompiler)" />
+			<MonoAotCrossCompiler Include="@(_BtAotCompiler->'$(NuGetPackageRoot)microsoft.netcore.app.runtime.aot.$(NETCoreSdkRuntimeIdentifier).cross.%(RuntimeIdentifier)/$(BtMono)/tools/%(Filename)%(Extension)')" />
+		</ItemGroup>
+	</Target>
+
 	<!-- IDs de prueba públicos de Google (solo Debug): https://developers.google.com/admob/android/test-ads -->
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">
 		<AdMobAppIdAndroid Condition="'$(AdMobAppIdAndroid)' == ''">ca-app-pub-3940256099942544~3347511713</AdMobAppIdAndroid>
