@@ -47,7 +47,7 @@ export class GameError extends Error {
 }
 
 export class Game {
-  /** @param store { load(), save(text) }, or nothing to play without keeping the progress */
+  /** @param store { load(), save(text), aside(text) }, or nothing to play without keeping the progress */
   constructor({ store = null, seed = Date.now(), now = () => Date.now(), questions = QUESTIONS } = {}) {
     this.store = store;
     this.random = seeded(seed);
@@ -56,8 +56,12 @@ export class Game {
     this.byKey = new Map(questions.map((q) => [q.key, q]));
     this.byTag = new Map(questions.map((q) => [tagOf(q.key), q.key]));
     this.player = structuredClone(FRESH);
-    try { Object.assign(this.player, JSON.parse(store?.load() ?? '{}')); } catch { /* a broken copy: start again */ }
-    this.tidy();
+    const saved = store?.load() ?? '{}';
+    try { Object.assign(this.player, JSON.parse(saved)); this.tidy(); } catch {
+      // Nobody is left at the door. A better version may know how to open what this one could not.
+      store.aside?.(saved);
+      this.player = structuredClone(FRESH);
+    }
   }
 
   /**
@@ -72,7 +76,7 @@ export class Game {
     const seated = ({ yard, seats }) => !yard || yard.lanes.every(([wagon]) => !wagon || seats?.[wagon.id]);
     const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull) && seated(run);
     const same = ({ kind, number, type }) => kind !== 'level' || stationAt(number)?.type === type;
-    p.runs = keep(p.runs, (run) => whole(run) && same(run));
+    p.runs = keep(p.runs, (run) => { try { return whole(run) && same(run); } catch { return false; } });
     for (const name of ['levels', 'facts', 'lines']) p[name] = keep(p[name]);
     for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((key) => this.byKey.has(key)) : [];
     if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;

@@ -23,7 +23,7 @@ function bridge() {
 
 const local = {
   get() { try { return localStorage.getItem(KEY); } catch { return null; } },
-  set(text) { try { localStorage.setItem(KEY, text); } catch { /* private mode: play without saving */ } },
+  set(text, key = KEY) { try { localStorage.setItem(key, text); } catch { /* private mode: play without saving */ } },
 };
 
 /** Of two copies of the progress, the one that has been written more times. */
@@ -98,6 +98,7 @@ export class Host {
         this.waiting = text;
         this.timer ??= setTimeout(() => this.flush(), SAVE_MS);
       },
+      aside: (text) => local.set(text, `${KEY}.broken`),
     };
   }
 

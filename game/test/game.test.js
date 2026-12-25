@@ -1099,6 +1099,7 @@ test('a save that got broken opens, and only what is broken starts again', async
     ...['runs', 'levels', 'facts', 'days', 'lines', 'trips', 'form', 'best', 'given', 'tools', 'paints', 'heard', 'today', 'offset', 'coins'].flatMap((name) => [null, 'x', name === 'days' ? {} : null].map((value) => [name, (p) => { p[name] = value; }])),
     ...[null, 'x', {}].map((value) => ['missed', (p) => { p.levels[3].missed = value; }]),
     ['levels 3', (p) => { p.levels[3] = null; }], ['a fact', (p) => { p.facts[fact] = null; }], ['a run', (p) => { p.runs.level = null; }], ['a run nowhere', (p) => { p.runs.level.number = null; }],
+    ['a run without sidings', (p) => { p.runs.level.yard.lanes = 5; }], ['a run without a log', (p) => { p.runs.level.log = 7; }],
     ['a run without questions', (p) => { delete p.runs.level.seats; }], ['a run with one question less', (p) => { delete p.runs.level.seats[p.runs.level.yard.lanes[0][0].id]; }],
   ];
   for (const [name, harm] of harms) {
@@ -1112,6 +1113,16 @@ test('a save that got broken opens, and only what is broken starts again', async
     await opened.diary();
     const run = await opened.start({ kind: 'level', level: active?.level ?? current });
     if (run.type === 'yard') await playYard(opened, run, (state) => ({ lane: useful(state), right: true })); else await opened.finish(run.runId, { right: 20, wrong: 0 });
+  }
+});
+
+test('what cannot be opened at all stays aside, and the game starts again', async () => {
+  class Worse extends Game { tidy() { throw new TypeError('a mistake of a new version'); } }
+  for (const [opened, text] of [[Game, '{"coins":4'], [Worse, '{"coins":4}']]) {
+    const kept = [];
+    const store = { load: () => text, save: () => {}, aside: (copy) => kept.push(copy) };
+    const { current, profile } = await new opened({ store, now: () => NOON, questions: BANK }).journey();
+    assert.deepEqual([kept, current, profile.coins], [[text], 1, 0]);
   }
 });
 
