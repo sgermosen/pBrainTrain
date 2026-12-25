@@ -221,6 +221,9 @@ dotnet publish -f net10.0-android -c Release \
 # Resultado: bin/Release/net10.0-android/publish/com.sgrysoft.braintrain-Signed.aab
 ```
 
+El paquete lleva tres procesadores: ARM de 64 bits, ARM de 32 bits (el Android de muchos teléfonos
+baratos) y x64 (emuladores y Chromebooks). Google Play le manda a cada teléfono solo el suyo.
+
 El job manual de CI hace lo mismo (sección 8.3).
 
 ### 2.4 Crear la ficha en Play Console

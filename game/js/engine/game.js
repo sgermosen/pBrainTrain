@@ -58,9 +58,9 @@ export class Game {
     this.player = structuredClone(FRESH);
     const saved = store?.load() ?? '{}';
     try { Object.assign(this.player, JSON.parse(saved)); this.tidy(); } catch {
-      // Nobody is left at the door. A better version may know how to open what this one could not.
+      // Nobody is left at the door. A better version may know how to open what this one could not. The count goes on from
+      // there: the app keeps the copy with more saves, and the broken one would come back every time.
       store.aside?.(saved);
-      // The count of saves goes on: the app keeps the copy that has been written more times.
       this.player = { ...structuredClone(FRESH), saves: Number(this.player.saves) || 0 };
     }
   }
