@@ -6,6 +6,7 @@ import { seeded } from '../js/core/random.js';
 import { coalAtBest } from '../js/core/yard.js';
 import { Game } from '../js/engine/game.js';
 import { HELP_COINS, HELPS_PER_DAY, PRODUCTS, RESCUE } from '../js/engine/world.js';
+import { giveBack } from '../js/pretend.js';
 import { ageSheet, boothSheet, doubleUp, fundingSheet, rescueCard } from '../js/ui/booth-sheets.js';
 import { diaryText } from '../js/ui/diary.js';
 import { wonText } from '../js/ui/verdict.js';
@@ -142,6 +143,17 @@ test('a purchase is given once, however many times the store tells it', async ()
   assert.equal(api.player.paints.filter((key) => key === 'dorada').length, 1);
   for (const wrong of [{ product: 'lives', receipt: 'x' }, { product: 'toString', receipt: 'x' }, { product: 'coins_300' }]) await refuses(api.grant(wrong), 'not_found');
   assert.equal(api.player.coins, 1300);
+});
+
+test('whoever stops pretending gives back what nobody paid for, and only that', async () => {
+  const { api } = player(1, 3);
+  await api.grant({ product: 'golden_ticket', receipt: 'prueba-1' });
+  await api.buy({ item: 'paint', paint: 'dorada' });
+  giveBack(api);
+  assert.deepEqual([api.player.ticket, api.player.paint, api.player.paints, api.player.receipts], [false, 'uva', ['uva'], []]);
+  await api.grant({ product: 'golden_ticket', receipt: 'GPA.1' });
+  giveBack(api);
+  assert.deepEqual([api.player.ticket, api.player.paints, api.player.receipts], [true, ['uva', 'dorada'], ['GPA.1']]);
 });
 
 test('the golden paint cannot be bought with coins', async () => {

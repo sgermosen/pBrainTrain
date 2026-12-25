@@ -2,7 +2,7 @@ import { Sound } from './audio/sound.js';
 import { Booth } from './booth.js';
 import { Game } from './engine/game.js';
 import { Host } from './host.js';
-import { PretendShell } from './pretend.js';
+import { giveBack, PretendShell } from './pretend.js';
 import { showArrival } from './ui/arrival.js';
 import { ageSheet, boothSheet, fundingSheet } from './ui/booth-sheets.js';
 import { BossScreen } from './ui/boss-screen.js';
@@ -180,7 +180,12 @@ async function openMap(focus) {
         onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
         onClassic: host.inside ? () => host.send('open', { what: 'classic' }) : null,
         onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
-        pretending: pretends(), onPretend: meta('demo') ? () => { try { localStorage.setItem(PRETEND, pretends() ? 'off' : 'on'); } catch { return; } host.flush(); location.reload(); } : null,
+        pretending: pretends(), onPretend: meta('demo') ? guard(() => {
+          if (pretends()) giveBack(api);
+          localStorage.setItem(PRETEND, pretends() ? 'off' : 'on');
+          host.flush();
+          location.reload();
+        }) : null,
       });
     }),
   });
