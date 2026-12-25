@@ -76,7 +76,8 @@ export class Game {
     const keep = (all, good = () => true) => Object.fromEntries(Object.entries(all).filter(([, one]) => shape(one) === 'object' && good(one)));
     const asks = ({ yard, lastStop, status }) => (!yard || status !== 'active' ? [] : lastStop ? [lastStop] : yard.lanes.flatMap((lane) => lane.slice(0, 1)));
     const seated = (run) => asks(run).every((wagon) => run.seats?.[wagon.id]);
-    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(({ key }) => this.byKey.has(key)) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull) && seated(run);
+    const here = ({ key, back }) => this.byKey.has(key) && (!back || Boolean(this.byKey.get(key).back));
+    const whole = (run) => [...Object.values(run.seats ?? {}), ...(run.log ?? [])].every(here) && (run.said ?? []).every(({ key }) => this.byKey.get(key)?.claim) && (run.type !== 'boss' || run.pull) && seated(run);
     const same = ({ kind, number, type }) => kind !== 'level' || stationAt(number)?.type === type;
     p.runs = keep(p.runs, (run) => { try { return whole(run) && same(run); } catch { return false; } });
     for (const name of ['levels', 'facts', 'lines']) p[name] = keep(p[name]);
@@ -171,11 +172,15 @@ export class Game {
     return teaser?.day === this.day() ? this.byKey.get(teaser.key).text : null;
   }
 
-  /** First what was promised yesterday. What the player missed comes after some new track, once a day at most: nobody wakes up to a list of debts. */
+  /**
+   * First what was promised yesterday, unless the ride that waits has it on board. What the player missed comes after some
+   * new track, once a day at most: nobody wakes up to a list of debts.
+   */
   suggest() {
-    const { teaser } = this.player;
+    const { teaser, runs: { level } } = this.player;
     const { rides, asked } = this.today();
-    if (teaser && teaser.day < this.day()) return 'promise';
+    const aboard = level?.status === 'active' && Object.values(level.seats ?? {}).some(({ key }) => key === teaser?.key);
+    if (teaser && teaser.day < this.day() && !aboard) return 'promise';
     return rides && !asked && this.dueKeys().length >= MANY ? 'rematch' : 'level';
   }
 
@@ -280,15 +285,15 @@ export class Game {
     const run = this.yardRun({ ...base, ask: station.ask, bag: (station.bag ?? station.lanes.join(' ').replace(/[^A-Z ]/g, '')).split(' '), yard: openYard(station, gift), replay: Boolean(stars) });
     if (!this.player.levels[number]) OPENING[number]?.forEach((key) => { const wagon = this.byKey.has(key) && this.spot(run, key); if (wagon) this.seat(run, wagon, key); });
     if (station.inspector) { run.visit = planVisit(this.random, this.player.lastVisit); this.player.lastVisit = run.visit.kind; }
-    const missed = this.missed(number);
+    const missed = this.missed(number).map((one) => ({ ...one, marks: { rival: this.player.facts[one.key].rival, again: true } }));
     // The loss announced them, so they go before a promise, which waits for the next ride if there is no room.
-    missed.forEach(({ key, back }) => {
-      const marks = { rival: this.player.facts[key].rival, again: true };
-      const spot = this.spot(run, key);
-      if (spot) { Object.assign(spot, marks); this.seat(run, spot, key, back); }
-      // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
-      else this.insert(run, key, { ...marks, free: true }, back);
+    const more = missed.filter(({ key, back, marks }) => {
+      const wagon = this.spot(run, key);
+      if (wagon) { Object.assign(wagon, marks); this.seat(run, wagon, key, back); }
+      return !wagon;
     });
+    // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
+    more.forEach(({ key, back, marks }) => this.insert(run, key, { ...marks, free: true }, back));
     this.promised(run);
     this.warmUp(run);
     if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key), true));
@@ -296,7 +301,7 @@ export class Game {
     return run;
   }
 
-  /** What was missed there in the last loss, in the form in which it was asked, but for what has been won back since. */
+  /** What was missed there in the last loss, in the form in which it was asked, and has not been won back since. */
   missed(number) { return (this.player.levels[number]?.missed ?? []).filter(({ key }) => this.player.facts[key]?.rival); }
 
   /** The first time at a station, the tool that was made for it. */
@@ -420,12 +425,18 @@ export class Game {
     return null;
   }
 
-  /** Puts one more wagon in front of a siding, away from the chests. One siding at least keeps its own. */
+  /**
+   * Puts one more wagon in front of a siding, away from the chests. One siding at least keeps its own, but for what the
+   * last loss announced: that comes, also where there is a single one.
+   * @returns whether the question is on the rails
+   */
   insert(run, key, marks, back = false) {
     const { yard } = run;
-    const taken = yard.lanes.filter((lane) => lane[0].wild).length;
-    if (taken >= Math.min(EXTRA, Math.max(1, yard.lanes.length - 1))) return false;
-    const [lane] = yard.lanes.filter((l) => !l[0].wild).sort((a, b) => Number(a.some((w) => w.chest)) - Number(b.some((w) => w.chest)));
+    // The opening of the first stations may ask it already.
+    if (Object.values(run.seats).some((seat) => seat.key === key)) return true;
+    const room = marks.again ? EXTRA : Math.min(EXTRA, Math.max(1, yard.lanes.length - 1));
+    if (yard.lanes.flat().filter((w) => w.wild).length >= room) return false;
+    const [lane] = [...yard.lanes].sort((a, b) => Number(Boolean(a[0].wild)) - Number(Boolean(b[0].wild)) || Number(a.some((w) => w.chest)) - Number(b.some((w) => w.chest)));
     const wagon = { id: yard.nextId++, topic: this.byKey.get(key).topic, double: false, chest: false, wild: true, ...marks };
     lane.unshift(wagon);
     this.seat(run, wagon, key, back);
@@ -646,7 +657,11 @@ export class Game {
     facts[key] = now;
     const steel = recovered && now.known;
     // Paid at once: whoever leaves the run halfway keeps what they took back.
-    if (recovered) this.today().recovered += 1;
+    if (recovered) {
+      this.today().recovered += 1;
+      // It has just been said that it comes back in some days: the station where it was lost does not ask it again a minute later.
+      for (const level of Object.values(this.player.levels)) if (level.missed) level.missed = level.missed.filter((one) => one.key !== key);
+    }
     if (steel) { run.coins += COINS.steel; this.player.coins += COINS.steel; }
     run.log.push({ key, back, right, recovered });
     return { rival, recovered, steel, since: steel ? today - before.missDay : null, wins: now.wins, need: now.need };
@@ -664,7 +679,8 @@ export class Game {
   /** The question the player has just learned, one more time. */
   lastChance(run) {
     const { away, lanes } = run.yard;
-    const held = away.at(-1)?.wagon ?? lanes.flat().find((w) => w.again);
+    // What the ride before left on a siding may still be there: that was not just missed.
+    const held = away.at(-1)?.wagon ?? lanes.flat().find((w) => w.again && run.log.some((a) => !a.right && a.key === run.seats[w.id]?.key));
     const { key, back } = held ? run.seats[held.id] : run.log.find((a) => !a.right);
     run.lastStop = { id: 'last', topic: this.byKey.get(key).topic, double: false, chest: false, rival: held?.rival ?? null, again: true };
     this.seat(run, run.lastStop, key, back);
@@ -774,12 +790,12 @@ export class Game {
     const firstWin = won && run.kind === 'level' && !before;
     let coins = 0;
     if (run.kind === 'level') {
-      const wrong = new Map((run.log ?? []).filter((a) => !a.right).map(({ key, back }) => [key, { key, back }]));
+      const wrong = (run.log ?? []).filter((a) => !a.right);
       if (won) {
         coins += (firstWin ? (run.type === 'boss' ? COINS.boss : COINS.arrive) : 0) + Math.max(0, stars - before) * COINS.star;
         p.levels[run.number] = { stars: Math.max(stars, before) };
         p.gold += run.gold ?? 0;
-      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: [...wrong.values()].slice(-MISSED_BACK) };
+      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: wrong.filter(({ key }, i) => wrong.findLastIndex((a) => a.key === key) === i).slice(-MISSED_BACK).map(({ key, back }) => ({ key, back })) };
     }
     const five = run.kind === 'daily' || run.kind === 'duel';
     const points = five ? pointsOf(run.marks, run.doubleAt) : null;

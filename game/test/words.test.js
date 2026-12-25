@@ -169,6 +169,9 @@ test('what is promised after a loss is what the next ride has more than this one
   }
 });
 
+/** The questions that were missed, the last one first. */
+const lastMissed = (api, run) => [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key).reverse())];
+
 test('what was missed in a lost ride comes in the next one, also what another day had brought', async () => {
   const random = seeded(8);
   let whole = 0;
@@ -178,17 +181,32 @@ test('what was missed in a lost ride comes in the next one, also what another da
     for (let day = 0; day < 2; day++) { for (const old of [1, 2]) await ride(api, { kind: 'level', level: old }, random, 0.6); later(1); }
     const { run, state, result } = await ride(api, { kind: 'level', level }, random, 0.7);
     if (result.won || !result.wrong) continue;
-    const missed = [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key))];
+    const missed = lastMissed(api, run);
     const text = lostText(result, run.level, state)[1];
     assert.match(text, missed.length > 3 ? /Lo último que fallaste te sale otra vez/ : /Lo que fallaste te sale otra vez/);
     // Tomorrow there is a promise too, and something to warm up.
     later(whole % 2);
     const next = await api.start({ kind: 'level', level });
     const seated = Object.values(api.find(next.runId).seats).map((seat) => seat.key);
-    for (const key of missed.slice(-3)) assert.ok(seated.includes(key), `seed ${seed}, station ${level}: ${key}`);
+    for (const key of missed.slice(0, 3)) assert.ok(seated.includes(key), `seed ${seed}, station ${level}: ${key}`);
     whole += 1;
   }
   assert.ok(whole >= 8, `only ${whole} rides were lost`);
+});
+
+test('a question missed twice in a ride counts from the last time', async () => {
+  let moved = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const { api } = player(seed, 4);
+    const { run } = await ride(api, { kind: 'level', level: 5 }, seeded(seed), 0.15);
+    const missed = lastMissed(api, run);
+    const first = [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key))];
+    if (first.slice(-3).some((key) => !missed.slice(0, 3).includes(key))) moved += 1;
+    const next = await api.start({ kind: 'level', level: 5 });
+    const seated = Object.values(api.find(next.runId).seats).map((seat) => seat.key);
+    for (const key of missed.slice(0, 3)) assert.ok(seated.includes(key), `seed ${seed}: ${key}`);
+  }
+  assert.ok(moved > 2, `it made a difference in ${moved}`);
 });
 
 test('«ya sabes la respuesta» is true: what comes again is what was asked, in the same form', async () => {
@@ -226,6 +244,14 @@ test('what was missed and won back since does not come again at that station', a
   const held = await api.start({ kind: 'level', level: 8 });
   assert.ok(held.state.lanes.some(([w]) => w.question.id === key && w.again));
   await api.abandon(held.runId);
+
+  later(1);
+  const { result } = await ride(api, { kind: 'rematch' }, seeded(1), 1);
+  assert.equal(result.facts.filter((f) => f.recovered).length, 1);
+  const next = await api.start({ kind: 'level', level: 8 });
+  assert.ok(!Object.values(api.find(next.runId).seats).some((seat) => seat.key === key), 'the rematch took it back a minute ago');
+  await api.abandon(next.runId);
+
   later(8);
   api.player.facts[key] = { ...meet(api.day() - 4), steelDay: api.day() - 4 };
   const { runId, state } = await api.start({ kind: 'level', level: 8 });

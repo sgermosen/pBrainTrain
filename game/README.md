@@ -71,7 +71,7 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The day.** One ride, won or lost, and the day is done: the week counts days and never what is missing. Three rides make it a great one.
 
-- **The promise.** Every day leaves one question for tomorrow, without its answer. The next day it comes first, alone, and leads to the next station.
+- **The promise.** Every day leaves one question for tomorrow, without its answer. The next day it comes first, alone, and leads to the next station; whoever goes straight to a station finds it there.
 - **The goodbye.** After the fifth ride (the tenth on the very first day), and then after every two, the game itself says that it is enough. «Hasta mañana» puts the map to sleep until the next ride.
 - **The rematch.** With five or more wagons waiting, the main button offers it once a day, after the first ride. «Ahora no» puts it away until tomorrow.
 - **Coming back.** After three days away nobody hears what was lost. For that day the sidings give advice and every station gives way a little.
