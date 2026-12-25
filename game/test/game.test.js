@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { FLAVORS } from '../js/art/sprites.js';
 import { learn, lose, meet } from '../js/core/memory.js';
 import { seeded } from '../js/core/random.js';
-import { coalAtBest } from '../js/core/yard.js';
+import { coalAtBest, TOPICS } from '../js/core/yard.js';
 import { EXPRESS } from '../js/engine/content.js';
 import { keysOf, tagOf } from '../js/engine/dare.js';
 import { Game } from '../js/engine/game.js';
@@ -305,8 +305,9 @@ test('the opening asks nothing twice, whatever was promised, known or missed bef
       const { api } = game();
       reach(api, 2);
       set(api, key, api.day());
-      const { runId } = await api.start({ kind: 'level', level: 2 });
+      const { runId, state } = await api.start({ kind: 'level', level: 2 });
       assert.equal(Object.values(api.find(runId).seats).filter((seat) => seat.key === key).length, 1, `${key}, ${name}`);
+      assert.ok(state.lanes.some(([w]) => w.wild && w.question.id === key), `${key}, ${name}: it goes first and says why`);
     }
   }
 });
@@ -321,6 +322,29 @@ test('at the first station, with its single siding, all that was missed comes ag
     const { seats, yard: { lanes: [siding] } } = api.find(runId);
     assert.deepEqual(missed.filter((key) => !Object.values(seats).some((seat) => seat.key === key)), [], `after ${right} right`);
     assert.ok(state.lanes[0][0].again && siding.filter((w) => w.wild).length <= 2);
+  }
+});
+
+test('what was missed takes the wagons of its topics before anybody brings one more', async () => {
+  for (const level of [10, 13, 17, 18]) {
+    const { api } = game();
+    reach(api, level);
+    const { runId, state: { lanes } } = await api.start({ kind: 'level', level });
+    await api.abandon(runId);
+    const count = (topic) => lanes.flat().filter((w) => w.topic === topic).length;
+    const deep = lanes.map((lane) => lane[2]).filter((w) => w && !w.double && !w.chest && count(w.topic) === 1).slice(0, 2).map((w) => w.topic);
+    const away = Object.values(TOPICS).filter((topic) => !count(topic)).slice(0, 3);
+    assert.ok(deep.length && away.length === 3);
+    for (const topics of [[away[0], ...deep], away]) {
+      const missed = topics.map((topic) => api.bank.find((q) => q.topic === topic).key);
+      for (const key of missed) api.player.facts[key] = lose(api.day(), 'laguna');
+      api.player.levels[level] = { stars: 0, tries: 1, missed: missed.map((key) => ({ key, back: false })) };
+      const run = api.find((await api.start({ kind: 'level', level })).runId);
+      const back = run.yard.lanes.flat().filter((w) => w.again);
+      assert.deepEqual(back.map((w) => run.seats[w.id].key).sort(), [...missed].sort(), `station ${level}`);
+      assert.deepEqual(back.filter((w) => w.wild).map((w) => w.topic).sort(), topics.filter((topic) => away.includes(topic)).sort(), `station ${level}: only what has no wagon there brings its own`);
+      await api.abandon(run.id);
+    }
   }
 });
 
@@ -731,12 +755,31 @@ test('whoever goes straight to a station finds the promise there, however many r
     api.player.lines[api.day()] = null;
     await playYard(api, await api.start({ kind: 'rematch' }), () => ({ lane: 0, right: true }));
     await pass(api, 4);
-    const { runId, state } = await api.start({ kind: 'level', level: 5 });
-    assert.equal(state.lanes.flat().find((w) => w.promised)?.question.text, teaser, `seed ${seed}`);
-    assert.equal((await api.journey()).suggest, 'level', 'the ride that waits has it: apart, it would come twice');
-    await api.abandon(runId);
+    const station = async () => (await api.start({ kind: 'level', level: 5 })).state;
+    const { id, question } = (await station()).lanes.flat().find((w) => w.promised);
+    assert.equal(question.text, teaser, `seed ${seed}`);
     assert.equal((await api.journey()).suggest, 'promise', 'until it is answered');
+
+    await playYard(api, await api.start({ kind: 'promise' }), () => ({ lane: 0, right: true }));
+    const state = await station();
+    const wagon = state.lanes.flat().find((w) => w.id === id);
+    assert.deepEqual([wagon.promised, wagon.wild, wagon.free], [false, true, true], 'its wagon stays, with nothing left to keep');
+    assert.ok(state.lanes.every(([w]) => w.question.text !== teaser), 'and asks something else');
+    assert.deepEqual(await station(), state, 'once');
   }
+});
+
+test('what a ride that waits has on board is not promised for tomorrow', async () => {
+  const { api } = game();
+  reach(api, 5);
+  const { runId } = await api.start({ kind: 'level', level: 5 });
+  const held = api.promise().key;
+  api.player.facts[held] = meet(api.day());
+  const other = api.promise().key;
+  api.player.facts = Object.fromEntries(api.bank.filter(({ key }) => ![held, other].includes(key)).map(({ key }) => [key, meet(api.day())]));
+  assert.ok(Array.from({ length: 20 }, () => api.promise().key).includes(held));
+  Object.values(api.find(runId).seats)[0].key = held;
+  assert.deepEqual(Array.from({ length: 20 }, () => api.promise().key), Array(20).fill(other));
 });
 
 test('the rematch is never what the day opens with, and it is offered once a day', async () => {

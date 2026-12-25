@@ -172,15 +172,11 @@ export class Game {
     return teaser?.day === this.day() ? this.byKey.get(teaser.key).text : null;
   }
 
-  /**
-   * First what was promised yesterday, unless the ride that waits has it on board. What the player missed comes after some
-   * new track, once a day at most: nobody wakes up to a list of debts.
-   */
+  /** First what was promised yesterday. What the player missed comes after some new track, once a day at most: nobody wakes up to a list of debts. */
   suggest() {
-    const { teaser, runs: { level } } = this.player;
+    const { teaser } = this.player;
     const { rides, asked } = this.today();
-    const aboard = level?.status === 'active' && Object.values(level.seats ?? {}).some(({ key }) => key === teaser?.key);
-    if (teaser && teaser.day < this.day() && !aboard) return 'promise';
+    if (teaser && teaser.day < this.day()) return 'promise';
     return rides && !asked && this.dueKeys().length >= MANY ? 'rematch' : 'level';
   }
 
@@ -428,14 +424,14 @@ export class Game {
   /**
    * Puts one more wagon in front of a siding, away from the chests. One siding at least keeps its own, but for what the
    * last loss announced: that comes, also where there is a single one.
-   * @returns whether the question is on the rails
+   * @returns whether there was room
    */
   insert(run, key, marks, back = false) {
-    const { yard } = run;
-    // The opening of the first stations may ask it already.
-    if (Object.values(run.seats).some((seat) => seat.key === key)) return true;
-    const room = marks.again ? EXTRA : Math.min(EXTRA, Math.max(1, yard.lanes.length - 1));
+    const { yard, seats } = run;
+    const room = marks.again ? MISSED_BACK : Math.min(EXTRA, Math.max(1, yard.lanes.length - 1));
     if (yard.lanes.flat().filter((w) => w.wild).length >= room) return false;
+    // The opening of the first stations may have given it to a plain wagon, which then asks something else.
+    for (const id of Object.keys(seats)) if (seats[id].key === key) delete seats[id];
     const [lane] = [...yard.lanes].sort((a, b) => Number(Boolean(a[0].wild)) - Number(Boolean(b[0].wild)) || Number(a.some((w) => w.chest)) - Number(b.some((w) => w.chest)));
     const wagon = { id: yard.nextId++, topic: this.byKey.get(key).topic, double: false, chest: false, wild: true, ...marks };
     lane.unshift(wagon);
@@ -662,9 +658,22 @@ export class Game {
       // It has just been said that it comes back in some days: the station where it was lost does not ask it again a minute later.
       for (const level of Object.values(this.player.levels)) if (level.missed) level.missed = level.missed.filter((one) => one.key !== key);
     }
+    this.letGo(run, key);
     if (steel) { run.coins += COINS.steel; this.player.coins += COINS.steel; }
     run.log.push({ key, back, right, recovered });
     return { rival, recovered, steel, since: steel ? today - before.missDay : null, wins: now.wins, need: now.need };
+  }
+
+  /** What has just been asked here (a promise, a debt, one of the five of the day) may be on a siding of the station that waits: that wagon asks something else, and has nothing to tell. */
+  letGo(here, key) {
+    const { level: run } = this.player.runs;
+    if (run === here || run?.status !== 'active' || !run.yard) return;
+    for (const wagon of run.yard.lanes.flat()) {
+      if (run.seats[wagon.id]?.key !== key) continue;
+      delete run.seats[wagon.id];
+      Object.assign(wagon, { rival: null, again: false, promised: false, warm: false, free: Boolean(wagon.wild) });
+    }
+    if (!run.lastStop) this.ready(run);
   }
 
   moveOn(run) {
@@ -858,9 +867,10 @@ export class Game {
 
   /** A question to sleep on: it has to make somebody curious without its options in sight. */
   promise() {
-    const { facts, form } = this.player;
-    const tomorrow = this.dailyKeys(this.day() + 1);
-    const alone = ({ key, text, difficulty }) => !facts[key] && !tomorrow.includes(key) && difficulty >= 2 && difficulty <= 3 && !/\b(est[eao]s?|siguientes?|tres son)\b|…$/i.test(text);
+    const { facts, form, runs } = this.player;
+    // Neither what tomorrow's express asks nor what a station that waits has on board.
+    const taken = new Set([...this.dailyKeys(this.day() + 1), ...Object.values(runs.level?.seats ?? {}).map(({ key }) => key)]);
+    const alone = ({ key, text, difficulty }) => !facts[key] && !taken.has(key) && difficulty >= 2 && difficulty <= 3 && !/\b(est[eao]s?|siguientes?|tres son)\b|…$/i.test(text);
     const pool = this.bank.filter(alone);
     // Of what the player has met the least: the nine topics take turns.
     const least = Math.min(...pool.map((q) => form[q.topic]?.length ?? 0));

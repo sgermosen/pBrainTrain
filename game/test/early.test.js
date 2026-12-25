@@ -16,7 +16,7 @@ function load({ modules = true } = {}) {
     boot: { firstElementChild: words },
     get text() { return words.textContent; },
     /** What happens to a piece of the page does not bubble: the window hears it on its way down or not at all. */
-    hear(type, tagName) { for (const l of listeners) if (l.type === type && (l.capture || !tagName)) l.listener({ target: { tagName } }); },
+    hear(type, piece) { for (const l of listeners) if (l.type === type && (l.capture || !piece)) l.listener({ target: piece ?? {} }); },
   };
   const document = { getElementById: () => page.boot, createElement: () => (modules ? { noModule: false } : {}), addEventListener: listen };
   runInNewContext(read('js/early.js'), { window: { addEventListener: listen }, document });
@@ -24,13 +24,14 @@ function load({ modules = true } = {}) {
 }
 
 test('whoever cannot start the game is told so, and nobody else', () => {
-  for (const [type, piece] of [['error'], ['unhandledrejection'], ['error', 'SCRIPT']]) {
+  for (const [type, piece] of [['error'], ['unhandledrejection'], ['error', { tagName: 'SCRIPT', type: 'module' }]]) {
     const page = load();
     page.hear('DOMContentLoaded');
-    page.hear('error', 'LINK');
+    page.hear('error', { tagName: 'LINK', type: '' });
+    page.hear('error', { tagName: 'SCRIPT', type: '' });
     assert.equal(page.text, LOADING);
     page.hear(type, piece);
-    assert.match(page.text, /ábrelo otra vez/, `${type} ${piece ?? ''}`);
+    assert.match(page.text, /ábrelo otra vez/, `${type} ${piece?.tagName ?? ''}`);
     page.boot = null;
     page.hear(type, piece);
   }

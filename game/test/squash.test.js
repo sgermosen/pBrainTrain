@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { rolls } from '../js/ui/dom.js';
 import { squash } from '../js/ui/squash.js';
+import './page.mjs';
 
 globalThis.MouseEvent ??= class extends Event { constructor(type, { detail, clientX, clientY, ...init }) { super(type, init); Object.assign(this, { detail, clientX, clientY }); } };
 
@@ -119,6 +121,56 @@ test('a finger in a hurry slides a little and counts, once; a longer way is no t
   }
 });
 
+/** A button inside a list. @param long whether the list goes on beyond its edge */
+function inList(long) {
+  globalThis.getComputedStyle = ({ overflowY = 'visible' }) => ({ overflowY });
+  const list = { parentElement: {}, clientHeight: 300, scrollHeight: long ? 500 : 300, scrollTop: 0, overflowY: 'auto' };
+  button = under = Object.assign(makeButton(), { parentElement: list, clientHeight: 60, scrollHeight: 60 });
+  return list;
+}
+
+test('where something goes on under the edge, a slide is a way of looking and no tap', () => {
+  for (const [long, at, presses] of [[false, 1000, 1], [true, 9000, 1], [false, 17000, 2]]) {
+    inList(long);
+    hear('pointerdown', { timeStamp: at });
+    hear('pointerup', { timeStamp: at + 70, clientY: 84 });
+    assert.equal(clicks.length, presses);
+  }
+});
+
+test('with a hand that rests, the list follows the other finger, and that finger presses nothing', () => {
+  const list = inList(true);
+  hear('pointerdown', { pointerId: 9, target: nothing, clientX: 300, timeStamp: 1000 });
+  hear('pointerdown', { timeStamp: 3000 });
+  hear('pointermove', { timeStamp: 3020, clientY: 55 });
+  assert.equal(list.scrollTop, 0, 'a finger is never quite still');
+  hear('pointermove', { timeStamp: 3040, clientY: 40 });
+  hear('pointermove', { timeStamp: 3060, clientY: 10 });
+  assert.equal(list.scrollTop, 50);
+  hear('pointermove', { timeStamp: 3080, clientY: 60 });
+  hear('pointerup', { timeStamp: 3100, clientY: 60 });
+  assert.deepEqual([list.scrollTop, clicks.length], [0, 0], 'also when it comes back to where it began');
+  hear('pointerdown', { timeStamp: 5000 });
+  hear('pointerup', { timeStamp: 5060 });
+  assert.equal(clicks.length, 1, 'a tap is still a tap');
+});
+
+test('a list knows whether it fits, also when something comes, grows or ends its way in', () => {
+  const watched = new Set();
+  let [sized, changed] = [];
+  globalThis.ResizeObserver = class { constructor(look) { sized = look; } observe(el) { watched.add(el); } };
+  globalThis.MutationObserver = class { constructor(look) { changed = look; } observe() {} };
+  const list = rolls(document.createElement('div'));
+  const fits = (scrollHeight, say) => { Object.assign(list, { clientHeight: 300, scrollHeight }); say(); return list.classList.contains('fits'); };
+  assert.equal(fits(300, sized), true);
+  const late = document.createElement('p');
+  list.append(late);
+  changed();
+  assert.ok(watched.has(list) && watched.has(late));
+  assert.equal(fits(330, sized), false);
+  assert.equal(fits(300, () => list.heard.animationend.forEach((look) => look())), true);
+});
+
 test('a scroll presses nothing', () => {
   hear('pointerdown');
   hear('pointercancel', { timeStamp: 700 });
@@ -221,6 +273,31 @@ test('fast taps on a busy phone are all heard, also where nobody says whose clic
   const heard = rocks.map((_, i) => { up(i); if (i < 5) down(i + 1); return click(i); });
   assert.deepEqual(heard, Array(6).fill(true));
   assert.equal(hear('pointerdown', { timeStamp: 3000, pointerId: 20, target: nothing }) && hear('click', { timeStamp: 3060, detail: 1, pointerId: undefined, target: rocks[2] }), true, 'near a button is as good as on it');
+});
+
+test('a late click is of the finger that left from that button and still waits for it', () => {
+  const pile = {};
+  const [one, other] = [makeButton(pile), makeButton(pile)];
+  const press = (target, pointerId, timeStamp, ms = 60) => { under = target; for (const [type, at] of [['pointerdown', 0], ['pointerup', ms]]) hear(type, { target, pointerId, timeStamp: timeStamp + at }); };
+  const click = (target, timeStamp) => hear('click', { target, pointerId: undefined, detail: 1, timeStamp });
+  press(one, 1, 1000);
+  press(other, 2, 1200);
+  assert.deepEqual([click(one, 1400), click(other, 1400)], [true, true], 'both had already gone');
+  press(one, 3, 5000, 700);
+  assert.equal(clicks.length, 3, 'a long press gets its click from here, and no other one may ever come');
+  press(one, 4, 9000);
+  assert.equal(click(one, 9060), true);
+});
+
+test('a tap that never got its click does not take the one of the next', () => {
+  const [first, next] = [makeButton(), makeButton()];
+  tap(1000, { target: first });
+  // The second of a double tap falls on what has just appeared, slides, and the phone sends no click for it.
+  hear('pointerdown', { target: next, pointerId: 1100, timeStamp: 1100 });
+  hear('pointerup', { target: next, pointerId: 1100, timeStamp: 1160, clientY: 100 });
+  assert.equal(hear('pointerdown', { target: next, pointerId: 2000, timeStamp: 2000 }), true);
+  hear('pointerup', { target: next, pointerId: 2000, timeStamp: 2060 });
+  assert.equal(hear('click', { target: next, pointerId: undefined, detail: 1, timeStamp: 2060 }), true);
 });
 
 test('a key that stays down presses once', () => {

@@ -243,14 +243,17 @@ test('what was missed and won back since does not come again at that station', a
   api.player.levels[8] = { stars: 0, tries: 1, missed: [{ key, back: false }] };
   const held = await api.start({ kind: 'level', level: 8 });
   assert.ok(held.state.lanes.some(([w]) => w.question.id === key && w.again));
-  await api.abandon(held.runId);
 
+  // The rematch takes it back while the station waits.
   later(1);
   const { result } = await ride(api, { kind: 'rematch' }, seeded(1), 1);
   assert.equal(result.facts.filter((f) => f.recovered).length, 1);
-  const next = await api.start({ kind: 'level', level: 8 });
-  assert.ok(!Object.values(api.find(next.runId).seats).some((seat) => seat.key === key), 'the rematch took it back a minute ago');
-  await api.abandon(next.runId);
+  for (const which of ['the ride that waits', 'a new one']) {
+    const next = await api.start({ kind: 'level', level: 8 });
+    assert.ok(!Object.values(api.find(next.runId).seats).some((seat) => seat.key === key), which);
+    assert.ok(next.state.lanes.every(([w]) => w.question && !w.again && !w.rival), which);
+    await api.abandon(next.runId);
+  }
 
   later(8);
   api.player.facts[key] = { ...meet(api.day() - 4), steelDay: api.day() - 4 };
