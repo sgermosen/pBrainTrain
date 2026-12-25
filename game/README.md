@@ -77,7 +77,7 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
 
-**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels.
+**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends.
 
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. They buy paint and tools, never the way on.
 

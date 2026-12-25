@@ -48,6 +48,9 @@ export const DAILY = { title: 'Expreso del día', questions: 5, points: 6, harde
 /** Up to this station the sidings say why their wagon is a good choice; after that, choosing is the game. */
 export const HINTS_UNTIL = 4;
 
+/** What was missed in a lost ride comes in the next one, the last ones only. */
+export const MISSED_BACK = 3;
+
 /** What each loss from the second on adds to a station against the clock. */
 export const EXTRA_SECONDS = 15;
 

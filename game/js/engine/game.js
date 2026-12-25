@@ -10,7 +10,7 @@ import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './da
 import { freeStation } from './free.js';
 import { afterBreak, planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HINTS_UNTIL, LONG_AWAY, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HINTS_UNTIL, LONG_AWAY, MISSED_BACK, NAMES, PAINTS, PRICES, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
@@ -278,7 +278,13 @@ export class Game {
     if (station.inspector) { run.visit = planVisit(this.random, this.player.lastVisit); this.player.lastVisit = run.visit.kind; }
     this.promised(run);
     this.warmUp(run);
-    missed.forEach((key) => { const spot = this.spot(run, key); if (spot) { Object.assign(spot, { rival: this.player.facts[key]?.rival ?? null, again: true }); this.seat(run, spot, key); } });
+    missed.forEach((key) => {
+      const marks = { rival: this.player.facts[key]?.rival ?? null, again: true };
+      const spot = this.spot(run, key);
+      if (spot) { Object.assign(spot, marks); this.seat(run, spot, key); }
+      // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
+      else this.insert(run, key, { ...marks, free: true });
+    });
     if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key), true));
     this.ready(run);
     return run;
@@ -764,7 +770,7 @@ export class Game {
         coins += (firstWin ? (run.type === 'boss' ? COINS.boss : COINS.arrive) : 0) + Math.max(0, stars - before) * COINS.star;
         p.levels[run.number] = { stars: Math.max(stars, before) };
         p.gold += run.gold ?? 0;
-      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: wrong.slice(-3) };
+      } else p.levels[run.number] = { stars: before, tries: (p.levels[run.number]?.tries ?? 0) + 1, missed: wrong.slice(-MISSED_BACK) };
     }
     const five = run.kind === 'daily' || run.kind === 'duel';
     const points = five ? pointsOf(run.marks, run.doubleAt) : null;

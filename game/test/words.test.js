@@ -158,13 +158,33 @@ test('what is promised after a loss is what the next ride has more than this one
   }
 });
 
+test('what was missed in a lost ride comes in the next one, also what another day had brought', async () => {
+  const random = seeded(8);
+  let whole = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const level = [3, 5, 7, 8, 10, 11][seed % 6];
+    const { api, later } = player(seed, level - 1);
+    for (let day = 0; day < 2; day++) { for (const old of [1, 2]) await ride(api, { kind: 'level', level: old }, random, 0.6); later(1); }
+    const { run, state, result } = await ride(api, { kind: 'level', level }, random, 0.7);
+    if (result.won || !result.wrong) continue;
+    const missed = [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key))];
+    const text = lostText(result, run.level, state)[1];
+    assert.match(text, missed.length > 3 ? /Lo último que fallaste te sale otra vez/ : /Lo que fallaste te sale otra vez/);
+    const next = await api.start({ kind: 'level', level });
+    const seated = Object.values(api.find(next.runId).seats).map((seat) => seat.key);
+    for (const key of missed.slice(-3)) assert.ok(seated.includes(key), `seed ${seed}, station ${level}: ${key}`);
+    whole += 1;
+  }
+  assert.ok(whole >= 8, `only ${whole} rides were lost`);
+});
+
 test('what is missing is counted as people count', () => {
   const need = (kinds) => lack(kinds.split(' ').map((kind) => ({ kind, full: false }))).text;
   assert.equal(need('gold'), 'el vagón de oro');
   assert.equal(need('gold gold'), '2 vagones de oro');
-  assert.equal(need('musica musica gold gold'), '2 de Música y 2 de oro');
-  assert.equal(need('chest gold'), '1 cofre y uno de oro');
-  assert.equal(need('musica any chest chest gold'), '1 de Música, 2 cofres, 1 más y uno de oro');
+  assert.equal(need('musica musica gold gold'), '2 de Música y 2 vagones de oro');
+  assert.equal(need('chest gold'), '1 cofre y 1 vagón de oro');
+  assert.equal(need('musica any chest chest gold'), '1 de Música, 2 cofres, 1 más y 1 vagón de oro');
 });
 
 test('nobody promises for tomorrow what comes back in two questions, and no text claims what the game cannot do', () => {

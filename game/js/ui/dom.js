@@ -92,6 +92,8 @@ export function openSheet(root, sheet, { onClose } = {}) {
     return true;
   };
   const keys = (e) => {
+    // Under another sheet this one hears nothing: going back closes them one by one.
+    if ([...root.querySelectorAll('.shade')].at(-1) !== shade) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     if (e.key !== 'Tab') return;
     const items = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];

@@ -1,6 +1,6 @@
 // What the platform says about a ride that has ended. Only words, so that test/words.test.js can read every sentence
 // with the results of real rides.
-import { EXTRA_SECONDS } from '../engine/world.js';
+import { EXTRA_SECONDS, MISSED_BACK } from '../engine/world.js';
 import { plural } from './dom.js';
 import { lack } from './order.js';
 import { RIVALS } from './rivals.js';
@@ -43,9 +43,10 @@ const GIFTS = {
 const plan = (open) => `Las acertaste todas, pero no eran las del pedido. ${open.includes('gold') ? 'El oro sale con tres iguales, uno detrás del otro.' : open.includes('chest') ? 'Los cofres vienen detrás: saca primero lo de delante.' : 'Mira qué viene detrás antes de elegir vía.'}`;
 
 const LOST = {
-  yard({ short: left, wrong, open }, level, { order }) {
+  yard({ short: left, wrong, open, facts }, level, { order }) {
     const { text, one } = lack(order);
-    return [`Te ${one ? 'faltó' : 'faltaron'} ${text}`, `${left === 1 ? 'Estuviste a nada. ' : ''}${wrong ? 'Lo que fallaste te sale otra vez, y ya sabes la respuesta.' : plan(open)}`];
+    const what = facts.filter((f) => f.missed).length > MISSED_BACK ? 'Lo último que fallaste' : 'Lo que fallaste';
+    return [`Te ${one ? 'faltó' : 'faltaron'} ${text}`, `${left === 1 ? 'Estuviste a nada. ' : ''}${wrong ? `${what} te sale otra vez, y ya sabes la respuesta.` : plan(open)}`];
   },
   // He takes the wagon away, or his turns run out with the wagon on its way.
   boss: (result, level, { rope, pull, slack, rounds }) => ['Don Embuste ganó esta vez',

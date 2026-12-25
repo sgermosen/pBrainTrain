@@ -49,8 +49,11 @@ async function wake() {
 }
 setInterval(wake, 30000);
 
+/** Takes away whatever covers the screen. */
+const uncover = () => root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
+
 host.onElsewhere = () => {
-  root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
+  uncover();
   sound.music = sound.effects = false;
   const title = new TitleScreen({ lead: 'Tu tren sigue en otra pestaña.', play: 'Seguir aquí', onPlay: () => location.reload() });
   show(title);
@@ -146,7 +149,7 @@ function closing({ profile, teaser }, onStay) {
 
 async function goBack(result) {
   await openMap();
-  if (result.closing) closing(result);
+  if (linkWaits()) openDare(); else if (result.closing) closing(result);
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -158,7 +161,8 @@ async function goOn(run, result) {
   // Whoever did not wait for the train has already chosen where to go.
   if (screen !== map || root.querySelector('.shade')) return;
   const { rides, great } = result.profile.today;
-  if (result.closing) closing(result);
+  if (linkWaits()) openDare();
+  else if (result.closing) closing(result);
   else if (run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level')) map.deps.onPick(map.next);
 }
 
@@ -168,7 +172,7 @@ const ride = guard(async (what) => {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(() => openMap()),
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(async () => { await openMap(); if (linkWaits()) openDare(); }),
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
@@ -180,13 +184,20 @@ const ride = guard(async (what) => {
   await view.mount();
 });
 
+/** A link that comes in the middle of a ride waits in the address until the map is back. */
+const linkWaits = () => location.hash.length > 1;
+
 /** A link from a chat, over the map. It is read once: going back or loading again must not ask twice. */
 const openDare = guard(async () => {
   const dare = await api.dare(location.hash);
   history.replaceState(null, '', location.pathname + location.search);
   if (dare) dareSheet(root, { dare, deps, onRide: () => ride(dare.kind === 'one' ? { kind: 'one', key: dare.key } : { kind: dare.start, rival: dare }) });
 });
-window.addEventListener('hashchange', () => { if (location.hash.length > 1 && !(screen?.run && !screen.finished)) openMap().then(openDare); });
+window.addEventListener('hashchange', () => {
+  if (!linkWaits() || (screen?.run && !screen.finished)) return;
+  uncover();
+  openMap().then(openDare);
+});
 
 async function boot() {
   await document.fonts?.ready;
@@ -195,7 +206,7 @@ async function boot() {
   if (broken?.fresh) sessionStorage.setItem(BROKEN, JSON.stringify({ ...broken, fresh: false }));
   if (lost) await api.abandon(broken.runId).catch(() => {});
   const { active, current, suggest, profile } = await api.journey();
-  if (location.hash.length > 1 && await api.dare(location.hash)) {
+  if (linkWaits() && await api.dare(location.hash)) {
     await openMap();
     openDare();
   } else if (current === 1 && !active && !query.has('map')) {

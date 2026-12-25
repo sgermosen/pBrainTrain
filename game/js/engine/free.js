@@ -80,9 +80,9 @@ const EVERY = 4;
 const BOSS_EVERY = 12;
 
 const COUNT = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-const PIECE = { any: (n) => `${COUNT[n]} de lo que sea`, gold: (n) => `${COUNT[n]} de oro`, chest: (n) => (n === 1 ? 'un cofre' : `${COUNT[n]} cofres`) };
+const PIECE = { any: (n) => `${COUNT[n]} de lo que sea`, gold: (n) => (n === 1 ? 'un vagón de oro' : `${COUNT[n]} vagones de oro`), chest: (n) => (n === 1 ? 'un cofre' : `${COUNT[n]} cofres`) };
 
-/** An order as people say it: «tres de Música, uno de oro y un cofre». */
+/** An order as people say it: «tres de Música, un vagón de oro y un cofre». */
 export function inWords(need) {
   const parts = Object.entries(need).map(([kind, n]) => PIECE[kind]?.(n) ?? `${COUNT[n]} de ${NAMES[kind]}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : parts[0];
