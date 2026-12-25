@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bagOf, broken, fewest, measure, nameOf, playedOn, replay, runsOf } from '../dev/bots.mjs';
+import { bagOf, broken, fewest, measure, nameOf, playedOn, replay, runsOf, trace } from '../dev/bots.mjs';
 import { pick, seeded } from '../js/core/random.js';
 import { missing, openYard, perfectRun, standing, take, TOPICS, wagonOf } from '../js/core/yard.js';
 import { BOARDS } from '../js/engine/boards.js';
@@ -29,6 +29,15 @@ test('the yard of the bots gives the same as the yard of the game', () => {
     assert.deepEqual(replay(board, moves), seen);
   }
   for (const board of yards) assert.equal(fewest(board), perfectRun(board), board.title);
+});
+
+test('whoever counts takes the double first, but only where it fills two places', () => {
+  const taken = (need, lanes) => [...new Set(Array.from({ length: 20 }, (_, seed) => trace({ coal: 1, need, lanes }, 'counter', { seed })[0].code))].sort();
+  const sidings = ['D S S', 'D2 S S', 'S D D'];
+  assert.deepEqual(taken({ deporte: 2 }, sidings), ['D2']);
+  assert.deepEqual(taken({ deporte: 1, any: 1 }, sidings), ['D2']);
+  assert.deepEqual(taken({ deporte: 1 }, sidings), ['D', 'D2']);
+  assert.deepEqual(taken({ musica: 1, any: 2 }, ['S2 M M', 'M S S']), ['M'], 'what the order names comes before');
 });
 
 /** What can be told from a board without playing it. */
@@ -101,7 +110,7 @@ for (const board of others) {
 /* ---------- «Vía libre» ---------- */
 
 test('the boards of the line that goes on: four plain ones and a brave one, and never the same order twice in a row', () => {
-  assert.ok(BOARDS.length >= 40 && BOARDS.length % 5 === 0);
+  assert.ok(BOARDS.length >= 60 && BOARDS.length % 5 === 0);
   BOARDS.forEach((board, i) => {
     checkPieces(board);
     assert.equal(Boolean(board.brave), i % 5 === 4, `board ${i + 1}`);

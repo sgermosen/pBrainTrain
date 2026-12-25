@@ -108,6 +108,15 @@ function wanted(at, lane, eager = false) {
 const follower = (at, game) => best(at, game, (from, lane) => wanted(from, lane));
 const eager = (at, game) => best(at, game, (from, lane) => wanted(from, lane, true));
 
+/** Whether the front wagon fills two places of the order. */
+function fillsTwo(at, lane) {
+  const order = stack[at + ORDER], wagon = stack[at + lane] & WAGON;
+  return wagon & DOUBLE && (order >> 3 * (wagon & TOPIC) & 7) + (order & 7) > 1;
+}
+
+/** Follows the order and, among equals, takes the double that fills two places: station 8 teaches it and the siding says it, «vale por dos». */
+const counter = (at, game) => best(at, game, (from, lane) => wanted(from, lane) + (fillsTwo(from, lane) ? 0.5 : 0));
+
 /** Follows the order and, among equals, prefers the siding whose next wagons are asked for too, or make a pair for the gold. */
 function behind(at, game) {
   const order = stack[at + ORDER];
@@ -251,7 +260,7 @@ export const WAYS = {
   random: (at, { sidings }) => (1 << sidings) - 1,
   /** Always the topic they like, and if it is not there, anything. */
   favourite: (at, game) => best(at, game, (from, lane) => Number((stack[from + lane] & TOPIC) === game.liked)),
-  follower, eager, behind, thinker, ...HABITS,
+  follower, eager, counter, behind, thinker, ...HABITS,
   first: () => 1, middle: (at, { sidings }) => (sidings > 1 ? 2 : 1), last: (at, { sidings }) => 1 << sidings - 1,
 };
 
@@ -431,8 +440,8 @@ export function trace(board, way, { seed = 1, player } = {}) {
 
 /* ---------- What a board has to keep ---------- */
 
-/** The ways to follow the order: without gold in it there is only one. */
-const readingsOf = ({ need }) => (need.gold ? ['follower', 'eager'] : ['follower']);
+/** The ways to follow the order: without gold in it and without doubles there is only one. */
+const readingsOf = ({ need, lanes }) => ['follower', ...(need.gold ? ['eager'] : []), ...(lanes.join().includes('2') ? ['counter'] : [])];
 const askedIn = ({ need }) => Object.keys(need).flatMap((kind) => LETTER[kind] ?? []);
 const SIDINGS = ['first', 'middle', 'last'];
 

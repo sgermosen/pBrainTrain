@@ -7,7 +7,7 @@ export const BOARDS = [
   // The pair of Ingenio in front is not needed: both chests ride in Ingenio, with another one between them.
   { ask: 1, coal: 7, spare: 2, need: { ingenio: 3, chest: 2 }, lanes: ['I I H M', 'S Ig S M', 'H I Ig H'], bag: 'I H M S' },
   // The Deporte in front waits for a double, and either of them is under two free places: together they are the whole trio.
-  { ask: 1, coal: 8, spare: 2, need: { deporte: 3, any: 4 }, lanes: ['P M D2 W', 'D P P M', 'W M D2 M'], bag: 'P M D W' },
+  { ask: 1, coal: 8, spare: 2, need: { deporte: 3, any: 4 }, lanes: ['P M D2 W', 'D P P M', 'W M D2 M'], bag: 'W P M D W' },
   // The double and the plain Ciencia are gold, one more than asked, and leave a Sabor in front of every siding: gold again, and the fourth is next.
   { ask: 1, coal: 8, spare: 2, need: { sabor: 4, ciencia: 2 }, lanes: ['C2 S H C', 'C S V S', 'S S V H'], bag: 'C S H V' },
   // The three Ciencia at hand fill the free places and leave a Historia in front of every siding: gold after gold.
@@ -41,7 +41,7 @@ export const BOARDS = [
   // The first chest rides in a Música: with the two that wait it is the gold, and the other chest is right behind.
   { ask: 1, coal: 7, spare: 2, need: { chest: 2, gold: 1 }, lanes: ['M M W M', 'W Mg Dg M', 'D M W D'], bag: 'M W D' },
   // One Sabor away: the chest rides in an Ingenio behind another, and with the one in front they are gold; the Palabras are the other.
-  { ask: 2, coal: 6, spare: 1, need: { palabras: 3, ingenio: 2, chest: 1 }, lanes: ['S I Ig I', 'I M2 M M', 'P2 P P S'], bag: 'S I M P', brave: true },
+  { ask: 2, coal: 6, spare: 1, need: { palabras: 3, ingenio: 2, chest: 1 }, lanes: ['S I Ig I', 'I P2 M M', 'P2 P P S'], bag: 'S I M P', brave: true },
   // Two pairs, and each covers the third of the other: finish one, and the second is the gold.
   { ask: 1, coal: 7, spare: 2, need: { any: 4, gold: 1 }, lanes: ['M S M2 D2', 'W W D D', 'D D W D'], bag: 'M S D W' },
   // The chest rides in a Deporte behind another one, and the third is under a Mundo: open both sidings, and then the three in a row.
@@ -70,8 +70,8 @@ export const BOARDS = [
   { ask: 1, coal: 7, spare: 2, need: { ciencia: 3, sabor: 1, chest: 1 }, lanes: ['H V C S2', 'C Cg S H', 'H C S H'], bag: 'H V C S' },
   // The chest and one Ingenio first, while the Pantalla wait: then there are four at hand, and three go in a row.
   { ask: 1, coal: 9, spare: 2, need: { pantalla: 3, chest: 1 }, lanes: ['C I Hg C', 'I V V C', 'V V I V'], bag: 'V C I H V' },
-  // The first siding is gold by itself, a Historia and its double, and leaves an Ingenio in front of every siding.
-  { ask: 2, coal: 6, spare: 1, need: { ingenio: 3, historia: 3 }, lanes: ['H H2 I M', 'I H I2 M', 'I P2 P H'], bag: 'I H H I M P', brave: true },
+  // One Ingenio away and every front is Historia: gold, and behind them wait an Ingenio and its double, gold again.
+  { ask: 2, coal: 6, spare: 1, need: { ingenio: 3, historia: 3 }, lanes: ['H I I M', 'I H I2 M', 'H P2 P H'], bag: 'I H H I M P', brave: true },
   // One chest rides in a Mundo and the other is under one: that Mundo closes the three, and uncovers the last chest.
   { ask: 1, coal: 7, spare: 2, need: { mundo: 3, chest: 2 }, lanes: ['W P W I', 'S W Wg P', 'W Pg I S'], bag: 'W P I S' },
   // The Palabras covers the Música that the double needs: gold, and then there is a Mundo in front of every siding, and gold again.
@@ -90,8 +90,8 @@ export const BOARDS = [
   { ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['M M D W', 'D W C M', 'W W D D'], bag: 'M D W C' },
   // One Deporte that nobody asked for and the Palabras of the order cover the third Mundo: then every front is Mundo.
   { ask: 1, coal: 7, spare: 2, need: { mundo: 3, palabras: 1, gold: 1 }, lanes: ['W D P P', 'D P W W', 'W P W D'], bag: 'W P W D P' },
-  // Two Sabor in front cover a Pantalla and its double: those two are gold, and the third Sabor is right behind.
-  { ask: 2, coal: 6, spare: 1, need: { sabor: 3, pantalla: 3 }, lanes: ['S V V S2', 'V S H P2', 'S V2 S H'], bag: 'S V S V H P', brave: true },
+  // One Historia away: the chest rides in a Sabor with another behind, and with the one in front they are gold and leave a double of Pantalla.
+  { ask: 2, coal: 6, spare: 1, need: { sabor: 3, pantalla: 2, chest: 1 }, lanes: ['S V2 V V', 'H Sg S V', 'H P P2 S2'], bag: 'S V H P', brave: true },
   // Two Pantalla in front, and only one of them covers Mundo: two, for the one that waits.
   { ask: 1, coal: 7, spare: 2, need: { mundo: 3, any: 2, gold: 1 }, lanes: ['W V V W', 'V W W W', 'V H H S'], bag: 'W V H S' },
   // The three Pantalla that cover the chests are the gold, once the Palabras of the last siding is away.
@@ -101,7 +101,7 @@ export const BOARDS = [
   // One Deporte that nobody asked for, and the Sabor behind it goes with the pair that the Ingenio covers.
   { ask: 1, coal: 8, spare: 2, need: { sabor: 3, ingenio: 2 }, lanes: ['W I I S', 'I S S D', 'D S I S'], bag: 'S I W I S D' },
   // One Música uncovers two Deporte for the double, and under the double comes the other Música.
-  { ask: 2, coal: 6, spare: 1, need: { deporte: 4, musica: 2 }, lanes: ['D2 M C C2', 'M D D C', 'M M2 D D'], bag: 'D M D M C', brave: true },
+  { ask: 2, coal: 6, spare: 1, need: { deporte: 4, musica: 2 }, lanes: ['D2 M C D', 'M D D C', 'M M2 C2 D'], bag: 'D D M C', brave: true },
   // The Sabor in front can wait: the three free places are the wagons that cover the other two.
   { ask: 1, coal: 8, spare: 2, need: { sabor: 3, any: 3 }, lanes: ['H S V S', 'V H S S', 'S V H V'], bag: 'S H S V' },
   // Under one Ciencia are the chest, in a Historia, and a Mundo: the last siding has the other two, and nothing more is needed.
@@ -109,9 +109,9 @@ export const BOARDS = [
   // One Palabras uncovers the Pantalla that the pair needs, and the three in a row uncover the rest of the Palabras.
   { ask: 1, coal: 8, spare: 2, need: { palabras: 3, pantalla: 3 }, lanes: ['S P V I', 'V V P V', 'P V P P'], bag: 'S P V I' },
   // The Historia that covers the double makes the trio with it: the other one is left where it is.
-  { ask: 1, coal: 7, spare: 2, need: { historia: 3, ciencia: 1, chest: 1 }, lanes: ['H C I I', 'I Ig C H', 'H H2 V C'], bag: 'H C I V' },
-  // One Música keeps the two doubles of Palabras apart: with the double of Música it is gold, and then the Palabras are gold too.
-  { ask: 2, coal: 6, spare: 1, need: { palabras: 5, musica: 2 }, lanes: ['P P D P', 'P2 M P2 D', 'M2 M M D2'], bag: 'P D M', brave: true },
+  { ask: 1, coal: 7, spare: 2, need: { historia: 3, ciencia: 1, chest: 1 }, lanes: ['H C I I', 'I Ig C H2', 'H H2 V C'], bag: 'H C I V' },
+  // The Palabras in front can wait: the three Música are gold, and leave another one and its double in a row.
+  { ask: 2, coal: 6, spare: 1, need: { palabras: 3, musica: 3 }, lanes: ['P D M I', 'M P P2 P2', 'M M I D'], bag: 'P D M I', brave: true },
   // One Mundo and one Ciencia away put a Pantalla in front of every siding, and under one of them is the chest.
   { ask: 1, coal: 8, spare: 2, need: { pantalla: 3, chest: 1 }, lanes: ['C V Hg C', 'V C V C', 'W V V H'], bag: 'V C V H W' },
   // The three Ingenio that cover the chests are gold, and the chests ride in Sabor: with one more, gold again.

@@ -24,8 +24,8 @@ export const STATIONS = [
   // A Ciencia covers two Pantalla: whoever takes it before the one in front has the three in a row.
   { number: 7, title: 'Ensenada Merengue', type: 'yard', ask: 1, coal: 7, spare: 2, need: { any: 5, gold: 1 }, lanes: ['W C V C', 'C V V V', 'V I C C'], bag: 'V C W I', inspector: true,
     says: ['diva', 'Yo solo viajo en vagón de oro, cariño.', 'Por fin alguien con clase.'] },
-  // The two Mundo cover the third double of Deporte: three doubles in a row are two golden wagons.
-  { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 2, coal: 6, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['D S2 M M', 'W W D2 M', 'D2 D2 M D'], bag: 'D W D S M W',
+  // A Sabor that nobody asked for covers a Deporte and a double: in a row they are gold, and with the other double they are the five.
+  { number: 8, title: 'El Diamante', type: 'yard', brave: true, ask: 2, coal: 7, spare: 1, need: { deporte: 5, mundo: 2 }, lanes: ['S D D2 S', 'D2 W S D', 'W D D S2'], bag: 'S D W',
     says: ['manager', 'Cinco de Deporte y dos de Mundo, que hoy juega la selección.', '¡Jonrón! Te quiero en mi equipo.'] },
   { number: 9, title: 'Punta Lucero', type: 'pairs', goal: 8, seconds: 60, marks: [10, 13],
     says: ['farero', 'Date prisa, que dentro de poco apago la luz.', 'Llegaste a tiempo. Ahora sí, a dormir.'] },
