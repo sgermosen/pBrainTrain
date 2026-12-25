@@ -10,6 +10,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="28,48,28,28" Spacing="20">
 
+            <Button Text="{x:Static core:L.Classic_BackToGame}" Style="{StaticResource LinkButton}" HorizontalOptions="Start" Clicked="BackToGame" />
             <Label Text="🧠" FontSize="72" HorizontalOptions="Center" />
             <Label Text="BrainTrain" Style="{StaticResource TitleText}" FontSize="34" HorizontalOptions="Center" />
             <Label Text="{x:Static core:L.App_Slogan}"
@@ -31,7 +32,6 @@
                     Command="{Binding PlayAsGuestCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource Invert}}" />
             <Button Text="{x:Static core:L.Onboarding_HaveAccount}" Style="{StaticResource SecondaryButton}"
                     Command="{Binding GoToLoginCommand}" />
-            <Button Text="{x:Static core:L.Classic_BackToGame}" Style="{StaticResource LinkButton}" Clicked="BackToGame" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </VerticalStackLayout>
