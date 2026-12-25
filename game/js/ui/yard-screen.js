@@ -240,7 +240,7 @@ export class YardScreen extends Stage {
     if (this.detour) return `Bien, pero esa vía te costó una estrella. ${need}.`;
     const lesson = LESSONS[this.run.level.number]?.[step] ?? (step < 2 && lanes.some(([w]) => w?.wild) && order.some(({ kind, full }) => !full && FLAVORS[kind]) ? JOKER : null);
     if (lesson) return lesson;
-    if (over) return `${need}, y el carbón ya no da. Lo que aprendas sí cuenta.`;
+    if (over) return 'El carbón ya no da. Lo que aprendas sí cuenta.';
     if (best === null) return `${need}, y con lo que se ve no alcanza. ¡A buscar!`;
     return best ? `${need}. Te queda carbón para ${coal}.` : `Carbón justo: ¡ni un fallo más! ${need}.`;
   }
