@@ -30,10 +30,11 @@ public sealed partial class GamePage
         }
     }
 
-    /// <summary>The web view is an app of its own: Android System WebView on most phones, Chrome on some.</summary>
+    /// <summary>The web view is an app of its own: Android System WebView on most phones, Chrome on those with Android 7 to 9.</summary>
     private static partial void OpenEngineStore()
     {
-        var package = (OperatingSystem.IsAndroidVersionAtLeast(26) ? AWebView.CurrentWebViewPackage?.PackageName : null) ?? "com.google.android.webview";
+        // Android 7 does not say which one it uses.
+        var package = (OperatingSystem.IsAndroidVersionAtLeast(26) ? AWebView.CurrentWebViewPackage?.PackageName : "com.android.chrome") ?? "com.google.android.webview";
         foreach (var address in new[] { $"market://details?id={package}", $"https://play.google.com/store/apps/details?id={package}" })
         {
             try

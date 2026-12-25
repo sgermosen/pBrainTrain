@@ -574,9 +574,11 @@ export class RideScene {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.spin + b.life * 9);
+      Object.assign(ctx, { strokeStyle: b.color, lineWidth: 3.2, lineCap: 'round' });
       ctx.beginPath();
-      ctx.roundRect(-b.size, -1.6, b.size * 2, 3.2, 1.6);
-      ctx.fill();
+      ctx.moveTo(1.6 - b.size, 0);
+      ctx.lineTo(b.size - 1.6, 0);
+      ctx.stroke();
       ctx.restore();
     }
     ctx.globalAlpha = 1;

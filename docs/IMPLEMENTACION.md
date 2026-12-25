@@ -284,7 +284,7 @@ sin `dev/` ni `test/` (`MauiAsset` en `BrainTrain.App.csproj`): no se copia nada
 - **La página no sale de sus archivos**: la política de contenido de `game/index.html` y, en
   Android, `GameWebViewHandler`.
 - **Motor web mínimo**: `WebEngine.Oldest`. Con uno más viejo, un aviso lleva a la tienda a
-  actualizar Android System WebView.
+  actualizar el que usa ese teléfono: Android System WebView o, de Android 7 a 9, Chrome.
 - En Debug, la página se inspecciona desde Chrome (`chrome://inspect`).
 
 Un APK de prueba que se copia y se instala solo (Debug, con todo adentro) sale así, desde la raíz:
