@@ -224,6 +224,15 @@ dotnet publish -f net10.0-android -c Release \
 El paquete lleva tres procesadores: ARM de 64 bits, ARM de 32 bits (el Android de muchos teléfonos
 baratos) y x64 (emuladores y Chromebooks). Google Play le manda a cada teléfono solo el suyo.
 
+Antes de subirlo, instala en un emulador el `-Signed.apk` que sale al lado, ábrelo y hazle la pregunta que Android
+le hace a una app que tarda en responder. Tiene que seguir abierta y con el mismo número: con un motor de .NET
+anterior al 10.0.4 se cerraba sola, sobre todo en Xiaomi y Redmi.
+
+```bash
+adb root
+adb shell 'P=$(pidof com.sgrysoft.braintrain); for i in 1 2 3 4 5 6 7 8 9 10; do kill -3 $P; sleep 3; done; echo $P, $(pidof com.sgrysoft.braintrain)'
+```
+
 El job manual de CI hace lo mismo (sección 8.3).
 
 ### 2.4 Crear la ficha en Play Console
