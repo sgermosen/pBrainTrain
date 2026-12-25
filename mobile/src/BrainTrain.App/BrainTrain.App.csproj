@@ -45,8 +45,9 @@
 	  ======================= Configuración de publicación (propiedades MSBuild) =======================
 	  Publicación y CI las pasan con -p:Nombre=valor. Ningún ID ni secreto vive en el repositorio.
 
-	    ApiBaseUrl           URL base de la API. Por defecto: Debug → http://10.0.2.2:5116/ (emulador Android)
-	                         o http://localhost:5116/ (iOS/Mac); Release → el marcador https://api.tudominio.com/.
+	    ApiBaseUrl           Base URL of the API. By default: Debug → http://10.0.2.2:5116/ (Android emulator) or
+	                         http://localhost:5116/ (iOS/Mac); Release → an address that cannot exist (RFC 2606):
+	                         an example domain has an owner, who would get what players type.
 	    AdMobAppIdAndroid    App ID de AdMob de Android (ca-app-pub-XXXX~YYYY).
 	    AdMobAppIdIos        App ID de AdMob de iOS.
 	    AdMobRewardedId      Unidad recompensada (ca-app-pub-XXXX/ZZZZ) de la plataforma que se compila.
@@ -82,8 +83,30 @@
 
 		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">http://10.0.2.2:5116/</ApiBaseUrl>
 		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug'">http://localhost:5116/</ApiBaseUrl>
-		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.tudominio.com/</ApiBaseUrl>
+		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.invalid/</ApiBaseUrl>
 	</PropertyGroup>
+
+	<!--
+	  Mono before 10.0.4 aborts when Android asks an app for its stacks (dotnet/runtime 121404): at every «not responding»
+	  and, on many Xiaomi and Redmi phones, at a slow start. An SDK that still brings one takes from NuGet a newer runtime and
+	  the AOT compiler of the same version, the only one whose code that runtime loads. A newer SDK is left alone.
+	-->
+	<PropertyGroup>
+		<BtMono Condition="'$(BtPlatform)' == 'android' and $([MSBuild]::VersionLessThan('$(BundledNETCoreAppPackageVersion)', '10.0.4'))">10.0.15</BtMono>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(BtMono)' != ''">
+		<FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="$(BtMono)" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-arm" Version="[$(BtMono)]" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-arm64" Version="[$(BtMono)]" />
+		<PackageDownload Include="Microsoft.NETCore.App.Runtime.AOT.$(NETCoreSdkRuntimeIdentifier).Cross.android-x64" Version="[$(BtMono)]" />
+	</ItemGroup>
+	<Target Name="BtUseAotCompilerOfMono" BeforeTargets="_AndroidAotCompilation" Condition="'$(BtMono)' != ''">
+		<ItemGroup>
+			<_BtAotCompiler Include="@(MonoAotCrossCompiler)" Condition="'%(RuntimeIdentifier)' == '$(RuntimeIdentifier)'" />
+			<MonoAotCrossCompiler Remove="@(MonoAotCrossCompiler)" />
+			<MonoAotCrossCompiler Include="@(_BtAotCompiler->'$(NuGetPackageRoot)microsoft.netcore.app.runtime.aot.$(NETCoreSdkRuntimeIdentifier).cross.%(RuntimeIdentifier)/$(BtMono)/tools/%(Filename)%(Extension)')" />
+		</ItemGroup>
+	</Target>
 
 	<!-- IDs de prueba públicos de Google (solo Debug): https://developers.google.com/admob/android/test-ads -->
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">
