@@ -32,3 +32,12 @@ test('from there on the train gets going, also after it was stopped', () => {
     ride.stop();
   }
 });
+
+test('the confetti asks the canvas for nothing that a phone of 2021 lacks', () => {
+  const asked = [];
+  const old = ['save', 'restore', 'translate', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'fill', 'fillRect'];
+  ride.ctx = Object.fromEntries(old.map((name) => [name, () => asked.push(name)]));
+  ride.burst(3);
+  ride.drawBits();
+  assert.equal(asked.filter((name) => name === 'restore').length, 3);
+});

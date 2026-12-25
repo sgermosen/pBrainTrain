@@ -6,9 +6,9 @@ namespace BrainTrain.App.Core.Host;
 public static partial class WebEngine
 {
     /// <summary>
-    /// The oldest one that can run the game. The canvas uses roundRect (99) and the engine structuredClone (98) and
-    /// findLast (97). Whatever is newer than this in the CSS only costs a detail: text-wrap (114), :has (105), an
-    /// unprefixed mask-image (120), paint-order on text (123).
+    /// The oldest one that the game has been played in. Its engine needs structuredClone (98) and findLast (97). Whatever
+    /// is newer than this in the CSS only costs a detail: text-wrap (114), :has (105), an unprefixed mask-image (120),
+    /// paint-order on text (123).
     /// </summary>
     public const int Oldest = 99;
 
