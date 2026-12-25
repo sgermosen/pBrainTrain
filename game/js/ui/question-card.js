@@ -1,6 +1,6 @@
 // One question on a card: it rises, takes one answer and then tells why.
 import { FLAVORS, icon, svg } from '../art/sprites.js';
-import { h, reducedMotion } from './dom.js';
+import { h, reducedMotion, rolls } from './dom.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5,12.5 L10,17.5 L19,7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -18,7 +18,7 @@ export const topicChip = (topic, label = FLAVORS[topic].name) => h('div', { clas
 /** A card that covers the field and gives its content time to arrive before it can be touched. */
 export class Card {
   constructor(cls, top, content, foot = null) {
-    this.roll = h('div', { class: 'card-roll' }, content);
+    this.roll = rolls(h('div', { class: 'card-roll' }, content));
     this.element = h('div', { class: `card ${cls} arriving` }, top, this.roll, foot);
   }
 

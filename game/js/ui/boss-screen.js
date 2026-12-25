@@ -2,7 +2,7 @@
 import { embuste } from '../art/rivals.js';
 import { chispaHead, svg } from '../art/sprites.js';
 import { goldWagon } from '../art/yard.js';
-import { announce, h, peek, pulse, reducedMotion, wait } from './dom.js';
+import { announce, h, peek, pulse, reducedMotion, rolls, wait } from './dom.js';
 import { Stage } from './stage.js';
 
 const BOX = { x: -48, y: -124, w: 98, h: 132 };
@@ -29,7 +29,7 @@ export class BossScreen extends Stage {
     this.face = h('div', { class: 'boss-face' });
     this.bubble = h('div', { class: 'boss-bubble' });
     this.answers = h('div', { class: 'boss-answers' });
-    this.roll = h('div', { class: 'boss-roll', onscroll: () => peek(this.roll) }, this.bubble, this.face, this.answers);
+    this.roll = rolls(h('div', { class: 'boss-roll', onscroll: () => peek(this.roll) }, this.bubble, this.face, this.answers));
     this.foot = h('div', { class: 'boss-foot' });
     this.ring = h('div', { class: 'boss' }, this.roll, this.foot);
     this.board.append(this.ring);

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { rolls } from '../js/ui/dom.js';
 import { squash } from '../js/ui/squash.js';
+import './page.mjs';
 
 globalThis.MouseEvent ??= class extends Event { constructor(type, { detail, clientX, clientY, ...init }) { super(type, init); Object.assign(this, { detail, clientX, clientY }); } };
 
@@ -68,6 +70,17 @@ test('also when the page was so slow that Android had given the touch up', () =>
   assert.equal(clicks.length, 1);
 });
 
+test('a long press that the browser took away is no hand that rests: the next finger is alone', () => {
+  hear('pointerdown', { pointerId: 1, timeStamp: 1000 });
+  hear('contextmenu');
+  hear('pointercancel', { pointerId: 1 });
+  button = under = makeButton();
+  hear('pointerdown', { pointerId: 2, timeStamp: 5000 });
+  hear('pointerup', { pointerId: 2, timeStamp: 5060 });
+  assert.equal(clicks.length, 0, 'its click comes from the browser');
+  assert.equal(hear('click', { pointerId: 2, timeStamp: 5060, detail: 1 }), true);
+});
+
 test('where nobody warns of a long press, the clock tells, and a late click does not count twice', () => {
   hear('pointerdown');
   hear('pointerup', { timeStamp: 900 });
@@ -93,6 +106,69 @@ test('whoever slides away regrets it', () => {
   under = makeButton();
   hear('pointerup', { timeStamp: 900 });
   assert.equal(clicks.length, 0);
+});
+
+test('a finger in a hurry slides a little and counts, once; a longer way is no tap', () => {
+  hear('pointerdown', { timeStamp: 1000 });
+  hear('pointerup', { timeStamp: 1080, clientX: 54, clientY: 73 });
+  assert.equal(clicks.length, 1);
+  hear('click', { timeStamp: 1080, detail: 1 });
+  assert.equal(clicks.length, 1, 'a phone that takes it for a tap is not heard twice');
+  for (const ms of [80, 900]) {
+    hear('pointerdown', { timeStamp: 3000 + ms });
+    hear('pointerup', { timeStamp: 3000 + 2 * ms, clientY: 100 });
+    assert.equal(clicks.length, 1, `in ${ms} ms`);
+  }
+});
+
+/** A button inside a list. @param long whether the list goes on beyond its edge */
+function inList(long) {
+  globalThis.getComputedStyle = ({ overflowY = 'visible' }) => ({ overflowY });
+  const list = { parentElement: {}, clientHeight: 300, scrollHeight: long ? 500 : 300, scrollTop: 0, overflowY: 'auto' };
+  button = under = Object.assign(makeButton(), { parentElement: list, clientHeight: 60, scrollHeight: 60 });
+  return list;
+}
+
+test('where something goes on under the edge, a slide is a way of looking and no tap', () => {
+  for (const [long, at, presses] of [[false, 1000, 1], [true, 9000, 1], [false, 17000, 2]]) {
+    inList(long);
+    hear('pointerdown', { timeStamp: at });
+    hear('pointerup', { timeStamp: at + 70, clientY: 84 });
+    assert.equal(clicks.length, presses);
+  }
+});
+
+test('with a hand that rests, the list follows the other finger, and that finger presses nothing', () => {
+  const list = inList(true);
+  hear('pointerdown', { pointerId: 9, target: nothing, clientX: 300, timeStamp: 1000 });
+  hear('pointerdown', { timeStamp: 3000 });
+  hear('pointermove', { timeStamp: 3020, clientY: 55 });
+  assert.equal(list.scrollTop, 0, 'a finger is never quite still');
+  hear('pointermove', { timeStamp: 3040, clientY: 40 });
+  hear('pointermove', { timeStamp: 3060, clientY: 10 });
+  assert.equal(list.scrollTop, 50);
+  hear('pointermove', { timeStamp: 3080, clientY: 60 });
+  hear('pointerup', { timeStamp: 3100, clientY: 60 });
+  assert.deepEqual([list.scrollTop, clicks.length], [0, 0], 'also when it comes back to where it began');
+  hear('pointerdown', { timeStamp: 5000 });
+  hear('pointerup', { timeStamp: 5060 });
+  assert.equal(clicks.length, 1, 'a tap is still a tap');
+});
+
+test('a list knows whether it fits, also when something comes, grows or ends its way in', () => {
+  const watched = new Set();
+  let [sized, changed] = [];
+  globalThis.ResizeObserver = class { constructor(look) { sized = look; } observe(el) { watched.add(el); } };
+  globalThis.MutationObserver = class { constructor(look) { changed = look; } observe() {} };
+  const list = rolls(document.createElement('div'));
+  const fits = (scrollHeight, say) => { Object.assign(list, { clientHeight: 300, scrollHeight }); say(); return list.classList.contains('fits'); };
+  assert.equal(fits(300, sized), true);
+  const late = document.createElement('p');
+  list.append(late);
+  changed();
+  assert.ok(watched.has(list) && watched.has(late));
+  assert.equal(fits(330, sized), false);
+  assert.equal(fits(300, () => list.heard.animationend.forEach((look) => look())), true);
 });
 
 test('a scroll presses nothing', () => {
@@ -186,6 +262,44 @@ test('a page that does not say whose click it is takes the last finger', () => {
   assert.equal(hear('click', { timeStamp: 1260, detail: 1, pointerId: undefined }), false);
 });
 
+test('fast taps on a busy phone are all heard, also where nobody says whose click it is', () => {
+  const pile = {};
+  const rocks = Array.from({ length: 6 }, () => makeButton(pile));
+  const down = (i) => hear('pointerdown', { timeStamp: 1000 + 100 * i, pointerId: 10 + i, target: rocks[i], clientX: 40 * i });
+  const up = (i) => { under = rocks[i]; hear('pointerup', { timeStamp: 1060 + 100 * i, pointerId: 10 + i, target: rocks[i], clientX: 40 * i }); };
+  const click = (i) => hear('click', { timeStamp: 1060 + 100 * i, detail: 1, pointerId: undefined, target: rocks[i], clientX: 40 * i });
+  // The click of each one comes when the next finger is already down.
+  down(0);
+  const heard = rocks.map((_, i) => { up(i); if (i < 5) down(i + 1); return click(i); });
+  assert.deepEqual(heard, Array(6).fill(true));
+  assert.equal(hear('pointerdown', { timeStamp: 3000, pointerId: 20, target: nothing }) && hear('click', { timeStamp: 3060, detail: 1, pointerId: undefined, target: rocks[2] }), true, 'near a button is as good as on it');
+});
+
+test('a late click is of the finger that left from that button and still waits for it', () => {
+  const pile = {};
+  const [one, other] = [makeButton(pile), makeButton(pile)];
+  const press = (target, pointerId, timeStamp, ms = 60) => { under = target; for (const [type, at] of [['pointerdown', 0], ['pointerup', ms]]) hear(type, { target, pointerId, timeStamp: timeStamp + at }); };
+  const click = (target, timeStamp) => hear('click', { target, pointerId: undefined, detail: 1, timeStamp });
+  press(one, 1, 1000);
+  press(other, 2, 1200);
+  assert.deepEqual([click(one, 1400), click(other, 1400)], [true, true], 'both had already gone');
+  press(one, 3, 5000, 700);
+  assert.equal(clicks.length, 3, 'a long press gets its click from here, and no other one may ever come');
+  press(one, 4, 9000);
+  assert.equal(click(one, 9060), true);
+});
+
+test('a tap that never got its click does not take the one of the next', () => {
+  const [first, next] = [makeButton(), makeButton()];
+  tap(1000, { target: first });
+  // The second of a double tap falls on what has just appeared, slides, and the phone sends no click for it.
+  hear('pointerdown', { target: next, pointerId: 1100, timeStamp: 1100 });
+  hear('pointerup', { target: next, pointerId: 1100, timeStamp: 1160, clientY: 100 });
+  assert.equal(hear('pointerdown', { target: next, pointerId: 2000, timeStamp: 2000 }), true);
+  hear('pointerup', { target: next, pointerId: 2000, timeStamp: 2060 });
+  assert.equal(hear('click', { target: next, pointerId: undefined, detail: 1, timeStamp: 2060 }), true);
+});
+
 test('a key that stays down presses once', () => {
   const stopped = (rest) => { let seen = false; hear('keydown', { ...rest, preventDefault() { seen = true; } }); return seen; };
   assert.deepEqual([stopped({ key: 'Enter' }), stopped({ key: 'Enter', repeat: true }), stopped({ key: 'Tab', repeat: true })], [false, true, false]);
@@ -239,6 +353,18 @@ test('a thumb that rests on the screen does not make the game deaf, however long
   hear('pointerdown', { target: nothing, pointerId: 1, timeStamp: 1000 });
   const presses = Array.from({ length: 30 }, (_, i) => tapBeside(2000 + 700 * i, 2 + i, { ms: i % 3 ? 60 : 800 }));
   assert.deepEqual(presses, Array(30).fill(1), 'the quick ones and the slow ones');
+});
+
+test('nor does one that was there before the game', () => {
+  const on = makeButton();
+  let presses = 0;
+  on.dispatchEvent = () => { presses += 1; };
+  under = on;
+  for (const at of [1000, 1700]) {
+    hear('pointerdown', { target: on, pointerId: at, isPrimary: false, timeStamp: at });
+    hear('pointerup', { target: on, pointerId: at, isPrimary: false, timeStamp: at + 60 });
+  }
+  assert.equal(presses, 2);
 });
 
 test('the thumb that was resting presses nothing when it goes away', () => {

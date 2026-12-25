@@ -77,6 +77,21 @@ export function redraw(group, buttons) {
 /** Says that a list goes on under its edge. */
 export const peek = (list) => { list.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 16); };
 
+/**
+ * Where a list can roll, a finger that moves a little starts to roll it, and from then on the browser tells the page
+ * nothing about any finger until the last one leaves. So a list says when everything is in sight, and then it does not roll.
+ */
+export function rolls(list) {
+  const look = () => { list.classList.toggle('fits', list.scrollHeight <= list.clientHeight); };
+  const sizes = new ResizeObserver(look);
+  const watch = () => { for (const el of [list, ...list.children]) sizes.observe(el); };
+  new MutationObserver(watch).observe(list, { childList: true });
+  // What is still on its way in makes the list longer.
+  list.addEventListener('animationend', look);
+  watch();
+  return list;
+}
+
 /** Traps the focus inside a sheet and gives it back when it closes. @returns what closes it, and tells whether it was still open */
 export function openSheet(root, sheet, { onClose } = {}) {
   const before = document.activeElement;

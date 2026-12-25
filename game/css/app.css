@@ -47,6 +47,8 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 
 /* ---------- Every way of playing ---------- */
 .screen.play { background: linear-gradient(#EBC27C, #FBE7BF 46%, #F2D08F); }
+/* Nothing rolls here, so a finger that slides is still a finger: see rolls(). Each piece says it for itself, because on an iPhone what is said around a list may count for the list too. */
+.scene, .order, .sidings, .foot, .card > .tools, .rocks-ask, .boss-foot, .fits { touch-action: none; }
 .scene { position: relative; flex: none; height: clamp(180px, 29vh, 300px); overflow: hidden; background: #93E4EE; }
 .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hud { position: absolute; left: 12px; right: 12px; top: calc(10px + var(--top)); display: flex; align-items: center; gap: 10px; }
@@ -282,8 +284,8 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .rock-art { position: absolute; inset: 0; transition: transform .06s; }
 .rock.down .rock-art { transform: scale(.95); }
 .rock b { position: relative; font: min(1.5rem, 6vw)/1.05 var(--display); overflow-wrap: anywhere; }
-.rock.broken { animation: smash .34s ease-out both; pointer-events: none; }
-@keyframes smash { 30% { transform: scale(1.16) rotate(4deg); opacity: 1; } 100% { transform: scale(1.5) rotate(-8deg); opacity: 0; } }
+.rock.broken { opacity: 0; animation: smash .34s ease-out; pointer-events: none; }
+@keyframes smash { 0% { opacity: 1; } 30% { transform: scale(1.16) rotate(4deg); opacity: 1; } 100% { transform: scale(1.5) rotate(-8deg); opacity: 0; } }
 .rock.wrong { animation: shake .4s; align-content: center; gap: 3px; }
 .rock.wrong .rock-art { opacity: .3; }
 .rock.wrong b { text-decoration: line-through; }

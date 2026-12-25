@@ -77,6 +77,8 @@ function show(next) {
   screen = next;
   stage.append(next.element);
   if (!old) return;
+  // While it is being covered it begins nothing new: a platform that comes late would sound and take the focus.
+  old.gone = true;
   next.element.classList.add('come');
   setTimeout(() => { old.unmount?.(); old.element.remove(); next.element.classList.remove('come'); }, 420);
 }
@@ -156,7 +158,7 @@ async function goHome() {
 }
 
 async function goBack(result) {
-  if (!await goHome() && result.closing) closing(result);
+  if (!await goHome() && result?.closing) closing(result);
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -192,19 +194,23 @@ const ride = guard(async (what) => {
 
 /** A link that comes in the middle of a ride waits in the address until the map is back. */
 const linkWaits = () => location.hash.length > 1;
+/** It is read once: going back or loading again must not ask twice. */
+const forgetLink = () => history.replaceState(null, '', location.pathname + location.search);
 
-/** A link from a chat, over the map. It is read once: going back or loading again must not ask twice. @returns whether it brought anything */
+/** A link from a chat, over the map. @returns whether it brought anything */
 async function openDare() {
   if (!linkWaits()) return false;
   const dare = await api.dare(location.hash);
-  history.replaceState(null, '', location.pathname + location.search);
+  forgetLink();
   if (dare) dareSheet(root, { dare, deps, onRide: () => ride(dare.kind === 'one' ? { kind: 'one', key: dare.key } : { kind: dare.start, rival: dare }) });
   return Boolean(dare);
 }
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', async () => {
+  // One that says nothing moves nobody.
+  if (linkWaits() && !await api.dare(location.hash)) forgetLink();
   if (!linkWaits() || (screen?.run && !screen.finished)) return;
   uncover();
-  guard(goHome)();
+  guard(() => goBack(screen?.result))();
 });
 
 async function boot() {

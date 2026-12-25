@@ -6,6 +6,8 @@ const AGAIN_MS = 350;
 const AGAIN_PX = 32;
 /** Whoever insists this long means it. */
 const BURST_MS = 600;
+/** A finger that moves more than this is no tap for the phone. */
+const SLIDE_PX = 8;
 /** What takes a tap: the card goes away wherever it is touched, and the shade closes its sheet. */
 const TAKES = 'button, a, summary, .card, .shade';
 /** A finger that left without a click (a slide) is forgotten when this many have come after it. */
@@ -13,13 +15,23 @@ const FINGERS = 8;
 
 const takerOf = (target) => target?.closest?.(TAKES) ?? null;
 
+/** The list under a finger that goes on beyond its edge: there a slide is a way of looking. */
+function listOf(target) {
+  for (let el = target; el?.parentElement; el = el.parentElement) {
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+  }
+  return null;
+}
+
 /**
  * Presses buttons on pointerdown. `:active` arrives about 100 ms late on touch screens, because the browser
  * first rules out a scroll. The action itself still runs on click, so keyboards and screen readers work.
  *
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
- * a long press. Neither does it for two fingers at once, and whoever plays with both thumbs lifts one after the other
- * has come down. In a game they are as good as a quick finger alone, so what they press gets its click from here.
+ * a long press. Neither does it for one that slides a little, as they do in a hurry, nor for two fingers at once, and
+ * whoever plays with both thumbs lifts one after the other has come down. In a game they are as good as a quick finger
+ * alone, so what they press gets its click from here. And while a hand rests where nothing rolls, the browser rolls
+ * nothing for the other fingers either: the list follows them from here too.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
  * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
@@ -37,7 +49,7 @@ export function squash(root, now = () => performance.now()) {
   };
   const soon = (first, at) => first !== null && at - first.heard < AGAIN_MS && at - first.since < BURST_MS;
   root.addEventListener('pointerdown', (event) => {
-    const { target, pointerId, pointerType, clientX: x, clientY: y, timeStamp } = event;
+    const { target, pointerId, pointerType, isPrimary, clientX: x, clientY: y, timeStamp } = event;
     const on = takerOf(target);
     const again = soon(burst, timeStamp) && Math.hypot(x - burst.x, y - burst.y) < AGAIN_PX;
     // Neighbours were there together: only what belongs to something else can have just appeared.
@@ -45,9 +57,11 @@ export function squash(root, now = () => performance.now()) {
     if (stray) Object.assign(burst, { x, y, heard: timeStamp });
     else burst = on && { x, y, group: on.parentNode, since: timeStamp, heard: timeStamp };
     const others = [...fingers.values()].filter((finger) => finger.down);
+    // A hand that was there before the game is in no list, but the browser knows that this finger is not the first.
+    const together = others.length > 0 || isPrimary === false;
     // The last one to come down is the last of the list, also a mouse, which has always the same number.
     fingers.delete(pointerId);
-    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together: others.length > 0, holds: false, long: false, clicked: false });
+    fingers.set(pointerId, { on, x, y, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together, holds: false, long: false, clicked: false });
     for (const other of others) Object.assign(other, { together: true, holds: true });
     if (fingers.size > FINGERS) fingers.delete([...fingers].find(([, finger]) => !finger.down)?.[0]);
     if (stray) event.stopImmediatePropagation();
@@ -57,6 +71,12 @@ export function squash(root, now = () => performance.now()) {
     pressed = event.target.closest?.('button:not(:disabled), a.btn');
     pressed?.classList.add('down');
   });
+  root.addEventListener('pointermove', ({ target, pointerId, clientY }) => {
+    const finger = fingers.get(pointerId);
+    if (!finger?.touch || !finger.down || !finger.together) return;
+    if (finger.list === undefined && Math.abs(clientY - finger.y) > SLIDE_PX) Object.assign(finger, { list: listOf(target), at: finger.y });
+    if (finger.list) { finger.list.scrollTop += finger.at - clientY; finger.at = clientY; }
+  });
   root.addEventListener('contextmenu', () => { const finger = [...fingers.values()].at(-1); if (finger) finger.long = finger.touch; });
   // When the page is late the browser gives the touch up, but after a long press the finger is still there.
   root.addEventListener('pointercancel', ({ pointerId }) => {
@@ -65,13 +85,16 @@ export function squash(root, now = () => performance.now()) {
     const finger = fingers.get(pointerId);
     if (finger?.long) finger.down = false; else fingers.delete(pointerId);
   });
-  root.addEventListener('pointerup', ({ pointerId, timeStamp, clientX, clientY }) => {
+  root.addEventListener('pointerup', ({ target, pointerId, timeStamp, clientX, clientY }) => {
     release();
     const finger = fingers.get(pointerId);
     if (!finger) return;
     finger.down = false;
     const ms = timeStamp - finger.since;
-    if (!finger.touch || finger.stray || (finger.holds && ms >= REST_MS) || !(finger.together || finger.long || ms >= LONG_MS)) return;
+    const moved = Math.hypot(clientX - finger.x, clientY - finger.y);
+    if (!finger.touch || finger.stray || moved > AGAIN_PX || (finger.holds && ms >= REST_MS)) return;
+    if (!(finger.together || finger.long || ms >= LONG_MS || moved > SLIDE_PX)) return;
+    if (finger.list || (moved > SLIDE_PX && listOf(target))) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;
@@ -85,12 +108,21 @@ export function squash(root, now = () => performance.now()) {
     if (stray) stroke.heard = timeStamp; else stroke = { group, since: timeStamp, heard: timeStamp };
     return stray;
   };
+  /**
+   * Safari does not say whose click it is, and on a busy phone the next finger is already down: it is of one that has
+   * left, from that same button if there is any, and first of one that still waits for its click.
+   */
+  const ownerOf = (on) => {
+    const left = [...fingers].filter(([, finger]) => !finger.down);
+    const [here] = left.filter(([, finger]) => finger.on === on).sort(([, a], [, b]) => Number(a.clicked) - Number(b.clicked) || Number(a.stray) - Number(b.stray));
+    return (here ?? left.at(-1) ?? [...fingers].at(-1))?.[0];
+  };
   const strayTap = ({ target, pointerId }) => {
-    // Where the browser does not say whose click it is, it is of the last one.
-    const id = pointerId ?? [...fingers.keys()].at(-1);
+    const on = takerOf(target);
+    const id = pointerId ?? ownerOf(on);
     const finger = fingers.get(id);
     fingers.delete(id);
-    return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== takerOf(target)));
+    return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== on));
   };
   root.addEventListener('click', (event) => {
     if (event.isTrusted && (event.detail ? strayTap(event) : strayKey(event))) { event.stopImmediatePropagation(); event.preventDefault(); }
