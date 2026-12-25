@@ -1126,6 +1126,13 @@ test('what cannot be opened at all stays aside, and the game starts again', asyn
   }
 });
 
+test('the game that takes the place of a broken one lasts: the app keeps the copy with more saves', () => {
+  class Worse extends Game { tidy() { throw new TypeError('a mistake of a new version'); } }
+  let copy = '{"coins":4,"saves":900}';
+  new Worse({ store: { load: () => copy, save: (text) => { copy = text; } }, now: () => NOON, questions: BANK }).save();
+  assert.deepEqual([JSON.parse(copy).coins, JSON.parse(copy).saves], [0, 901]);
+});
+
 test('a save of another version opens: what was missed may be gone, and a station may be something else', async () => {
   let copy = null;
   const store = { load: () => copy, save: (text) => { copy = text; } };
