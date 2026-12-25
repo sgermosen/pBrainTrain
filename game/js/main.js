@@ -118,6 +118,7 @@ async function openMap(focus) {
     }),
     onPromise: guard(() => ride({ kind: 'promise' })),
     onDaily: guard(() => { dailySheet(root, { daily: map.journey.daily, deps, onRide: () => ride({ kind: 'daily' }) }); }),
+    onSent: guard((kind) => ride({ kind })),
     onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }), onLater: guard(async () => { map.refresh(await api.later()); }) }); }),
     onWeek: guard(() => { weekSheet(root, map.journey); }),
     onTrain: guard(async () => {

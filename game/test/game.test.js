@@ -479,6 +479,7 @@ test('a challenge read before midnight and played after it leaves the express of
   await reply(eva, old, old.state, 0, true);
   await eva.start({ kind: 'one', key: eva.bank[0].key });
   sleep(1);
+  assert.equal((await eva.journey()).sent, null, 'yesterday is over');
   await assert.rejects(eva.start({ kind: 'duel' }), { code: 'not_found' });
   await assert.rejects(eva.start({ kind: 'one' }), { code: 'not_found' });
 });
@@ -950,6 +951,25 @@ test('the diary keeps a line for each ride that ends, and for each rematch put a
   const { trips, current, stations } = await api.diary();
   assert.deepEqual([current, stations], [2, 12]);
   assert.deepEqual(trips.map(({ kind, number, won, stars, seconds }) => [kind, number, won, stars, seconds]), [['level', 1, true, 3, 95], ['later', 0, false, 0, 0]], 'a ride left halfway is not in it');
+});
+
+test('what a friend sent and was left halfway has a door on the map until it is over', async () => {
+  const [{ api: ana }, { api: luis, later }] = [game({ seed: 1 }), game({ seed: 3 })];
+  const { dare } = await playLine(ana, await ana.start({ kind: 'daily' }), { wrong: [1] });
+  assert.equal((await luis.journey()).sent, null);
+  later(1);
+  const run = await luis.start({ kind: 'duel', rival: await luis.dare(dare) });
+  // The pause says that the ride waits, also before the first answer.
+  assert.deepEqual((await luis.journey()).sent, { kind: 'duel', title: 'el reto' });
+  const back = await luis.start({ kind: 'duel' });
+  assert.equal(back.runId, run.runId);
+  later(0.01);
+  const one = await luis.start({ kind: 'one', key: luis.bank[0].key });
+  assert.deepEqual((await luis.journey()).sent, { kind: 'one', title: 'la pregunta que te mandaron' }, 'the last one that was opened');
+  await playLine(luis, one);
+  assert.equal((await luis.journey()).sent.kind, 'duel');
+  assert.equal((await playLine(luis, back)).versus.day, ana.day(), 'still against the same friend');
+  assert.equal((await luis.journey()).sent, null);
 });
 
 test('coins buy tools and paint, never the way on', async () => {

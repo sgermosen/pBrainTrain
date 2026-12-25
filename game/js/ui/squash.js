@@ -16,14 +16,16 @@ const takerOf = (target) => target?.closest?.(TAKES) ?? null;
  * first rules out a scroll. The action itself still runs on click, so keyboards and screen readers work.
  *
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
- * a long press. In a game a slow finger is as good as a quick one, so what it presses gets its click from here.
+ * a long press. Neither does it for two fingers at once, and whoever plays with both thumbs lifts one after the other
+ * has come down. In a game they are as good as a quick finger alone, so what they press gets its click from here.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
- * just appeared in the place of the first: nobody has read it yet.
+ * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
  */
 export function squash(root, now = () => performance.now()) {
   let pressed = null;
   let burst = null;
+  let stroke = null;
   const fingers = new Map();
   const release = () => {
     const button = pressed;
@@ -31,15 +33,18 @@ export function squash(root, now = () => performance.now()) {
     // Even the fastest tap gets to show it.
     if (button) setTimeout(() => button.classList.remove('down'), 70);
   };
+  const soon = (first, at) => first !== null && at - first.heard < AGAIN_MS && at - first.since < BURST_MS;
   root.addEventListener('pointerdown', (event) => {
     const { target, pointerId, pointerType, clientX: x, clientY: y, timeStamp } = event;
     const on = takerOf(target);
-    const again = burst !== null && timeStamp - burst.heard < AGAIN_MS && timeStamp - burst.since < BURST_MS && Math.hypot(x - burst.x, y - burst.y) < AGAIN_PX;
+    const again = soon(burst, timeStamp) && Math.hypot(x - burst.x, y - burst.y) < AGAIN_PX;
     // Neighbours were there together: only what belongs to something else can have just appeared.
     const stray = again && on?.parentNode !== burst.group;
     if (stray) Object.assign(burst, { x, y, heard: timeStamp });
     else burst = on && { x, y, group: on.parentNode, since: timeStamp, heard: timeStamp };
-    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, long: false, clicked: false });
+    const others = [...fingers.values()].filter((finger) => finger.down);
+    fingers.set(pointerId, { on, stray, touch: pointerType !== 'mouse', since: timeStamp, down: true, together: others.length > 0, long: false, clicked: false });
+    for (const other of others) other.together = true;
     if (fingers.size > FINGERS) fingers.delete(fingers.keys().next().value);
     if (stray) event.stopImmediatePropagation();
   }, { capture: true });
@@ -54,19 +59,29 @@ export function squash(root, now = () => performance.now()) {
   root.addEventListener('pointerup', ({ pointerId, timeStamp, clientX, clientY }) => {
     release();
     const finger = fingers.get(pointerId);
-    if (!finger?.touch || finger.stray || !(finger.long || timeStamp - finger.since >= LONG_MS)) return;
+    if (!finger) return;
+    finger.down = false;
+    if (!finger.touch || finger.stray || !(finger.long || finger.together || timeStamp - finger.since >= LONG_MS)) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;
     finger.clicked = true;
     on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY }));
   });
-  // Those of a keyboard or a screen reader have no finger and no detail.
+  /** The click of a key or a screen reader has no finger and no detail. */
+  const strayKey = ({ target, timeStamp }) => {
+    const group = takerOf(target)?.parentNode;
+    const stray = soon(stroke, timeStamp) && group !== stroke.group;
+    if (stray) stroke.heard = timeStamp; else stroke = { group, since: timeStamp, heard: timeStamp };
+    return stray;
+  };
+  const strayTap = ({ target, pointerId }) => {
+    const finger = fingers.get(pointerId) ?? [...fingers.values()].at(-1);
+    fingers.delete(pointerId);
+    return Boolean(finger) && (finger.clicked || finger.stray || (finger.on !== null && finger.on !== takerOf(target)));
+  };
   root.addEventListener('click', (event) => {
-    if (!event.isTrusted || !event.detail) return;
-    const finger = fingers.get(event.pointerId) ?? [...fingers.values()].at(-1);
-    fingers.delete(event.pointerId);
-    if (finger && (finger.clicked || finger.stray || (finger.on && finger.on !== takerOf(event.target)))) { event.stopImmediatePropagation(); event.preventDefault(); }
+    if (event.isTrusted && (event.detail ? strayTap(event) : strayKey(event))) { event.stopImmediatePropagation(); event.preventDefault(); }
   }, { capture: true });
   // A slow phone answers late, and until then nobody knows that the first tap was enough.
   root.addEventListener('click', () => { if (burst) burst.since = burst.heard = Math.max(burst.heard, now()); });

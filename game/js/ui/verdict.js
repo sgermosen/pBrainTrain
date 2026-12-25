@@ -33,7 +33,7 @@ const WON = {
 };
 export const wonText = (result, level) => WON[result.type](result, level);
 
-/** What waits for whoever has lost twice in a row. */
+/** What waits for whoever has lost twice in a row. @param n more than what this ride already had */
 const GIFTS = {
   yard: (n) => `te guardé ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
   rocks: (n) => `la próxima vez te perdono ${plural(n, 'fallo', 'fallos')} más`, boss: (n) => `la próxima vez te ${n === 1 ? 'hace falta un acierto' : 'hacen falta dos aciertos'} menos`,
@@ -58,7 +58,7 @@ const LOST = {
 export function lostText(result, level, state) {
   const { type, gift } = result;
   const [title, text] = LOST[type](result, level, state);
-  return [title, gift > level.gift ? `${text} Además, ${GIFTS[type](gift)}.` : text];
+  return [title, gift > level.gift ? `${text} Además, ${GIFTS[type](gift - level.gift)}.` : text];
 }
 
 /** Who comes back tomorrow with what was missed, and what it takes to keep it. */

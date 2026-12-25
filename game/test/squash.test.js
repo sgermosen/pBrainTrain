@@ -191,6 +191,40 @@ test('a key that stays down presses once', () => {
   assert.deepEqual([stopped({ key: 'Enter' }), stopped({ key: 'Enter', repeat: true }), stopped({ key: 'Tab', repeat: true })], [false, true, false]);
 });
 
+test('a key pressed twice in a row does not press what the first one has just brought', () => {
+  assert.equal(hear('click', { timeStamp: 1000, detail: 0 }), true);
+  assert.equal(hear('click', { timeStamp: 1190, detail: 0 }), true, 'the same button may be pressed as fast as anybody can');
+  button = makeButton();
+  assert.equal(hear('click', { timeStamp: 1380, detail: 0 }), false);
+  assert.equal(hear('click', { timeStamp: 1800, detail: 0 }), true, 'there has been time to look');
+});
+
+test('whoever insists with a key is heard', () => {
+  hear('click', { timeStamp: 1000, detail: 0 });
+  button = makeButton();
+  assert.deepEqual([1200, 1400, 1600].map((timeStamp) => hear('click', { timeStamp, detail: 0 })), [false, false, true]);
+});
+
+test('two thumbs at once press both rocks: the browser sends no click for either', () => {
+  const pile = {};
+  const [left, right] = [makeButton(pile), makeButton(pile)];
+  const heard = [];
+  for (const rock of [left, right]) rock.dispatchEvent = () => heard.push(rock);
+  hear('pointerdown', { target: left, pointerId: 1, timeStamp: 1000, clientX: 40 });
+  hear('pointerdown', { target: right, pointerId: 2, timeStamp: 1072, clientX: 300 });
+  under = right;
+  hear('pointerup', { target: right, pointerId: 2, timeStamp: 1133, clientX: 300 });
+  under = left;
+  hear('pointerup', { target: left, pointerId: 1, timeStamp: 1194, clientX: 40 });
+  assert.deepEqual(heard, [right, left]);
+  // A browser that does send them is not heard twice.
+  assert.equal(hear('click', { target: right, pointerId: 2, timeStamp: 1200, detail: 1 }), false);
+  assert.equal(hear('click', { target: left, pointerId: 1, timeStamp: 1200, detail: 1 }), false);
+  // One thumb after the other is left to the browser again.
+  assert.equal(tap(2000, { target: left, pointerId: 3 }), true);
+  assert.equal(heard.length, 2);
+});
+
 test('a flick is not the first tap of anything', () => {
   hear('pointerdown', { timeStamp: 1000 });
   hear('pointercancel', { timeStamp: 1040 });

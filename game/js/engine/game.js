@@ -149,9 +149,16 @@ export class Game {
       free: current > STATIONS.length ? { ...this.describe(stationAt(current)), stars: 0 } : null,
       daily: { day, questions: DAILY.questions, points: DAILY.points, topics: this.dailyKeys().map((key) => this.byKey.get(key).topic), result: p.lines[day] ?? null },
       active: active ? { kind: active.kind, level: active.number, title: PLACES[active.kind] ?? (active.number > STATIONS.length ? 'la Vía libre' : active.title) } : null,
+      sent: this.sent(),
       teaser: this.teaser(),
       shop: { ...PRICES, paints: PAINTS },
     });
+  }
+
+  /** What a friend sent and is still halfway. No station leads to it, so the map opens a door while the day lasts. */
+  sent() {
+    const [run] = ['duel', 'one'].map((kind) => this.player.runs[kind]).filter((r) => r?.status === 'active' && r.day === this.day()).sort((a, b) => b.at - a.at);
+    return run ? { kind: run.kind, title: PLACES[run.kind] } : null;
   }
 
   /** The question that opens tomorrow. */

@@ -139,6 +139,25 @@ test('steel says how long it took, however the question came back', async () => 
   api.player.facts[one.key] = meet(api.day());
 });
 
+test('what is promised after a loss is what the next ride has more than this one', async () => {
+  const has = {
+    yard: ({ level }) => level.coal, till: ({ level }) => level.seconds, pairs: ({ level }) => level.seconds, rocks: ({ level }) => level.picks, boss: ({ state }) => -state.pull,
+  };
+  const number = (text) => Number(text.match(/\d+/)?.[0] ?? (/ dos /.test(text) ? 2 : 1));
+  for (const level of [4, 6, 9, 11, 12]) {
+    const { api } = player(5);
+    let before = null;
+    for (let loss = 1; loss <= 5; loss++) {
+      const { run, state, result } = await ride(api, { kind: 'level', level }, seeded(loss), 0);
+      const now = has[run.type](run);
+      if (before) assert.equal(now - before.had, before.promised, `station ${level}, loss ${loss}`);
+      if (result.won) break;
+      const [, promise] = lostText(result, run.level, state)[1].split('Además, ');
+      before = { had: now, promised: promise ? number(promise) : 0 };
+    }
+  }
+});
+
 test('what is missing is counted as people count', () => {
   const need = (kinds) => lack(kinds.split(' ').map((kind) => ({ kind, full: false }))).text;
   assert.equal(need('gold'), 'el vagón de oro');

@@ -1,7 +1,7 @@
 // The map: stations along a railway, with the train parked at the next one to play.
 import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
-import { at, chispaHead, coin, loco, star, svg } from '../art/sprites.js';
+import { at, chispaHead, coin, loco, star, svg, ticket } from '../art/sprites.js';
 import { dayText, ring, teaserCard } from './day.js';
 import { h, nextFrame, number, plural, pulse, reducedMotion, wait } from './dom.js';
 
@@ -20,7 +20,7 @@ const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
 export class MapScreen {
-  /** @param deps { sound, haptics, onPick, onPromise, onDaily, onRematch, onTrain, onWeek } */
+  /** @param deps { sound, haptics, onPick, onPromise, onDaily, onSent, onRematch, onTrain, onWeek } */
   constructor(journey, deps) {
     this.journey = journey;
     this.deps = deps;
@@ -68,6 +68,7 @@ export class MapScreen {
     const [boldest] = Object.entries(profile.rivals).sort(([, a], [, b]) => b - a)[0];
     this.side.replaceChildren(
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
+      journey.sent ? extra('sent', 'Te retaron', `Te retaron: ${journey.sent.title} te espera`, ticket(), { x: -17, y: -17, w: 34, h: 34 }, '!', () => this.deps.onSent(journey.sent.kind)) : '',
       profile.due && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
