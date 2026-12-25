@@ -227,9 +227,10 @@ test('what was missed and won back since does not come again at that station', a
   assert.ok(held.state.lanes.some(([w]) => w.question.id === key && w.again));
   await api.abandon(held.runId);
   later(8);
-  api.player.facts[key] = { ...meet(api.day()), steelDay: api.day() };
-  const { state } = await api.start({ kind: 'level', level: 8 });
-  assert.ok(!state.lanes.flat().some((w) => w.again || w.question?.id === key));
+  api.player.facts[key] = { ...meet(api.day() - 4), steelDay: api.day() - 4 };
+  const { runId, state } = await api.start({ kind: 'level', level: 8 });
+  assert.ok(!state.lanes.flat().some((w) => w.again));
+  assert.equal(Object.values(api.find(runId).seats).filter((seat) => seat.key === key).length, 1, 'only once, to warm up');
 });
 
 test('what is missing is counted as people count', () => {

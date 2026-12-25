@@ -5,6 +5,9 @@ import { star, svg } from '../art/sprites.js';
 import { announce, h, pulse, reducedMotion, wait } from './dom.js';
 import { Stage } from './stage.js';
 
+/** A phone may stop the page without saying so. A tick longer than this is an absence, not time to think. */
+const STOPPED_MS = 1000;
+
 const RULES = {
   pairs: { lost: 4, right: 760, wrong: 1500, cheers: ['¡Bien!', '¡Eso es!', '¡Buen ojo!', '¡Vas volando!'] },
   till: { lost: 3, right: 420, wrong: 1300, cheers: ['¡Cobrado!', '¡Exacto!', '¡El siguiente!', '¡Qué rapidez!'] },
@@ -52,7 +55,7 @@ export class RushScreen extends Stage {
   /** The clock stands still while the game is paused or nobody looks. */
   tick() {
     const now = performance.now();
-    if (!this.paused && !this.deps.away()) this.left -= now - this.last;
+    if (!this.paused && !this.deps.away()) this.left -= Math.min(now - this.last, STOPPED_MS);
     this.last = now;
     const seconds = Math.max(0, Math.ceil(this.left / 1000));
     if (this.clock.textContent !== String(seconds)) {

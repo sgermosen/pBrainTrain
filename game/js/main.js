@@ -151,7 +151,7 @@ function closing({ profile, teaser }, onStay) {
 
 async function goBack(result) {
   await openMap();
-  if (linkWaits()) openDare(); else if (result.closing) closing(result);
+  if (!await openDare() && result.closing) closing(result);
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -161,10 +161,9 @@ async function goOn(run, result) {
   map.element.classList.toggle('still', Boolean(result.closing));
   try { if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey()); } finally { map.element.classList.remove('still'); }
   // Whoever did not wait for the train has already chosen where to go.
-  if (screen !== map || root.querySelector('.shade')) return;
+  if (screen !== map || root.querySelector('.shade') || await openDare()) return;
   const { rides, great } = result.profile.today;
-  if (linkWaits()) openDare();
-  else if (result.closing) closing(result);
+  if (result.closing) closing(result);
   else if (run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level')) map.deps.onPick(map.next);
 }
 
@@ -174,7 +173,7 @@ const ride = guard(async (what) => {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(async () => { await openMap(); if (linkWaits()) openDare(); }),
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(async () => { await openMap(); await openDare(); }),
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
@@ -189,16 +188,18 @@ const ride = guard(async (what) => {
 /** A link that comes in the middle of a ride waits in the address until the map is back. */
 const linkWaits = () => location.hash.length > 1;
 
-/** A link from a chat, over the map. It is read once: going back or loading again must not ask twice. */
-const openDare = guard(async () => {
+/** A link from a chat, over the map. It is read once: going back or loading again must not ask twice. @returns whether it brought anything */
+async function openDare() {
+  if (!linkWaits()) return false;
   const dare = await api.dare(location.hash);
   history.replaceState(null, '', location.pathname + location.search);
   if (dare) dareSheet(root, { dare, deps, onRide: () => ride(dare.kind === 'one' ? { kind: 'one', key: dare.key } : { kind: dare.start, rival: dare }) });
-});
+  return Boolean(dare);
+}
 window.addEventListener('hashchange', () => {
   if (!linkWaits() || (screen?.run && !screen.finished)) return;
   uncover();
-  openMap().then(openDare);
+  guard(async () => { await openMap(); await openDare(); })();
 });
 
 async function boot() {
