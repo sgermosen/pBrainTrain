@@ -45,6 +45,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 - The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
+- After a lost ride, the next one at that station brings the last three questions that were missed, in the same words: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come.
 - No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
 - The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
@@ -77,7 +78,7 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
 
-**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends.
+**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
 
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. They buy paint and tools, never the way on.
 
