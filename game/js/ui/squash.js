@@ -1,4 +1,6 @@
 const LONG_MS = 500;
+/** A finger that stays this long while others come and go is only the hand that holds the phone: it presses nothing. */
+const REST_MS = 1000;
 /** Taps in one place, each this close to the one before, are one gesture. */
 const AGAIN_MS = 350;
 const AGAIN_PX = 32;
@@ -18,7 +20,6 @@ const takerOf = (target) => target?.closest?.(TAKES) ?? null;
  * A phone sends no click for a finger that stays (0.4 s on Android, and a slow phone counts badly): it takes it for
  * a long press. Neither does it for two fingers at once, and whoever plays with both thumbs lifts one after the other
  * has come down. In a game they are as good as a quick finger alone, so what they press gets its click from here.
- * But a finger that stays while another one plays is only the hand that holds the phone: it presses nothing.
  *
  * A click counts only on what its own finger went down on, and the second tap of a double tap does not press what has
  * just appeared in the place of the first: nobody has read it yet. The same goes for a key.
@@ -58,14 +59,19 @@ export function squash(root, now = () => performance.now()) {
   });
   root.addEventListener('contextmenu', () => { const finger = [...fingers.values()].at(-1); if (finger) finger.long = finger.touch; });
   // When the page is late the browser gives the touch up, but after a long press the finger is still there.
-  root.addEventListener('pointercancel', ({ pointerId }) => { release(); burst = null; if (!fingers.get(pointerId)?.long) fingers.delete(pointerId); });
+  root.addEventListener('pointercancel', ({ pointerId }) => {
+    release();
+    burst = null;
+    const finger = fingers.get(pointerId);
+    if (finger?.long) finger.down = false; else fingers.delete(pointerId);
+  });
   root.addEventListener('pointerup', ({ pointerId, timeStamp, clientX, clientY }) => {
     release();
     const finger = fingers.get(pointerId);
     if (!finger) return;
     finger.down = false;
-    const stays = finger.long || timeStamp - finger.since >= LONG_MS;
-    if (!finger.touch || finger.stray || (stays ? finger.holds : !finger.together)) return;
+    const ms = timeStamp - finger.since;
+    if (!finger.touch || finger.stray || (finger.holds && ms >= REST_MS) || !(finger.together || finger.long || ms >= LONG_MS)) return;
     const { on } = finger;
     // A link has its own menu for a finger that stays.
     if (!on || on.matches('a') || on.disabled || takerOf(root.elementFromPoint(clientX, clientY)) !== on) return;

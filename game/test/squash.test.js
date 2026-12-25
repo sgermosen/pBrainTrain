@@ -251,8 +251,13 @@ test('the thumb that was resting presses nothing when it goes away', () => {
   hear('pointerup', { target: card, pointerId: 1, timeStamp: 4000 });
   assert.equal(heard.length, 0);
   hear('pointerdown', { target: card, pointerId: 3, timeStamp: 6000 });
-  hear('pointerup', { target: card, pointerId: 3, timeStamp: 7000 });
+  hear('pointerup', { target: card, pointerId: 3, timeStamp: 8000 });
   assert.equal(heard.length, 1, 'alone it is a slow tap again');
+  hear('pointerdown', { target: card, pointerId: 4, timeStamp: 10_000 });
+  assert.equal(tapBeside(10_200, 5), 1);
+  under = card;
+  hear('pointerup', { target: card, pointerId: 4, timeStamp: 10_700 });
+  assert.equal(heard.length, 2, 'and so is a thumb that takes its time while the other one is quick');
 });
 
 test('a mouse and a finger may take turns, also in a browser that does not say whose click it is', () => {

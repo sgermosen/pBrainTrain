@@ -145,13 +145,18 @@ async function openMap(focus) {
 function closing({ profile, teaser }, onStay) {
   closingSheet(root, { profile, teaser, onStay, onDone: guard(async () => {
     const journey = await api.rest();
-    if (screen instanceof MapScreen) screen.refresh(journey); else await openMap();
+    if (screen instanceof MapScreen) screen.refresh(journey); else await goHome();
   }) });
 }
 
-async function goBack(result) {
+/** The map, and over it the link that came in the middle of the ride. @returns whether there was one */
+async function goHome() {
   await openMap();
-  if (!await openDare() && result.closing) closing(result);
+  return openDare();
+}
+
+async function goBack(result) {
+  if (!await goHome() && result.closing) closing(result);
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -173,7 +178,7 @@ const ride = guard(async (what) => {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(async () => { await openMap(); await openDare(); }),
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(goHome),
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },
@@ -199,7 +204,7 @@ async function openDare() {
 window.addEventListener('hashchange', () => {
   if (!linkWaits() || (screen?.run && !screen.finished)) return;
   uncover();
-  guard(async () => { await openMap(); await openDare(); })();
+  guard(goHome)();
 });
 
 async function boot() {
