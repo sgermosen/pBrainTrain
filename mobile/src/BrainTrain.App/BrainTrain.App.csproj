@@ -45,8 +45,9 @@
 	  ======================= Configuración de publicación (propiedades MSBuild) =======================
 	  Publicación y CI las pasan con -p:Nombre=valor. Ningún ID ni secreto vive en el repositorio.
 
-	    ApiBaseUrl           URL base de la API. Por defecto: Debug → http://10.0.2.2:5116/ (emulador Android)
-	                         o http://localhost:5116/ (iOS/Mac); Release → el marcador https://api.tudominio.com/.
+	    ApiBaseUrl           Base URL of the API. By default: Debug → http://10.0.2.2:5116/ (Android emulator) or
+	                         http://localhost:5116/ (iOS/Mac); Release → an address that cannot exist (RFC 2606):
+	                         an example domain has an owner, who would get what players type.
 	    AdMobAppIdAndroid    App ID de AdMob de Android (ca-app-pub-XXXX~YYYY).
 	    AdMobAppIdIos        App ID de AdMob de iOS.
 	    AdMobRewardedId      Unidad recompensada (ca-app-pub-XXXX/ZZZZ) de la plataforma que se compila.
@@ -82,7 +83,7 @@
 
 		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">http://10.0.2.2:5116/</ApiBaseUrl>
 		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug'">http://localhost:5116/</ApiBaseUrl>
-		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.tudominio.com/</ApiBaseUrl>
+		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.invalid/</ApiBaseUrl>
 	</PropertyGroup>
 
 	<!-- IDs de prueba públicos de Google (solo Debug): https://developers.google.com/admob/android/test-ads -->
