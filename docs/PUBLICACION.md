@@ -224,9 +224,9 @@ dotnet publish -f net10.0-android -c Release \
 El paquete lleva tres procesadores: ARM de 64 bits, ARM de 32 bits (el Android de muchos teléfonos
 baratos) y x64 (emuladores y Chromebooks). Google Play le manda a cada teléfono solo el suyo.
 
-Antes de subirlo, instala en un emulador el `-Signed.apk` que sale al lado, ábrelo y hazle la pregunta que Android
-le hace a una app que tarda en responder. Tiene que seguir abierta y con el mismo número: con un motor de .NET
-anterior al 10.0.4 se cerraba sola, sobre todo en Xiaomi y Redmi.
+Antes de subirlo, instala el `-Signed.apk` que sale al lado en un emulador sin Play Store (los que la traen no aceptan
+`adb root`), ábrelo y hazle la pregunta que Android le hace a una app que tarda en responder. Tiene que seguir abierta
+y con el mismo número: con un motor de .NET anterior al 10.0.4 se cerraba sola, sobre todo en Xiaomi y Redmi.
 
 ```bash
 adb root
