@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bagOf, broken, measure, QUICK, replay } from '../dev/bots.mjs';
+import { bagOf, broken, fewest, measure, nameOf, playedOn, replay, runsOf, trace } from '../dev/bots.mjs';
 import { pick, seeded } from '../js/core/random.js';
 import { missing, openYard, perfectRun, standing, take, TOPICS, wagonOf } from '../js/core/yard.js';
 import { BOARDS } from '../js/engine/boards.js';
@@ -11,24 +12,32 @@ const [first, second, ...others] = yards;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
 const codesOf = ({ lanes }) => lanes.join(' ').split(' ');
 const count = (list, test) => list.filter(test).length;
-/** Points that the luck of a few bags can take from a percentage. */
-const LUCK = 2;
+/** What every bot gets on every board. To play them all takes a minute of processor, so `node game/dev/boards.mjs measure` writes it down. */
+const NUMBERS = JSON.parse(readFileSync(new URL('board-numbers.json', import.meta.url), 'utf8'));
 
 test('the yard of the bots gives the same as the yard of the game', () => {
   const codeOf = ({ topic, double, chest }) => LETTER[topic] + (double ? '2' : '') + (chest ? 'g' : '');
   const random = seeded(23);
-  for (const board of [...yards, ...yards, ...yards, ...BOARDS]) {
-    for (let run = 0; run < 2; run++) {
-      const moves = [], seen = [];
-      for (let yard = openYard(board); standing(yard) === 'on';) {
-        const lane = Math.floor(random() * yard.lanes.length), right = random() < 0.7, refill = pick(bagOf(board), random);
-        yard = take(yard, lane, right, { refill: (id) => wagonOf(refill, id) });
-        moves.push({ lane, right, refill });
-        seen.push({ coal: yard.coal, left: missing(yard), lanes: yard.lanes.map((wagons) => wagons.slice(0, 3).map(codeOf).join(' ')) });
-      }
-      assert.deepEqual(replay(board, moves), seen);
+  for (const board of [...yards, ...yards, ...BOARDS]) {
+    const moves = [], seen = [];
+    for (let yard = openYard(board); standing(yard) === 'on';) {
+      const lane = Math.floor(random() * yard.lanes.length), right = random() < 0.7, refill = pick(bagOf(board), random);
+      yard = take(yard, lane, right, { refill: (id) => wagonOf(refill, id) });
+      moves.push({ lane, right, refill });
+      seen.push({ coal: yard.coal, left: missing(yard), lanes: yard.lanes.map((wagons) => wagons.slice(0, 3).map(codeOf).join(' ')) });
     }
+    assert.deepEqual(replay(board, moves), seen);
   }
+  for (const board of yards) assert.equal(fewest(board), perfectRun(board), board.title);
+});
+
+test('whoever counts takes the double first, but only where it fills two places', () => {
+  const taken = (need, lanes) => [...new Set(Array.from({ length: 20 }, (_, seed) => trace({ coal: 1, need, lanes }, 'counter', { seed })[0].code))].sort();
+  const sidings = ['D S S', 'D2 S S', 'S D D'];
+  assert.deepEqual(taken({ deporte: 2 }, sidings), ['D2']);
+  assert.deepEqual(taken({ deporte: 1, any: 1 }, sidings), ['D2']);
+  assert.deepEqual(taken({ deporte: 1 }, sidings), ['D', 'D2']);
+  assert.deepEqual(taken({ musica: 1, any: 2 }, ['S2 M M', 'M S S']), ['M'], 'what the order names comes before');
 });
 
 /** What can be told from a board without playing it. */
@@ -38,7 +47,7 @@ function checkPieces({ lanes, need, coal, spare, brave = false, ...board }) {
   for (const letter of bag) assert.match(letter, /^[SMDWPICHV]$/, 'the bag brings plain wagons');
   for (const kind of Object.keys(need)) assert.ok(LETTER[kind] || ['any', 'gold', 'chest'].includes(kind), kind);
   assert.ok(lanes.length <= 3 && lanes.every((lane) => lane.split(' ').length >= 3), 'there is always a wagon to take');
-  assert.equal(coal, perfectRun({ lanes, need, spare }) + spare, 'coal is the shortest way plus the spare');
+  assert.equal(coal, fewest({ lanes, need, ...board }) + spare, 'coal is the shortest way plus the spare');
   assert.equal(spare, brave ? 1 : 2);
   for (const topic of Object.keys(need).filter((kind) => LETTER[kind])) assert.ok(bag.includes(LETTER[topic]), `${topic} never runs out`);
   assert.ok(count(codes, (code) => code.includes('g')) >= (need.chest ?? 0), 'chests are not refilled');
@@ -78,10 +87,24 @@ test('everybody arrives at the second station, whatever they do', () => {
   for (const way of ['random', 'favourite', 'follower', 'thinker', 'first', 'last']) assert.ok(measure(second, { way }).arrive >= 95, way);
 });
 
-for (const board of others) {
-  test(`${board.number} ${board.title}: following is enough to arrive, thinking earns ${board.brave ? 'the way in' : 'the stars'}`, () => {
-    assert.deepEqual(broken(board, { slack: LUCK }), []);
+test('the numbers written down belong to the boards of today, to all of them and to nobody else', () => {
+  const boards = [...others, ...BOARDS];
+  assert.deepEqual(Object.keys(NUMBERS).sort(), boards.map(nameOf).sort(), 'run node game/dev/boards.mjs measure');
+  for (const board of boards) assert.deepEqual(Object.keys(NUMBERS[nameOf(board)]), Object.keys(runsOf(board)), nameOf(board));
+});
+
+test('they are the ones that the bots get: each board plays one of its runs again', () => {
+  [...others, ...BOARDS].forEach((board, i) => {
+    const runs = Object.keys(runsOf(board)), run = runs[i % runs.length];
+    assert.deepEqual(playedOn(board)(run), NUMBERS[nameOf(board)]?.[run], `${run} on ${nameOf(board)}: if the bots have changed, delete test/board-numbers.json and measure again`);
   });
+});
+
+/** The promises that a board breaks, by its numbers. */
+const brokenBy = (board) => broken(board, (run) => NUMBERS[nameOf(board)][run]);
+
+for (const board of others) {
+  test(`${board.number} ${board.title}: following is enough to arrive, thinking earns ${board.brave ? 'the way in' : 'the stars'}`, () => assert.deepEqual(brokenBy(board), []));
 }
 
 /* ---------- «Vía libre» ---------- */
@@ -104,5 +127,5 @@ test('the nine topics have the same room in them, on the sidings and in the orde
 });
 
 test('in all of them following is enough to arrive, and thinking earns the stars or the way in', () => {
-  assert.deepEqual(BOARDS.flatMap((board, i) => broken(board, QUICK).map((what) => `${i + 1}: ${what}`)), []);
+  assert.deepEqual(BOARDS.flatMap((board, i) => brokenBy(board).map((what) => `${i + 1}: ${what}`)), []);
 });

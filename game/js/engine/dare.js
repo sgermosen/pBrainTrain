@@ -8,6 +8,9 @@ const TAG = 4;
 /** Four letters for each question, enough to find it in the bank of another version. */
 export const tagOf = (key) => hash(key).toString(36).padStart(TAG, '0').slice(-TAG);
 
+/** Wagon by wagon the same ride: most likely the player's own link, opened to see if it works. */
+export const sameLine = (one, other) => one.doubleAt === other.doubleAt && one.marks.join() === other.marks.join();
+
 export const pointsOf = (marks, doubleAt) => marks.filter(Boolean).length + Number(Boolean(marks[doubleAt]));
 
 const LINE = new RegExp(`^#?reto-([0-9a-z]{3,5})-([01]{${DAILY.questions}})-([0-${DAILY.questions - 1}])-([0-9a-z]{${DAILY.questions * TAG}})$`);

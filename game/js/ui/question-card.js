@@ -87,11 +87,9 @@ export class QuestionCard extends Card {
     this.options[i].querySelector('.mark').innerHTML = sign;
   }
 
-  /** The question turns into its own fact and stays until a tap: everybody reads at their own pace. */
+  /** The question turns into its own fact and stays until a tap: everybody reads at their own pace, and large letters have to roll. */
   tell(why, note = null) {
     this.ask.replaceChildren(note ?? '', h('p', { class: `question fact ${sized(why) || 'mid'}` }, why), h('button', { class: 'skip' }, 'Toca para seguir'));
-    return new Promise((done) => {
-      setTimeout(() => { for (const event of ['pointerdown', 'click']) this.element.addEventListener(event, done, { once: true }); }, SKIP_AFTER);
-    });
+    return new Promise((done) => { setTimeout(() => this.element.addEventListener('click', done, { once: true }), SKIP_AFTER); });
   }
 }

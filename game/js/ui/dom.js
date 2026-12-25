@@ -51,6 +51,7 @@ export const announce = (text) => { const el = live(); if (el) { el.textContent 
 export const rimmed = (tag, text) => h(tag, { class: 'rimmed', 'data-text': text }, text);
 
 export const number = (n) => new Intl.NumberFormat('es-DO').format(n);
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Counts from one number to another on an element. */
 export function countUp(el, from, to, ms = 700, format = number) {
@@ -66,19 +67,33 @@ export function countUp(el, from, to, ms = 700, format = number) {
   });
 }
 
-/** Traps the focus inside a sheet and gives it back when it closes. */
+/** Draws the buttons of a group again and leaves the focus on the one that had it. */
+export function redraw(group, buttons) {
+  const at = [...group.children].indexOf(document.activeElement);
+  group.replaceChildren(...buttons);
+  group.children[at]?.focus({ preventScroll: true });
+}
+
+/** Says that a list goes on under its edge. */
+export const peek = (list) => { list.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 16); };
+
+/** Traps the focus inside a sheet and gives it back when it closes. @returns what closes it, and tells whether it was still open */
 export function openSheet(root, sheet, { onClose } = {}) {
   const before = document.activeElement;
   const shade = h('div', { class: 'shade' });
   const close = () => {
+    if (!shade.isConnected) return false;
     shade.remove();
     sheet.classList.add('closing');
     setTimeout(() => sheet.remove(), reducedMotion() ? 0 : 200);
-    root.removeEventListener('keydown', keys);
+    document.removeEventListener('keydown', keys);
     if (before && document.contains(before)) before.focus({ preventScroll: true });
     onClose?.();
+    return true;
   };
   const keys = (e) => {
+    // Under another sheet this one hears nothing: going back closes them one by one.
+    if ([...root.querySelectorAll('.shade')].at(-1) !== shade) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     if (e.key !== 'Tab') return;
     const items = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];
@@ -88,7 +103,7 @@ export function openSheet(root, sheet, { onClose } = {}) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); items[0].focus(); }
   };
   shade.addEventListener('click', close);
-  root.addEventListener('keydown', keys);
+  document.addEventListener('keydown', keys);
   root.append(shade, sheet);
   sheet.querySelector('[data-focus]')?.focus({ preventScroll: true });
   return close;

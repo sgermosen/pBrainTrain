@@ -186,3 +186,28 @@ test('nobody is told that it is over while luck could still save the ride', () =
   }
   assert.ok(won > 40, String(won));
 });
+
+test('a chest rides with another piece: one question may load both', () => {
+  const chests = (over) => inReach({ ...yard({ lanes: ['Mg S D', 'S Mg D', 'D S M'], need: { musica: 2, chest: 2 } }), ...over });
+  assert.equal(chests({ coal: 2 }), true);
+  assert.equal(chests({ coal: 1 }), false);
+  assert.equal(chests({ coal: 1, missed: 1 }), false, 'the last chance loads one piece, not a wagon and its chest');
+  const random = seeded(8);
+  let won = 0;
+  for (let ride = 0; ride < 400; ride++) {
+    let state = yard({ lanes: ['M Sg D', 'S D Mg', 'Dg M S'], coal: 5, need: { musica: 2, sabor: 1, chest: 2 } });
+    const seen = [];
+    let id = 100;
+    while (standing(state) === 'on') {
+      seen.push(inReach(state));
+      const { order } = state;
+      const useful = [0, 1, 2].filter((lane) => order.some((slot) => !slot.full && (slot.kind === state.lanes[lane][0].topic || (slot.kind === 'chest' && state.lanes[lane][0].chest))));
+      const lane = useful.length ? useful[Math.floor(random() * useful.length)] : Math.floor(random() * 3);
+      state = take(state, lane, random() < 0.8, { refill: () => ({ id: id++, topic: ['musica', 'sabor', 'deporte'][Math.floor(random() * 3)], double: false, chest: random() < 0.3 }) });
+    }
+    if (standing(state) === 'lost') continue;
+    won += 1;
+    assert.ok(seen.every(Boolean), `ride ${ride}`);
+  }
+  assert.ok(won > 40, String(won));
+});

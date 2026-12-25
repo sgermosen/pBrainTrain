@@ -18,6 +18,8 @@ node game/dev/serve.mjs                       # http://localhost:5180
 cd game && npm test                           # every test; one file: node test/game.test.js
 node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week tabs   # plays it like a person and saves pictures
 node game/dev/bank.mjs                        # packs content/ into js/engine/content.js and writes the days that are missing in the calendar
+node game/dev/bots.mjs 8 b12                  # what the bots get at station 8 and on board 12 of the open line; without arguments, at every yard of the map
+node game/dev/boards.mjs measure              # after changing a board: writes its numbers down for test/world.test.js
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
@@ -39,18 +41,19 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 **The yard.** Up to three sidings with wagons; only the front one can be taken. Every question burns one coal, right or wrong. A right answer couples the wagon and fills a piece of the order. The station ends when the order is full.
 
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
-- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known.
+- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known and its four options.
+- The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - No lives, no tickets, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
-- The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars. Bots check it (`test/world.test.js`).
+- The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.
 
-**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
+**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
 
-**Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch.
+**Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch. He speaks ten times at most, and the screen counts them: a fight lost by the limit says so. He never gives away the question that waits for tomorrow.
 
 **Memory.**
 
@@ -63,7 +66,7 @@ The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node g
 | Two wins on different days, the last one a week or more after the miss (three for myths) | A steel wagon. It is never lost: a later miss only covers it with a cloud |
 | One steel wagon in three, 21 days later | It comes back once, by surprise |
 
-Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on.
+Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on. It stays with its question when the ride is left halfway, and goes with the miss.
 
 **The day.** One ride, won or lost, and the day is done: the week counts days and never what is missing. Three rides make it a great one.
 
@@ -74,7 +77,7 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
 
-**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels.
+**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends.
 
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. They buy paint and tools, never the way on.
 

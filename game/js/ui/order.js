@@ -11,7 +11,7 @@ export function lack(order) {
   const parts = Object.entries(topics).map(([topic, n]) => `${n} de ${FLAVORS[topic].name}`);
   if (chest) parts.push(`${chest} ${chest === 1 ? 'cofre' : 'cofres'}`);
   if (any) parts.push(parts.length ? `${any} más` : `${any} ${any === 1 ? 'vagón' : 'vagones'}`);
-  if (gold) parts.push(parts.length ? 'uno de oro' : 'el vagón de oro');
+  if (gold) parts.push(gold > 1 ? `${gold} vagones de oro` : parts.length ? '1 vagón de oro' : 'el vagón de oro');
   const last = parts.pop();
   return { text: parts.length ? `${parts.join(', ')} y ${last}` : last ?? '', one: any + gold + chest + Object.values(topics).reduce((a, b) => a + b, 0) === 1 };
 }

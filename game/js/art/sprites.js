@@ -302,7 +302,7 @@ export const star = (fill = BRAND.sun, edge = BRAND.sunDark) =>
 export const coin = () =>
   `<circle r="11" fill="${BRAND.sunDark}"/><circle cy="-1.3" r="10.3" fill="${BRAND.sun}"/><circle cy="-1.3" r="7.3" fill="none" stroke="${BRAND.sunDark}" stroke-width="1.6" opacity=".7"/><path d="M1.5,-7 L-3.6,-.4 H-.4 L-1.6,4.4 L3.8,-2.4 H.6 Z" fill="${BRAND.sunDark}"/>`;
 
-/** Travel ticket: the lives of the game. */
+/** A ticket for a ride that somebody sent. */
 export const ticket = (c = BRAND.mint, d = '#C91F43') =>
   `<g transform="rotate(-12)"><path d="M-13,-8.5 H13 Q14.5,-8.5 14.5,-7 V-3.2 A3.2,3.2 0 0 0 14.5,3.2 V7 Q14.5,8.5 13,8.5 H-13 Q-14.5,8.5 -14.5,7 V3.2 A3.2,3.2 0 0 0 -14.5,-3.2 V-7 Q-14.5,-8.5 -13,-8.5 Z" fill="${c}"/>
    <path d="M-14.5,5 V7 Q-14.5,8.5 -13,8.5 H13 Q14.5,8.5 14.5,7 V5 Z" fill="${d}"/><path d="M6,-8 V8" stroke="#fff" stroke-width="1.5" stroke-dasharray="2.2 2.2"/><path d="M-10,-2.5 H1 M-10,2 H-3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>`;

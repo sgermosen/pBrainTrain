@@ -1,0 +1,193 @@
+// What the player reads, written with the numbers of real rides: thousands of sentences, and none may have a hole, a
+// plural that does not agree or advice that is not true.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TOOLS } from '../js/art/yard.js';
+import { lose, meet } from '../js/core/memory.js';
+import { seeded } from '../js/core/random.js';
+import { STATIONS } from '../js/engine/world.js';
+import { lack } from '../js/ui/order.js';
+import { RIVALS } from '../js/ui/rivals.js';
+import { heldText, lineTitle, lostText, reached, rematchText, wonText } from '../js/ui/verdict.js';
+import { YardScreen } from '../js/ui/yard-screen.js';
+import { wordsOf } from './page.mjs';
+import { player, read, ride, said } from './play.mjs';
+
+test('the platform says what is true of any ride, in good Spanish', async () => {
+  const random = seeded(11);
+  const kinds = new Set();
+  const hear = async (api, what, chance) => {
+    const { run, state, result } = await ride(api, what, random, chance);
+    kinds.add(`${result.kind} ${result.type} ${result.won}`);
+    const held = heldText(result.facts);
+    if (held) read(held.text, 'held');
+    if (result.kind === 'daily') read(lineTitle(result), 'line');
+    else if (result.kind === 'rematch') rematchText(result).forEach((text) => read(text, 'rematch'));
+    else if (result.won) { read(reached(run.level), 'reached'); read(wonText(result, run.level), `won ${result.type}`); } else {
+      lostText(result, run.level, state).forEach((text) => read(text, `lost ${result.type}`));
+      if (result.type === 'boss') assert.equal(state.rope > -state.slack, /turnos/.test(lostText(result, run.level, state)[1]), 'whoever loses by the turns is told');
+    }
+    if (run.level.free && result.won) assert.equal(/Pedido/.test(reached(run.level)), result.type === 'yard', `${reached(run.level)} after ${result.type}`);
+    if (/perfecto/.test(result.won && result.type === 'yard' ? wonText(result, run.level) : '')) assert.equal(result.wrong, 0);
+  };
+  for (let level = 1; level <= STATIONS.length; level++) for (const chance of [0, 1]) await hear(player(level).api, { kind: 'level', level }, chance);
+  for (let seed = 1; seed <= 5; seed++) {
+    const { api, later } = player(seed, 40);
+    for (let day = 0; day < 4; day++, later(3)) {
+      const rides = [{ kind: 'daily' }, ...Array.from({ length: 13 }, () => ({ kind: 'level', level: 1 + Math.floor(random() * 41) }))];
+      if (day) rides.push({ kind: 'rematch' });
+      for (const what of rides) {
+        if (what.kind === 'rematch' && !api.dueKeys().length) continue;
+        await hear(api, what, [0.1, 0.5, 0.8, 0.95][Math.floor(random() * 4)]);
+      }
+    }
+  }
+  for (const type of ['yard', 'rocks', 'till', 'pairs', 'boss']) for (const won of [true, false]) assert.ok(kinds.has(`level ${type} ${won}`), `${type} ${won}`);
+  assert.ok(kinds.has('rematch line true') && said.get('held').size > 20 && said.get('lost yard').size > 20, 'enough to read');
+});
+
+test('the yard tells its state and gives advice that is true', async () => {
+  const random = seeded(5);
+  let [advised, silent] = [0, 0];
+  for (let number = 1; number <= 44; number++) {
+    if ((STATIONS[number - 1]?.type ?? 'yard') !== 'yard') continue;
+    for (let seed = 1; seed <= 3; seed++) {
+      const { api } = player(seed, 44);
+      api.player.levels[number] = { stars: 1, tries: 2 };
+      const view = Object.create(YardScreen.prototype);
+      const look = (state, run) => {
+        Object.assign(view, { state, run });
+        if (run.type !== 'yard' || state.lastStop) return;
+        read(view.advise(), `foot of station ${Math.min(number, 13)}`);
+        const words = state.lanes.map((lane, i) => (lane.length ? view.reason(lane, i)[0] : ''));
+        words.forEach((text) => text && read(text, 'plate'));
+        if (!state.good || state.lanes.length === 1) return;
+        state.good.forEach((lane) => assert.notEqual(words[lane], 'no hace falta', `station ${number}: the best siding is of use`));
+        state.lanes.forEach(([front, ...behind], lane) => {
+          if (words[lane] !== 'no hace falta') return;
+          const wanted = state.order.filter((slot) => !slot.full).map((slot) => slot.kind);
+          assert.ok(!front.wild && ![front, ...behind].some((w) => wanted.includes(w.topic) || (w.chest && wanted.includes('chest'))), `station ${number}: something there is wanted`);
+        });
+        if (state.good.some((lane) => words[lane])) advised += 1; else silent += 1;
+      };
+      const { run } = await ride(api, { kind: 'level', level: number }, random, 0.8, look);
+      if (run.type !== 'yard') break;
+    }
+  }
+  assert.ok(advised > 4 * silent, `the best siding says why ${advised} times and is silent ${silent}`);
+});
+
+test('a wagon of another day that is missed again comes back as one more, whatever it was before', async () => {
+  const view = Object.create(YardScreen.prototype);
+  const said = async (seed, dress) => {
+    const { api } = player(seed, 4);
+    const day = api.day();
+    const key = api.bank[seed * 31].key;
+    api.today().warmed = true;
+    dress(api, key, day);
+    const run = await api.start({ kind: 'level', level: 5 });
+    let { state } = run;
+    const words = (lane) => { Object.assign(view, { state, run }); return [view.reason(state.lanes[lane], lane)[0], wordsOf(view.noteFor(state.lanes[lane][0])).join()]; };
+    const at = () => state.lanes.findIndex(([w]) => w?.question.id === key);
+    const answer = async (lane, right) => { const good = api.find(run.runId).seats[state.lanes[lane][0].id].order.indexOf(0); ({ state } = await api.answer(run.runId, { step: state.step, lane, option: right ? good : (good + 1) % 4, elapsedMs: 9000 })); };
+    const before = words(at());
+    await answer(at(), false);
+    while (at() < 0) await answer(state.lanes.findIndex((lane) => lane.length), true);
+    return [before, words(at())];
+  };
+  const back = ['ya viste la respuesta', 'Ya viste la respuesta: recupéralo.'];
+  for (let seed = 1; seed <= 5; seed++) {
+    assert.deepEqual(await said(seed, (api, key, day) => { api.player.teaser = { key, day: day - 1 }; }), [['la que te prometí: es comodín', 'La pregunta que te prometí'], back]);
+    const [[, debt], again] = await said(seed, (api, key, day) => { api.player.facts[key] = { ...lose(day - 9, 'laguna'), wins: 1, dueDay: day - 2 }; });
+    assert.match(debt, /La Laguna se la llevó hace 9 días\. Con esta es tuya\./);
+    assert.deepEqual(again, back);
+    const [[, warm], cold] = await said(seed, (api, key, day) => { api.player.facts[key] = meet(day - 6); api.today().warmed = false; });
+    assert.match(warm, /La acertaste hace 6 días\. ¿Sigue ahí\?/);
+    assert.deepEqual(cold, back);
+  }
+});
+
+test('a ride of one siding calls nothing a joker: there is no order to fill', async () => {
+  const view = Object.create(YardScreen.prototype);
+  const plates = async (api, what) => {
+    const heard = [];
+    await ride(api, what, seeded(3), 0.5, (state, run) => { Object.assign(view, { state, run }); heard.push(view.reason(state.lanes[0], 0)[0]); });
+    heard.forEach((text) => text && read(text, `plate of ${what.kind}`));
+    return heard;
+  };
+  const { api, later } = player(4, 3);
+  await ride(api, { kind: 'daily' }, seeded(1), 0);
+  later(1);
+  assert.deepEqual(await plates(api, { kind: 'promise' }), ['la que te prometí']);
+  const back = await plates(api, { kind: 'rematch' });
+  assert.equal(back.length, 5);
+  for (const text of back) assert.match(text, /^la trae (La|El|Don) /);
+});
+
+test('steel says how long it took, however the question came back', async () => {
+  const { api } = player(3);
+  for (const key of api.dailyKeys()) api.player.facts[key] = { ...lose(api.day() - 8, 'laguna'), wins: 1, dueDay: api.day() };
+  const { state } = await ride(api, { kind: 'daily' }, seeded(1), 1);
+  assert.equal(state.status, 'won');
+  assert.equal(api.profile().steel, 5);
+
+  const [one] = api.bank.filter((q) => !api.player.facts[q.key]);
+  api.player.facts[one.key] = { ...lose(api.day() - 12, 'laguna'), wins: 1, dueDay: api.day() };
+  const run = await api.start({ kind: 'one', key: one.key });
+  const reply = await api.answer(run.runId, { step: 0, lane: 0, option: api.find(run.runId).seats[0].order.indexOf(0), elapsedMs: 9000 });
+  assert.deepEqual([reply.steel, reply.since], [true, 12]);
+  api.player.facts[one.key] = meet(api.day());
+});
+
+test('what is promised after a loss is what the next ride has more than this one', async () => {
+  const has = {
+    yard: ({ level }) => level.coal, till: ({ level }) => level.seconds, pairs: ({ level }) => level.seconds, rocks: ({ level }) => level.picks, boss: ({ state }) => -state.pull,
+  };
+  const number = (text) => Number(text.match(/\d+/)?.[0] ?? (/ dos /.test(text) ? 2 : 1));
+  for (const level of [4, 6, 9, 11, 12]) {
+    const { api } = player(5);
+    let before = null;
+    for (let loss = 1; loss <= 5; loss++) {
+      const { run, state, result } = await ride(api, { kind: 'level', level }, seeded(loss), 0);
+      const now = has[run.type](run);
+      if (before) assert.equal(now - before.had, before.promised, `station ${level}, loss ${loss}`);
+      if (result.won) break;
+      const [, promise] = lostText(result, run.level, state)[1].split('Además, ');
+      before = { had: now, promised: promise ? number(promise) : 0 };
+    }
+  }
+});
+
+test('what was missed in a lost ride comes in the next one, also what another day had brought', async () => {
+  const random = seeded(8);
+  let whole = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const level = [3, 5, 7, 8, 10, 11][seed % 6];
+    const { api, later } = player(seed, level - 1);
+    for (let day = 0; day < 2; day++) { for (const old of [1, 2]) await ride(api, { kind: 'level', level: old }, random, 0.6); later(1); }
+    const { run, state, result } = await ride(api, { kind: 'level', level }, random, 0.7);
+    if (result.won || !result.wrong) continue;
+    const missed = [...new Set(api.find(run.runId).log.filter((a) => !a.right).map((a) => a.key))];
+    const text = lostText(result, run.level, state)[1];
+    assert.match(text, missed.length > 3 ? /Lo último que fallaste te sale otra vez/ : /Lo que fallaste te sale otra vez/);
+    const next = await api.start({ kind: 'level', level });
+    const seated = Object.values(api.find(next.runId).seats).map((seat) => seat.key);
+    for (const key of missed.slice(-3)) assert.ok(seated.includes(key), `seed ${seed}, station ${level}: ${key}`);
+    whole += 1;
+  }
+  assert.ok(whole >= 8, `only ${whole} rides were lost`);
+});
+
+test('what is missing is counted as people count', () => {
+  const need = (kinds) => lack(kinds.split(' ').map((kind) => ({ kind, full: false }))).text;
+  assert.equal(need('gold'), 'el vagón de oro');
+  assert.equal(need('gold gold'), '2 vagones de oro');
+  assert.equal(need('musica musica gold gold'), '2 de Música y 2 vagones de oro');
+  assert.equal(need('chest gold'), '1 cofre y 1 vagón de oro');
+  assert.equal(need('musica any chest chest gold'), '1 de Música, 2 cofres, 1 más y 1 vagón de oro');
+});
+
+test('nobody promises for tomorrow what comes back in two questions, and no text claims what the game cannot do', () => {
+  for (const { name, takes, gives } of Object.values(RIVALS)) for (const text of [...takes, ...gives]) assert.doesNotMatch(text, /mañana/i, `${name}: ${text}`);
+  for (const { name, hint } of Object.values(TOOLS)) assert.doesNotMatch(`${name} ${hint}`, /inteligen|memoria|adicti|candy|crush|saga/i);
+});
