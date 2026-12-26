@@ -160,7 +160,7 @@ async function settle() {
     }
   } catch (e) {
     if (e.status === 401) return logOut();
-    msg(orders.next()
+    msg(orders.next() && e.code !== 'paypal_pending'
       ? 'Todavía no hemos podido acreditar tu pago. No pagues otra vez: inténtalo de nuevo en unos minutos.'
       : e.message, 'error');
   }

@@ -25,6 +25,12 @@ public enum PayPalCaptureOutcome
 public sealed record PayPalOrder(string Status, string? CaptureId, string? CustomId, decimal Amount, string Currency)
 {
     public bool IsCompleted => Status == "COMPLETED" && !string.IsNullOrEmpty(CaptureId);
+
+    /// <summary>
+    /// The buyer paid, but PayPal does not have the money yet: a bank transfer, a payment under review. There is
+    /// nothing to credit, so it has no <see cref="CaptureId"/>.
+    /// </summary>
+    public bool IsPending { get; init; }
 }
 
 public sealed record PayPalCaptureResult(PayPalCaptureOutcome Outcome, PayPalOrder? Order);
@@ -265,6 +271,7 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
         var status = root.TryGetProperty("status", out var s) ? s.GetString() ?? "" : "";
         string? customId = null;
         string? captureId = null;
+        var pending = false;
         decimal amount = 0;
         var currency = "";
 
@@ -280,8 +287,8 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
             if (unit.TryGetProperty("payments", out var payments)
                 && payments.TryGetProperty("captures", out var captures) && captures.ValueKind == JsonValueKind.Array)
             {
-                // Se acredita una captura COMPLETED o, si no hay, una PENDING (si PayPal después la niega
-                // llega PAYMENT.CAPTURE.DENIED y se revoca). Una reembolsada o rechazada no cuenta.
+                // The COMPLETED capture or, without one, the PENDING one, of which PayPal says later whether it
+                // completed. One that was refunded or declined does not count.
                 JsonElement? chosen = null;
                 foreach (var capture in captures.EnumerateArray())
                 {
@@ -289,14 +296,18 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
                     if (captureStatus == "COMPLETED")
                     {
                         chosen = capture;
+                        pending = false;
                         break;
                     }
                     if (captureStatus == "PENDING")
+                    {
                         chosen ??= capture;
+                        pending = true;
+                    }
                 }
                 if (chosen is { } c)
                 {
-                    captureId = c.TryGetProperty("id", out var id) ? id.GetString() : null;
+                    captureId = !pending && c.TryGetProperty("id", out var id) ? id.GetString() : null;
                     if (customId is null && c.TryGetProperty("custom_id", out var captureCustomId))
                         customId = captureCustomId.GetString();
                     if (c.TryGetProperty("amount", out var captureAmount))
@@ -304,7 +315,7 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
                 }
             }
         }
-        return new PayPalOrder(status, captureId, customId, amount, currency);
+        return new PayPalOrder(status, captureId, customId, amount, currency) { IsPending = pending };
     }
 
     internal static (decimal Amount, string Currency) ReadAmount(JsonElement amount) => (
@@ -358,8 +369,9 @@ public sealed class PayPalCheckoutService(
     /// <summary>
     /// Charges an order and credits it, once however many times it is sent. What it sells, to whom and for how much
     /// is checked before charging, so that nobody pays for something that cannot be credited. From the charge on
-    /// nothing depends on the browser any more, and there are two ways left to the credit if this one fails: the page
-    /// sends the same order again, and PayPal sends the notice of the payment (<see cref="PayPalWebhookService"/>).
+    /// nothing depends on the browser any more, and there are two ways left to the credit if this one fails, or if
+    /// PayPal does not have the money yet: the page sends the same order again, and PayPal sends the notice of the
+    /// payment (<see cref="PayPalWebhookService"/>).
     /// </summary>
     public async Task<PurchaseResponse> CaptureAsync(long userId, string orderId, CancellationToken ct)
     {
@@ -376,7 +388,7 @@ public sealed class PayPalCheckoutService(
             product = ProductFor(userId, order); // what was charged is what counts: an order can be changed until then
         }
         if (!order.IsCompleted)
-            throw NotCompleted();
+            throw order.IsPending ? Pending() : NotCompleted();
 
         return await store.GrantOnceAsync(userId, product, StorePlatform.PayPal,
             transactionId: order.CaptureId!, receipt: $"paypal:{orderId}", CancellationToken.None);
@@ -442,6 +454,9 @@ public sealed class PayPalCheckoutService(
 
     /// <summary>The page forgets the order on this code, so it may only mean that there is nothing to credit.</summary>
     private static GameError NotCompleted() => new(402, "paypal_not_completed", "El pago no se completó.");
+
+    private static GameError Pending() => new(409, "paypal_pending",
+        "PayPal todavía no ha terminado de cobrar este pago. Se acreditará en cuanto termine: no pagues otra vez.");
 
     private static GameError Unavailable() => new(502, "paypal_unavailable",
         "No pudimos confirmar el pago con PayPal. Inténtalo de nuevo en unos minutos: no se cobra dos veces.");

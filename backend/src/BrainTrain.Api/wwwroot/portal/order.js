@@ -2,6 +2,9 @@
 const FINAL = ['bad_order', 'unknown_product', 'wrong_user', 'user_not_found', 'amount_mismatch', 'paypal_not_completed',
   'duplicate_receipt'];
 
+/** The order is still alive after these, but another try in a few seconds gets the same answer. */
+const isForLater = e => e.status === 401 || e.code === 'paypal_pending';
+
 /** Seconds before each new try. */
 const WAITS = [2, 4, 8, 15, 30];
 
@@ -44,7 +47,7 @@ export class ApprovedOrders {
         return bought;
       } catch (e) {
         if (FINAL.includes(e.code)) forget();
-        if (FINAL.includes(e.code) || e.status === 401 || attempt === WAITS.length) throw e;
+        if (FINAL.includes(e.code) || isForLater(e) || attempt === WAITS.length) throw e;
       }
       await this.sleep(WAITS[attempt]);
     }

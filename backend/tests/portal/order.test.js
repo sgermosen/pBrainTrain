@@ -69,6 +69,16 @@ test('a session that ended does not end the order', async () => {
   assert.equal(orders.next(), 'ORDER-1');
 });
 
+test('a payment that PayPal still holds waits for another day', async () => {
+  const { orders, capture, sent } = approved(answer(409, 'paypal_pending'), bought);
+  await assert.rejects(orders.settle(capture), { code: 'paypal_pending' });
+  assert.equal(sent.length, 1);
+  assert.equal(orders.next(), 'ORDER-1');
+
+  assert.equal(await orders.settle(capture), bought);
+  assert.equal(orders.next(), undefined);
+});
+
 test('each player only sees their own orders', () => {
   const { storage, orders } = approved();
   const other = new ApprovedOrders(storage, 70);

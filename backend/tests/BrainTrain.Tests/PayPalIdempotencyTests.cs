@@ -379,11 +379,10 @@ public class HttpPayPalGatewayTests
     [InlineData("REFUNDED", false)]
     [InlineData("PARTIALLY_REFUNDED", false)]
     [InlineData("DECLINED", false)]
-    [InlineData("PENDING", true)]
-    public async Task OrdenSegunElEstadoDeSuCaptura(string captureStatus, bool creditable)
+    [InlineData("PENDING", false)]
+    [InlineData("COMPLETED", true)]
+    public async Task AnOrder_IsCreditedByTheStateOfItsCapture(string captureStatus, bool creditable)
     {
-        // Una captura reembolsada o rechazada no se acredita al reintentar; una pendiente sí (si
-        // PayPal después la niega, PAYMENT.CAPTURE.DENIED la revoca).
         var (gateway, _) = Create(_ => Json(HttpStatusCode.OK, $$"""
             { "id": "X", "status": "COMPLETED", "purchase_units": [ { "custom_id": "braintrain.coins.pack300|42",
               "amount": { "currency_code": "USD", "value": "1.99" },
@@ -394,5 +393,6 @@ public class HttpPayPalGatewayTests
         Assert.NotNull(order);
         Assert.Equal(creditable, order.IsCompleted);
         Assert.Equal(creditable ? "CAP-1" : null, order.CaptureId);
+        Assert.Equal(captureStatus == "PENDING", order.IsPending);
     }
 }
