@@ -26,7 +26,10 @@ public class BackendFixture : WebApplicationFactory<Program>
             ["Database:Provider"] = "sqlite",
             ["Game:MinSessionSeconds"] = "0",
             ["RateLimiting:GlobalPerMinute"] = "100000",
+            ["RateLimiting:AddressPerMinute"] = "100000",
             ["RateLimiting:AuthPerMinute"] = "100000",
+            ["RateLimiting:PurchasesPerMinute"] = "100000",
+            ["RateLimiting:NewAccountsPerDay"] = "100000",
             ["Store:AllowTestReceipts"] = "true"
         }));
         // Sin SMTP en las pruebas: el sender falso guarda los correos (recuperar la contraseña, A6).
