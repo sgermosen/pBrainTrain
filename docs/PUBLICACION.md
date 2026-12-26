@@ -561,8 +561,9 @@ En iOS el push sale directo por APNs, sin Firebase: `Push__Apns__KeyId`, `Push__
 ### 8.2 Panel de administración
 
 `https://api.tudominio.com/admin` — métricas (usuarios, DAU, partidas, premium,
-compras sin las de prueba), buscador de usuarios y CRUD de preguntas con invalidación
-de caché automática. Actívalo en `/etc/braintrain/braintrain.env` (sección 1.5) con:
+compras sin las de prueba ni las reembolsadas), buscador de usuarios y CRUD de
+preguntas con invalidación de caché automática. Actívalo en
+`/etc/braintrain/braintrain.env` (sección 1.5) con:
 
 ```ini
 Admin__Key=una-clave-larga-y-aleatoria-de-32+caracteres

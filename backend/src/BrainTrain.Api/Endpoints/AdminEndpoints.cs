@@ -46,7 +46,7 @@ public static class AdminEndpoints
                 DauToday: today?.Players ?? 0,
                 SessionsToday: today?.Games ?? 0,
                 PremiumActive: await db.Users.CountAsync(u => u.PremiumUntilUtc > now, ct),
-                ReceiptsTotal: await db.PurchaseReceipts.CountAsync(r => !r.IsTest, ct),
+                ReceiptsTotal: await db.PurchaseReceipts.CountAsync(r => !r.IsTest && r.RefundedAtUtc == null, ct),
                 QuestionsActive: await db.Questions.CountAsync(q => q.IsActive, ct)));
         });
 

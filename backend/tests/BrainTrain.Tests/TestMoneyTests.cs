@@ -284,6 +284,27 @@ public class TestReceiptTests : IClassFixture<StoreApiFactory>
 
         Assert.Equal(sales + 2, await SalesAsync());
     }
+
+    /// <summary>What the server refused leaves no receipt until the store voids it, and by then nothing says that it was play money.</summary>
+    [Fact]
+    public async Task WhatTheStoreVoids_IsNotASale_WhetherItWasCreditedOrNot()
+    {
+        var client = _factory.CreateClient();
+        await client.NewGuestAsync();
+        var sales = await SalesAsync();
+        var (token, credited) = ($"token-{Guid.NewGuid():N}", $"GPA.{Guid.NewGuid():N}");
+        _factory.Google.Add(token, Coins300, credited);
+        await (await client.PostJson("/api/v1/store/purchase", new PurchaseRequest(StorePlatform.GooglePlay, Coins300, credited, token)))
+            .ReadAs<PurchaseResponse>();
+        Assert.Equal(sales + 1, await SalesAsync());
+
+        using var scope = _factory.Services.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<StoreService>();
+        foreach (var orderId in new[] { credited, $"GPA.{Guid.NewGuid():N}" })
+            await store.RevokeAsync(StorePlatform.GooglePlay, orderId, productId: null, recordIfUnknown: true, default);
+
+        Assert.Equal(sales, await SalesAsync());
+    }
 }
 
 public class PayPalModeTests
