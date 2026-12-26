@@ -6,9 +6,9 @@ namespace BrainTrain.App.Core.Host;
 /// <summary>
 /// The money of the game: the page on one side, the store and the ads on the other. The page gives what was bought or
 /// earned, because the progress is its own, and this makes sure that nothing is lost on the way. The page may die behind
-/// an ad that covers it, and the app with it, so what was paid or watched is told again at every <c>stock</c> until the
-/// progress has it, and only then the store closes it. One for the whole life of the app: each page that says hello
-/// comes in with a visit of its own. The contract is at the top of game/js/host.js.
+/// an ad that covers it, and the app with it, so what was paid or watched is told to every page that says <c>stock</c>
+/// until the progress has it, and only then the store closes it. One for the whole life of the app: each page that says
+/// hello comes in with a visit of its own. The contract is at the top of game/js/host.js.
 /// </summary>
 /// <param name="store">null in an app whose game has videos and sells nothing.</param>
 /// <param name="onUi">Runs an action on the UI thread, which owns everything here and asks the store and the ads.</param>
@@ -82,7 +82,7 @@ public sealed class GameBooth(
             case PageMessage.Stock stock:
                 // What is owned for good is never used up, whatever the lists say.
                 page.Stock = new([.. stock.Once.Where(IsOurs)], [.. stock.Many.Where(IsOurs).Except(stock.Once)]);
-                if (_owed)
+                if (_owed && _owedTo != page)
                     PayVideo();
                 _askAgain = true;
                 if (!_asking)
@@ -279,7 +279,7 @@ public sealed class GameBooth(
 
     /// <summary>
     /// The page that asked for the video may be gone, so it is the one on the screen who hears of it: now, or when it
-    /// says what it sells. It is told again until a save comes after it.
+    /// says what it sells. It hears it once; if it dies before it saves, the next one hears it too.
     /// </summary>
     private void PayVideo()
     {

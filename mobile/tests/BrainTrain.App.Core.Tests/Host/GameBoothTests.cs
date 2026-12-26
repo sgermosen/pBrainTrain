@@ -993,6 +993,20 @@ public class GameBoothTests : ProgressFolder
         Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
     }
 
+    /// <summary>If it waits for another one by then, it would take what it hears for the end of that one.</summary>
+    [Fact]
+    public void A_page_is_told_only_once_of_each_video()
+    {
+        Open();
+        Say(Video);
+        _ads.End(RewardedAdResult.Earned);
+        Hears(HostMessage.Video("seen"));
+
+        Say(Video, Stock);
+        Until(() => _store.Asked.Count(question => question == "purchases") == 2);
+        Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
+    }
+
     [Fact]
     public void A_page_that_asks_while_the_video_of_another_is_on_gets_its_end()
     {
