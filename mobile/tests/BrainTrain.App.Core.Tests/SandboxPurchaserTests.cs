@@ -18,7 +18,7 @@ public class SandboxPurchaserTests : ProgressFolder
     {
         var prices = await Store.GetLocalizedPricesAsync(["coins_300", "coins_1000", "golden_ticket", "braintrain.coins.pack300"]);
         Assert.Equal(["coins_300", "coins_1000", "golden_ticket"], prices.Keys);
-        Assert.All(prices.Values, price => Assert.Matches(@"^US\$\d\.99 \(prueba\)$", price));
+        Assert.Equal(["US$0.99 (prueba)", "US$2.99 (prueba)", "US$2.99 (prueba)"], prices.Values);
     }
 
     [Fact]
