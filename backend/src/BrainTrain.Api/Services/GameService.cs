@@ -94,13 +94,7 @@ public sealed class GameService(
         if (alreadyDone)
             throw new GameError(409, "daily_done", "Ya completaste el reto de hoy. ¡Vuelve mañana!");
 
-        // The game of today that is still open, if there is one: starting again does not give another chance.
-        var startOfDay = clock.DayStartUtc(today);
-        var open = await db.GameSessions
-            .Where(s => s.UserId == user.Id && s.Mode == GameMode.Daily
-                        && s.CompletedAtUtc == null && s.StartedAtUtc >= startOfDay)
-            .OrderByDescending(s => s.StartedAtUtc)
-            .FirstOrDefaultAsync(ct);
+        var open = await OpenGameAsync(user.Id, GameMode.Daily, since: clock.DayStartUtc(today), ct);
 
         int[] ids;
         GameSession session;
@@ -135,33 +129,50 @@ public sealed class GameService(
             new LivesDto(livesNow, maxLives, secs));
     }
 
+    /// <summary>The game that the player left open, if there is one: starting again does not give another chance.</summary>
+    private Task<GameSession?> OpenGameAsync(long userId, GameMode mode, DateTime since, CancellationToken ct) =>
+        db.GameSessions
+            .Where(s => s.UserId == userId && s.Mode == mode && s.CompletedAtUtc == null && s.StartedAtUtc >= since)
+            .OrderByDescending(s => s.StartedAtUtc)
+            .FirstOrDefaultAsync(ct);
+
     /// <summary>
-    /// Test inicial de nivel: 10 preguntas variadas (2 por categoría), sin costo
-    /// de vidas, una sola vez. Siembra la dificultad adaptativa y el radar.
+    /// The first test: 10 varied questions (2 of each category) that cost no lives, once per player. It gives the
+    /// adaptive difficulty and the radar their first data.
     /// </summary>
     private async Task<StartGameResponse> StartCalibrationAsync(User user, CatalogSnapshot snap, DateTime now, CancellationToken ct)
     {
-        if (user.CalibratedAtUtc is not null)
-            throw new GameError(409, "already_calibrated", "Ya hiciste tu test inicial.");
+        if (user.CalibratedAtUtc is not null) throw AlreadyCalibrated();
 
-        var rng = Random.Shared;
-        var ids = snap.QuestionIdsByCategory.Values
-            .SelectMany(pool => pool.OrderBy(_ => rng.Next()).Take(2))
-            .OrderBy(_ => rng.Next())
-            .Take(10)
-            .ToArray();
+        var open = await OpenGameAsync(user.Id, GameMode.Calibration, since: now.AddMinutes(-_opt.SessionExpiryMinutes), ct);
 
-        var session = new GameSession
+        int[] ids;
+        GameSession session;
+        if (open is not null)
         {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            Mode = GameMode.Calibration,
-            QuestionIdsCsv = string.Join(',', ids),
-            StartedAtUtc = now,
-            TotalCount = ids.Length
-        };
-        db.GameSessions.Add(session);
-        await db.SaveChangesAsync(ct);
+            session = open;
+            ids = ParseIds(open.QuestionIdsCsv);
+        }
+        else
+        {
+            var rng = Random.Shared;
+            ids = snap.QuestionIdsByCategory.Values
+                .SelectMany(pool => pool.OrderBy(_ => rng.Next()).Take(2))
+                .OrderBy(_ => rng.Next())
+                .Take(10)
+                .ToArray();
+            session = new GameSession
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Mode = GameMode.Calibration,
+                QuestionIdsCsv = string.Join(',', ids),
+                StartedAtUtc = now,
+                TotalCount = ids.Length
+            };
+            db.GameSessions.Add(session);
+            await db.SaveChangesAsync(ct);
+        }
 
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _opt, now);
         var (livesNow, _, secs) = ProgressionLogic.ComputeLives(
@@ -172,6 +183,8 @@ public sealed class GameService(
             ids.Select(i => snap.QuestionsById[i].ToDto()).ToList(),
             new LivesDto(livesNow, maxLives, secs));
     }
+
+    private static GameError AlreadyCalibrated() => new(409, "already_calibrated", "Ya hiciste tu test inicial.");
 
     // --------------------------------------------------------------- submit
     public Task<GameResultDto> SubmitAsync(long userId, Guid sessionId, SubmitGameRequest req, CancellationToken ct)
@@ -195,6 +208,8 @@ public sealed class GameService(
 
         if (session.CompletedAtUtc is not null)
             throw new GameError(409, "already_submitted", "Esta partida ya fue enviada.");
+        if (session.Mode == GameMode.Calibration && user.CalibratedAtUtc is not null)
+            throw AlreadyCalibrated(); // two starts at the same moment leave two open tests
         if (now - session.StartedAtUtc > TimeSpan.FromMinutes(_opt.SessionExpiryMinutes))
             throw new GameError(410, "session_expired", "La partida expiró. Inicia una nueva.");
         if (now - session.StartedAtUtc < TimeSpan.FromSeconds(_opt.MinSessionSeconds))
