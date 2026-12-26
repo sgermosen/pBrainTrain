@@ -163,8 +163,9 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   juega primero**: hasta que envía su partida nadie puede entrar, ni por código ni
   al azar, y ni él ve el código. Si otra cuenta pudiera entrar y enviar antes,
   recibiría las respuestas correctas y se las podría pasar. Por lo mismo, de los
-  duelos que dos jugadores terminan entre sí en un día solo el primero suma a la
-  liga: desde el segundo, lo que gana el rival y el premio son XP para el nivel.
+  duelos entre los mismos dos jugadores solo suma a la liga el primero del día,
+  según la hora a la que entra el rival: desde el segundo, lo que gana el rival y
+  el premio son XP para el nivel.
 - **Test inicial de calibración**: 10 preguntas variadas, gratis y una sola vez
   (empezarlo de nuevo devuelve el que quedó abierto); siembra `UserCategoryStat`
   (dificultad adaptativa afinada desde el minuto 1) y alimenta el radar de

@@ -188,7 +188,7 @@ public sealed class DuelService(
         else return (0, true);
 
         var (_, winnerId) = Settle(duel, now);
-        var forLeague = await IsFirstOfTheDayAsync(duel, now, ct);
+        var forLeague = await IsFirstOfTheDayAsync(duel, ct);
         if (winnerId == userId)
             return (WinnerBonusXp, forLeague);
         await PayWinnerAsync(winnerId, forLeague, now, ct);
@@ -200,19 +200,22 @@ public sealed class DuelService(
     {
         var (closed, winnerId) = Settle(duel, now);
         if (winnerId is not null)
-            await PayWinnerAsync(winnerId, await IsFirstOfTheDayAsync(duel, now, ct), now, ct);
+            await PayWinnerAsync(winnerId, await IsFirstOfTheDayAsync(duel, ct), now, ct);
         return closed;
     }
 
-    /// <summary>Whether these two have not finished another duel today, whoever made it.</summary>
-    private async Task<bool> IsFirstOfTheDayAsync(Duel duel, DateTime now, CancellationToken ct)
+    /// <summary>
+    /// Whether it is the first duel between these two, whoever made it, that a rival joined that day. The end of a duel
+    /// does not say it: several can be closed at the same time, and one that was abandoned is closed days later.
+    /// </summary>
+    private async Task<bool> IsFirstOfTheDayAsync(Duel duel, CancellationToken ct)
     {
-        if (duel.ChallengerUserId is not { } one || duel.OpponentUserId is not { } other)
+        if (duel.ChallengerUserId is not { } one || duel.OpponentUserId is not { } other || duel.OpponentJoinedAtUtc is not { } joined)
             return true;
-        var startOfDay = clock.DayStartUtc(clock.DayOf(now));
-        return !await db.Duels.AnyAsync(d => d.Id != duel.Id
-            && ((d.ChallengerUserId == one && d.OpponentUserId == other) || (d.ChallengerUserId == other && d.OpponentUserId == one))
-            && d.Status == DuelStatus.Complete && d.CompletedAtUtc >= startOfDay, ct);
+        var startOfDay = clock.DayStartUtc(clock.DayOf(joined));
+        return !await db.Duels.AnyAsync(d =>
+            ((d.ChallengerUserId == one && d.OpponentUserId == other) || (d.ChallengerUserId == other && d.OpponentUserId == one))
+            && d.OpponentJoinedAtUtc >= startOfDay && d.OpponentJoinedAtUtc < joined, ct);
     }
 
     /// <summary>Applies the verdict of <see cref="DuelRules"/>. A draw and an expired duel have no winner.</summary>

@@ -77,7 +77,49 @@ public class RepeatedDuelTests : IClassFixture<ApiFactory>
         factory.Clock.Advance(TimeSpan.FromHours(4));
 
         Assert.Equal(0, (await WinAsync(beto, challenger: ana, factory)).LeftOut);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
         var again = await WinAsync(beto, challenger: ana, factory);
         Assert.Equal(again.Earned, again.LeftOut);
+    }
+
+    /// <summary>The duels that a rival abandons stay open until somebody looks at them, and one look closes them all.</summary>
+    [Fact]
+    public async Task OfTheAbandonedDuelsClosedByOneLook_OnlyOneBonusCounts()
+    {
+        using var factory = new ApiFactory();
+        factory.Clock.StopAt(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.FromHours(-4)));
+        var (ana, beto) = (await PlayerAsync(factory), await PlayerAsync(factory));
+        for (var i = 0; i < 3; i++)
+        {
+            await AbandonAsync(beto, challenger: ana, factory);
+            factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+        factory.Clock.Advance(TimeSpan.FromMinutes(60));
+
+        var before = await ana.MeAsync();
+        await ana.GetAsync("/api/v1/duels/mine");
+        var after = await ana.MeAsync();
+
+        Assert.Equal(3 * DuelService.WinnerBonusXp, after.Xp - before.Xp);
+        Assert.Equal(2 * DuelService.WinnerBonusXp, LeftOut(before, after));
+    }
+
+    [Fact]
+    public async Task ADuelAbandonedYesterday_IsNotTheFirstOfToday()
+    {
+        using var factory = new ApiFactory();
+        factory.Clock.StopAt(new DateTimeOffset(2026, 12, 8, 18, 0, 0, TimeSpan.FromHours(-4)));
+        var (ana, beto) = (await PlayerAsync(factory), await PlayerAsync(factory));
+        await AbandonAsync(beto, challenger: ana, factory);
+
+        factory.Clock.Advance(TimeSpan.FromHours(20)); // nobody looks at it until today's is made
+
+        Assert.Equal(0, (await WinAsync(beto, challenger: ana, factory)).LeftOut);
+    }
+
+    private static async Task AbandonAsync(HttpClient rival, HttpClient challenger, ApiFactory factory)
+    {
+        var duel = await challenger.PlayNewDuelAsync(factory);
+        await (await rival.JoinDuelAsync(duel.Code)).ReadAs<DuelStartResponse>();
     }
 }
