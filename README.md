@@ -1,51 +1,47 @@
-# 🧠 BrainTrain
+# BrainTrain
 
-Juegos mentales, acertijos capciosos y curiosidades — para niños y adultos.
-El objetivo del juego: **buscarle la lógica a las cosas**. Cada respuesta trae
-su explicación; fallar también enseña.
+Un juego de preguntas en español para toda la familia. Tu tren se mueve con lo que sabes: cada acierto engancha un vagón, y con el pedido completo llegas a la estación. Cada respuesta trae su porqué, y lo que fallas vuelve otro día, hasta que lo ganas. Se juega sin conexión.
+
+```bash
+node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node 22)
+```
 
 | Carpeta | Qué es |
 |---|---|
-| `backend/` | API del juego en **.NET 10** (Minimal APIs, EF Core, JWT) y sus pruebas. |
-| `mobile/` | App **.NET MAUI** (Android listo; iOS compilable en Mac) + Core testeable. |
-| `docs/IMPLEMENTACION.md` | Arquitectura, gamificación, rendimiento, decisiones. |
-| `docs/PUBLICACION.md` | Guía paso a paso: VPS, Google Play, App Store, IAP, iconos. |
-| `docs/renders/` | Renders de la app en uso (mockups de las pantallas reales). |
-| `docs/store-assets/` | Iconos y gráficos listos para las tiendas. |
-| `Jmo.*`, `jmo_flutapp/` | Proyectos antiguos (Xamarin/netcore3.1) — reemplazados, solo referencia. |
+| `game/` | **El juego**, en HTML, CSS y JavaScript sin dependencias. Sus reglas están en `game/README.md`, y a dónde va, en `game/PLAN.md`. |
+| `content/` | Las 717 preguntas y sus comprobaciones. |
+| `mobile/` | La app **.NET MAUI** que lleva el juego al teléfono, con sus pruebas. Todavía trae las pantallas de la primera versión. |
+| `backend/` | La API de la primera versión, en **.NET 10**, y sus pruebas. El juego no la usa. |
+| `docs/PUBLICACION.md` | Cómo publicarlo, paso a paso. |
+| `docs/DINERO.md` | Cómo gana dinero el juego: está hecho y apagado. |
+| `docs/PRIVACIDAD.md` | Borrador de la política de privacidad. |
+| `docs/PRUEBA_CON_DIEZ_PERSONAS.md` | Cómo probarlo con gente que no lo conoce. |
+| `docs/IMPLEMENTACION.md` | Cómo está hecha la primera versión: API, app y panel. |
+| `docs/renders/`, `docs/store-assets/` | Imágenes de la primera versión. |
+| `Jmo.*`, `jmo_flutapp/` | Los proyectos de 2018 a 2020 (Xamarin y .NET Core 3.1). Solo de referencia. |
 
 ## Arranque rápido
 
 ```bash
-# Requisito: .NET 10 SDK (https://dot.net)
+# Pruebas del juego (Node 22)
+cd game && npm test
 
-# 1. API con SQLite + contenido sembrado (161 preguntas y 8 con imagen, 26 logros)
-cd backend/src/BrainTrain.Api && dotnet run     # http://localhost:5116
-
-# 2. Pruebas
-cd backend && dotnet test                        # backend completo
-cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test   # app E2E contra la API real
-node --test backend/tests/portal/order.test.js   # página de pagos (Node 22)
-
-# 3. App Android (emulador)
+# App Android en el emulador (.NET 10 SDK: https://dot.net)
 cd mobile/src/BrainTrain.App && dotnet build -f net10.0-android -t:Run
+
+# Pruebas de la app, contra la API de verdad
+cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test
+
+# API de la primera versión, con SQLite y contenido de ejemplo: http://localhost:5116
+cd backend/src/BrainTrain.Api && dotnet run
+cd backend && dotnet test
+node --test backend/tests/portal/order.test.js   # página de pagos
 ```
 
-## Características
+## Con qué se paga
 
-- 🎮 Partida rápida, por categoría y **reto del día** (gratis, mantiene la racha)
-- 🧠 **Entrenamiento**: 7 minijuegos — 2048, Cálculo Rápido, Sopa de Letras, Parejas de Memoria, Secuencia de colores, Encuentra las Diferencias y Guía del cubo mágico con timer de speedcubing (XP con tope diario)
-- 🧘 **Enfoque**: bloques de flow (15–90 min) con audios procedurales, respiración guiada (suspiro fisiológico, caja, exhalación larga), NSDR de 10 min y una pantalla de "la ciencia" con evidencia honesta (docs/CIENCIA-ENFOQUE.md)
-- ❤️ Vidas tipo combustible (regeneran 1 cada 30 min) + tienda con monedas e IAP
-- 📺 Anuncios recompensados: ver un anuncio = +1 vida (máx. 5/día)
-- ⭐ **Premium** (mensual/anual): sin anuncios + conveniencia — nunca pay-to-win
-- 💳 Pagos: Google Play Billing / App Store + **portal web con PayPal** (`/portal`)
-- ⚔️ **Duelos 1v1** asíncronos: reta por código o rival al azar (+20 XP al ganador)
-- 🎁 **Misiones diarias con cofres** y 🧪 **test inicial** que calibra tu dificultad + radar de habilidades
-- 🛡️ **Ligas por divisiones** (Bronce→Leyenda) con metas semanales claras
-- 🔥 Rachas, XP con niveles, 26 logros, leaderboard semanal, avatares desbloqueables
-- 🔔 Push opcional por FCM y APNs (racha en riesgo) + panel admin web (`/admin`) + CI GitHub Actions
-- 📴 **Práctica offline** con feedback instantáneo, 🖼️ preguntas con imagen (percepción), 🔊 sonidos/haptics de celebración y 🌐 idiomas ES/EN/PT en pantallas principales
-- 🧩 6 categorías: Lógica, Matemática Mental, Preguntas Capciosas, Curiosidades, Percepción y Memoria, Palabras
-- 🛡️ Servidor autoritativo (anti-trampas), JWT + refresh rotado, cuentas invitado ascendibles
-- ⚡ Diseñado para ~1M de usuarios en un VPS de 2 cores / 4 GB (detalles en IMPLEMENTACION.md)
+Hoy, con nada: no muestra anuncios ni vende. Más adelante se financiará con anuncios que el jugador decide ver y con compras opcionales. Los menores de 13 años jugarán sin unos ni otras.
+
+## La primera versión
+
+Sus pantallas siguen dentro de la app, en «Mi tren» → «Más juegos y mi cuenta», y solo en la versión de prueba. Tienen partidas por categoría, reto del día, siete minijuegos, bloques de enfoque con audio y respiración guiada, duelos por turnos, ligas semanales, misiones, logros, cuentas de invitado o con correo, tienda y portal de pagos con PayPal. Salen de la app antes de publicar el juego.

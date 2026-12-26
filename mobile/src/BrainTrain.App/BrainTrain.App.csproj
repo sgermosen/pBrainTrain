@@ -67,6 +67,9 @@
 	                         rewarded videos, or those and its purchases. With false it hears nothing about money, never
 	                         reaches the store and never starts the ads SDK. The videos also need the AdMob IDs of the
 	                         platform: with true and without them, the game only has its purchases.
+	    GameDemo             true | false (false by default). A Release build stops while game/index.html has the line that
+	                         turns on the demo: a made-up shop, a way to skip days and the door to the old pages. With true
+	                         it goes on: that package is to try, not for a store.
 	    GoogleServicesJsonPath  Android: google-services.json de Firebase (push FCM). Por defecto
 	                         Platforms/Android/google-services.json. NO se versiona; sin el archivo la app se
 	                         compila SIN Firebase: arranca normal y no registra push.
@@ -276,6 +279,8 @@
 		       Text="WebStoreLink inválido: '$(WebStoreLink)'. Valores: true o false." />
 		<Error Condition="'$(GameMoney)' != 'false' and '$(GameMoney)' != 'videos' and '$(GameMoney)' != 'true'"
 		       Text="GameMoney inválido: '$(GameMoney)'. Valores: false, videos o true." />
+		<Error Condition="'$(Configuration)' == 'Release' and '$(GameDemo)' != 'true' and $([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../game/index.html').Contains('name=&quot;demo&quot;'))"
+		       Text="game/index.html tiene la línea &lt;meta name=&quot;demo&quot;&gt;: con ella el juego enseña una tienda de mentira, el botón de adelantar días y las pantallas viejas. Quítala para publicar. Si esta compilación es solo para probar, pásale -p:GameDemo=true." />
 		<Error Condition="'$(BtPlatform)' == 'ios' and '$(ApnsEnvironment)' != 'development' and '$(ApnsEnvironment)' != 'production' and '$(ApnsEnvironment)' != 'disabled'"
 		       Text="ApnsEnvironment inválido: '$(ApnsEnvironment)'. Valores: development, production o disabled." />
 		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"

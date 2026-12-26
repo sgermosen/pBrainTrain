@@ -16,7 +16,7 @@
 #              ANDROID_KEY_ALIAS, ANDROID_KEY_PASS y ANDROID_STORE_PASS.
 #   Variable:  API_BASE_URL (URL https de la API de producción).
 #   Variables opcionales (si faltan, el .aab usa los valores por defecto del csproj): STORE_URL,
-#              PRIVACY_URL, ADMOB_APP_ID_ANDROID, ADMOB_REWARDED_ID, ADMOB_BANNER_ID y
+#              PRIVACY_URL, GAME_MONEY, ADMOB_APP_ID_ANDROID, ADMOB_REWARDED_ID, ADMOB_BANNER_ID y
 #              ADMOB_INTERSTITIAL_ID.
 # Si falta un secreto o API_BASE_URL, el job de release falla con un mensaje que dice cuál.
 
@@ -186,8 +186,8 @@ jobs:
       - name: Compilar la app (Release)
         # Los runners de GitHub traen el Android SDK preinstalado en ANDROID_HOME. Sin keystore propio
         # el APK queda firmado con una clave de depuración: sirve para probar, no para Play (el .aab
-        # firmado lo genera el job "Release Android").
-        run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
+        # firmado lo genera el job "Release Android"). GameDemo: lleva la demostración, como el de Debug.
+        run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Release -p:GameDemo=true -p:AndroidSdkDirectory="$ANDROID_HOME"
 
       - name: Subir APK como artefacto
         if: github.event_name == 'workflow_dispatch'
@@ -257,6 +257,7 @@ jobs:
         run: |
           dotnet build mobile/src/BrainTrain.App/BrainTrain.App.csproj \
             -f net10.0-ios -c Release \
+            -p:GameDemo=true \
             -p:EnableCodeSigning=false \
             -bl:"$RUNNER_TEMP/ios-build.binlog"
 
@@ -295,6 +296,7 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           STORE_URL: ${{ vars.STORE_URL }}
           PRIVACY_URL: ${{ vars.PRIVACY_URL }}
+          GAME_MONEY: ${{ vars.GAME_MONEY }}
           ADMOB_APP_ID_ANDROID: ${{ vars.ADMOB_APP_ID_ANDROID }}
           ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
           ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
@@ -334,7 +336,7 @@ jobs:
           # Espacios, comillas, punto y coma, comas y % romperían las propiedades de MSBuild.
           prohibidos='[[:space:];,"%'\'']'
           sin_definir=()
-          for nombre in STORE_URL PRIVACY_URL ADMOB_APP_ID_ANDROID ADMOB_REWARDED_ID ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID; do
+          for nombre in STORE_URL PRIVACY_URL GAME_MONEY ADMOB_APP_ID_ANDROID ADMOB_REWARDED_ID ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID; do
             valor=${!nombre}
             if [ -z "$valor" ]; then
               sin_definir+=("$nombre")
@@ -400,6 +402,7 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           STORE_URL: ${{ vars.STORE_URL }}
           PRIVACY_URL: ${{ vars.PRIVACY_URL }}
+          GAME_MONEY: ${{ vars.GAME_MONEY }}
           ADMOB_APP_ID_ANDROID: ${{ vars.ADMOB_APP_ID_ANDROID }}
           ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
           ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
@@ -424,7 +427,7 @@ jobs:
           )
           [ -z "$VERSION_CODE" ] || args+=(-p:ApplicationVersion="$VERSION_CODE")
           [ -z "$VERSION_NAME" ] || args+=(-p:ApplicationDisplayVersion="$VERSION_NAME")
-          for par in StoreUrl=STORE_URL PrivacyUrl=PRIVACY_URL AdMobAppIdAndroid=ADMOB_APP_ID_ANDROID \
+          for par in StoreUrl=STORE_URL PrivacyUrl=PRIVACY_URL GameMoney=GAME_MONEY AdMobAppIdAndroid=ADMOB_APP_ID_ANDROID \
                      AdMobRewardedId=ADMOB_REWARDED_ID AdMobBannerId=ADMOB_BANNER_ID AdMobInterstitialId=ADMOB_INTERSTITIAL_ID; do
             variable=${par#*=}
             [ -z "${!variable}" ] || args+=("-p:${par%%=*}=${!variable}")

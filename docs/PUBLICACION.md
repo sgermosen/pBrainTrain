@@ -1,27 +1,45 @@
-# BrainTrain — Guía de Publicación Paso a Paso
+# Guía de publicación paso a paso
 
-> Todo lo que hay que hacer para poner BrainTrain en producción: servidor VPS,
-> Google Play y App Store. Cada paso incluye los comandos exactos.
+> Cómo llevar el juego a Google Play y al App Store, y cómo montar el servidor el día que haga falta. Cada paso trae sus
+> comandos exactos.
+>
+> **Lo primero que se publica es el juego, y no necesita servidor**: se juega, se guarda y vuelve a preguntar dentro del
+> teléfono. Las secciones 1, 4, 7, 8.1 y 8.2 son de las pantallas de la primera versión (cuenta, duelos, tienda y
+> PayPal), que salen de la app antes de publicar. Se quedan aquí porque el servidor vuelve más adelante: el orden está
+> en `game/PLAN.md`.
 
 ---
 
-## 0. Checklist rápido (imprime esto)
+## 0. Checklist rápido
 
-- [ ] VPS con Ubuntu 24.04, dominio apuntando al servidor (ej. `api.tudominio.com`)
+### Para publicar el juego
+
+- [ ] **El nombre definitivo**, revisado por un abogado antes de crear las fichas: el identificador del paquete no se puede cambiar después
+- [ ] Fuera de la app las pantallas de la primera versión, y fuera `<meta name="demo">` de `game/index.html`
+- [ ] Política de privacidad publicada en una página con dirección propia (el borrador es `docs/PRIVACIDAD.md`)
+- [ ] Keystore de Android creado y respaldado (sección 2.2)
+- [ ] Cuenta de Google Play ($25 una vez) o de Apple ($99 al año)
+- [ ] App compilada con `-p:PrivacyUrl=https://…` y `-p:WebStoreLink=false` (secciones 2.3 y 3.3)
+- [ ] Icono, gráfico destacado y capturas del juego nuevo (sección 5)
+- [ ] Ficha llena (sección 2.4 o 3.4), con «Contiene anuncios»: **No**
+- [ ] Prueba cerrada: 12 personas durante 14 días seguidos, si tu cuenta de Google es personal y se creó después del 13 de noviembre de 2023 (sección 2.7)
+
+### Para encender los anuncios y las compras del juego
+
+- [ ] Todo `docs/DINERO.md`, en orden, y la sección 6
+
+### Para montar el servidor
+
+- [ ] VPS con Ubuntu 24.04 y un dominio que apunte a él (por ejemplo, `api.tudominio.com`)
 - [ ] PostgreSQL instalado y ajustado (sección 1.3)
-- [ ] `Jwt__Key` generada, y todos los secretos en `/etc/braintrain/braintrain.env` (sección 1.5; ¡nunca en git!)
-- [ ] API publicada con systemd + nginx + HTTPS (secciones 1.4–1.6)
+- [ ] `Jwt__Key` generada, y todos los secretos en `/etc/braintrain/braintrain.env` (sección 1.5; nunca en git)
+- [ ] API publicada con systemd, nginx y HTTPS (secciones 1.4 a 1.6)
 - [ ] `Store:AllowTestReceipts=false` en producción (es el valor por defecto)
 - [ ] `Store__TestPlayerIds` solo con los jugadores de prueba, y sin ellos al terminar (sección 4.1)
-- [ ] App compilada con `-p:ApiBaseUrl` (la URL de producción) y `-p:WebStoreLink=false` (secciones 2.3 y 3.3)
-- [ ] Keystore Android creado y respaldado (sección 2.2)
-- [ ] Cuenta Google Play ($25 una vez) y/o Apple Developer ($99/año)
-- [ ] Productos IAP creados con los IDs exactos de `appsettings.json` (incluye `braintrain.premium.month` y `braintrain.premium.year`)
+- [ ] App compilada con `-p:ApiBaseUrl` y la dirección de producción (secciones 2.3 y 3.3)
 - [ ] Credenciales de Google Play y del App Store en el servidor, con sus avisos de reembolso (sección 4)
-- [ ] AdMob configurado: IDs al compilar la app y verificación del servidor (sección 6)
-- [ ] PayPal: app creada en developer.paypal.com con su webhook, y `PayPal__ClientId`/`PayPal__Secret`/`PayPal__WebhookId` en el servidor (sección 7)
+- [ ] PayPal: app creada en developer.paypal.com con su webhook, y `PayPal__ClientId`, `PayPal__Secret` y `PayPal__WebhookId` en el servidor (sección 7)
 - [ ] Portal de pagos accesible en `https://api.tudominio.com/portal`
-- [ ] Política de privacidad publicada en una URL (obligatoria en ambas tiendas; menciona anuncios y compras)
 
 ---
 
@@ -235,7 +253,9 @@ keytool -genkeypair -v -keystore braintrain-release.keystore \
 
 Todo lo que cambia entre compilaciones se pasa por línea de comandos (la lista completa está en los
 comentarios de `BrainTrain.App.csproj`): así ni los secretos ni los IDs quedan en el repositorio.
-`WebStoreLink=false` quita de la app el enlace al portal de PayPal, que las tiendas no permiten.
+`WebStoreLink=false` quita de la app el enlace al portal de PayPal, que las tiendas no permiten. `PrivacyUrl` pone la
+política de privacidad dentro del juego, que las tiendas exigen. `ApiBaseUrl` solo hace falta mientras la app lleve las
+pantallas de la primera versión: el juego no habla con ningún servidor.
 
 ```bash
 cd mobile/src/BrainTrain.App
@@ -245,13 +265,16 @@ dotnet publish -f net10.0-android -c Release \
   -p:AndroidSigningKeyAlias=braintrain \
   -p:AndroidSigningKeyPass=env:KEY_PASS \
   -p:AndroidSigningStorePass=env:STORE_PASS \
-  -p:ApiBaseUrl=https://api.tudominio.com/ \
+  -p:PrivacyUrl=https://tudominio.com/privacidad \
   -p:WebStoreLink=false
 # Resultado: bin/Release/net10.0-android/publish/com.sgrysoft.braintrain-Signed.aab
 ```
 
 El paquete lleva tres procesadores: ARM de 64 bits, ARM de 32 bits (el Android de muchos teléfonos
 baratos) y x64 (emuladores y Chromebooks). Google Play le manda a cada teléfono solo el suyo.
+
+Si `game/index.html` todavía tiene la línea `<meta name="demo"`, la compilación se detiene: con ella el juego enseña una
+tienda de mentira, el botón de adelantar días y las pantallas viejas. Para un paquete de prueba, `-p:GameDemo=true`.
 
 Antes de subirlo, instala el `-Signed.apk` que sale al lado en un emulador sin Play Store (los que la traen no aceptan
 `adb root`), ábrelo y hazle la pregunta que Android le hace a una app que tarda en responder. Tiene que seguir abierta
@@ -262,56 +285,87 @@ adb root
 adb shell 'P=$(pidof com.sgrysoft.braintrain); for i in 1 2 3 4 5 6 7 8 9 10; do kill -3 $P; sleep 3; done; echo $P, $(pidof com.sgrysoft.braintrain)'
 ```
 
-El job manual de CI hace lo mismo (sección 8.3).
+El `.aab` también lo compila y lo firma GitHub, cuando se lo pidas (sección 8.3).
 
 ### 2.4 Crear la ficha en Play Console
 
-1. **Crear app** → Nombre: `BrainTrain — Juegos Mentales`; idioma: español (Latinoamérica); Gratis; Es un juego.
-2. **Ficha de la tienda** (textos sugeridos, edítalos a gusto):
-   - *Descripción corta (80):* «Acertijos, lógica y preguntas capciosas. Entrena tu ingenio jugando.»
-   - *Descripción larga:* explica reto diario, rachas, logros, liga semanal, 6
-     categorías, apto para niños y adultos, y que fallar enseña (cada pregunta
-     trae su explicación).
-   - *Icono 512×512 PNG:* `docs/store-assets/icon-512.png` (generado en este repo).
-   - *Gráfico destacado 1024×500:* `docs/store-assets/feature-1024x500.png`.
-   - *Capturas (mín. 2, 1080×1920):* usa los renders de `docs/renders/` o capturas reales del emulador.
-3. **Clasificación de contenido:** cuestionario → categoría "Trivia", sin violencia → normalmente PEGI 3 / Everyone.
-4. **Seguridad de datos:** declara: email (opcional, solo cuentas registradas),
-   identificador de dispositivo (cuentas invitadas), compras. Si compilas con AdMob (§6), declara también la
-   publicidad y los datos que recoge su SDK, que se comparten con Google; si no, «sin publicidad» y nada compartido.
-5. **Público objetivo:** si marcas "incluye niños", Play exige política familiar: BrainTrain no tiene chat ni
-   contenido de usuarios, y con AdMob los anuncios tienen que ser los aptos para niños (§6).
-6. **Política de privacidad:** URL obligatoria (publícala en tu dominio).
+1. **Crear app** → nombre: el que escojas (30 letras como máximo); idioma: español (Latinoamérica); gratis; es un juego.
+   El nombre se puede cambiar después; el identificador `com.sgrysoft.braintrain`, no.
+2. **Ficha de la tienda.** Textos sugeridos:
+   - *Categoría:* Juegos → Preguntas y respuestas.
+   - *Descripción corta (80):* «Preguntas con tren: acierta, engancha vagones y llega a la estación.»
+   - *Descripción larga:*
+
+     > Tu tren se mueve con lo que sabes.
+     >
+     > Cada pregunta gasta un carbón. Si aciertas, enganchas el vagón. Tú escoges de qué vía sale el próximo: música, deporte, historia, cocina, cine, ciencia, mundo, palabras o ingenio. Engancha tres seguidos del mismo tema y se funden en un vagón de oro. Completa el pedido antes de que se acabe el carbón y llegas a la estación.
+     >
+     > • Más de 700 preguntas escritas en español, con cosas del Caribe y del mundo entero.
+     > • Cada respuesta te dice el porqué.
+     > • Lo que fallas vuelve otro día, hasta que lo ganas.
+     > • Doce estaciones en la Costa de Coco. En la última te espera un loro que dice mentiras.
+     > • Un viaje distinto cada día, para compararte con tu gente.
+     > • Se juega sin conexión y sin crear una cuenta.
+     > • Sin esperar vidas: si pierdes, sales otra vez cuando quieras.
+     >
+     > Para toda la familia. Hoy no tiene anuncios ni compras. Más adelante se financiará con anuncios que tú decides ver y con compras opcionales; los niños jugarán sin unos ni otras.
+
+     No se promete memoria, inteligencia ni atención: no está probado, y en Estados Unidos multaron a otro juego por decirlo.
+   - *Icono, gráfico destacado y capturas:* sección 5.
+3. **Contenido de la app.** Se contesta lo que la app trae ese día, no lo que traerá:
+
+   | Pregunta | Respuesta de la primera versión |
+   |---|---|
+   | Política de privacidad | La dirección de tu página. También va dentro del juego |
+   | Anuncios | **No** |
+   | Acceso a la app | Todo se puede usar sin entrar con una cuenta |
+   | Clasificación del contenido | Cuestionario de juego: sin violencia, sin sustos, sin apuestas, sin chat. En Europa puede salir 7 en vez de 3, porque el juego premia volver cada día |
+   | Público objetivo | 9 a 12, 13 a 15, 16 a 17 y 18 o más. Al incluir niños se aplica la política de familias |
+   | Seguridad de los datos | «No se recoge ningún dato», siempre que las pantallas de la primera versión ya no estén: esas recogen correo e identificador del teléfono |
+   | ¿Comerciante? | Se contesta para toda la cuenta, antes del 1 de febrero de 2027 (`docs/DINERO.md`) |
+
+4. **Países:** República Dominicana y América Latina en español. Los demás, cuando `docs/DINERO.md` diga.
 
 ### 2.5 Productos dentro de la app
 
-Play Console → Monetizar → Productos → Productos integrados → crea **exactamente estos IDs**
-(deben coincidir con `appsettings.json` del backend):
+**Los del juego.** Se crean solo cuando se vaya a encender `GameMoney` (sección 6), en Play Console → Monetizar →
+Productos → Productos únicos, con estos identificadores exactos. No van en `appsettings.json`: los entrega el propio
+juego, sin servidor.
 
-| ID | Nombre | Precio sugerido |
-|---|---|---|
-| `braintrain.lives.refill` | Tanque lleno (5 vidas) | $0.99 |
-| `braintrain.lives.pack15` | Reserva de energía (15 vidas) | $1.99 |
-| `braintrain.coins.pack300` | Bolsa de monedas (300) | $1.99 |
-| `braintrain.coins.pack1000` | Cofre de monedas (1000) | $4.99 |
-| `braintrain.premium.month` | Premium mensual (30 días) | $2.99 |
-| `braintrain.premium.year` | Premium anual (365 días) | $19.99 |
+| ID | Nombre | Precio para empezar | Google Play | App Store |
+|---|---|---|---|---|
+| `coins_300` | 300 monedas | $0.99 | Producto único | Consumible |
+| `coins_1000` | 1,000 monedas | $2.99 | Producto único | Consumible |
+| `golden_ticket` | Boleto dorado | $2.99 | Producto único | **No consumible** |
 
-Deja desactivada la compra de varias unidades: el servidor acredita una por compra.
+En Google Play cada uno lleva **una sola opción de compra**, de tipo «Comprar». La primera que se crea queda marcada como
+compatible con versiones anteriores, y así se queda: sin esa marca el producto llega sin precio, y el juego no enseña un
+producto sin precio. La compra de varias unidades se deja apagada: el juego entrega una por compra.
+
+**Los de la primera versión.** Seis productos que empiezan por `braintrain.` y coinciden con `Store:Products` de
+`appsettings.json`. No se crean: sus pantallas salen de la app. Uno nuevo del juego no puede empezar así, porque la app
+lo tomaría por uno de esos.
 
 ### 2.6 La compra en la app (ya implementada)
 
-En Release la app compra con Google Play Billing (`StorePurchaser`, con
-`Plugin.InAppBilling`): cobra, manda el recibo al servidor y solo consume la compra
-cuando el servidor la acredita. Si algo falla entre medias, la compra queda abierta y
-se vuelve a mandar al abrir la app. En Debug compra en el sandbox del backend, salvo
-con `-p:UseStoreBilling=true`.
+La app separa los productos por su identificador:
+
+- **Los del juego** los cobra la tienda, los entrega el juego y nunca se mandan al servidor. La compra se cierra en la
+  tienda cuando el juego la entregó y su progreso ya está guardado en el teléfono. Si algo falla en medio, sigue abierta
+  y el juego la recibe otra vez la próxima vez que abre.
+- **Los que empiezan por `braintrain.`** son de las pantallas de la primera versión: el recibo va al servidor, y la compra
+  se cierra cuando el servidor la acredita. En Debug compran en el sandbox del backend, salvo con
+  `-p:UseStoreBilling=true`.
 
 ### 2.7 Lanzamiento
 
-1. **Pruebas internas** → sube el `.aab` → agrega tu email como tester → prueba una compra sin cobro real: ponlo también en los probadores de licencia de Play, y a su jugador en `Store__TestPlayerIds` (sección 4.1).
-2. Corrige, sube versión (`ApplicationVersion` +1 en el csproj) y pasa a **Producción**.
-3. Primera revisión: 1–7 días.
+1. **Prueba interna** → sube el `.aab` → agrega tu correo como probador e instálala desde el enlace.
+2. **Prueba cerrada.** Si tu cuenta es personal y se creó después del 13 de noviembre de 2023, Google la exige antes de
+   dejarte publicar: 12 probadores apuntados durante 14 días seguidos. El que se sale deja de contar, y si vuelve
+   empieza de cero. Invita a 15 o 20. Esos 14 días son también la segunda prueba de `game/PLAN.md`.
+3. **Solicita la producción.** Google pregunta qué usaron los probadores, qué te dijeron y qué cambiaste: ve anotándolo.
+   Suele contestar en siete días o menos.
+4. Cada versión nueva sube `ApplicationVersion` en `BrainTrain.App.csproj`.
 
 ---
 
@@ -319,7 +373,7 @@ con `-p:UseStoreBilling=true`.
 
 ### 3.1 Requisitos
 
-- Mac con Xcode 16+ (obligatorio para compilar iOS).
+- Mac con el Xcode que pide .NET 10: hoy, el 26. La versión exacta con la que compila está en `.github/workflows/ci.yml`.
 - Cuenta Apple Developer (**$99/año**): https://developer.apple.com.
 - En la Mac: `dotnet workload install maui-ios`.
 
@@ -338,27 +392,24 @@ dotnet publish -f net10.0-ios -c Release \
   -p:ArchiveOnBuild=true \
   -p:CodesignKey="Apple Distribution: TU NOMBRE (TEAMID)" \
   -p:CodesignProvision="BrainTrain AppStore" \
-  -p:ApiBaseUrl=https://api.tudominio.com/ \
+  -p:PrivacyUrl=https://tudominio.com/privacidad \
   -p:WebStoreLink=false
 # Sube el .ipa con Transporter (App Store Connect → apps de macOS)
 ```
 
 ### 3.4 App Store Connect
 
-1. Crear app → bundle `com.sgrysoft.braintrain`, nombre `BrainTrain — Juegos Mentales`, español (México/Latam).
-2. Capturas: 6.9" (1320×2868) y 6.5" (1284×2778) — usa los renders como base o el simulador.
-3. Clasificación: 4+. Privacidad: igual que en Play (email opcional, deviceId, compras).
-4. **IAP**: crea los mismos 6 productos (tipo *Consumable*) con los mismos IDs.
-5. Notas para revisión: indica que se puede jugar como invitado (sin login) —
-   Apple lo exige y BrainTrain ya lo cumple. **Apple prueba las compras en su
-   sandbox**: crea un jugador con correo para la revisión, ponlo en
-   `Store__TestPlayerIds` (sección 4.1), da su correo y su contraseña en esa misma
-   página y escribe en las notas que las compras se prueban con él. A cualquier otro
-   jugador la compra le da error, y eso es motivo de rechazo.
-
-### 3.5 StoreKit en la app
-
-El mismo `StorePurchaser` compra con StoreKit en iOS: no hay nada que añadir.
+1. Crear app → bundle `com.sgrysoft.braintrain`, el nombre que escojas, español (México).
+2. Textos: los de la sección 2.4. Capturas: sección 5.
+3. **Clasificación por edad:** se contesta el cuestionario completo. La pregunta de los concursos nombra los juegos de
+   preguntas y puede subir la edad a 13: lee su definición. El juego de hoy no tiene ligas ni clasificaciones entre
+   personas.
+4. **No la pongas en la categoría Niños:** ahí no se permiten anuncios de terceros, y el juego los traerá para mayores de 13.
+5. **Privacidad:** «No se recogen datos», con la misma condición que en la sección 2.4. La dirección de la política es
+   obligatoria.
+6. **Compras:** ninguna en la primera versión. Cuando se vaya a encender `GameMoney`, los tres productos de la sección
+   2.5: las monedas como *Consumable* y el boleto dorado como *Non-Consumable*. Apple exige que lo comprado para siempre
+   se pueda recuperar, y el juego trae ese botón.
 
 ---
 
@@ -416,60 +467,106 @@ ventas. Quita las líneas al terminar la prueba: lo que compren ahí es Premium 
 
 ---
 
-## 5. Iconos, splash y assets
+## 5. Iconos, splash y capturas
 
-- Fuente de verdad: `mobile/src/BrainTrain.App/Resources/AppIcon/appicon.svg` +
-  `appiconfg.svg` y `Resources/Splash/splash.svg`. **MAUI genera automáticamente
-  todos los tamaños** (mipmaps Android, AppIcon iOS, splash) al compilar.
-- Para las fichas de tienda: `docs/store-assets/icon-512.png` (Play),
-  `icon-1024.png` (App Store) y `feature-1024x500.png` (gráfico destacado Play).
-- Renders de la app en uso (mockups de las pantallas reales): `docs/renders/*.png`
-  — útiles directamente como material de marketing o base para capturas.
+- Los dibujos de la app salen de `mobile/src/BrainTrain.App/Resources/AppIcon/appicon.svg`, `appiconfg.svg` y
+  `Resources/Splash/splash.svg`. MAUI genera todos los tamaños al compilar.
+- Las tiendas piden aparte un icono de 512×512 (Google) y de 1024×1024 (Apple), y Google un gráfico destacado de
+  1024×500. Los de `docs/store-assets/` son de la primera versión, con el cerebro y el nombre viejo: **se rehacen cuando
+  haya nombre**, con el tren.
+- Las capturas tienen que enseñar lo que la app hace. Los renders de `docs/renders/` son de la primera versión y no
+  sirven. Las del juego se hacen solas:
 
-## 6. Anuncios con AdMob (banner + rewarded)
+```bash
+# Google (1080×2160; no acepta más del doble de alto que de ancho)
+SCALE=3 node game/dev/tour.mjs capturas 360x720 first 3 5:miss daily
+# Apple, 6.9 pulgadas (1320×2868) y 6.5 (1284×2778)
+SCALE=3 node game/dev/tour.mjs capturas 440x956 first 3 5:miss daily
+SCALE=3 node game/dev/tour.mjs capturas 428x926 first 3 5:miss daily
+```
 
-La app ya trae la abstracción `IAdService` y el flujo completo funcionando en
-sandbox: el botón «Ver anuncio» de la tienda muestra el rewarded y el servidor
-acredita **+1 vida con tope de 5/día** (`POST /api/v1/ads/reward-life`).
-Los usuarios Premium no ven anuncios (`profile.showAds == false` oculta la UI).
+## 6. Anuncios y compras del juego
 
-### 6.1 Crear las unidades de anuncio
+El juego trae sus videos con premio y sus compras, **apagados**. Se encienden al compilar:
 
-1. https://admob.google.com → registra la app (Android y/o iOS) → copia el
-   **App ID** (`ca-app-pub-XXXX~YYYY`).
-2. Crea 2 unidades: **Recompensado** (vida gratis) y **Banner** (opcional, en Home).
-   Guarda sus IDs (`ca-app-pub-XXXX/ZZZZ`).
-3. Vincula AdMob con la ficha de Play cuando la app esté publicada (mejora eCPM).
+| `-p:GameMoney=` | Qué enciende |
+|---|---|
+| `false`, o nada (también en Debug) | Nada: el juego no se conecta a la tienda ni arranca el SDK de anuncios |
+| `videos` | Los videos con premio |
+| `true` | Los videos y las compras |
 
-### 6.2 Activarlos (la app ya los trae)
+Los videos necesitan además los identificadores de AdMob de esa plataforma. Sin ellos la app ni siquiera lleva el SDK de
+anuncios, y con `true` el juego solo vende. Qué da cada cosa, cuánto puede dejar y qué se contesta en la ficha está en
+`docs/DINERO.md`.
 
-1. Compila la app con los IDs: `-p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY`
-   (`AdMobAppIdIos` en iOS), `-p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ` y, si los usas,
-   `AdMobBannerId` y `AdMobInterstitialId`. Sin App ID, la app se compila sin
-   anuncios. En Debug usa sola los IDs de prueba de Google.
-2. En la unidad recompensada, activa la **verificación del servidor (SSV)** con la URL
-   `https://api.tudominio.com/api/v1/ads/ssv`. En producción la vida solo se acredita
-   cuando AdMob firma ese aviso (`Ads:RequireSsv`): sin este paso, los anuncios no dan nada.
+### 6.1 Verlo sin tienda ni servidor
 
-### 6.3 Reglas importantes
+- **Sin compilar nada:** en la versión de prueba, «Mi tren» → «Probar anuncios y compras (de mentira)».
+- **Con las piezas de verdad del teléfono:** compila en Debug con `-p:GameMoney=true`. Los anuncios son los de prueba de
+  Google. Las compras son de mentira y sus precios dicen «(prueba)», pero se portan como las de verdad: lo pagado queda
+  abierto hasta que el juego lo entrega, y el boleto dorado se recupera. Con `-p:UseStoreBilling=true` además, compra en
+  la tienda.
 
-- App dirigida también a niños → en AdMob marca **tratamiento para menores**
-  (TFCD) y usa solo anuncios aptos; en Play declara "sí muestra anuncios".
-- No pongas banner dentro del quiz (política de UX y de Google: nada de clics accidentales).
+### 6.2 Encenderlo, en orden
+
+1. Los tres productos de la sección 2.5.
+2. Los videos, cuando la app ya esté publicada:
+   1. En https://admob.google.com registra la app, enlázala con su ficha y copia el **App ID** (`ca-app-pub-XXXX~YYYY`).
+      **No** la marques entera como dirigida a niños: cada petición ya dice si quien va a ver el anuncio es adolescente o
+      adulto, y a un niño no se le pide ninguno.
+   2. Crea una sola unidad, **Recompensado**, y copia su ID (`ca-app-pub-XXXX/ZZZZ`). Apaga en ella los anuncios largos
+      («high engagement») y los de dos en dos. La verificación del servidor (SSV) no hace falta.
+   3. Pon `app-ads.txt` en la página web de la ficha.
+3. Compila la versión con sus propiedades:
+
+   ```bash
+   # solo los videos (en iOS, AdMobAppIdIos y la unidad de iOS)
+   -p:GameMoney=videos -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ
+   # solo las compras
+   -p:GameMoney=true
+   # los videos y las compras
+   -p:GameMoney=true -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ
+   ```
+
+   No pases `AdMobBannerId` ni `AdMobInterstitialId`: son los carteles y los anuncios que saltan solos de la primera
+   versión.
+4. Prueba las compras con una cuenta de prueba de la tienda: comprar; cerrar la app a mitad de una compra y abrirla otra
+   vez; un pago pendiente; recuperar el boleto dorado en otro teléfono. Prueba los videos en Debug y **sin** pasar
+   identificadores, que así salen los de prueba de Google: ver uno entero y dejar otro a la mitad. Con los tuyos son
+   anuncios de verdad, y probar con ellos puede costar la cuenta de AdMob.
+5. En esa misma versión, y no antes: «Contiene anuncios» pasa a **Sí** (si hay videos), se rehace el formulario de
+   seguridad de los datos y cambia la política de privacidad.
+
+### 6.3 Cómo trata al jugador y a su dinero
+
+- **A quién.** Nada arranca hasta que el jugador dice que tiene 13 años o más. Los anuncios nunca son personalizados y
+  llevan siempre la clasificación G. De 13 a 17 van con la marca de menor de la edad de consentimiento.
+- **Lo pagado llega.** El juego solo entrega lo que la tienda dice que está cobrado, y la compra se cierra cuando el
+  progreso ya está guardado en el teléfono. Si algo falla en medio, el juego la recibe otra vez la próxima vez que abre.
+  Google devuelve el dinero de lo que pasa tres días sin cerrarse.
+- **Los videos.** El que se vio mientras Android cerraba la página del juego se paga en la siguiente. Si Android cierra la
+  app entera, ese video se pierde.
+- **Lo que no hace.** Sin servidor, nadie comprueba el recibo ni le quita el boleto dorado a quien la tienda le devolvió
+  el dinero. En Europa y el Reino Unido, los anuncios a adultos necesitan un formulario de consentimiento, que el
+  complemento de anuncios solo trae con licencia (`-p:AdMobLicense`).
+
+### 6.4 Los anuncios de la primera versión
+
+Las pantallas viejas tienen los suyos: un cartel, uno que salta cada varias partidas y un video que da una vida, con tope
+de cinco al día. Los piden como para niños, y el servidor solo da la vida cuando AdMob firma el aviso
+(`https://api.tudominio.com/api/v1/ads/ssv`, `Ads:RequireSsv`). Salen de la app con esas pantallas.
+
+---
 
 ## 7. Pagos: Google Pay / Play Billing, suscripciones y PayPal
 
-### 7.1 ¿"Google Pay" o "Play Billing"? (importante)
+### 7.1 ¿"Google Pay" o "Play Billing"?
 
-Para **bienes digitales dentro de la app** (vidas, monedas, Premium) Google
-**obliga** a usar **Google Play Billing** — no la API de Google Pay (esa es para
-bienes físicos/servicios). "Pagar con Google" les aparece automáticamente a los
-usuarios dentro del flujo de Play Billing con sus tarjetas guardadas. Los pasos
-completos ya están en la sección 2.5–2.6. En resumen:
+Para **bienes digitales dentro de la app** (monedas, el boleto dorado, Premium) Google **obliga** a usar **Google Play
+Billing**, no la API de Google Pay, que es para bienes físicos y servicios. «Pagar con Google» le sale solo al usuario
+dentro de Play Billing, con sus tarjetas guardadas. La app ya compra así (secciones 2.5 y 2.6).
 
-1. Play Console → Monetizar → Productos integrados → crea los 6 IDs de la tabla 2.5.
-2. App: nada que hacer, ya compra con Play Billing (sección 2.6).
-3. Backend: las credenciales de la service account (sección 4).
+Lo que sigue es de la primera versión: Premium y el portal de PayPal.
 
 ### 7.2 Premium: ¿producto consumible o suscripción real?
 

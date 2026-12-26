@@ -443,7 +443,8 @@ se actualiza: tras un cambio de esquema se borra `braintrain-dev.db` y se vuelve
 
 1. **Compras en las tiendas**: la app, la verificación de recibos y los reembolsos están
    hechos; faltan los productos y las credenciales de cada tienda — PUBLICACION.md §2.5, §3.4 y §4.
-2. **AdMob**: hecho; faltan sus IDs y activar la verificación del servidor — PUBLICACION.md §6.
+2. **Anuncios y compras del juego**: hechos y apagados, y no pasan por este servidor — DINERO.md y
+   PUBLICACION.md §6.
 3. **PayPal**: hecho (Orders v2, portal y avisos); faltan las credenciales y el webhook
    (`PayPal__ClientId`, `PayPal__Secret`, `PayPal__WebhookId`) — PUBLICACION.md §7.3.
 4. **Push**: hecho (FCM y APNs); faltan sus credenciales — PUBLICACION.md §8.1. El
