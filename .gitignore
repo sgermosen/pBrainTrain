@@ -438,10 +438,12 @@ id_ed25519*
 # Google: Firebase (each environment has its own), the service account of Google Play, OAuth clients
 google-services.json
 GoogleService-Info.plist
-*service-account*.json
-*service_account*.json
+*service*account*.json
 *firebase-adminsdk*.json
 client_secret*.json
+*credentials*.json
+# The key of a service account as it is downloaded: the project and twelve digits of its id
+*[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
 
 # Local settings that may keep a whole command with its password
 *.local.json
