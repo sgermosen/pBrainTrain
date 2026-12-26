@@ -166,8 +166,13 @@ public sealed class GameBooth(
     {
         var (why, charged) = await SellAsync(product);
         await Ui;
-        if (charged is not null && Offer(_page!, [charged]) == 0)
-            why = "failed";
+        if (charged is not null)
+        {
+            // A pack that the page gave before and the store could not close: it is told again to be closed, and nothing was bought.
+            var given = _page!.UsesUp(product) && _page.HasGiven(charged.TransactionId);
+            if (Offer(_page, [charged]) == 0 || given)
+                why = "failed";
+        }
         Tell(_buying, HostMessage.Sold(product, why));
         _buying = null;
     }

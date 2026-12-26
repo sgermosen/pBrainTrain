@@ -476,6 +476,31 @@ public class GameBoothTests : ProgressFolder
         Assert.Equal([closing, closing], _store.Done);
     }
 
+    /// <summary>The player who wants another pack would be thanked for coins that they already have. A ticket is theirs all the same.</summary>
+    [Theory]
+    [InlineData("coins_300", "failed")]
+    [InlineData("golden_ticket", "done")]
+    public void Buying_what_was_given_and_never_closed_only_closes_it(string product, string why)
+    {
+        _store.TroubleClosing = () => throw new PurchaseFailedException(PurchaseFailure.Network);
+        Open();
+        _store.WillCharge("r1");
+        Say(Buy(product));
+        Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, "done"));
+        Save("r1");
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count == 1);
+
+        _store.TroubleClosing = null;
+        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        Say(Buy(product));
+        Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, why));
+        Save();
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count == 2);
+        Assert.Single(_store.Done.Distinct());
+    }
+
     [Fact]
     public void A_purchase_that_is_being_closed_is_not_offered_again()
     {
