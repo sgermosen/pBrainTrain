@@ -74,8 +74,8 @@ public sealed class GameBooth(
     {
         switch (message)
         {
-            case PageMessage.Save:
-                page.Saves++;
+            case PageMessage.Save save:
+                page.Saved = save.Data;
                 if (_owedTo == page)
                     (_owed, _owedTo) = (false, null);
                 break;
@@ -117,8 +117,8 @@ public sealed class GameBooth(
             case PageMessage.Restore:
                 Tell(page, HostMessage.Restored(null));
                 break;
-            // A save that got lost must not close what only it knew: the last one has to be newer than the purchase.
-            case PageMessage.Granted granted when page.Offers.TryGetValue(granted.Receipt, out var offer) && page.Saves > offer.Saves:
+            // The save that had it may have got lost, and closing it then would leave nobody who knows of it.
+            case PageMessage.Granted granted when page.Offers.TryGetValue(granted.Receipt, out var offer) && page.HasGiven(granted.Receipt):
                 page.Offers.Remove(granted.Receipt);
                 if (_closed.Add(granted.Receipt))
                     _ = CloseAsync(offer);
@@ -217,7 +217,7 @@ public sealed class GameBooth(
             var (product, receipt) = (purchase.ProductId, purchase.TransactionId);
             if (purchase.IsPending || !page.Sells(product) || (page.UsesUp(product) && _closed.Contains(receipt)))
                 continue;
-            page.Offers.TryAdd(receipt, new(purchase, page.UsesUp(product), page.Saves));
+            page.Offers[receipt] = new(purchase, page.UsesUp(product));
             Tell(page, HostMessage.Bought(product, receipt));
             told++;
         }
@@ -227,7 +227,7 @@ public sealed class GameBooth(
     /// <summary>The page has given it. If anything fails here it stays open, and the next stock tells it again.</summary>
     private async Task CloseAsync(Offered offer)
     {
-        var (purchase, usedUp, _) = offer;
+        var (purchase, usedUp) = offer;
         var kept = await progress.IsKeptAsync();
         await Ui;
         var closed = kept && await AnswerAsync(StorePatience, async (store, ct) =>
@@ -336,16 +336,18 @@ public sealed class GameBooth(
         /// <summary>null until the player says how old they are. Nothing is shown nor sold before that.</summary>
         public AdAudience? Audience { get; set; }
 
-        /// <summary>How many copies of the progress it has handed over.</summary>
-        public int Saves { get; set; }
+        /// <summary>The last copy of the progress that it has handed over.</summary>
+        public string Saved { get; set; } = "";
 
         /// <summary>The purchases that it was told and has not given yet, by receipt.</summary>
         public Dictionary<string, Offered> Offers { get; } = [];
 
         public bool Sells(string product) => Stock is { } stock && (stock.Once.Contains(product) || stock.Many.Contains(product));
         public bool UsesUp(string product) => Stock is { } stock && stock.Many.Contains(product);
+
+        /// <summary>The page writes in its progress the receipt of everything that it gives.</summary>
+        public bool HasGiven(string receipt) => Saved.Contains($"\"{receipt}\"", StringComparison.Ordinal);
     }
 
-    /// <param name="Saves">The copies of the progress that the page had handed over when it was told.</param>
-    private sealed record Offered(PlatformPurchase Purchase, bool UsedUp, int Saves);
+    private sealed record Offered(PlatformPurchase Purchase, bool UsedUp);
 }

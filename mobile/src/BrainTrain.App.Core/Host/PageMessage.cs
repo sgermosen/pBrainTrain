@@ -54,7 +54,7 @@ public abstract record PageMessage
     /// <summary>The player wants back what they bought before.</summary>
     public sealed record Restore : Money;
 
-    /// <summary>What was bought is in the progress of the last <see cref="Save"/>: the store can close it.</summary>
+    /// <summary>What was bought is in the progress of the last <see cref="Save"/>, and its receipt too: the store can close it.</summary>
     public sealed record Granted(string Receipt) : Money;
 
     /// <returns>null for whatever is not exactly one of the messages above: the page may be newer than the app, or broken.</returns>

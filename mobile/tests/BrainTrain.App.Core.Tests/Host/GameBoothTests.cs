@@ -397,6 +397,26 @@ public class GameBoothTests : ProgressFolder
         Assert.Equal(["use up r1"], _store.Done);
     }
 
+    /// <summary>One was on its way when the page heard of the purchase, and the one with the coins never came.</summary>
+    [Fact]
+    public void A_save_without_the_purchase_does_not_close_it()
+    {
+        Open();
+        _store.WillCharge("r1");
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
+        Save("r10");
+        Say(Granted("r1"));
+        Settle();
+        Assert.Empty(_store.Done);
+
+        Say(Stock);
+        Until(() => _phone.Told.Contains(HostMessage.Bought("coins_300", "r1")));
+        Say(Granted("r1"));
+        Settle();
+        Assert.Empty(_store.Done);
+    }
+
     [Fact]
     public void Nothing_is_closed_while_the_progress_cannot_be_written()
     {

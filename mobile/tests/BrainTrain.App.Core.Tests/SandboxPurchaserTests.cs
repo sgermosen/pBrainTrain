@@ -95,7 +95,7 @@ public class SandboxPurchaserTests : ProgressFolder
             {
                 Until(() => phone.Told.Exists(message => message.StartsWith($$"""{"t":"bought","product":"{{product}}",""")));
                 var receipt = phone.Told.Find(message => message.Contains($"\"{product}\",\"receipt\""))!.Split('"')[^2];
-                bridge.Receive($$"""{"t":"save","data":"{\"saves\":{{++saves}}}"}""");
+                bridge.Receive($$"""{"t":"save","data":"{\"saves\":{{++saves}},\"receipts\":[\"{{receipt}}\"]}"}""");
                 bridge.Receive($$"""{"t":"granted","receipt":"{{receipt}}"}""");
             }
             Until(() => Store.GetPurchasesAsync(false).Result is [{ ProductId: "golden_ticket", IsAcknowledged: true }]);
