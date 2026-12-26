@@ -50,15 +50,16 @@ builder.Services.AddDbContextPool<AppDbContext>((sp, opt) =>
 });
 
 // ---------- Autenticación JWT ----------
+const string developmentJwtKey = "dev-only-key-do-not-use-in-production-0123456789"; // anybody can read it in the repository
 var jwtKey = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32 || jwtKey.Trim() == developmentJwtKey)
 {
     if (builder.Environment.IsDevelopment())
-        // Clave SOLO para desarrollo local; producción exige Jwt__Key por variable de entorno.
-        builder.Configuration["Jwt:Key"] = jwtKey = "dev-only-key-do-not-use-in-production-0123456789";
+        builder.Configuration["Jwt:Key"] = jwtKey = developmentJwtKey;
     else
         throw new InvalidOperationException(
-            "Jwt:Key no configurada. Define la variable de entorno Jwt__Key con una clave aleatoria de 64+ caracteres.");
+            "Jwt:Key falta, tiene menos de 32 caracteres o es la de desarrollo, que está publicada en el repositorio. "
+            + "Define la variable de entorno Jwt__Key con una clave propia: openssl rand -base64 48");
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -251,6 +252,10 @@ if (app.Configuration["Admin:Key"] is { Length: > 0 } adminKey && !AdminKeyPolic
     app.Logger.LogWarning(
         "Admin__Key es insegura (menos de {Min} caracteres o el valor de ejemplo de la guía): el panel de administración queda desactivado",
         AdminKeyPolicy.MinLength);
+if (app.Configuration["Store:GooglePlay:RtdnToken"] is { Length: > 0 } rtdnToken && !RtdnTokenPolicy.IsSecure(rtdnToken))
+    app.Logger.LogWarning(
+        "Store__GooglePlay__RtdnToken no sirve (menos de {Min} caracteres o el valor de ejemplo de la guía): los avisos de reembolso de Google Play quedan desactivados",
+        RtdnTokenPolicy.MinLength);
 if (!app.Environment.IsDevelopment()
     && app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PayPalOptions>>().Value is { IsConfigured: true, IsLive: false })
     app.Logger.LogWarning(

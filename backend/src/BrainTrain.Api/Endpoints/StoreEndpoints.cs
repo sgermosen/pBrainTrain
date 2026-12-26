@@ -26,7 +26,7 @@ public static class StoreEndpoints
         {
             if (!notifications.GoogleConfigured)
                 return Results.Problem(statusCode: 503, title: "store_googleplay_rtdn_not_configured",
-                    detail: $"Las notificaciones de Google Play no están configuradas (Store__GooglePlay__RtdnToken de {StoreNotificationService.MinRtdnTokenLength}+ caracteres y Store__GooglePlay__PackageName).");
+                    detail: $"Las notificaciones de Google Play no están configuradas (Store__GooglePlay__RtdnToken propio, de {RtdnTokenPolicy.MinLength}+ caracteres, y Store__GooglePlay__PackageName).");
             if (!notifications.IsGoogleToken(token))
                 return Results.Problem(statusCode: 401, title: "invalid_token", detail: "Token de notificación inválido.");
             if (push is not null)
