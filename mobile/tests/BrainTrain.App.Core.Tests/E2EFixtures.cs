@@ -224,4 +224,9 @@ public sealed class FakeAds : IAdService
         InterstitialRequests.Add(userSeesAds);
         return Task.CompletedTask;
     }
+
+    public void PrepareVideo(AdAudience audience) => throw new InvalidOperationException("the videos of the game have their own tests");
+
+    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+        throw new InvalidOperationException("the videos of the game have their own tests");
 }

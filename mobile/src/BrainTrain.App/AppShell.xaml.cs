@@ -161,7 +161,7 @@ public partial class AppShell : Shell
     private async Task<bool> TryGoToAsync(string route)
     {
 #if ADMOB
-        Services.AdMobSetup.Start();
+        Services.AdMobSetup.Start(AdAudience.Child);
 #endif
         try
         {

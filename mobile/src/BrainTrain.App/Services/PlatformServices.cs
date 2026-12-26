@@ -112,6 +112,12 @@ public sealed class SandboxAdService() : AdServiceBase(InterstitialPolicy.Defaul
         return RewardedAdResult.Earned;
     }
 
+    protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    {
+        showing();
+        return PresentRewardedAsync(string.Empty, CancellationToken.None);
+    }
+
     protected override Task<bool> PresentInterstitialAsync(CancellationToken ct)
     {
         System.Diagnostics.Debug.WriteLine("[Anuncios] Intersticial simulado.");

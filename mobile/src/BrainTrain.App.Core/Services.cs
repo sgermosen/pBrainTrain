@@ -127,10 +127,35 @@ public enum RewardedAdResult
     Unavailable
 }
 
+/// <summary>Who will see an ad: <see cref="AdTreatment"/> says what is asked for each one.</summary>
+public enum AdAudience
+{
+    /// <summary>The old pages, that do not know who plays: everybody is treated as a child.</summary>
+    Child,
+    /// <summary>13 to 17, said by the player in the game.</summary>
+    Teen,
+    /// <summary>18 or more, said by the player in the game.</summary>
+    Adult
+}
+
 /// <summary>
-/// Anuncios (AdMob). Nunca se muestran a quien no los ve (Premium): los llamadores pasan
-/// <c>ProfileDto.ShowAds</c>. El recompensado viaja con verificación del lado del servidor (SSV) y el id
-/// del perfil como userId; el servidor otorga la vida al recibir el aviso firmado de AdMob.
+/// What each request says of the person who will see the ad. Ads are never personalised and never rated above G, for
+/// anybody, so that is not here.
+/// </summary>
+public readonly record struct AdTreatment(bool ChildDirected, bool UnderAgeOfConsent)
+{
+    public static AdTreatment For(AdAudience audience) => audience switch
+    {
+        AdAudience.Adult => new(ChildDirected: false, UnderAgeOfConsent: false),
+        AdAudience.Teen => new(ChildDirected: false, UnderAgeOfConsent: true),
+        _ => new(ChildDirected: true, UnderAgeOfConsent: true)
+    };
+}
+
+/// <summary>
+/// Ads (AdMob). The old pages never show them to who does not see any (Premium): they pass <c>ProfileDto.ShowAds</c>.
+/// Their rewarded video travels with server-side verification (SSV) and the id of the profile, and the server gives the
+/// life when the signed notice of AdMob arrives. The videos of the game have no server behind.
 /// </summary>
 public interface IAdService
 {
@@ -149,6 +174,17 @@ public interface IAdService
     /// <paramref name="userSeesAds"/> es false.
     /// </summary>
     Task ShowInterstitialIfDueAsync(bool userSeesAds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Loads a video of the game ahead, if there is none waiting. Returns at once and never throws. The first call is
+    /// what starts the ads SDK for the game, so it must not come before the player has said their age.
+    /// </summary>
+    void PrepareVideo(AdAudience audience);
+
+    /// <summary>Shows a video of the game, loading it first if none was waiting. Never throws. One at a time.</summary>
+    /// <param name="showing">The video covers the screen from now on. Called on the UI thread.</param>
+    /// <param name="hurry">The player does not wait any longer. It only counts until <paramref name="showing"/>: a video that comes late is not shown, and waits for the next time.</param>
+    Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry);
 }
 
 /// <summary>Reproductor de los audios locales de la sección Enfoque (loops + campana).</summary>

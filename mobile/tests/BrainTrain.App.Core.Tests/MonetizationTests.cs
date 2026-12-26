@@ -487,6 +487,9 @@ public class AdServiceBaseTests
         }
 
         protected override void PrepareInterstitial() => Prepared++;
+
+        protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+            throw new InvalidOperationException("the videos of the game have their own tests");
     }
 
     [Fact]
