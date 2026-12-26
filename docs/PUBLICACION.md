@@ -500,11 +500,18 @@ Pasos para activarlo:
    Merchant). Copia **Client ID** y **Secret** de *Sandbox*.
 2. **Prueba en tu PC**, no en el servidor: con los de *Sandbox* en las variables de
    entorno `PayPal__ClientId` y `PayPal__Secret`, arranca la API
-   (`dotnet run` en `backend/src/BrainTrain.Api`), entra en
-   `http://localhost:5116/portal` y paga con una cuenta sandbox de comprador
-   (developer.paypal.com → Testing Tools → Sandbox Accounts). El dinero del sandbox es
-   de mentira: en el servidor publicado solo sirve para los jugadores de
-   `Store__TestPlayerIds` (sección 4.1), y los demás no pueden pagar con PayPal.
+   (`dotnet run` en `backend/src/BrainTrain.Api`). El portal no crea cuentas y la base
+   local empieza sin ninguna. Crea la de la prueba en otra ventana de PowerShell:
+
+```powershell
+Invoke-RestMethod http://localhost:5116/api/v1/auth/register -Method Post -ContentType 'application/json' -Body '{"email":"prueba@example.com","password":"clave-de-prueba","displayName":"Prueba"}'
+```
+
+   Entra con ese correo y esa contraseña en `http://localhost:5116/portal` y paga con
+   una cuenta sandbox de comprador (developer.paypal.com → Testing Tools → Sandbox
+   Accounts). El dinero del sandbox es de mentira: en el servidor publicado solo sirve
+   para los jugadores de `Store__TestPlayerIds` (sección 4.1), y los demás no pueden
+   pagar con PayPal.
 3. En el servidor van los de *Live* (en la misma página, al cambiar de *Sandbox* a
    *Live*), en `/etc/braintrain/braintrain.env` (sección 1.5):
 
