@@ -47,6 +47,20 @@ public class CalibrationTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task OpenedAgain_ItHasAWholeHourAgain()
+    {
+        using var factory = new ApiFactory();
+        var (client, _) = await GuestAsync(factory);
+        await OpenAsync(client);
+        factory.Clock.Advance(TimeSpan.FromMinutes(58));
+        var again = await OpenAsync(client);
+        factory.Clock.Advance(TimeSpan.FromMinutes(58));
+
+        var answers = await factory.AnswersAsync(again.Questions, correct: 6);
+        await (await client.SubmitGameAsync(again.SessionId, answers)).ReadAs<GameResultDto>();
+    }
+
+    [Fact]
     public async Task OneThatCanNoLongerBeSent_IsReplaced()
     {
         using var factory = new ApiFactory();

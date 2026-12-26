@@ -151,6 +151,7 @@ public sealed class GameService(
         if (open is not null)
         {
             session = open;
+            session.StartedAtUtc = now; // what was left of its hour may not be enough to finish it
             ids = ParseIds(open.QuestionIdsCsv);
         }
         else
@@ -171,8 +172,8 @@ public sealed class GameService(
                 TotalCount = ids.Length
             };
             db.GameSessions.Add(session);
-            await db.SaveChangesAsync(ct);
         }
+        await db.SaveChangesAsync(ct);
 
         var (maxLives, regen) = ProgressionLogic.LivesParams(user, _opt, now);
         var (livesNow, _, secs) = ProgressionLogic.ComputeLives(
