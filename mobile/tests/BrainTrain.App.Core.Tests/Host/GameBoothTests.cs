@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using BrainTrain.App.Core.Host;
 
@@ -79,14 +80,15 @@ public class GameBoothTests : ProgressFolder
         public bool RewardedEnabled { get; set; } = true;
         public List<string> Asked { get; } = [];
         public Action Showing { get; private set; } = () => { };
+        public Action Earned { get; private set; } = () => { };
         public CancellationToken Hurry { get; private set; }
 
         public void PrepareVideo(AdAudience audience) => Asked.Add($"prepare {audience}");
 
-        public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+        public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry)
         {
             Asked.Add($"show {audience}");
-            (_screen, Showing, Hurry) = (new(), showing, hurry);
+            (_screen, Showing, Earned, Hurry) = (new(), showing, earned, hurry);
             return _screen.Task;
         }
 
@@ -104,6 +106,7 @@ public class GameBoothTests : ProgressFolder
     private readonly TestClock _clock = new();
     private readonly Store _store = new();
     private readonly Ads _ads = new();
+    private readonly InMemoryPreferences _prefs = new();
     private readonly ProgressKeeper _progress;
     private readonly Action<Action> _onUi;
     private GameBooth _booth;
@@ -118,7 +121,13 @@ public class GameBoothTests : ProgressFolder
     {
         _progress = new ProgressKeeper(new ProgressFiles(Folder));
         _onUi = atOnce ? _phone.OnMainThread : _phone.OnUi;
-        _booth = new GameBooth(_store, _ads, _progress, _onUi, _clock);
+        StartApp();
+    }
+
+    [MemberNotNull(nameof(_booth))]
+    private void StartApp()
+    {
+        _booth = new GameBooth(_store, _ads, _progress, _prefs, _onUi, _clock);
         OpenPage();
     }
 
@@ -207,7 +216,7 @@ public class GameBoothTests : ProgressFolder
     [Fact]
     public void An_app_with_videos_and_no_shop_sells_nothing()
     {
-        _booth = new GameBooth(null, _ads, _progress, _onUi, _clock);
+        _booth = new GameBooth(null, _ads, _progress, _prefs, _onUi, _clock);
         Assert.Equal(new Funding(Ads: true, Shop: false), _booth.Funding);
         OpenPage();
         Say(Stock, Adult);
@@ -1002,9 +1011,47 @@ public class GameBoothTests : ProgressFolder
         _ads.End(RewardedAdResult.Earned);
         Hears(HostMessage.Video("seen"));
 
-        Say(Video, Stock);
+        Say(Stock, Video);
         Until(() => _store.Asked.Count(question => question == "purchases") == 2);
         Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
+    }
+
+    /// <summary>The ad stays on the screen until the player closes it, and Android may close the whole app before that.</summary>
+    [Fact]
+    public void A_video_that_was_watched_outlives_the_app()
+    {
+        Open();
+        Say(Video);
+        _ads.Showing();
+        _ads.Earned();
+
+        StartApp();
+        Save(); // it writes as soon as it begins, and it has not heard of the video yet
+        Say(Stock);
+        Until(() => _phone.Told.Contains(HostMessage.Video("seen")));
+        Save();
+
+        StartApp();
+        Say(Stock);
+        Until(() => _store.Asked.Count(question => question == "purchases") == 3);
+        Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
+    }
+
+    [Fact]
+    public void A_video_that_is_still_on_the_screen_is_paid_when_it_ends()
+    {
+        Open();
+        Say(Video);
+        _ads.Showing();
+        _ads.Earned();
+        OpenPage();
+        Say(Stock, Adult);
+        Until(() => _store.Asked.Count(question => question == "purchases") == 2);
+        Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
+        _phone.Told.Clear();
+
+        _ads.End(RewardedAdResult.Earned);
+        Hears(HostMessage.Video("seen"));
     }
 
     [Fact]

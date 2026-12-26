@@ -539,13 +539,14 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa, cuánto puede dej
 
 ### 6.3 Cómo trata al jugador y a su dinero
 
-- **A quién.** Nada arranca hasta que el jugador dice que tiene 13 años o más. Los anuncios nunca son personalizados y
-  llevan siempre la clasificación G. De 13 a 17 van con la marca de menor de la edad de consentimiento.
+- **A quién.** La biblioteca de anuncios no arranca hasta que el jugador dice que tiene 13 años o más. A la tienda sí se
+  le piden antes los precios y lo que quedó por entregar; por quien dijo que tiene menos de 13, ni eso. Los anuncios nunca
+  son personalizados y llevan siempre la clasificación G. De 13 a 17 van con la marca de menor de la edad de consentimiento.
 - **Lo pagado llega.** El juego solo entrega lo que la tienda dice que está cobrado, y la compra se cierra cuando el
   progreso ya está guardado en el teléfono. Si algo falla en medio, el juego la recibe otra vez la próxima vez que abre.
   Google devuelve el dinero de lo que pasa tres días sin cerrarse.
-- **Los videos.** El que se vio mientras Android cerraba la página del juego se paga en la siguiente. Si Android cierra la
-  app entera, ese video se pierde.
+- **Los videos.** El que se vio hasta ganar el premio se paga siempre. Si Android cierra mientras tanto la página del
+  juego, o la app entera, el premio llega la próxima vez que se abre.
 - **Lo que no hace.** Sin servidor, nadie comprueba el recibo ni le quita el boleto dorado a quien la tienda le devolvió
   el dinero. En Europa y el Reino Unido, los anuncios a adultos necesitan un formulario de consentimiento, que el
   complemento de anuncios solo trae con licencia (`-p:AdMobLicense`).

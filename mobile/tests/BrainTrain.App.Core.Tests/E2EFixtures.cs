@@ -230,6 +230,6 @@ public sealed class FakeAds : IAdService
 
     public void PrepareVideo(AdAudience audience) => throw new InvalidOperationException("the videos of the game have their own tests");
 
-    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry) =>
         throw new InvalidOperationException("the videos of the game have their own tests");
 }

@@ -11,6 +11,7 @@ public class GameVideoTests
         public List<Exception> Errors { get; } = [];
         public Exception? Fails { get; set; }
         public TaskCompletionSource<RewardedAdResult> Screen { get; private set; } = new();
+        public Action Earned { get; private set; } = () => { };
 
         public override bool BannerEnabled => false;
         public override bool RewardedEnabled => rewarded;
@@ -25,11 +26,11 @@ public class GameVideoTests
             if (Fails is not null) throw Fails;
         }
 
-        protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+        protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry)
         {
             Asked.Add($"show {audience}");
             if (Fails is not null) throw Fails;
-            Screen = new();
+            (Screen, Earned) = (new(), earned);
             showing();
             return Screen.Task;
         }
@@ -39,12 +40,14 @@ public class GameVideoTests
     public async Task Each_video_is_asked_for_its_audience()
     {
         var ads = new Ads();
-        var shown = 0;
+        var (shown, earned) = (0, 0);
         ads.PrepareVideo(AdAudience.Teen);
-        var video = ads.ShowVideoAsync(AdAudience.Teen, () => shown++, default);
+        var video = ads.ShowVideoAsync(AdAudience.Teen, () => shown++, () => earned++, default);
+        Assert.Equal((1, 0), (shown, earned));
+        ads.Earned();
         ads.Screen.SetResult(RewardedAdResult.Earned);
         Assert.Equal(RewardedAdResult.Earned, await video);
-        Assert.Equal(1, shown);
+        Assert.Equal((1, 1), (shown, earned));
         Assert.Equal(["load Teen", "show Teen"], ads.Asked);
     }
 
@@ -52,12 +55,12 @@ public class GameVideoTests
     public async Task There_is_never_one_video_over_another()
     {
         var ads = new Ads();
-        var first = ads.ShowVideoAsync(AdAudience.Adult, () => { }, default);
-        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, default));
+        var first = ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default);
+        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default));
         ads.Screen.SetResult(RewardedAdResult.Dismissed);
         Assert.Equal(RewardedAdResult.Dismissed, await first);
 
-        var next = ads.ShowVideoAsync(AdAudience.Adult, () => { }, default);
+        var next = ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default);
         ads.Screen.SetResult(RewardedAdResult.Earned);
         Assert.Equal(RewardedAdResult.Earned, await next);
     }
@@ -67,11 +70,11 @@ public class GameVideoTests
     {
         var ads = new Ads { Fails = new InvalidOperationException("not initialised") };
         ads.PrepareVideo(AdAudience.Adult);
-        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, default));
+        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default));
         Assert.Equal(2, ads.Errors.Count);
 
         ads.Fails = null; // and it does not leave the next one waiting behind it
-        var next = ads.ShowVideoAsync(AdAudience.Adult, () => { }, default);
+        var next = ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default);
         ads.Screen.SetResult(RewardedAdResult.Earned);
         Assert.Equal(RewardedAdResult.Earned, await next);
     }
@@ -80,7 +83,7 @@ public class GameVideoTests
     public async Task Giving_up_is_not_an_error()
     {
         var ads = new Ads { Fails = new OperationCanceledException() };
-        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, new CancellationToken(canceled: true)));
+        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, new CancellationToken(canceled: true)));
         Assert.Empty(ads.Errors);
     }
 
@@ -89,12 +92,12 @@ public class GameVideoTests
     {
         var ads = new Ads(rewarded: false);
         ads.PrepareVideo(AdAudience.Adult);
-        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, default));
+        Assert.Equal(RewardedAdResult.Unavailable, await ads.ShowVideoAsync(AdAudience.Adult, () => { }, () => { }, default));
         Assert.Empty(ads.Asked);
 
         var none = new NoAdsService();
         none.PrepareVideo(AdAudience.Adult);
-        Assert.Equal(RewardedAdResult.Unavailable, await none.ShowVideoAsync(AdAudience.Adult, () => throw new InvalidOperationException(), default));
+        Assert.Equal(RewardedAdResult.Unavailable, await none.ShowVideoAsync(AdAudience.Adult, () => throw new InvalidOperationException(), () => { }, default));
     }
 
     [Fact]

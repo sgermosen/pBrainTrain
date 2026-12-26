@@ -82,7 +82,7 @@ public class SandboxPurchaserTests : ProgressFolder
         GameBridge Begin()
         {
             phone.Told.Clear();
-            var bridge = new GameBridge(phone, progress, phone.OnUi, "android", "1.0.0", new GameBooth(Store, new NoAdsService(), progress, phone.OnMainThread));
+            var bridge = new GameBridge(phone, progress, phone.OnUi, "android", "1.0.0", new GameBooth(Store, new NoAdsService(), progress, new InMemoryPreferences(), phone.OnMainThread));
             bridge.Receive("""{"t":"hello"}""");
             bridge.Receive("""{"t":"stock","once":["golden_ticket"],"many":["coins_300","coins_1000"]}""");
             Until(() => phone.Told.Exists(message => message.Contains("(prueba)")));

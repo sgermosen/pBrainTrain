@@ -11,9 +11,10 @@ namespace BrainTrain.App.Core.Host;
 /// hello comes in with a visit of its own. The contract is at the top of game/js/host.js.
 /// </summary>
 /// <param name="store">null in an app whose game has videos and sells nothing.</param>
+/// <param name="prefs">Keeps what a video owes, apart from the progress: only a page writes there.</param>
 /// <param name="onUi">Runs an action on the UI thread, which owns everything here and asks the store and the ads.</param>
 public sealed class GameBooth(
-    IPlatformPurchaser? store, IAdService ads, ProgressKeeper progress, Action<Action> onUi, TimeProvider? clock = null)
+    IPlatformPurchaser? store, IAdService ads, ProgressKeeper progress, IAppPreferences prefs, Action<Action> onUi, TimeProvider? clock = null)
 {
     /// <summary>From the touch of the player to the first image of the video.</summary>
     public static readonly TimeSpan VideoPatience = TimeSpan.FromSeconds(15);
@@ -25,6 +26,8 @@ public sealed class GameBooth(
 
     /// <summary>Apple may ask for the password on the way.</summary>
     public static readonly TimeSpan RestorePatience = TimeSpan.FromMinutes(3);
+
+    public const string OwedKey = "bt.game.video.owed";
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -51,8 +54,15 @@ public sealed class GameBooth(
     /// <summary>What is being bought.</summary>
     private string? _product;
 
-    /// <summary>A video was watched to its end, and no progress has what it gives yet.</summary>
-    private bool _owed;
+    /// <summary>The last video that was asked for.</summary>
+    private Task<RewardedAdResult>? _video;
+
+    /// <summary>A video was watched, and no progress has what it gives yet. It outlives the app, that may die with the ad still on the screen.</summary>
+    private bool Owed
+    {
+        get => prefs.Get(OwedKey) is not null;
+        set => prefs.Set(OwedKey, value ? "1" : null);
+    }
     private Visit? _owedTo;
 
     public Funding Funding => new(ads.RewardedEnabled, store is not null);
@@ -77,12 +87,12 @@ public sealed class GameBooth(
             case PageMessage.Save save:
                 page.Saved = save.Data;
                 if (_owedTo == page)
-                    (_owed, _owedTo) = (false, null);
+                    (Owed, _owedTo) = (false, null);
                 break;
             case PageMessage.Stock stock:
                 // What is owned for good is never used up, whatever the lists say.
                 page.Stock = new([.. stock.Once.Where(IsOurs)], [.. stock.Many.Where(IsOurs).Except(stock.Once)]);
-                if (_owed && _owedTo != page)
+                if (Owed && _owedTo != page && _video is not { IsCompleted: false }) // one that is still on is paid when it ends
                     PayVideo();
                 _askAgain = true;
                 if (!_asking)
@@ -251,7 +261,7 @@ public sealed class GameBooth(
     private async Task WatchAsync(AdAudience audience)
     {
         var hurry = _hurry = new CancellationTokenSource(VideoPatience, _clock);
-        var video = ads.ShowVideoAsync(audience, () => hurry.CancelAfter(LongestVideo), hurry.Token);
+        var video = _video = ads.ShowVideoAsync(audience, () => hurry.CancelAfter(LongestVideo), () => Owed = true, hurry.Token);
         var end = RewardedAdResult.Unavailable;
         try
         {
@@ -283,7 +293,7 @@ public sealed class GameBooth(
     /// </summary>
     private void PayVideo()
     {
-        _owed = true;
+        Owed = true;
         if (_page is not { Stock: not null } page)
             return;
         _owedTo = page;

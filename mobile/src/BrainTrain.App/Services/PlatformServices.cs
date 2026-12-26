@@ -112,7 +112,7 @@ public sealed class SandboxAdService() : AdServiceBase(InterstitialPolicy.Defaul
         return RewardedAdResult.Earned;
     }
 
-    protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    protected override Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry)
     {
         showing();
         return PresentRewardedAsync(string.Empty, CancellationToken.None);

@@ -74,6 +74,7 @@ public static class MauiProgram
             BuildConfig.GameShop ? sp.GetRequiredService<IPlatformPurchaser>() : null,
             sp.GetRequiredService<IAdService>(),
             sp.GetRequiredService<ProgressKeeper>(),
+            sp.GetRequiredService<IAppPreferences>(),
             MainThread.BeginInvokeOnMainThread));
         services.AddTransient(sp => new GamePage(
             sp.GetRequiredService<ProgressKeeper>(),

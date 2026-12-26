@@ -163,7 +163,7 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         {
             _loads.Release();
         }
-        return await ShowAsync(RewardedQueue, MaxAdDuration, ct);
+        return await ShowAsync(RewardedQueue, MaxAdDuration, () => { }, ct);
     }
 
     protected override async void LoadVideo(AdAudience audience)
@@ -172,13 +172,13 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         catch (Exception e) { OnAdError(e); }
     }
 
-    protected override async Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    protected override async Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry)
     {
         // One that takes too long goes on loading, for the next time.
         if (!await FindVideoAsync(audience).WaitAsync(hurry) || hurry.IsCancellationRequested || !GameIsInFront)
             return RewardedAdResult.Unavailable;
         showing();
-        return await ShowAsync(QueueOf(audience), LongestVideo, CancellationToken.None);
+        return await ShowAsync(QueueOf(audience), LongestVideo, earned, CancellationToken.None);
     }
 
     private static string QueueOf(AdAudience audience) => audience == AdAudience.Adult ? AdultQueue : TeenQueue;
@@ -247,24 +247,28 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         }
     }
 
-    private static async Task<RewardedAdResult> ShowAsync(string queue, TimeSpan longest, CancellationToken ct)
+    private static async Task<RewardedAdResult> ShowAsync(string queue, TimeSpan longest, Action earned, CancellationToken ct)
     {
         var ads = CrossMauiMTAdmob.Current;
         var finished = new TaskCompletionSource<RewardedAdResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var earned = 0;
+        var paid = 0;
 
-        void OnEarned(object? sender, MTEventArgs e) => Interlocked.Exchange(ref earned, 1);
+        void OnEarned(object? sender, MTEventArgs e)
+        {
+            Interlocked.Exchange(ref paid, 1);
+            earned();
+        }
         void OnFailedToShow(object? sender, MTEventArgs e) => finished.TrySetResult(RewardedAdResult.Unavailable);
         void OnClosed(object? sender, EventArgs e)
         {
-            if (Volatile.Read(ref earned) == 1)
+            if (Volatile.Read(ref paid) == 1)
             {
                 finished.TrySetResult(RewardedAdResult.Earned);
                 return;
             }
             // El aviso de recompensa puede llegar un instante después del cierre.
             _ = Task.Delay(300).ContinueWith(_ => finished.TrySetResult(
-                Volatile.Read(ref earned) == 1 ? RewardedAdResult.Earned : RewardedAdResult.Dismissed),
+                Volatile.Read(ref paid) == 1 ? RewardedAdResult.Earned : RewardedAdResult.Dismissed),
                 TaskScheduler.Default);
         }
 
@@ -285,7 +289,7 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         }
         catch (TimeoutException)
         {
-            return Volatile.Read(ref earned) == 1 ? RewardedAdResult.Earned : RewardedAdResult.Unavailable;
+            return Volatile.Read(ref paid) == 1 ? RewardedAdResult.Earned : RewardedAdResult.Unavailable;
         }
         finally
         {

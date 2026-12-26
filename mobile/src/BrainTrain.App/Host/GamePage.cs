@@ -133,6 +133,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
     private void Rebuild()
     {
         Clear();
+        CloseDeadAd();
         if (_paused)
             return;
         if (_restarts.MayRestart())
@@ -195,6 +196,9 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     /// <summary>What surrounds the page (system bars, back button) belongs to the game only while it is on top.</summary>
     partial void TakeWindow(bool on);
+
+    /// <summary>The process that has just died may have been drawing an ad too.</summary>
+    partial void CloseDeadAd();
 
     /// <summary>false if the web view of this phone is missing or too old.</summary>
     private static partial bool CanDraw();

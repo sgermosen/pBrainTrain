@@ -17,6 +17,13 @@ public sealed partial class GamePage
     partial void ReportDrawn() => Activity?.ReportFullyDrawn();
     partial void TakeWindow(bool on) => Activity?.ShowGame(on ? this : null);
 
+    /// <summary>One that has not ended stays black, and Google's screen does not let the back button close it. The build may not have that class.</summary>
+    partial void CloseDeadAd()
+    {
+        if (Platform.CurrentActivity is { } top && top.Class.Name == "com.google.android.gms.ads.AdActivity")
+            top.Finish();
+    }
+
     private static partial bool CanDraw()
     {
         try

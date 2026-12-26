@@ -152,13 +152,13 @@ public abstract class AdServiceBase(InterstitialPolicy? policy = null, TimeProvi
         catch (Exception e) { OnAdError(e); }
     }
 
-    public async Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    public async Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry)
     {
         if (!RewardedEnabled || Interlocked.Exchange(ref _videoOn, 1) == 1)
             return RewardedAdResult.Unavailable;
         try
         {
-            return await PresentVideoAsync(audience, showing, hurry);
+            return await PresentVideoAsync(audience, showing, earned, hurry);
         }
         catch (Exception e)
         {
@@ -234,7 +234,7 @@ public abstract class AdServiceBase(InterstitialPolicy? policy = null, TimeProvi
     protected virtual void LoadVideo(AdAudience audience) { }
 
     /// <summary>Shows a video of the game. See <see cref="ShowVideoAsync"/>, which is the only one that calls it.</summary>
-    protected abstract Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry);
+    protected abstract Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry);
 }
 
 /// <summary>
@@ -248,7 +248,7 @@ public sealed class NoAdsService : IAdService
         Task.FromResult(RewardedAdResult.Unavailable);
     public Task ShowInterstitialIfDueAsync(bool userSeesAds, CancellationToken ct = default) => Task.CompletedTask;
     public void PrepareVideo(AdAudience audience) { }
-    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry) =>
         Task.FromResult(RewardedAdResult.Unavailable);
 }
 

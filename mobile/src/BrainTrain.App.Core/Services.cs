@@ -183,8 +183,9 @@ public interface IAdService
 
     /// <summary>Shows a video of the game, loading it first if none was waiting. Never throws. One at a time.</summary>
     /// <param name="showing">The video covers the screen from now on. Called on the UI thread.</param>
+    /// <param name="earned">It has been watched, and it may still be on the screen: the app can die before it closes. On any thread.</param>
     /// <param name="hurry">The player does not wait any longer. It only counts until <paramref name="showing"/>: a video that comes late is not shown, and waits for the next time.</param>
-    Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry);
+    Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, Action earned, CancellationToken hurry);
 }
 
 /// <summary>Reproductor de los audios locales de la sección Enfoque (loops + campana).</summary>
