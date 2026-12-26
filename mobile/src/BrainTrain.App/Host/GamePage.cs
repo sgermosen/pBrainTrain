@@ -14,16 +14,19 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     private readonly ProgressKeeper _progress;
     private readonly IShareService _share;
+    private readonly GameBooth? _booth;
     private readonly RestartGuard _restarts = new(TimeProvider.System);
     private GameWebView? _web;
     private GameBridge? _bridge;
     private bool _paused;
     private bool _covered;
 
-    public GamePage(ProgressKeeper progress, IShareService share)
+    /// <param name="booth">null in a build whose game has no videos and no purchases.</param>
+    public GamePage(ProgressKeeper progress, IShareService share, GameBooth? booth)
     {
         _progress = progress;
         _share = share;
+        _booth = booth;
         BackgroundColor = Color.FromArgb(BootColor);
         SafeAreaEdges = SafeAreaEdges.None;
         Shell.SetNavBarIsVisible(this, false);
@@ -110,7 +113,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
         GameBridge bridge = null!;
         // What a page that no longer exists still wanted to do is dropped.
         bridge = new GameBridge(this, _progress, action => Dispatcher.Dispatch(() => { if (_bridge == bridge) action(); }),
-            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString);
+            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString, _booth);
         bridge.Pause(_paused);
         bridge.Cover(_covered);
         if (link is not null)
