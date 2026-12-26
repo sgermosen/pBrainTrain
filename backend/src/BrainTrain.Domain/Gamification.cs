@@ -53,6 +53,9 @@ public class PurchaseReceipt
 
     public DateTime PurchasedAtUtc { get; set; }
 
+    /// <summary>Paid with play money: a sandbox, a license tester of Google Play or a test receipt. It is not a sale.</summary>
+    public bool IsTest { get; set; }
+
     /// <summary>
     /// Cuándo la tienda avisó que la compra se reembolsó o se anuló; lo otorgado ya se retiró
     /// (solo una vez: revocar es idempotente). Un recibo sin usuario, sin nada otorgado y con

@@ -1,6 +1,6 @@
 /** After these answers there is nothing to credit. After any other, the order may have been charged. */
 const FINAL = ['bad_order', 'unknown_product', 'wrong_user', 'user_not_found', 'amount_mismatch', 'paypal_not_completed',
-  'duplicate_receipt'];
+  'duplicate_receipt', 'test_purchase'];
 
 /** The order is still alive after these, but another try in a few seconds gets the same answer. */
 const isForLater = e => e.status === 401 || e.code === 'paypal_pending';

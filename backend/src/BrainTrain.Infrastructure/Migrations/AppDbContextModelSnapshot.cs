@@ -404,6 +404,9 @@ namespace BrainTrain.Infrastructure.Migrations
                     b.Property<int>("CoinsGranted")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsTest")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("LivesGranted")
                         .HasColumnType("integer");
 

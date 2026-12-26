@@ -10,6 +10,7 @@ namespace BrainTrain.Api.Services;
 public sealed class StoreService(
     AppDbContext db,
     IPurchaseVerifier verifier,
+    TestPlayers testPlayers,
     GameClock clock,
     IOptions<StoreOptions> storeOptions,
     IOptions<GameOptions> gameOptions)
@@ -46,17 +47,17 @@ public sealed class StoreService(
         await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
 
         var check = await verifier.VerifyAsync(req.Platform, req.ProductId, req.TransactionId, receipt, ct);
-        if (check == PurchaseCheck.Invalid)
+        if (!check.IsValid)
             throw new GameError(402, "invalid_receipt", "No se pudo verificar la compra.");
 
         var granted = await ConcurrencyRetry.RunAsync(db, async () =>
         {
             // And again: another request may have redeemed it meanwhile (the unique index brings us back here).
             await ThrowIfRedeemedAsync(req.Platform, req.TransactionId, ct);
-            return await GrantAsync(userId, product, req.Platform, req.TransactionId, receipt, ct);
+            return await GrantAsync(userId, product, req.Platform, req.TransactionId, receipt, check.IsTest, ct);
         }, ct);
 
-        if (check == PurchaseCheck.ValidToAcknowledge)
+        if (check.ToAcknowledge)
             await verifier.AcknowledgeAsync(req.Platform, req.ProductId, req.TransactionId, receipt);
         return granted;
     }
@@ -78,8 +79,12 @@ public sealed class StoreService(
     /// save: the unique index on (platform, transaction) makes a second credit fail as a conflict.
     /// </summary>
     private async Task<PurchaseResponse> GrantAsync(
-        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct)
+        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, bool isTest,
+        CancellationToken ct)
     {
+        if (isTest)
+            testPlayers.Require(userId, "Es una compra de prueba: no se ha cobrado nada y no suma nada a esta cuenta.");
+
         var user = await db.Users.FindAsync([userId], ct)
                    ?? throw new GameError(401, "user_not_found", "Usuario no encontrado.");
 
@@ -110,7 +115,8 @@ public sealed class StoreService(
             LivesGranted = product.Lives,
             CoinsGranted = product.Coins,
             PremiumDaysGranted = product.PremiumDays,
-            PurchasedAtUtc = now
+            PurchasedAtUtc = now,
+            IsTest = isTest
         });
         await db.SaveChangesAsync(ct);
 
@@ -130,10 +136,11 @@ public sealed class StoreService(
     /// time). A transaction redeemed by another account → 409 duplicate_receipt.
     /// </summary>
     public Task<PurchaseResponse> GrantOnceAsync(
-        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, CancellationToken ct) =>
+        long userId, StoreProduct product, StorePlatform platform, string transactionId, string receipt, bool isTest,
+        CancellationToken ct) =>
         ConcurrencyRetry.RunAsync(db, async () =>
             await AlreadyGrantedAsync(userId, platform, transactionId, ct)
-            ?? await GrantAsync(userId, product, platform, transactionId, receipt, ct), ct);
+            ?? await GrantAsync(userId, product, platform, transactionId, receipt, isTest, ct), ct);
 
     private async Task<PurchaseResponse?> AlreadyGrantedAsync(
         long userId, StorePlatform platform, string transactionId, CancellationToken ct)

@@ -345,16 +345,18 @@ public sealed class HttpPayPalGateway(HttpClient http, IOptions<PayPalOptions> o
 public sealed class PayPalCheckoutService(
     IPayPalGateway gateway,
     StoreService store,
+    TestPlayers testPlayers,
     IOptions<PayPalOptions> options,
     ILogger<PayPalCheckoutService> logger)
 {
     private readonly PayPalOptions _opt = options.Value;
 
-    public PayPalConfigDto Config() => new(_opt.IsConfigured, _opt.ClientId, _opt.Currency, _opt.Mode);
+    public PayPalConfigDto Config() =>
+        new(_opt.IsConfigured && (_opt.IsLive || testPlayers.Any), _opt.ClientId, _opt.Currency);
 
     public async Task<PayPalCreateOrderResponse> CreateOrderAsync(long userId, string productId, CancellationToken ct)
     {
-        EnsureConfigured();
+        EnsureCanPay(userId);
         var product = store.FindProduct(productId)
                       ?? throw new GameError(400, "unknown_product", "Producto desconocido.");
         if (product.PriceUsd <= 0)
@@ -375,7 +377,7 @@ public sealed class PayPalCheckoutService(
     /// </summary>
     public async Task<PurchaseResponse> CaptureAsync(long userId, string orderId, CancellationToken ct)
     {
-        EnsureConfigured();
+        EnsureCanPay(userId);
         if (string.IsNullOrWhiteSpace(orderId) || orderId.Length > 64)
             throw new GameError(400, "bad_order", "Orden inválida.");
 
@@ -391,7 +393,7 @@ public sealed class PayPalCheckoutService(
             throw order.IsPending ? Pending() : NotCompleted();
 
         return await store.GrantOnceAsync(userId, product, StorePlatform.PayPal,
-            transactionId: order.CaptureId!, receipt: $"paypal:{orderId}", CancellationToken.None);
+            transactionId: order.CaptureId!, receipt: $"paypal:{orderId}", isTest: !_opt.IsLive, CancellationToken.None);
     }
 
     /// <summary>What a custom_id written by <see cref="CreateOrderAsync"/> sells, and to whom. Null: not a sale of this game.</summary>
@@ -461,11 +463,13 @@ public sealed class PayPalCheckoutService(
     private static GameError Unavailable() => new(502, "paypal_unavailable",
         "No pudimos confirmar el pago con PayPal. Inténtalo de nuevo en unos minutos: no se cobra dos veces.");
 
-    private void EnsureConfigured()
+    private void EnsureCanPay(long userId)
     {
         if (!_opt.IsConfigured)
             throw new GameError(503, "paypal_not_configured",
                 "PayPal no está configurado en el servidor (PayPal__ClientId / PayPal__Secret).");
+        if (!_opt.IsLive)
+            testPlayers.Require(userId, "El pago con PayPal está en pruebas: todavía no se puede comprar con él.");
     }
 }
 
@@ -570,11 +574,11 @@ public sealed class PayPalWebhookService(
         try
         {
             await store.GrantOnceAsync(purchase.UserId, purchase.Product, StorePlatform.PayPal,
-                captureId, receipt: $"paypal:{captureId}", ct);
+                captureId, receipt: $"paypal:{captureId}", isTest: !_opt.IsLive, ct);
         }
         catch (GameError e)
         {
-            // Refunded already, or the account is gone: the same notice again would change nothing.
+            // Refunded already, the account is gone, or play money: the same notice again would change nothing.
             logger.LogWarning("The PayPal capture {CaptureId} was not credited to {UserId}: {Code}", captureId, purchase.UserId, e.Code);
         }
     }

@@ -163,6 +163,7 @@ builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
 builder.Services.AddScoped<RewardService>();
 builder.Services.AddScoped<StoreService>();
+builder.Services.AddSingleton<TestPlayers>();
 // Verificación de recibos con Google Play y el App Store (C2). Los verificadores guardan sus tokens
 // de acceso: se crean una vez, cada uno con su HttpClient, dentro del verificador único.
 builder.Services.AddSingleton(_ => AppleRootCertificates.AppleRootCaG3());
@@ -245,6 +246,10 @@ if (app.Configuration["Admin:Key"] is { Length: > 0 } adminKey && !AdminKeyPolic
     app.Logger.LogWarning(
         "Admin__Key es insegura (menos de {Min} caracteres o el valor de ejemplo de la guía): el panel de administración queda desactivado",
         AdminKeyPolicy.MinLength);
+if (!app.Environment.IsDevelopment()
+    && app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PayPalOptions>>().Value is { IsConfigured: true, IsLive: false })
+    app.Logger.LogWarning(
+        "PayPal está en su sandbox (PayPal__Mode): el dinero es de mentira y solo pueden pagar los jugadores de Store__TestPlayerIds");
 
 app.UseForwardedHeaders();
 app.UseResponseCompression();

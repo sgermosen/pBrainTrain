@@ -116,7 +116,7 @@ public sealed record FocusCompleteRequest(string Kind, int Seconds);
 public sealed record FocusResultDto(int XpEarned, int DailyXpRemaining, StreakDto Streak, ProfileDto Profile);
 
 // ---------- PayPal (portal web) ----------
-public sealed record PayPalConfigDto(bool Enabled, string ClientId, string Currency, string Mode);
+public sealed record PayPalConfigDto(bool Enabled, string ClientId, string Currency);
 public sealed record PayPalCreateOrderRequest(string ProductId);
 public sealed record PayPalCreateOrderResponse(string OrderId);
 public sealed record PayPalCaptureRequest(string OrderId);

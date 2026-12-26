@@ -90,6 +90,12 @@ public sealed class StoreOptions
     /// <summary>Solo para desarrollo/pruebas: acepta recibos con plataforma "Test".</summary>
     public bool AllowTestReceipts { get; set; }
 
+    /// <summary>
+    /// Ids of the players who can buy with play money outside development (<see cref="Services.TestPlayers"/>). The
+    /// admin panel shows the id of each player.
+    /// </summary>
+    public List<long> TestPlayerIds { get; set; } = [];
+
     public List<StoreProduct> Products { get; set; } = [];
 
     /// <summary>Verificación de compras de Google Play y sus notificaciones de reembolso (RTDN).</summary>
@@ -217,7 +223,7 @@ public sealed class PayPalOptions
     public string ClientId { get; set; } = string.Empty;
     public string Secret { get; set; } = string.Empty;
 
-    /// <summary>"sandbox" o "live".</summary>
+    /// <summary>"live", or "sandbox": play money, which outside development only Store:TestPlayerIds can use.</summary>
     public string Mode { get; set; } = "sandbox";
 
     /// <summary>
@@ -228,7 +234,6 @@ public sealed class PayPalOptions
     public string Currency { get; set; } = "USD";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(Secret);
-    public string BaseUrl => Mode.Equals("live", StringComparison.OrdinalIgnoreCase)
-        ? "https://api-m.paypal.com"
-        : "https://api-m.sandbox.paypal.com";
+    public bool IsLive => Mode.Trim().Equals("live", StringComparison.OrdinalIgnoreCase);
+    public string BaseUrl => IsLive ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 }
