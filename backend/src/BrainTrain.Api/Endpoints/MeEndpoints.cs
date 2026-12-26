@@ -8,6 +8,9 @@ namespace BrainTrain.Api.Endpoints;
 
 public static class MeEndpoints
 {
+    /// <summary>Each device of a player is a call to Google or Apple for every notice: only the ones used last are kept.</summary>
+    private const int MaxDevices = 10;
+
     public static void MapMe(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1/me").RequireAuthorization();
@@ -129,6 +132,9 @@ public static class MeEndpoints
                 existing.UpdatedAtUtc = DateTime.UtcNow;
             }
             await db.SaveChangesAsync(ct);
+            await db.DeviceTokens.Where(d => d.UserId == userId)
+                .OrderByDescending(d => d.UpdatedAtUtc).ThenByDescending(d => d.Id)
+                .Skip(MaxDevices).ExecuteDeleteAsync(ct);
             return Results.NoContent();
         });
     }
