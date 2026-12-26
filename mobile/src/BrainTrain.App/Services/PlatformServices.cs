@@ -118,24 +118,4 @@ public sealed class SandboxAdService() : AdServiceBase(InterstitialPolicy.Defaul
         return Task.FromResult(true);
     }
 }
-
-/// <summary>
-/// Compra sandbox (solo Debug): el backend con Store:AllowTestReceipts=true acepta el recibo
-/// "TEST-OK". La tienda real (Play Billing / StoreKit) es <see cref="StorePurchaser"/>.
-/// </summary>
-public sealed class SandboxPurchaser : IPlatformPurchaser
-{
-    public Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default) =>
-        Task.FromResult<PlatformPurchase?>(
-            new PlatformPurchase(StorePlatforms.Test, $"sandbox-{Guid.NewGuid():N}", "TEST-OK") { ProductId = productId });
-
-    public Task FinalizeAsync(PlatformPurchase purchase, CancellationToken ct = default) => Task.CompletedTask;
-
-    public Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(
-        IEnumerable<string> productIds, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
-
-    public Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<PlatformPurchase>>([]);
-}
 #endif

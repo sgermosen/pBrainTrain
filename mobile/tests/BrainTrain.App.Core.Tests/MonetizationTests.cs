@@ -81,6 +81,23 @@ public class StoreFlowE2ETests(BackendFixture backend) : IClassFixture<BackendFi
         Assert.Empty(purchaser.Unfinished);
     }
 
+    /// <summary>The server does not know the products of the game: it would turn them down, and they would never be given.</summary>
+    [Fact]
+    public async Task What_was_bought_in_the_game_is_not_sent_to_the_server_nor_closed()
+    {
+        var api = await GuestAsync();
+        var purchaser = new FakePurchaser();
+        var ofTheGame = new[] { Paid("coins_300"), Paid("coins_1000"), Paid("golden_ticket") };
+        purchaser.Unfinished.AddRange(ofTheGame);
+        purchaser.Unfinished.Add(Paid("braintrain.coins.pack300"));
+
+        var recovered = await new PurchaseRedeemer(api, purchaser).RecoverUnfinishedAsync();
+
+        Assert.Equal("braintrain.coins.pack300", Assert.Single(recovered).Purchase.ProductId);
+        Assert.Equal("braintrain.coins.pack300", Assert.Single(purchaser.Finalized).ProductId);
+        Assert.Equal(ofTheGame, purchaser.Unfinished);
+    }
+
     [Fact]
     public async Task CompraYaAcreditada_SoloSeCierraSinAcreditarDosVeces()
     {

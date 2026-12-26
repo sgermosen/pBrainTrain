@@ -41,8 +41,8 @@ public sealed class PurchaseRedeemer(ApiClient api, IPlatformPurchaser purchaser
     }
 
     /// <summary>
-    /// Canjea las compras pagadas que quedaron sin cerrar. Nunca lanza: lo que no se pudo canjear
-    /// queda para la próxima. Si ya hay una recuperación en curso, no hace nada.
+    /// Redeems the purchases of the old pages that were paid and never closed. Never throws: what cannot be redeemed now
+    /// is left for the next time. With another recovery on its way it does nothing.
     /// </summary>
     public async Task<IReadOnlyList<RedeemResult>> RecoverUnfinishedAsync(CancellationToken ct = default)
     {
@@ -53,8 +53,8 @@ public sealed class PurchaseRedeemer(ApiClient api, IPlatformPurchaser purchaser
             var results = new List<RedeemResult>();
             foreach (var purchase in await purchaser.GetUnfinishedPurchasesAsync(ct))
             {
-                if (purchase.IsPending || string.IsNullOrEmpty(purchase.ProductId))
-                    continue; // pago sin confirmar: todavía no se puede acreditar
+                if (purchase.IsPending || !ClassicProducts.Has(purchase.ProductId))
+                    continue; // the payment is not confirmed yet, or the page of the game gives it and not the server
                 try
                 {
                     results.Add(await RedeemAsync(purchase, ct));

@@ -27,8 +27,8 @@ public static class MauiProgram
         BrainTrain.App.Core.L.SetLanguage(Preferences.Get(BrainTrain.App.Core.L.PrefKey, "es"));
 
 #if IOS || MACCATALYST
-        // Consumibles: la transacción se termina SOLO cuando el servidor acreditó la compra
-        // (StorePurchaser.FinalizeAsync). Debe fijarse antes del primer acceso a CrossInAppBilling.
+        // A transaction is finished only when what was bought has been given: by the server to the old pages, by the page
+        // in the game (see StorePurchaser). It must be set before anything touches CrossInAppBilling.
         Plugin.InAppBilling.InAppBillingImplementation.FinishAllTransactions = false;
 #endif
 
@@ -108,8 +108,8 @@ public static class MauiProgram
         // Enlaces: braintrain://duel/{CODE} que abre Duelos y los enlaces que acompañan lo compartido.
         services.AddSingleton<DuelInviteInbox>();
         services.AddSingleton(new ShareLinks(ApiBaseUrl, BuildConfig.StoreUrl));
-        // Compras: Google Play Billing / StoreKit 2. En Debug, el sandbox del backend
-        // (Store:AllowTestReceipts) salvo que se compile con -p:UseStoreBilling=true.
+        // Purchases: Google Play Billing / StoreKit 2. In Debug, a made-up store (for the old pages, with a backend that
+        // has Store:AllowTestReceipts), unless it is built with -p:UseStoreBilling=true.
 #if DEBUG && !STORE_BILLING
         services.AddSingleton<IPlatformPurchaser, SandboxPurchaser>();
 #else
