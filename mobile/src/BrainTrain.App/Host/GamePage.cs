@@ -14,16 +14,23 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     private readonly ProgressKeeper _progress;
     private readonly IShareService _share;
+    private readonly AppLinks _links;
+    private readonly ILinkOpener _opener;
+    private readonly GameBooth? _booth;
     private readonly RestartGuard _restarts = new(TimeProvider.System);
     private GameWebView? _web;
     private GameBridge? _bridge;
     private bool _paused;
     private bool _covered;
 
-    public GamePage(ProgressKeeper progress, IShareService share)
+    /// <param name="booth">null in a build whose game has no videos and no purchases.</param>
+    public GamePage(ProgressKeeper progress, IShareService share, AppLinks links, ILinkOpener opener, GameBooth? booth)
     {
         _progress = progress;
         _share = share;
+        _links = links;
+        _opener = opener;
+        _booth = booth;
         BackgroundColor = Color.FromArgb(BootColor);
         SafeAreaEdges = SafeAreaEdges.None;
         Shell.SetNavBarIsVisible(this, false);
@@ -110,7 +117,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
         GameBridge bridge = null!;
         // What a page that no longer exists still wanted to do is dropped.
         bridge = new GameBridge(this, _progress, action => Dispatcher.Dispatch(() => { if (_bridge == bridge) action(); }),
-            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString);
+            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString, _booth);
         bridge.Pause(_paused);
         bridge.Cover(_covered);
         if (link is not null)
@@ -145,6 +152,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
     }
 
     Edges IGameShell.Edges => _web is null ? default : ReadEdges(_web);
+    bool IGameShell.HasPolicy => _links.PrivacyUrl is not null;
     void IGameShell.Post(string message) => _web?.SendRawMessage(message);
 
     void IGameShell.Shown()
@@ -166,6 +174,19 @@ public sealed partial class GamePage : ContentPage, IGameShell
         catch (Exception e)
         {
             System.Diagnostics.Debug.WriteLine($"[Game] Could not share: {e.Message}");
+        }
+    }
+
+    async void IGameShell.OpenPolicy()
+    {
+        try
+        {
+            if (_links.PrivacyUrl is { } policy)
+                await _opener.OpenAsync(policy);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not open the privacy policy: {e.Message}");
         }
     }
 

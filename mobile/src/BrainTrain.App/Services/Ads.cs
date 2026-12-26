@@ -1,4 +1,5 @@
 using BrainTrain.App.Core;
+using BrainTrain.App.Host;
 #if ADMOB
 using Plugin.MauiMtAdmob;
 using Plugin.MauiMtAdmob.Controls;
@@ -14,9 +15,10 @@ public static class AdBanner
     public static View? Create()
     {
 #if ADMOB
-        return BuildConfig.AdMobBannerId.Length == 0
-            ? null
-            : new MTAdView { AdsId = BuildConfig.AdMobBannerId, AdSize = BannerSize.AnchoredAdaptive };
+        if (BuildConfig.AdMobBannerId.Length == 0)
+            return null;
+        AdMobSetup.Start(AdAudience.Child);
+        return new MTAdView { AdsId = BuildConfig.AdMobBannerId, AdSize = BannerSize.AnchoredAdaptive };
 #else
         return null;
 #endif
@@ -24,7 +26,11 @@ public static class AdBanner
 }
 
 #if ADMOB
-/// <summary>AdMob for an app that children use.</summary>
+/// <summary>
+/// AdMob for an app that children use. The SDK has one configuration for the whole app, and the plugin writes it again
+/// with what is set here at every request. So who asks for an ad says who will see it right before, in the same turn of
+/// the UI thread: the old pages, always a child; the game, whoever the player said that they are.
+/// </summary>
 public static class AdMobSetup
 {
 #if ANDROID
@@ -34,29 +40,31 @@ public static class AdMobSetup
 #endif
 
     /// <summary>
-    /// Starts the SDK, before the first old page opens and not with the app: it talks to Google's servers, and the game
-    /// has no ads. On Android it holds on to the activity, so a new activity needs it again.
+    /// Says who will see the ads that are asked for from now on, and starts the SDK the first time: before the first old
+    /// page opens, or when somebody of 13 or more plays a game that has videos (GameMoney). Never with the app, because
+    /// it talks to Google's servers. On Android it holds on to the activity, so a new activity needs it again.
     /// </summary>
-    public static void Start()
+    public static void Start(AdAudience audience)
     {
+        Address(audience);
+        // It is for the consent form, that who is under age must not see. The requests say it by themselves.
+        var underAge = AdTreatment.For(audience).UnderAgeOfConsent;
 #if ANDROID
         if (Platform.CurrentActivity is not MauiAppCompatActivity activity || (s_startedOn?.TryGetTarget(out var last) == true && last == activity))
             return;
         s_startedOn = new(activity);
-        ApplyChildDirectedSettings();
         CrossMauiMTAdmob.Current.Init(activity, BuildConfig.AdMobAppId,
             license: License,
-            tagForUnderAgeOfConsent: true,
+            tagForUnderAgeOfConsent: underAge,
             initialiseConsentAtStartup: ConsentAvailable,
             debugMode: DebugMode);
 #else
         if (s_started)
             return;
         s_started = true;
-        ApplyChildDirectedSettings();
         CrossMauiMTAdmob.Current.Init(
             license: License,
-            tagForUnderAgeOfConsent: true,
+            tagForUnderAgeOfConsent: underAge,
             initialiseConsentAtStartup: ConsentAvailable,
             debugMode: DebugMode,
             handleTrackingAuthorization: false); // no tracking (ATT) in an app that children use
@@ -64,9 +72,8 @@ public static class AdMobSetup
     }
 
     /// <summary>
-    /// Licencia de Plugin.MauiMTAdmob (opcional, -p:AdMobLicense). El formulario de consentimiento UMP
-    /// del plugin solo funciona con licencia; sin ella las solicitudes salen igual marcadas como
-    /// infantiles y para menores de la edad de consentimiento (anuncios no personalizados).
+    /// Licence of Plugin.MauiMTAdmob (optional, -p:AdMobLicense). The consent form of the plugin (UMP) only works with
+    /// one; without it the requests go out all the same, never personalised and saying who will see the ad.
     /// </summary>
     public static string? License => BuildConfig.AdMobLicense.Length > 0 ? BuildConfig.AdMobLicense : null;
 
@@ -78,11 +85,16 @@ public static class AdMobSetup
     public const bool DebugMode = false;
 #endif
 
-    private static void ApplyChildDirectedSettings()
+    private static void Address(AdAudience audience)
     {
+        var (childDirected, underAgeOfConsent) = AdTreatment.For(audience);
         var ads = CrossMauiMTAdmob.Current;
-        ads.TagForChildDirectedTreatment = MTTagForChildDirectedTreatment.TagForChildDirectedTreatmentTrue;
-        ads.TagForUnderAgeOfConsent = MTTagForUnderAgeOfConsent.TagForUnderAgeOfConsentTrue;
+        ads.TagForChildDirectedTreatment = childDirected
+            ? MTTagForChildDirectedTreatment.TagForChildDirectedTreatmentTrue
+            : MTTagForChildDirectedTreatment.TagForChildDirectedTreatmentFalse;
+        ads.TagForUnderAgeOfConsent = underAgeOfConsent
+            ? MTTagForUnderAgeOfConsent.TagForUnderAgeOfConsentTrue
+            : MTTagForUnderAgeOfConsent.TagForUnderAgeOfConsentFalse;
         ads.MaxAdContentRating = MTMaxAdContentRating.MaxAdContentRatingG;
         ads.ComplyWithFamilyPolicies = true;
         ads.UserPersonalizedAds = false;
@@ -92,15 +104,27 @@ public static class AdMobSetup
 }
 
 /// <summary>
-/// AdMob con Plugin.MauiMTAdmob: recompensado con verificación del lado del servidor (SSV, userId =
-/// id del perfil), intersticial cada N partidas (la cuenta la lleva <see cref="AdServiceBase"/>) y
-/// banner en Home (<see cref="AdBanner"/>). Las unidades vienen de BuildConfig (propiedades MSBuild).
+/// AdMob through Plugin.MauiMTAdmob. For the old pages: a rewarded video with server-side verification (SSV, userId = id
+/// of the profile), an interstitial every so many games (<see cref="AdServiceBase"/> counts them) and a banner in Home
+/// (<see cref="AdBanner"/>). For the game, only rewarded videos, that nobody verifies. The units come from BuildConfig.
 /// </summary>
 public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
 {
     private const string RewardedQueue = "braintrain.rewarded";
+    private const string TeenQueue = "braintrain.game.teen";
+    private const string AdultQueue = "braintrain.game.adult";
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan MaxAdDuration = TimeSpan.FromMinutes(5);
+
+    /// <summary>Google takes back a video that waits for an hour.</summary>
+    private static readonly TimeSpan VideoLife = TimeSpan.FromMinutes(55);
+
+    /// <summary>Who leaves the app halfway and comes back is paid; one that has not ended after this must not hold back the next.</summary>
+    private static readonly TimeSpan LongestVideo = TimeSpan.FromHours(1);
+
+    /// <summary>One load at a time: what the plugin says about them does not tell which one it was.</summary>
+    private readonly SemaphoreSlim _loads = new(1, 1);
+    private DateTime _videoAskedAt;
 
     public override bool BannerEnabled => BuildConfig.AdMobBannerId.Length > 0;
     public override bool RewardedEnabled => BuildConfig.AdMobRewardedId.Length > 0;
@@ -108,13 +132,108 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
 
     protected override async Task<RewardedAdResult> PresentRewardedAsync(string ssvUserId, CancellationToken ct)
     {
+        await _loads.WaitAsync(ct);
+        try
+        {
+            // Never one that was waiting: each one carries the userId of the profile that asks for it (after changing the
+            // account, the life would go to somebody else).
+            if (!await LoadAsync(AdAudience.Child, RewardedQueue, new MTRewardedAdOptions { UserId = ssvUserId }, ct))
+                return RewardedAdResult.Unavailable;
+        }
+        finally
+        {
+            _loads.Release();
+        }
+        return await ShowAsync(RewardedQueue, MaxAdDuration, ct);
+    }
+
+    protected override async void LoadVideo(AdAudience audience)
+    {
+        try { await FindVideoAsync(audience); }
+        catch (Exception e) { OnAdError(e); }
+    }
+
+    protected override async Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    {
+        // One that takes too long goes on loading, for the next time.
+        if (!await FindVideoAsync(audience).WaitAsync(hurry) || hurry.IsCancellationRequested || !GameIsInFront)
+            return RewardedAdResult.Unavailable;
+        showing();
+        return await ShowAsync(QueueOf(audience), LongestVideo, CancellationToken.None);
+    }
+
+    private static string QueueOf(AdAudience audience) => audience == AdAudience.Adult ? AdultQueue : TeenQueue;
+
+    /// <summary>Over the old pages nobody has said their age: no ad is asked for, nor shown, for whoever plays the game under them.</summary>
+    private static bool GameIsInFront => Shell.Current?.CurrentPage is GamePage;
+
+    /// <summary>Leaves a video of the game waiting in its queue, if there is not one already.</summary>
+    private async Task<bool> FindVideoAsync(AdAudience audience)
+    {
+        var queue = QueueOf(audience);
+        await _loads.WaitAsync();
+        try
+        {
+            if (!GameIsInFront)
+                return false;
+            AdMobSetup.Start(audience);
+            if (DateTime.UtcNow - _videoAskedAt < VideoLife && CrossMauiMTAdmob.Current.IsRewardedLoaded(queue))
+                return true;
+            _videoAskedAt = DateTime.UtcNow;
+            return await LoadAsync(audience, queue, null, CancellationToken.None);
+        }
+        finally
+        {
+            _loads.Release();
+        }
+    }
+
+    /// <summary>
+    /// Asks for a video in place of any other that was waiting: without a licence the plugin keeps a single one for the
+    /// whole app, and with one in its hands it ignores the next request without a word.
+    /// </summary>
+    private static async Task<bool> LoadAsync(AdAudience audience, string queue, MTRewardedAdOptions? options, CancellationToken ct)
+    {
         var ads = CrossMauiMTAdmob.Current;
         var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void OnLoaded(object? sender, EventArgs e)
+        {
+            if (ads.IsRewardedLoaded(queue))
+                loaded.TrySetResult(true);
+        }
+        void OnFailedToLoad(object? sender, MTEventArgs e) => loaded.TrySetResult(false);
+
+        ads.OnRewardedLoaded += OnLoaded;
+        ads.OnRewardedFailedToLoad += OnFailedToLoad;
+        try
+        {
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                AdMobSetup.Start(audience);
+                foreach (var any in new[] { RewardedQueue, TeenQueue, AdultQueue })
+                    ads.EmptyRewardedAdsList(any);
+                ads.LoadRewarded(BuildConfig.AdMobRewardedId, options, queue);
+            });
+            return await loaded.Task.WaitAsync(LoadTimeout, ct);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            ads.OnRewardedLoaded -= OnLoaded;
+            ads.OnRewardedFailedToLoad -= OnFailedToLoad;
+        }
+    }
+
+    private static async Task<RewardedAdResult> ShowAsync(string queue, TimeSpan longest, CancellationToken ct)
+    {
+        var ads = CrossMauiMTAdmob.Current;
         var finished = new TaskCompletionSource<RewardedAdResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var earned = 0;
 
-        void OnLoaded(object? sender, EventArgs e) => loaded.TrySetResult(true);
-        void OnFailedToLoad(object? sender, MTEventArgs e) => loaded.TrySetResult(false);
         void OnEarned(object? sender, MTEventArgs e) => Interlocked.Exchange(ref earned, 1);
         void OnFailedToShow(object? sender, MTEventArgs e) => finished.TrySetResult(RewardedAdResult.Unavailable);
         void OnClosed(object? sender, EventArgs e)
@@ -130,8 +249,6 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
                 TaskScheduler.Default);
         }
 
-        ads.OnRewardedLoaded += OnLoaded;
-        ads.OnRewardedFailedToLoad += OnFailedToLoad;
         ads.OnUserEarnedReward += OnEarned;
         ads.OnRewardedFailedToShow += OnFailedToShow;
         ads.OnRewardedClosed += OnClosed;
@@ -139,18 +256,13 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         {
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                // Se descarta cualquier anuncio en caché: cada recompensado lleva el userId SSV del
-                // perfil actual (si cambió la cuenta, la vida iría a otro usuario).
-                ads.EmptyRewardedAdsList(RewardedQueue);
-                ads.LoadRewarded(BuildConfig.AdMobRewardedId,
-                    new MTRewardedAdOptions { UserId = ssvUserId }, RewardedQueue);
+                var waiting = ads.GetNumberOfRewardedLoaded(queue);
+                ads.ShowRewarded(queue);
+                // With nothing to show, or nothing to show it over, the plugin does not say a word.
+                if (ads.GetNumberOfRewardedLoaded(queue) >= waiting)
+                    finished.TrySetResult(RewardedAdResult.Unavailable);
             });
-
-            if (!await loaded.Task.WaitAsync(LoadTimeout, ct))
-                return RewardedAdResult.Unavailable;
-
-            await MainThread.InvokeOnMainThreadAsync(() => ads.ShowRewarded(RewardedQueue));
-            return await finished.Task.WaitAsync(MaxAdDuration, ct);
+            return await finished.Task.WaitAsync(longest, ct);
         }
         catch (TimeoutException)
         {
@@ -158,8 +270,6 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         }
         finally
         {
-            ads.OnRewardedLoaded -= OnLoaded;
-            ads.OnRewardedFailedToLoad -= OnFailedToLoad;
             ads.OnUserEarnedReward -= OnEarned;
             ads.OnRewardedFailedToShow -= OnFailedToShow;
             ads.OnRewardedClosed -= OnClosed;
@@ -171,6 +281,7 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         var ads = CrossMauiMTAdmob.Current;
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            AdMobSetup.Start(AdAudience.Child);
             if (!ads.IsInterstitialLoaded())
                 ads.LoadInterstitial(BuildConfig.AdMobInterstitialId);
         });

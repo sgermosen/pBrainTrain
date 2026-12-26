@@ -8,8 +8,8 @@
           xmlns:tools="http://schemas.android.com/tools">
 
 	<!--
-	  App para niños: todas las solicitudes van como contenido infantil (ver AdMobSetup.cs) y el SDK
-	  no puede leer el ID de publicidad ni usar las APIs de Privacy Sandbox (temas, atribución).
+	  An app that children use: whoever the ad is for (see AdMobSetup in Services/Ads.cs), the SDK cannot read the
+	  advertising ID nor use the Privacy Sandbox APIs (topics, attribution).
 	-->
 	<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 	<uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />

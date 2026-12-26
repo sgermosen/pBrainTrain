@@ -63,6 +63,10 @@
 	                         la app para entrar al portal {ApiBaseUrl}portal y pagar con PayPal. Google Play y el
 	                         App Store no permiten, fuera de sus programas de pagos alternativos, enlazar desde la
 	                         app a otro medio de pago: en esas compilaciones se pasa -p:WebStoreLink=false.
+	    GameMoney            false | videos | true (false by default, in Debug too). What the game lives on: nothing, its
+	                         rewarded videos, or those and its purchases. With false it hears nothing about money, never
+	                         reaches the store and never starts the ads SDK. The videos also need the AdMob IDs of the
+	                         platform: with true and without them, the game only has its purchases.
 	    GoogleServicesJsonPath  Android: google-services.json de Firebase (push FCM). Por defecto
 	                         Platforms/Android/google-services.json. NO se versiona; sin el archivo la app se
 	                         compila SIN Firebase: arranca normal y no registra push.
@@ -134,6 +138,11 @@
 		<DefineConstants Condition="'$(UseStoreBilling)' == 'true'">$(DefineConstants);STORE_BILLING</DefineConstants>
 
 		<WebStoreLink Condition="'$(WebStoreLink)' == ''">true</WebStoreLink>
+		<GameMoney Condition="'$(GameMoney)' == ''">false</GameMoney>
+		<BtGameMoney>true</BtGameMoney>
+		<BtGameMoney Condition="'$(GameMoney)' == 'false'">false</BtGameMoney>
+		<BtGameShop>false</BtGameShop>
+		<BtGameShop Condition="'$(GameMoney)' == 'true'">true</BtGameShop>
 
 		<!-- Android: el App ID entra al manifiesto por placeholder (ver Platforms/Android/AdMobManifest.xml). -->
 		<AndroidManifestPlaceholders Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">admobAppId=$(AdMobAppIdAndroid)</AndroidManifestPlaceholders>
@@ -265,6 +274,8 @@
 		       Text="PrivacyUrl inválida: '$(PrivacyUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:PrivacyUrl=https://midominio.com/privacidad" />
 		<Error Condition="'$(WebStoreLink)' != 'true' and '$(WebStoreLink)' != 'false'"
 		       Text="WebStoreLink inválido: '$(WebStoreLink)'. Valores: true o false." />
+		<Error Condition="'$(GameMoney)' != 'false' and '$(GameMoney)' != 'videos' and '$(GameMoney)' != 'true'"
+		       Text="GameMoney inválido: '$(GameMoney)'. Valores: false, videos o true." />
 		<Error Condition="'$(BtPlatform)' == 'ios' and '$(ApnsEnvironment)' != 'development' and '$(ApnsEnvironment)' != 'production' and '$(ApnsEnvironment)' != 'disabled'"
 		       Text="ApnsEnvironment inválido: '$(ApnsEnvironment)'. Valores: development, production o disabled." />
 		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"
@@ -293,6 +304,8 @@
 			<_BtBuildConfigLine Include="%20%20%20%20public const string StoreUrl = &quot;$([MSBuild]::Escape('$(StoreUrl)'))&quot;%3B" />
 			<_BtBuildConfigLine Include="%20%20%20%20public const string PrivacyUrl = &quot;$([MSBuild]::Escape('$(PrivacyUrl)'))&quot;%3B" />
 			<_BtBuildConfigLine Include="%20%20%20%20public const bool WebStoreLink = $(WebStoreLink.ToLowerInvariant())%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const bool GameMoney = $(BtGameMoney)%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const bool GameShop = $(BtGameShop)%3B" />
 			<_BtBuildConfigLine Include="}" />
 		</ItemGroup>
 		<MakeDir Directories="$(IntermediateOutputPath)" />

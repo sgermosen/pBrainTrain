@@ -41,8 +41,8 @@ public sealed class PurchaseRedeemer(ApiClient api, IPlatformPurchaser purchaser
     }
 
     /// <summary>
-    /// Canjea las compras pagadas que quedaron sin cerrar. Nunca lanza: lo que no se pudo canjear
-    /// queda para la próxima. Si ya hay una recuperación en curso, no hace nada.
+    /// Redeems the purchases of the old pages that were paid and never closed. Never throws: what cannot be redeemed now
+    /// is left for the next time. With another recovery on its way it does nothing.
     /// </summary>
     public async Task<IReadOnlyList<RedeemResult>> RecoverUnfinishedAsync(CancellationToken ct = default)
     {
@@ -53,8 +53,8 @@ public sealed class PurchaseRedeemer(ApiClient api, IPlatformPurchaser purchaser
             var results = new List<RedeemResult>();
             foreach (var purchase in await purchaser.GetUnfinishedPurchasesAsync(ct))
             {
-                if (purchase.IsPending || string.IsNullOrEmpty(purchase.ProductId))
-                    continue; // pago sin confirmar: todavía no se puede acreditar
+                if (purchase.IsPending || !ClassicProducts.Has(purchase.ProductId))
+                    continue; // the payment is not confirmed yet, or the page of the game gives it and not the server
                 try
                 {
                     results.Add(await RedeemAsync(purchase, ct));
@@ -111,14 +111,15 @@ public sealed record InterstitialPolicy(int EveryGames, TimeSpan MinInterval)
 }
 
 /// <summary>
-/// Base de los servicios de anuncios: lleva la cuenta de partidas para el intersticial y bloquea todo
-/// anuncio a quien no los ve (Premium). Las subclases solo presentan el anuncio de la plataforma.
+/// What the ads services share: it counts the games of the old pages for the interstitial, shows no ads to who does not
+/// see any (Premium), and lets no failure of the SDK out. The subclasses only show what the platform has.
 /// </summary>
 public abstract class AdServiceBase(InterstitialPolicy? policy = null, TimeProvider? clock = null) : IAdService
 {
     private readonly InterstitialPolicy _policy = policy ?? InterstitialPolicy.Default;
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private DateTimeOffset? _lastInterstitial;
+    private int _videoOn;
 
     /// <summary>Partidas terminadas desde el último intersticial mostrado.</summary>
     public int GamesSinceInterstitial { get; private set; }
@@ -140,6 +141,34 @@ public abstract class AdServiceBase(InterstitialPolicy? policy = null, TimeProvi
             // Un fallo del SDK de anuncios nunca debe romper la tienda: simplemente no hubo anuncio.
             OnAdError(e);
             return RewardedAdResult.Unavailable;
+        }
+    }
+
+    public void PrepareVideo(AdAudience audience)
+    {
+        if (!RewardedEnabled)
+            return;
+        try { LoadVideo(audience); }
+        catch (Exception e) { OnAdError(e); }
+    }
+
+    public async Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry)
+    {
+        if (!RewardedEnabled || Interlocked.Exchange(ref _videoOn, 1) == 1)
+            return RewardedAdResult.Unavailable;
+        try
+        {
+            return await PresentVideoAsync(audience, showing, hurry);
+        }
+        catch (Exception e)
+        {
+            if (!hurry.IsCancellationRequested)
+                OnAdError(e);
+            return RewardedAdResult.Unavailable;
+        }
+        finally
+        {
+            Volatile.Write(ref _videoOn, 0);
         }
     }
 
@@ -200,6 +229,12 @@ public abstract class AdServiceBase(InterstitialPolicy? policy = null, TimeProvi
 
     /// <summary>Empieza a cargar el próximo intersticial (sin bloquear).</summary>
     protected virtual void PrepareInterstitial() { }
+
+    /// <summary>Starts to load a video of the game, without waiting for it.</summary>
+    protected virtual void LoadVideo(AdAudience audience) { }
+
+    /// <summary>Shows a video of the game. See <see cref="ShowVideoAsync"/>, which is the only one that calls it.</summary>
+    protected abstract Task<RewardedAdResult> PresentVideoAsync(AdAudience audience, Action showing, CancellationToken hurry);
 }
 
 /// <summary>
@@ -212,6 +247,9 @@ public sealed class NoAdsService : IAdService
     public Task<RewardedAdResult> ShowRewardedAdAsync(string ssvUserId, CancellationToken ct = default) =>
         Task.FromResult(RewardedAdResult.Unavailable);
     public Task ShowInterstitialIfDueAsync(bool userSeesAds, CancellationToken ct = default) => Task.CompletedTask;
+    public void PrepareVideo(AdAudience audience) { }
+    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+        Task.FromResult(RewardedAdResult.Unavailable);
 }
 
 /// <summary>URL base de la API fijada al compilar (propiedad MSBuild ApiBaseUrl).</summary>

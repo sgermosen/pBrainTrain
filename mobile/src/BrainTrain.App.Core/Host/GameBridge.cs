@@ -5,6 +5,9 @@ public interface IGameShell
 {
     Edges Edges { get; }
 
+    /// <summary>The app was built with the address of its privacy policy (PrivacyUrl).</summary>
+    bool HasPolicy { get; }
+
     /// <summary>Hands a message to the page.</summary>
     void Post(string message);
 
@@ -17,6 +20,9 @@ public interface IGameShell
     /// <summary>The pages of the first version of the app: account, duels and the other games.</summary>
     void OpenClassic();
 
+    /// <summary>The privacy policy, in the browser of the phone.</summary>
+    void OpenPolicy();
+
     /// <summary>Leaves the game without closing it.</summary>
     void Leave();
 }
@@ -26,7 +32,9 @@ public interface IGameShell
 /// whatever the old one still had to say is lost with it.
 /// </summary>
 /// <param name="onUi">Runs an action on the UI thread, later. Page messages come on a thread of the web view that must not wait.</param>
-public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action<Action> onUi, string platform, string version)
+/// <param name="booth">The money of the game. Without it whatever the page says about money is ignored.</param>
+public sealed class GameBridge(
+    IGameShell shell, ProgressKeeper progress, Action<Action> onUi, string platform, string version, GameBooth? booth = null)
 {
     // The UI thread owns all of this.
     private bool _listening;
@@ -36,6 +44,7 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
     private bool _asleep;
     private Edges _told;
     private string? _link;
+    private Action<PageMessage>? _tellBooth;
 
     /// <summary>A message from the page, on any thread. Returns at once and never throws: on Android either would take the app down.</summary>
     public void Receive(string? json)
@@ -44,8 +53,12 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
         {
             case PageMessage.Save save:
                 progress.Save(save.Data);
+                if (booth is not null)
+                    onUi(() => Do(save));
                 break;
             case PageMessage.Hello:
+                if (booth is not null)
+                    onUi(() => _tellBooth = booth.Enter(message => onUi(() => shell.Post(message))));
                 progress.LoadAsync().ContinueWith(save => onUi(() => Greet(save.Result)), TaskScheduler.Default);
                 break;
             case { } message:
@@ -80,10 +93,8 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
     /// <summary>The clock or the navigation bar may cover something else now: a rotation, another way of navigating.</summary>
     public void EdgesChanged()
     {
-        if (!_listening || shell.Edges == _told)
-            return;
-        _told = shell.Edges;
-        shell.Post(HostMessage.Host(null, _told, platform, version));
+        if (_listening && shell.Edges != _told)
+            TellHost(null);
     }
 
     /// <summary>A link opened the app. The page gets its tail when it has a screen to put it on; the last link wins.</summary>
@@ -100,10 +111,15 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
     {
         _listening = true;
         _drawn = false; // the page may have loaded itself again
-        _told = shell.Edges;
-        shell.Post(HostMessage.Host(save, _told, platform, version));
+        TellHost(save);
         if (_asleep)
             shell.Post(HostMessage.Sleep(true));
+    }
+
+    private void TellHost(string? save)
+    {
+        _told = shell.Edges;
+        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy));
     }
 
     private void Do(PageMessage message)
@@ -124,8 +140,14 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
             case PageMessage.Open { What: "classic" }:
                 shell.OpenClassic();
                 break;
+            case PageMessage.Open { What: "privacy" }:
+                shell.OpenPolicy();
+                break;
             case PageMessage.Exit:
                 shell.Leave();
+                break;
+            case PageMessage.Money or PageMessage.Save:
+                _tellBooth?.Invoke(message);
                 break;
         }
     }

@@ -164,6 +164,7 @@ public sealed class FakePurchaser : IPlatformPurchaser
     public PurchaseFailure? FailWith { get; set; }
 
     public List<PlatformPurchase> Finalized { get; } = [];
+    public List<PlatformPurchase> Acknowledged { get; } = [];
     public List<PlatformPurchase> Unfinished { get; } = [];
     public Dictionary<string, string> LocalPrices { get; } = [];
     public int Bought { get; private set; }
@@ -186,6 +187,12 @@ public sealed class FakePurchaser : IPlatformPurchaser
         return Task.CompletedTask;
     }
 
+    public Task AcknowledgeAsync(PlatformPurchase purchase, CancellationToken ct = default)
+    {
+        Acknowledged.Add(purchase);
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(
         IEnumerable<string> productIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyDictionary<string, string>>(
@@ -193,6 +200,9 @@ public sealed class FakePurchaser : IPlatformPurchaser
 
     public Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PlatformPurchase>>(Unfinished.ToList());
+
+    public Task<IReadOnlyList<PlatformPurchase>> GetPurchasesAsync(bool restore, CancellationToken ct = default) =>
+        GetUnfinishedPurchasesAsync(ct);
 }
 
 /// <summary>Anuncios simulados: el recompensado devuelve <see cref="Result"/> (por defecto, visto completo).</summary>
@@ -217,4 +227,9 @@ public sealed class FakeAds : IAdService
         InterstitialRequests.Add(userSeesAds);
         return Task.CompletedTask;
     }
+
+    public void PrepareVideo(AdAudience audience) => throw new InvalidOperationException("the videos of the game have their own tests");
+
+    public Task<RewardedAdResult> ShowVideoAsync(AdAudience audience, Action showing, CancellationToken hurry) =>
+        throw new InvalidOperationException("the videos of the game have their own tests");
 }

@@ -19,7 +19,7 @@ public abstract class ProgressFolder : IDisposable
         File.WriteAllText(file, content);
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true);
         GC.SuppressFinalize(this);
@@ -260,6 +260,41 @@ public class ProgressKeeperTests : ProgressFolder
         File.Delete(Folder);
         Assert.True(keeper.Flush(Patience));
         Assert.Equal(Progress(3), File.ReadAllText(Current));
+    }
+
+    [Fact]
+    public async Task Says_that_a_progress_is_safe_only_when_it_is_on_disk()
+    {
+        var keeper = Keeper();
+        keeper.Save(Progress(3));
+        Assert.True(await keeper.IsKeptAsync());
+        Assert.Equal(Progress(3), File.ReadAllText(Current));
+    }
+
+    [Fact]
+    public async Task A_progress_is_not_safe_while_the_disk_is_full()
+    {
+        File.WriteAllText(Folder, ""); // a file where the folder should be: every write fails until it goes away
+        var keeper = Keeper();
+        keeper.Save(Progress(3));
+        Assert.False(await keeper.IsKeptAsync());
+
+        File.Delete(Folder);
+        Assert.True(await keeper.IsKeptAsync()); // it tries again by itself
+        Assert.Equal(Progress(3), File.ReadAllText(Current));
+    }
+
+    [Fact]
+    public async Task A_progress_that_was_turned_down_is_not_safe()
+    {
+        new ProgressFiles(Folder).Write(Progress(500));
+        var keeper = Keeper();
+        keeper.Save(Progress(1)); // a page that began without its progress
+        Assert.False(await keeper.IsKeptAsync());
+        keeper.Save("garbage");
+        Assert.False(await keeper.IsKeptAsync());
+        keeper.Save(Progress(501));
+        Assert.True(await keeper.IsKeptAsync());
     }
 
     [Fact]
