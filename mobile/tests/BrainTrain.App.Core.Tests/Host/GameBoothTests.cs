@@ -102,7 +102,8 @@ public class GameBoothTests : ProgressFolder
     private readonly Store _store = new();
     private readonly Ads _ads = new();
     private readonly ProgressKeeper _progress;
-    private readonly GameBooth _booth;
+    private readonly Action<Action> _onUi;
+    private GameBooth _booth;
     private GameBridge? _page;
     private int _saves;
 
@@ -111,7 +112,8 @@ public class GameBoothTests : ProgressFolder
     protected GameBoothTests(bool atOnce)
     {
         _progress = new ProgressKeeper(new ProgressFiles(Folder));
-        _booth = new GameBooth(_store, _ads, _progress, atOnce ? _phone.OnMainThread : _phone.OnUi, _clock);
+        _onUi = atOnce ? _phone.OnMainThread : _phone.OnUi;
+        _booth = new GameBooth(_store, _ads, _progress, _onUi, _clock);
         OpenPage();
     }
 
@@ -161,6 +163,47 @@ public class GameBoothTests : ProgressFolder
     private static string Booth(bool videos, params (string, string)[] products) => HostMessage.Booth(videos, products);
 
     // ---------- What there is ----------
+
+    /// <summary>It depends on how the app was built, not on what there is to show now: the store has not been asked.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Each_greeting_says_what_the_app_lives_on(bool videos)
+    {
+        _ads.RewardedEnabled = videos;
+        Say("""{"t":"hello"}""");
+        Until(() => _phone.Told.Count == 1);
+        _phone.Edges = new(10, 48);
+        _page!.EdgesChanged();
+        Assert.All(_phone.Told, greeting =>
+        {
+            Assert.Equal(videos, JsonDocument.Parse(greeting).RootElement.GetProperty("ads").GetBoolean());
+            Assert.True(JsonDocument.Parse(greeting).RootElement.GetProperty("shop").GetBoolean());
+        });
+        Assert.Equal(2, _phone.Told.Count);
+        Assert.Empty(_store.Asked);
+        Assert.Empty(_ads.Asked);
+    }
+
+    [Fact]
+    public void An_app_with_videos_and_no_shop_sells_nothing()
+    {
+        _booth = new GameBooth(null, _ads, _progress, _onUi, _clock);
+        Assert.Equal(new Funding(Ads: true, Shop: false), _booth.Funding);
+        OpenPage();
+        Say(Stock, Adult);
+        Hears(Booth(true));
+
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Sold("coins_300", "failed"));
+        Say(Restore);
+        Hears(HostMessage.Restored(null));
+
+        Say(Video);
+        _ads.End(RewardedAdResult.Earned);
+        Hears(HostMessage.Video("seen"));
+        Assert.Empty(_store.Asked);
+    }
 
     [Fact]
     public void Sells_what_the_store_has_at_the_price_that_the_store_says()

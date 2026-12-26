@@ -71,13 +71,15 @@ public static class MauiProgram
             new ProgressFiles(Path.Combine(FileSystem.AppDataDirectory, "progress")),
             e => System.Diagnostics.Debug.WriteLine($"[Game] Could not save the progress: {e.Message}")));
         services.AddSingleton(sp => new GameBooth(
-            sp.GetRequiredService<IPlatformPurchaser>(),
+            BuildConfig.GameShop ? sp.GetRequiredService<IPlatformPurchaser>() : null,
             sp.GetRequiredService<IAdService>(),
             sp.GetRequiredService<ProgressKeeper>(),
             MainThread.BeginInvokeOnMainThread));
         services.AddTransient(sp => new GamePage(
             sp.GetRequiredService<ProgressKeeper>(),
             sp.GetRequiredService<IShareService>(),
+            sp.GetRequiredService<AppLinks>(),
+            sp.GetRequiredService<ILinkOpener>(),
             BuildConfig.GameMoney ? sp.GetRequiredService<GameBooth>() : null));
 
         // ---------- Núcleo ----------

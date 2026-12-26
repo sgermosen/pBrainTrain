@@ -14,6 +14,7 @@ public class PageMessageTests
         Assert.Equal(new PageMessage.Save("{}"), PageMessage.Parse("""{"t":"save","data":"{}"}"""));
         Assert.Equal(new PageMessage.Share("¡Mira!\nMañana"), PageMessage.Parse("""{"t":"share","text":"¡Mira!\nMañana"}"""));
         Assert.Equal(new PageMessage.Open("classic"), PageMessage.Parse("""{"t":"open","what":"classic"}"""));
+        Assert.Equal(new PageMessage.Open("privacy"), PageMessage.Parse("""{"t":"open","what":"privacy"}"""));
     }
 
     [Fact]
@@ -137,7 +138,7 @@ public class HostMessageTests
     public void Host_carries_the_progress_untouched()
     {
         const string progress = """{"saves":3,"teaser":"¿Cuál es el río más largo de «Ñandubay»?","note":"a\\b \"c\"\n😀"}""";
-        var message = JsonDocument.Parse(HostMessage.Host(progress, new Edges(31.27272, 24), "android", "1.0.0")).RootElement;
+        var message = JsonDocument.Parse(HostMessage.Host(progress, new Edges(31.27272, 24), "android", "1.0.0", default, false)).RootElement;
 
         Assert.Equal("host", message.GetProperty("t").GetString());
         Assert.Equal(progress, message.GetProperty("save").GetString());
@@ -149,14 +150,28 @@ public class HostMessageTests
 
     [Fact]
     public void Host_says_when_there_is_no_progress() =>
-        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(HostMessage.Host(null, default, "ios", "1")).RootElement.GetProperty("save").ValueKind);
+        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(HostMessage.Host(null, default, "ios", "1", default, false)).RootElement.GetProperty("save").ValueKind);
+
+    [Fact]
+    public void Host_says_what_the_app_lives_on_and_if_it_has_a_policy()
+    {
+        Assert.EndsWith("""
+            "ads":false,"shop":false,"policy":false}
+            """, HostMessage.Host(null, default, "ios", "1", default, false));
+        Assert.EndsWith("""
+            "ads":true,"shop":false,"policy":false}
+            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: true, Shop: false), false));
+        Assert.EndsWith("""
+            "ads":false,"shop":true,"policy":true}
+            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: false, Shop: true), true));
+    }
 
     [Fact]
     public void Numbers_do_not_follow_the_language_of_the_phone()
     {
         var before = Thread.CurrentThread.CurrentCulture;
         Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("es-ES");
-        try { Assert.Contains("\"top\":31.5", HostMessage.Host(null, new Edges(31.5, 0), "android", "1")); }
+        try { Assert.Contains("\"top\":31.5", HostMessage.Host(null, new Edges(31.5, 0), "android", "1", default, false)); }
         finally { Thread.CurrentThread.CurrentCulture = before; }
     }
 

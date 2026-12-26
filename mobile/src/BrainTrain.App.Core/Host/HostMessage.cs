@@ -7,19 +7,26 @@ namespace BrainTrain.App.Core.Host;
 /// <summary>What the clock and the navigation bar cover of the page, in CSS pixels.</summary>
 public readonly record struct Edges(double Top, double Bottom);
 
+/// <summary>What the app lives on, have it something to show or to sell now or not.</summary>
+public readonly record struct Funding(bool Ads, bool Shop);
+
 /// <summary>What the app tells the page of the game. The contract is at the top of game/js/host.js.</summary>
 public static class HostMessage
 {
     public const string Back = """{"t":"back"}""";
 
     /// <summary>The answer to hello. With no progress it only says how the screen is now, and the page keeps its own.</summary>
-    public static string Host(string? save, Edges edges, string platform, string version) => Write("host", json =>
+    /// <param name="policy">The app can open its privacy policy.</param>
+    public static string Host(string? save, Edges edges, string platform, string version, Funding funding, bool policy) => Write("host", json =>
     {
         json.WriteString("save", save);
         json.WriteNumber("top", Math.Round(edges.Top, 2));
         json.WriteNumber("bottom", Math.Round(edges.Bottom, 2));
         json.WriteString("platform", platform);
         json.WriteString("version", version);
+        json.WriteBoolean("ads", funding.Ads);
+        json.WriteBoolean("shop", funding.Shop);
+        json.WriteBoolean("policy", policy);
     });
 
     public static string Sleep(bool on) => Write("sleep", json => json.WriteBoolean("on", on));

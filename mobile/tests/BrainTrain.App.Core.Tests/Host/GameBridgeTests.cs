@@ -43,6 +43,26 @@ public class GameBridgeTests : ProgressFolder
         Assert.Equal(24, Last.GetProperty("bottom").GetDouble());
     }
 
+    /// <summary>An app that was built without any of it, as every one is unless somebody says so.</summary>
+    [Fact]
+    public void Lives_on_nothing_and_has_no_policy()
+    {
+        SayHello();
+        Assert.EndsWith("""
+            "ads":false,"shop":false,"policy":false}
+            """, _phone.Told[^1]);
+    }
+
+    [Fact]
+    public void Opens_its_privacy_policy_and_says_that_it_can()
+    {
+        _phone.HasPolicy = true;
+        SayHello();
+        Assert.True(Last.GetProperty("policy").GetBoolean());
+        Say("""{"t":"open","what":"privacy"}""");
+        Assert.Equal(["policy"], _phone.Done);
+    }
+
     [Fact]
     public void A_page_that_loads_again_gets_what_it_had_just_saved()
     {

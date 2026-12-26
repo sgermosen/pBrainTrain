@@ -6,6 +6,7 @@ namespace BrainTrain.App.Core.Tests.Host;
 internal sealed class Phone : IGameShell
 {
     public Edges Edges { get; set; } = new(30, 24);
+    public bool HasPolicy { get; set; }
     public List<string> Told { get; } = [];
     public List<string> Done { get; } = [];
     public Queue<Action> Ui { get; } = new();
@@ -16,6 +17,7 @@ internal sealed class Phone : IGameShell
     public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
     public void Share(string text) => Done.Add($"share {text}");
     public void OpenClassic() => Done.Add("classic");
+    public void OpenPolicy() => Done.Add("policy");
     public void Leave() => Done.Add("leave");
 
     public void OnUi(Action action) { lock (Ui) Ui.Enqueue(action); }

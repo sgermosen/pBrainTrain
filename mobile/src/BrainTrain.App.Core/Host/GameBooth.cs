@@ -10,9 +10,10 @@ namespace BrainTrain.App.Core.Host;
 /// progress has it, and only then the store closes it. One for the whole life of the app: each page that says hello
 /// comes in with a visit of its own. The contract is at the top of game/js/host.js.
 /// </summary>
+/// <param name="store">null in an app whose game has videos and sells nothing.</param>
 /// <param name="onUi">Runs an action on the UI thread, which owns everything here and asks the store and the ads.</param>
 public sealed class GameBooth(
-    IPlatformPurchaser store, IAdService ads, ProgressKeeper progress, Action<Action> onUi, TimeProvider? clock = null)
+    IPlatformPurchaser? store, IAdService ads, ProgressKeeper progress, Action<Action> onUi, TimeProvider? clock = null)
 {
     /// <summary>From the touch of the player to the first image of the video.</summary>
     public static readonly TimeSpan VideoPatience = TimeSpan.FromSeconds(15);
@@ -53,6 +54,8 @@ public sealed class GameBooth(
     /// <summary>A video was watched to its end, and no progress has what it gives yet.</summary>
     private bool _owed;
     private Visit? _owedTo;
+
+    public Funding Funding => new(ads.RewardedEnabled, store is not null);
 
     /// <summary>A page of the game says hello: it takes the place of the one before.</summary>
     /// <param name="say">Hands a message to that page.</param>
@@ -123,7 +126,7 @@ public sealed class GameBooth(
         }
     }
 
-    private static bool IsOurs(string product) => !ClassicProducts.Has(product);
+    private bool IsOurs(string product) => store is not null && !ClassicProducts.Has(product);
 
     /// <summary>The page waits for the end from now on.</summary>
     /// <returns>false if it was already on its way.</returns>
@@ -143,7 +146,7 @@ public sealed class GameBooth(
             _askAgain = false;
             string[] products = [.. stock.Many, .. stock.Once];
 
-            var prices = await AnswerAsync(StorePatience, async ct => await store.GetLocalizedPricesAsync(products, ct));
+            var prices = await AnswerAsync(StorePatience, async (store, ct) => await store.GetLocalizedPricesAsync(products, ct));
             await Ui;
             if (prices is not null)
                 foreach (var (product, price) in prices)
@@ -173,7 +176,7 @@ public sealed class GameBooth(
     {
         try
         {
-            var purchase = await store.BuyAsync(product);
+            var purchase = await store!.BuyAsync(product); // without a store nothing is ours to sell
             return purchase is null ? ("cancelled", null) : EndOf(purchase);
         }
         catch (PurchaseFailedException e) when (e.Reason == PurchaseFailure.AlreadyOwned)
@@ -227,7 +230,7 @@ public sealed class GameBooth(
         var (purchase, usedUp, _) = offer;
         var kept = await progress.IsKeptAsync();
         await Ui;
-        var closed = kept && await AnswerAsync(StorePatience, async ct =>
+        var closed = kept && await AnswerAsync(StorePatience, async (store, ct) =>
         {
             if (usedUp)
                 await store.FinalizeAsync(purchase, ct);
@@ -290,15 +293,17 @@ public sealed class GameBooth(
 
     /// <returns>null if the store did not answer.</returns>
     private Task<IReadOnlyList<PlatformPurchase>?> PurchasesAsync(bool restore) =>
-        AnswerAsync(restore ? RestorePatience : StorePatience, async ct => await store.GetPurchasesAsync(restore, ct));
+        AnswerAsync(restore ? RestorePatience : StorePatience, async (store, ct) => await store.GetPurchasesAsync(restore, ct));
 
-    /// <returns>What the store answers; <c>default</c> if it fails or takes too long.</returns>
-    private async Task<T?> AnswerAsync<T>(TimeSpan patience, Func<CancellationToken, Task<T>> ask)
+    /// <returns>What the store answers; <c>default</c> if there is none, it fails or it takes too long.</returns>
+    private async Task<T?> AnswerAsync<T>(TimeSpan patience, Func<IPlatformPurchaser, CancellationToken, Task<T>> ask)
     {
+        if (store is null)
+            return default;
         using var hurry = new CancellationTokenSource(patience, _clock);
         try
         {
-            return await ask(hurry.Token).WaitAsync(hurry.Token);
+            return await ask(store, hurry.Token).WaitAsync(hurry.Token);
         }
         catch (Exception e)
         {

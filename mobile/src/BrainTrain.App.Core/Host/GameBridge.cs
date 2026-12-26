@@ -5,6 +5,9 @@ public interface IGameShell
 {
     Edges Edges { get; }
 
+    /// <summary>The app was built with the address of its privacy policy (PrivacyUrl).</summary>
+    bool HasPolicy { get; }
+
     /// <summary>Hands a message to the page.</summary>
     void Post(string message);
 
@@ -16,6 +19,9 @@ public interface IGameShell
 
     /// <summary>The pages of the first version of the app: account, duels and the other games.</summary>
     void OpenClassic();
+
+    /// <summary>The privacy policy, in the browser of the phone.</summary>
+    void OpenPolicy();
 
     /// <summary>Leaves the game without closing it.</summary>
     void Leave();
@@ -87,10 +93,8 @@ public sealed class GameBridge(
     /// <summary>The clock or the navigation bar may cover something else now: a rotation, another way of navigating.</summary>
     public void EdgesChanged()
     {
-        if (!_listening || shell.Edges == _told)
-            return;
-        _told = shell.Edges;
-        shell.Post(HostMessage.Host(null, _told, platform, version));
+        if (_listening && shell.Edges != _told)
+            TellHost(null);
     }
 
     /// <summary>A link opened the app. The page gets its tail when it has a screen to put it on; the last link wins.</summary>
@@ -107,10 +111,15 @@ public sealed class GameBridge(
     {
         _listening = true;
         _drawn = false; // the page may have loaded itself again
-        _told = shell.Edges;
-        shell.Post(HostMessage.Host(save, _told, platform, version));
+        TellHost(save);
         if (_asleep)
             shell.Post(HostMessage.Sleep(true));
+    }
+
+    private void TellHost(string? save)
+    {
+        _told = shell.Edges;
+        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy));
     }
 
     private void Do(PageMessage message)
@@ -130,6 +139,9 @@ public sealed class GameBridge(
                 break;
             case PageMessage.Open { What: "classic" }:
                 shell.OpenClassic();
+                break;
+            case PageMessage.Open { What: "privacy" }:
+                shell.OpenPolicy();
                 break;
             case PageMessage.Exit:
                 shell.Leave();

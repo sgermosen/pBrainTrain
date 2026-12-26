@@ -14,6 +14,8 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     private readonly ProgressKeeper _progress;
     private readonly IShareService _share;
+    private readonly AppLinks _links;
+    private readonly ILinkOpener _opener;
     private readonly GameBooth? _booth;
     private readonly RestartGuard _restarts = new(TimeProvider.System);
     private GameWebView? _web;
@@ -22,10 +24,12 @@ public sealed partial class GamePage : ContentPage, IGameShell
     private bool _covered;
 
     /// <param name="booth">null in a build whose game has no videos and no purchases.</param>
-    public GamePage(ProgressKeeper progress, IShareService share, GameBooth? booth)
+    public GamePage(ProgressKeeper progress, IShareService share, AppLinks links, ILinkOpener opener, GameBooth? booth)
     {
         _progress = progress;
         _share = share;
+        _links = links;
+        _opener = opener;
         _booth = booth;
         BackgroundColor = Color.FromArgb(BootColor);
         SafeAreaEdges = SafeAreaEdges.None;
@@ -148,6 +152,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
     }
 
     Edges IGameShell.Edges => _web is null ? default : ReadEdges(_web);
+    bool IGameShell.HasPolicy => _links.PrivacyUrl is not null;
     void IGameShell.Post(string message) => _web?.SendRawMessage(message);
 
     void IGameShell.Shown()
@@ -169,6 +174,19 @@ public sealed partial class GamePage : ContentPage, IGameShell
         catch (Exception e)
         {
             System.Diagnostics.Debug.WriteLine($"[Game] Could not share: {e.Message}");
+        }
+    }
+
+    async void IGameShell.OpenPolicy()
+    {
+        try
+        {
+            if (_links.PrivacyUrl is { } policy)
+                await _opener.OpenAsync(policy);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not open the privacy policy: {e.Message}");
         }
     }
 
