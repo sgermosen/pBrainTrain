@@ -27,6 +27,55 @@ public static class HostMessage
     /// <param name="hash">The tail of the link that opened the app, with its «#».</param>
     public static string Link(string hash) => Write("link", json => json.WriteString("hash", hash));
 
+    /// <summary>What this app can show and sell. An app with neither never says it.</summary>
+    /// <param name="products">Each with the price as the store writes it.</param>
+    public static string Booth(bool videos, IEnumerable<(string Id, string Price)> products) => Write("booth", json =>
+    {
+        json.WriteBoolean("videos", videos);
+        json.WriteStartArray("products");
+        foreach (var (id, price) in products)
+        {
+            json.WriteStartObject();
+            json.WriteString("id", id);
+            json.WriteString("price", price);
+            json.WriteEndObject();
+        }
+        json.WriteEndArray();
+    });
+
+    /// <summary>The end of a video.</summary>
+    /// <param name="why"><c>seen</c>: the reward was earned; <c>closed</c>: left before; <c>none</c>: there was nothing to show.</param>
+    public static string Video(string why) => Write("video", json =>
+    {
+        json.WriteBoolean("seen", why == "seen");
+        json.WriteString("why", why);
+    });
+
+    /// <summary>A purchase that is charged. The page answers <c>granted</c> with the same receipt once it has given it.</summary>
+    public static string Bought(string product, string receipt) => Write("bought", json =>
+    {
+        json.WriteString("product", product);
+        json.WriteString("receipt", receipt);
+    });
+
+    /// <summary>The end of a buy.</summary>
+    /// <param name="why"><c>done</c>, <c>cancelled</c>, <c>pending</c> (the payment is not confirmed yet) or <c>failed</c>.</param>
+    public static string Sold(string product, string why) => Write("sold", json =>
+    {
+        json.WriteString("product", product);
+        json.WriteString("why", why);
+    });
+
+    /// <summary>The end of a restore.</summary>
+    /// <param name="found">How many purchases were found, null if the store did not answer.</param>
+    public static string Restored(int? found) => Write("restored", json =>
+    {
+        if (found is { } count)
+            json.WriteNumber("found", count);
+        else
+            json.WriteNull("found");
+    });
+
     // It never goes inside HTML, so only what JSON itself demands is escaped: a progress full of quotes would double.
     private static readonly JsonWriterOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

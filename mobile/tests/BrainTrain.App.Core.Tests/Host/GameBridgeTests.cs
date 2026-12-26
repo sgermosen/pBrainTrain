@@ -5,24 +5,6 @@ namespace BrainTrain.App.Core.Tests.Host;
 
 public class GameBridgeTests : ProgressFolder
 {
-    /// <summary>A phone that writes down what it is asked, and a UI thread that only runs when the test says so.</summary>
-    private sealed class Phone : IGameShell
-    {
-        public Edges Edges { get; set; } = new(30, 24);
-        public List<string> Told { get; } = [];
-        public List<string> Done { get; } = [];
-        public Queue<Action> Ui { get; } = new();
-
-        public void Post(string message) => Told.Add(message);
-        public void Shown() => Done.Add("shown");
-        public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
-        public void Share(string text) => Done.Add($"share {text}");
-        public void OpenClassic() => Done.Add("classic");
-        public void Leave() => Done.Add("leave");
-
-        public void RunUi() { while (Ui.TryDequeue(out var action)) action(); }
-    }
-
     private readonly Phone _phone = new();
     private readonly ProgressKeeper _progress;
     private readonly GameBridge _bridge;
@@ -33,8 +15,7 @@ public class GameBridgeTests : ProgressFolder
         _bridge = NewBridge();
     }
 
-    private GameBridge NewBridge() =>
-        new(_phone, _progress, action => { lock (_phone.Ui) _phone.Ui.Enqueue(action); }, "android", "1.0.0");
+    private GameBridge NewBridge() => new(_phone, _progress, _phone.OnUi, "android", "1.0.0");
 
     /// <summary>The answer to a hello waits for the progress, so it reaches the UI thread a little later.</summary>
     private void SayHello(GameBridge? bridge = null)
@@ -103,6 +84,22 @@ public class GameBridgeTests : ProgressFolder
         Say("");
         Assert.Empty(_phone.Done);
         Assert.Empty(_phone.Told);
+    }
+
+    /// <summary>An app that was built without the money of the game (GameMoney), as every one is unless somebody says so.</summary>
+    [Fact]
+    public void Ignores_whatever_is_about_money()
+    {
+        Start();
+        Say("""{"t":"stock","once":["golden_ticket"],"many":["coins_300","coins_1000"]}""");
+        Say("""{"t":"age","band":"adult"}""");
+        Say("""{"t":"video"}""");
+        Say("""{"t":"drop"}""");
+        Say("""{"t":"buy","product":"coins_300"}""");
+        Say("""{"t":"restore"}""");
+        Say("""{"t":"granted","receipt":"r1"}""");
+        Assert.Empty(_phone.Told);
+        Assert.Empty(_phone.Done);
     }
 
     [Fact]

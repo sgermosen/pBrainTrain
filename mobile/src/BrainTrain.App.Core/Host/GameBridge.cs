@@ -26,7 +26,9 @@ public interface IGameShell
 /// whatever the old one still had to say is lost with it.
 /// </summary>
 /// <param name="onUi">Runs an action on the UI thread, later. Page messages come on a thread of the web view that must not wait.</param>
-public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action<Action> onUi, string platform, string version)
+/// <param name="booth">The money of the game. Without it whatever the page says about money is ignored.</param>
+public sealed class GameBridge(
+    IGameShell shell, ProgressKeeper progress, Action<Action> onUi, string platform, string version, GameBooth? booth = null)
 {
     // The UI thread owns all of this.
     private bool _listening;
@@ -36,6 +38,7 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
     private bool _asleep;
     private Edges _told;
     private string? _link;
+    private Action<PageMessage>? _tellBooth;
 
     /// <summary>A message from the page, on any thread. Returns at once and never throws: on Android either would take the app down.</summary>
     public void Receive(string? json)
@@ -44,8 +47,12 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
         {
             case PageMessage.Save save:
                 progress.Save(save.Data);
+                if (booth is not null)
+                    onUi(() => Do(save));
                 break;
             case PageMessage.Hello:
+                if (booth is not null)
+                    onUi(() => _tellBooth = booth.Enter(message => onUi(() => shell.Post(message))));
                 progress.LoadAsync().ContinueWith(save => onUi(() => Greet(save.Result)), TaskScheduler.Default);
                 break;
             case { } message:
@@ -126,6 +133,9 @@ public sealed class GameBridge(IGameShell shell, ProgressKeeper progress, Action
                 break;
             case PageMessage.Exit:
                 shell.Leave();
+                break;
+            case PageMessage.Money or PageMessage.Save:
+                _tellBooth?.Invoke(message);
                 break;
         }
     }

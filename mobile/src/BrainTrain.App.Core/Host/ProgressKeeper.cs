@@ -17,6 +17,7 @@ public sealed class ProgressKeeper
     private string? _newest;
     private long _saves = -1;
     private bool _unwritten;
+    private bool _turnedDown;
 
     /// <param name="onError">A write that failed (a full disk). It is tried again with the next save or flush.</param>
     public ProgressKeeper(ProgressFiles files, Action<Exception>? onError = null)
@@ -64,6 +65,21 @@ public sealed class ProgressKeeper
         return Task.WaitAny([work], patience) == 0;
     }
 
+    /// <summary>
+    /// Whether the last copy handed over is safe on disk. A write that failed is tried once more before answering. A copy
+    /// that was turned down never is.
+    /// </summary>
+    public Task<bool> IsKeptAsync()
+    {
+        lock (_lock)
+        {
+            Queue();
+            var kept = _work.ContinueWith(_ => !_unwritten && !_turnedDown, TaskScheduler.Default);
+            _work = kept;
+            return kept;
+        }
+    }
+
     private void Queue() => _work = _work.ContinueWith(_ => Write(), TaskScheduler.Default);
 
     private void Write()
@@ -75,9 +91,10 @@ public sealed class ProgressKeeper
         // Several may have come while the last one was being written: only the newest needs the disk.
         foreach (var progress in waiting)
         {
-            if (ProgressFiles.SavesIn(progress) is not { } saves || saves < _saves)
-                continue;
-            (_newest, _saves, _unwritten) = (progress, saves, true);
+            var saves = ProgressFiles.SavesIn(progress);
+            _turnedDown = saves is null || saves < _saves;
+            if (!_turnedDown)
+                (_newest, _saves, _unwritten) = (progress, saves!.Value, true);
         }
         if (!_unwritten)
             return;

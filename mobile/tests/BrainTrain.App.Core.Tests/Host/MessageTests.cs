@@ -16,6 +16,62 @@ public class PageMessageTests
         Assert.Equal(new PageMessage.Open("classic"), PageMessage.Parse("""{"t":"open","what":"classic"}"""));
     }
 
+    [Fact]
+    public void Reads_what_is_about_money()
+    {
+        var stock = Assert.IsType<PageMessage.Stock>(PageMessage.Parse("""{"t":"stock","once":["golden_ticket"],"many":["coins_300","coins_1000"]}"""));
+        Assert.Equal(["golden_ticket"], stock.Once);
+        Assert.Equal(["coins_300", "coins_1000"], stock.Many);
+        Assert.Equal(new PageMessage.Age(AdAudience.Teen), PageMessage.Parse("""{"t":"age","band":"teen"}"""));
+        Assert.Equal(new PageMessage.Age(AdAudience.Adult), PageMessage.Parse("""{"t":"age","band":"adult"}"""));
+        Assert.IsType<PageMessage.Video>(PageMessage.Parse("""{"t":"video"}"""));
+        Assert.IsType<PageMessage.Drop>(PageMessage.Parse("""{"t":"drop"}"""));
+        Assert.Equal(new PageMessage.Buy("coins_300"), PageMessage.Parse("""{"t":"buy","product":"coins_300"}"""));
+        Assert.IsType<PageMessage.Restore>(PageMessage.Parse("""{"t":"restore"}"""));
+        Assert.Equal(new PageMessage.Granted("GPA.3312-0000-1111-22222"), PageMessage.Parse("""{"t":"granted","receipt":"GPA.3312-0000-1111-22222"}"""));
+    }
+
+    [Theory]
+    [InlineData("""{"t":"stock"}""")]
+    [InlineData("""{"t":"stock","once":["golden_ticket"]}""")]
+    [InlineData("""{"t":"stock","once":"golden_ticket","many":[]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":[300]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":["coins_300",null]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":["coins_300",""]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":["coins 300"]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":["coins_300\n"]}""")]
+    [InlineData("""{"t":"stock","once":[],"many":["\ud83d"]}""")]
+    [InlineData("""{"t":"age"}""")]
+    [InlineData("""{"t":"age","band":"child"}""")]            // it must never come, and nothing may start with it
+    [InlineData("""{"t":"age","band":"unknown"}""")]
+    [InlineData("""{"t":"age","band":17}""")]
+    [InlineData("""{"t":"buy"}""")]
+    [InlineData("""{"t":"buy","product":""}""")]
+    [InlineData("""{"t":"buy","product":["coins_300"]}""")]
+    [InlineData("""{"t":"buy","product":"moneda_ñ"}""")]
+    [InlineData("""{"t":"granted"}""")]
+    [InlineData("""{"t":"granted","receipt":""}""")]
+    [InlineData("""{"t":"granted","receipt":7}""")]
+    public void Ignores_what_is_about_money_and_is_not_right(string json) => Assert.Null(PageMessage.Parse(json));
+
+    [Fact]
+    public void Products_and_receipts_have_a_limit()
+    {
+        static PageMessage? Buy(int length) => PageMessage.Parse($$"""{"t":"buy","product":"{{new string('a', length)}}"}""");
+        Assert.NotNull(Buy(PageMessage.LongestProduct));
+        Assert.Null(Buy(PageMessage.LongestProduct + 1));
+
+        static PageMessage? Granted(int length) => PageMessage.Parse($$"""{"t":"granted","receipt":"{{new string('a', length)}}"}""");
+        Assert.NotNull(Granted(PageMessage.LongestReceipt));
+        Assert.Null(Granted(PageMessage.LongestReceipt + 1));
+
+        static PageMessage? Stock(int once, int many) => PageMessage.Parse(
+            JsonSerializer.Serialize(new { t = "stock", once = Enumerable.Repeat("a", once), many = Enumerable.Repeat("b", many) }));
+        Assert.NotNull(Stock(1, PageMessage.MostProducts - 1));
+        Assert.Null(Stock(1, PageMessage.MostProducts));
+        Assert.Null(Stock(PageMessage.MostProducts + 1, 0));
+    }
+
     [Theory]
     [InlineData("light", Buzz.Light)]
     [InlineData("success", Buzz.Success)]
@@ -112,5 +168,20 @@ public class HostMessageTests
         Assert.Equal("""{"t":"sleep","on":false}""", HostMessage.Sleep(false));
         Assert.Equal("""{"t":"link","hash":"#esta-0abc"}""", HostMessage.Link("#esta-0abc"));
         Assert.Equal("""{"t":"link","hash":"#\"}//"}""", HostMessage.Link("#\"}//"));
+    }
+
+    [Fact]
+    public void What_is_about_money_is_what_the_page_expects()
+    {
+        Assert.Equal("""{"t":"booth","videos":true,"products":[{"id":"coins_300","price":"US$0.99"},{"id":"golden_ticket","price":"RD$ 180.00"}]}""",
+            HostMessage.Booth(true, [("coins_300", "US$0.99"), ("golden_ticket", "RD$ 180.00")]));
+        Assert.Equal("""{"t":"booth","videos":false,"products":[]}""", HostMessage.Booth(false, []));
+        Assert.Equal("""{"t":"video","seen":true,"why":"seen"}""", HostMessage.Video("seen"));
+        Assert.Equal("""{"t":"video","seen":false,"why":"closed"}""", HostMessage.Video("closed"));
+        Assert.Equal("""{"t":"video","seen":false,"why":"none"}""", HostMessage.Video("none"));
+        Assert.Equal("""{"t":"bought","product":"coins_300","receipt":"r\"1"}""", HostMessage.Bought("coins_300", "r\"1"));
+        Assert.Equal("""{"t":"sold","product":"coins_300","why":"pending"}""", HostMessage.Sold("coins_300", "pending"));
+        Assert.Equal("""{"t":"restored","found":2}""", HostMessage.Restored(2));
+        Assert.Equal("""{"t":"restored","found":null}""", HostMessage.Restored(null));
     }
 }
