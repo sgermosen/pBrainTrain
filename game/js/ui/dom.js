@@ -95,6 +95,11 @@ export function rolls(list) {
 
 /** What closes each sheet that is open, the newest one at the end. */
 const opened = [];
+const waiting = [];
+/** Whether some sheet covers the screen. */
+export const covered = () => opened.length > 0;
+/** Resolves when nothing covers the screen. */
+export const uncovered = () => (covered() ? new Promise((done) => { waiting.push(done); }) : Promise.resolve());
 /** Takes away whatever covers the screen, as if the player had closed it: nobody is left waiting for an answer. */
 export const uncover = () => { for (const close of [...opened].reverse()) close(); };
 
@@ -119,6 +124,7 @@ export function openSheet(root, sheet, { onClose, held } = {}) {
     document.removeEventListener('keydown', keys);
     (before && document.contains(before) ? before : group?.children[place])?.focus?.({ preventScroll: true });
     onClose?.();
+    if (!covered()) for (const done of waiting.splice(0)) done();
     return true;
   };
   const leave = () => { if (!held?.()) close(); };
@@ -127,10 +133,13 @@ export function openSheet(root, sheet, { onClose, held } = {}) {
     if (opened.at(-1) !== close) return;
     if (e.key === 'Escape') { e.preventDefault(); leave(); }
     if (e.key !== 'Tab') return;
+    const here = document.activeElement;
     const items = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];
-    const at = items.indexOf(document.activeElement);
+    const at = items.indexOf(here);
+    // The focus may also be on something that is only read.
+    const more = at >= 0 ? items[at + (e.shiftKey ? -1 : 1)] : items.some((el) => here.compareDocumentPosition(el) & (e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING));
     // Past the edges it goes round, and from wherever it got lost it comes back in.
-    if (!sheet.contains(document.activeElement) || (at >= 0 && !items[at + (e.shiftKey ? -1 : 1)]) || !items.length) { e.preventDefault(); items.at(e.shiftKey ? -1 : 0)?.focus(); }
+    if (!more || !sheet.contains(here)) { e.preventDefault(); items.at(e.shiftKey ? -1 : 0)?.focus(); }
   };
   shade.addEventListener('click', leave);
   document.addEventListener('keydown', keys);

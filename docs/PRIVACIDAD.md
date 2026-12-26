@@ -26,7 +26,7 @@ Si tienes encendida la copia de seguridad de Google o de Apple, esa copia puede 
 
 ## Qué sale de tu teléfono
 
-Nada, si tú no lo envías. Cuando tocas «Retar» o «Compartir», escoges con qué aplicación mandarlo y a quién. El mensaje lleva tu resultado y, si trae un enlace, qué preguntas te tocaron y cuáles acertaste. No lleva tu nombre.
+Nada, si tú no lo envías. Cuando tocas «Retar a mi gente», «Devolver el reto» o «Pasársela a mi gente», escoges con qué aplicación mandarlo y a quién. El mensaje lleva tu resultado y, si trae un enlace, qué preguntas te tocaron y cuáles acertaste. No lleva tu nombre.
 
 Google Play y la App Store nos dicen cuántas veces se ha instalado el juego y si ha fallado en algún modelo de teléfono. No nos dicen quién eres.
 
@@ -40,8 +40,8 @@ Si eres el padre, la madre o quien cuida a un niño y tienes una duda, escríben
 
 Este juego es gratis. Más adelante se financiará con anuncios y con compras opcionales. Antes de que empiecen, esta página cambiará, y el juego lo dirá en «Mi tren», en «¿De qué vive este juego?». Será así:
 
-- El juego preguntará el mes y el año en que naciste. Esa respuesta se queda en tu teléfono.
-- Los anuncios serán videos que tú decides ver a cambio de algo dentro del juego. Los servirá Google AdMob y no usarán tus gustos ni tu historial. Para mostrarlos y evitar fraudes, Google recibe la dirección de internet de tu conexión, datos técnicos del teléfono y si viste el anuncio.
+- El juego preguntará el mes y el año en que naciste. La fecha se guarda con tu avance y nosotros no la recibimos: al pedir un anuncio, a Google solo le diremos si quien juega es menor de edad o no.
+- Los anuncios serán videos que tú decides ver a cambio de algo dentro del juego. Los servirá Google AdMob y no usarán tus gustos ni tu historial. Para mostrarlos y evitar fraudes, Google recibe la dirección de internet de tu conexión, datos técnicos y números que identifican el teléfono o la instalación del juego, y si viste el anuncio.
 - Las compras las cobra Google Play o la App Store. Nosotros no vemos tu tarjeta.
 
 ## Cómo borrarlo todo

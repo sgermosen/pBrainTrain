@@ -15,6 +15,7 @@ const KEY = 'braintrain.save';
 const ASIDE = `${KEY}.broken`;
 const ANSWER_MS = 2500;
 const SAVE_MS = 400;
+const LINK_MS = 120;
 const MONEY = ['booth', 'video', 'bought', 'sold', 'restored'];
 const BUZZ = { light: 10, success: [14, 40, 22], error: [34, 50, 34] };
 
@@ -68,15 +69,10 @@ export class Host {
     }
     const answer = new Promise((done) => {
       window.addEventListener('HybridWebViewMessageReceived', (event) => {
-        // What comes now is for the page that is about to be loaded, which will ask again.
-        if (this.leaving) return;
         let message;
         try { message = JSON.parse(event.detail.message); } catch { return; }
-        if (message.t === 'host') { this.greet(message); done(); }
-        if (message.t === 'back') this.onBack();
-        if (message.t === 'sleep') { this.asleep = message.on; if (message.on) this.flush(); this.onSleep(message.on); }
-        if (message.t === 'link') this.onLink(message.hash);
-        if (MONEY.includes(message.t)) this.onMoney(message);
+        this.hear(message);
+        if (message.t === 'host') done();
       });
       setTimeout(() => { this.late = !this.platform; done(); }, ANSWER_MS);
     });
@@ -84,12 +80,28 @@ export class Host {
     return this;
   }
 
-  greet({ save, top = 0, bottom = 0, platform, version, ads = false, shop = false, policy = false }) {
+  hear(message) {
+    // What comes now is for the page that is about to be loaded, which will ask again. Only a link is not told twice: it
+    // goes in the address, without this page noticing.
+    if (this.leaving) {
+      if (message.t === 'link') history.replaceState(null, '', `#${message.hash.replace(/^#/, '')}`);
+      return;
+    }
+    if (message.t === 'host') this.greet(message);
+    if (message.t === 'back') this.onBack();
+    if (message.t === 'sleep') { this.asleep = message.on; if (message.on) this.flush(); this.onSleep(message.on); }
+    if (message.t === 'link') this.onLink(message.hash);
+    if (MONEY.includes(message.t)) this.onMoney(message);
+  }
+
+  /** It comes again when the edges of the screen change, and then it may leave out what has not. */
+  greet({ save, top = 0, bottom = 0, platform, version, ads = this.funding.ads, shop = this.funding.shop, policy = this.policy }) {
     const own = local.get();
     this.saved = newest(own, save ?? null);
     Object.assign(this, { platform, version, policy, funding: { ads, shop } });
-    // The answer came late and the game already runs on an older copy: start again, from the good one.
-    if (this.late && this.saved !== own) { this.leaving = true; local.set(this.saved); location.reload(); return; }
+    // The answer came late and the game already runs on an older copy: start again, from the good one. The link that
+    // opened the app comes right behind.
+    if (this.late && this.saved !== own) { this.leaving = true; local.set(this.saved); setTimeout(() => location.reload(), LINK_MS); return; }
     this.settle();
     document.documentElement.style.setProperty('--host-top', `${top}px`);
     document.documentElement.style.setProperty('--host-bottom', `${bottom}px`);
@@ -111,7 +123,7 @@ export class Host {
     return {
       load: () => this.saved,
       save: (text) => {
-        if (!this.stillHere()) return;
+        if (this.leaving || !this.stillHere()) return;
         local.set(text);
         this.written = local.get();
         this.waiting = text;

@@ -127,8 +127,8 @@ export function rematchSheet(root, { profile, onRide, onLater }) {
     [go(done, onRide, profile.due === 1 ? 'Quitárselo' : 'Quitárselos'), notNow(done, onLater)]));
 }
 
-export function confirmSheet(root, { title, text, yes, no, face = 'oops', onYes }) {
-  return dialog(root, { cls: 'ask-sheet', title, role: 'alertdialog' }, (done, heading) => askShape(
+export function confirmSheet(root, { title, text, yes, no, face = 'oops', onYes, onClose }) {
+  return dialog(root, { cls: 'ask-sheet', title, role: 'alertdialog', onClose }, (done, heading) => askShape(
     chispaFace(face), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done()) : null]));
 }
 

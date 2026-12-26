@@ -61,14 +61,31 @@ test('of the copies that could not be opened, the one that stays aside is the on
   assert.equal(kept.get(`${KEY}.broken`), long);
 });
 
-test('the app says what it lives on; a browser, and an app of before, live on nothing', async () => {
+test('a link right behind an answer that came late goes on to the page that starts again', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const seen = [];
+  globalThis.history = { replaceState: (state, title, url) => seen.push(url) };
+  globalThis.location.reload = () => seen.push('reload');
+  const { host, store } = await tab();
+  host.onLink = (hash) => seen.push(`here ${hash}`);
+  store.save(save(5, 1));
+  host.late = true;
+  host.hear({ t: 'host', save: save(90, 40), platform: 'android', version: '2.0' });
+  store.save(save(6, 2));
+  host.hear({ t: 'link', hash: '#r1.abc' });
+  t.mock.timers.tick(1000);
+  assert.deepEqual(seen, ['#r1.abc', 'reload']);
+  assert.equal(kept.get(KEY), save(90, 40), 'the page that leaves writes nothing over the good copy');
+});
+
+test('the app says once what it lives on, and a browser lives on nothing', async () => {
   const { host } = await tab();
   const said = () => [host.funding, host.policy];
   assert.deepEqual(said(), [{ ads: false, shop: false }, false]);
   host.greet({ save: null, platform: 'android', version: '2.0', ads: true, shop: false, policy: true });
   assert.deepEqual(said(), [{ ads: true, shop: false }, true]);
-  host.greet({ save: null, platform: 'android', version: '1.0' });
-  assert.deepEqual(said(), [{ ads: false, shop: false }, false]);
+  host.greet({ save: null, top: 24, platform: 'android', version: '2.0' });
+  assert.deepEqual(said(), [{ ads: true, shop: false }, true], 'a turn of the phone changes nothing of that');
 });
 
 test('a browser that forgets or forbids the storage does not stop the game', async () => {

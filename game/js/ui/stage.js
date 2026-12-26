@@ -27,6 +27,8 @@ export class Stage {
     await this.scene.load(topics);
     await Promise.all(train.filter((w) => w.gold).map((w) => this.scene.loadWagon(`gold:${w.topic}`)));
     this.scene.hitch(train);
+    // Whoever left while it was loading must not hear it from the map.
+    if (this.gone) return;
     this.onResize = () => { this.scene.resize(); this.resized?.(); };
     this.onHide = () => { if (document.hidden) this.scene.stop(); else if (!this.gone) this.scene.start(); };
     window.addEventListener('resize', this.onResize);

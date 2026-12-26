@@ -9,7 +9,7 @@ import { HELP_COINS, HELPS_PER_DAY, PRODUCTS, RESCUE } from '../js/engine/world.
 import { giveBack } from '../js/pretend.js';
 import { ageSheet, boothSheet, doubleUp, fundingSheet, rescueCard, waitSheet } from '../js/ui/booth-sheets.js';
 import { diaryText } from '../js/ui/diary.js';
-import { h, redraw, uncover } from '../js/ui/dom.js';
+import { covered, h, redraw, uncover, uncovered } from '../js/ui/dom.js';
 import { wonText } from '../js/ui/verdict.js';
 import { emptyRoot, wordsOf } from './page.mjs';
 import { player, read, ride } from './play.mjs';
@@ -244,7 +244,7 @@ function open({ stations = 4, age = null, videos = true, products = Object.keys(
   const heard = [];
   const told = { grants: [], late: [], asked: 0, changes: 0, covers: [] };
   const shell = {
-    settled,
+    settled, funding: { ads: videos, shop: products.length > 0 },
     send(type, rest) {
       heard.push(rest ? { type, ...rest } : { type });
       const answer = type === 'stock' ? { t: 'booth', videos, products: products.map((id) => ({ id, price: 'US$0.99' })) } : answers[type];
@@ -497,7 +497,7 @@ test('the game says how it is paid for, today and the day it has each thing', ()
 });
 
 test('the page is covered while the app looks for a video, and there is a way out only if it takes long', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   for (const type of ['video', 'buy', 'restore']) {
     const root = emptyRoot();
     let left = 0;
@@ -518,10 +518,18 @@ test('the page is covered while the app looks for a video, and there is a way ou
   waitSheet(root, { type: 'video', onLeave() {} })();
   t.mock.timers.tick(20000);
   assert.equal(root.querySelector('.sheet'), null);
+  // Behind the video that has already begun nobody is waiting.
+  let begun = true;
+  waitSheet(root, { type: 'video', onLeave() {}, away: () => begun });
+  t.mock.timers.tick(30000);
+  assert.equal(button(root, 'Dejarlo'), undefined);
+  begun = false;
+  t.mock.timers.tick(12000);
+  button(root, 'Dejarlo').click();
 });
 
 test('a link that takes away what covers the map leaves nobody waiting', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const root = emptyRoot();
   const closed = [];
   ageSheet(root, { onAge() {}, onClose: () => closed.push('age') });
@@ -529,6 +537,21 @@ test('a link that takes away what covers the map leaves nobody waiting', (t) => 
   uncover();
   uncover();
   assert.deepEqual([closed, root.querySelector('.shade')], [['video', 'age'], null]);
+});
+
+test('what has to be told waits until nothing covers the screen', async () => {
+  const root = emptyRoot();
+  const told = [];
+  await uncovered();
+  fundingSheet(root, { ads: false, shop: false });
+  ageSheet(root, { onAge() {} });
+  uncovered().then(() => told.push('free'));
+  button(root, 'Ahora no').click();
+  await settled();
+  assert.deepEqual([told, covered()], [[], true], 'one of the two is still there');
+  button(root, 'Entendido').click();
+  await settled();
+  assert.deepEqual([told, covered()], [['free'], false]);
 });
 
 test('what is drawn again keeps the focus, the same button or the one in its place', () => {
@@ -625,6 +648,38 @@ test('the shop shows the prices of the store and does one thing at a time', asyn
   api.player.coins = 1234;
   shop.refresh();
   assert.match(look(sheet, 'shop'), /1,234/);
+  // One that was paid in cash arrives while another waits.
+  button(sheet, '300 monedas').click();
+  await settled();
+  shop.tell('Llegó tu compra. Aquí están 300 monedas.');
+  answer('cancelled');
+  await settled();
+  assert.match(look(sheet, 'shop'), /Llegó tu compra/);
+  // Whoever changes their mind is left where they were, and not on the video.
+  button(sheet, 'Boleto dorado')?.focus();
+  button(sheet, '1,000 monedas').focus();
+  button(sheet, '1,000 monedas').click();
+  await settled();
+  answer('cancelled');
+  await settled();
+  assert.match(wordsOf(document.activeElement).join(' '), /1,000 monedas/);
+  // Without signal and with the three helps used, the ticket still says when they come back.
+  Object.assign(booth, { videos: false, products: [] });
+  api.today().helps = 3;
+  shop.refresh();
+  assert.match(look(sheet, 'shop'), /25 monedas\nMañana hay más/);
+});
+
+test('where there are only ads the shop says nothing of purchases', async () => {
+  const { api, booth } = open({ products: [] });
+  await api.tellAge(GROWN);
+  booth.open();
+  await settled();
+  const root = emptyRoot();
+  boothSheet(root, { booth, look: () => api.profile() });
+  const text = look(root.querySelector('.sheet'), 'shop');
+  assert.match(text, /25 monedas/);
+  assert.doesNotMatch(text, /[Cc]ompra|[Bb]oleto|teléfono/);
 });
 
 test('a lost ride offers the coal that can be paid, and an arrival its coins twice', async () => {
@@ -647,6 +702,8 @@ test('a lost ride offers the coal that can be paid, and an arrival its coins twi
   for (const one of both.querySelectorAll('button')) await one.click();
   assert.deepEqual(taken, ['coins'], 'after a tap the whole offer waits');
   assert.equal(document.activeElement, place.querySelector('button'), 'and made again, it keeps the focus');
+  await place.querySelectorAll('button')[1].click();
+  assert.match(wordsOf(document.activeElement).join(' '), /Ver un anuncio y seguir/, 'on what was pressed: the next key pays no coins');
   assert.doesNotMatch(words(offer({ coal: 4, price: 60 }, { coins: 59 })), /60/);
   const gift = offer({ coal: 5, price: 0 }, { coins: 0 });
   assert.equal(gift.querySelectorAll('button').length, 1);
