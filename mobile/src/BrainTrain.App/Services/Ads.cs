@@ -47,13 +47,15 @@ public static class AdMobSetup
     public static void Start(AdAudience audience)
     {
         Address(audience);
+        // It is for the consent form, that who is under age must not see. The requests say it by themselves.
+        var underAge = AdTreatment.For(audience).UnderAgeOfConsent;
 #if ANDROID
         if (Platform.CurrentActivity is not MauiAppCompatActivity activity || (s_startedOn?.TryGetTarget(out var last) == true && last == activity))
             return;
         s_startedOn = new(activity);
         CrossMauiMTAdmob.Current.Init(activity, BuildConfig.AdMobAppId,
             license: License,
-            tagForUnderAgeOfConsent: true,
+            tagForUnderAgeOfConsent: underAge,
             initialiseConsentAtStartup: ConsentAvailable,
             debugMode: DebugMode);
 #else
@@ -62,7 +64,7 @@ public static class AdMobSetup
         s_started = true;
         CrossMauiMTAdmob.Current.Init(
             license: License,
-            tagForUnderAgeOfConsent: true,
+            tagForUnderAgeOfConsent: underAge,
             initialiseConsentAtStartup: ConsentAvailable,
             debugMode: DebugMode,
             handleTrackingAuthorization: false); // no tracking (ATT) in an app that children use
@@ -117,6 +119,9 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
     /// <summary>Google takes back a video that waits for an hour.</summary>
     private static readonly TimeSpan VideoLife = TimeSpan.FromMinutes(55);
 
+    /// <summary>Who leaves the app halfway and comes back is paid; one that has not ended after this must not hold back the next.</summary>
+    private static readonly TimeSpan LongestVideo = TimeSpan.FromHours(1);
+
     /// <summary>One load at a time: what the plugin says about them does not tell which one it was.</summary>
     private readonly SemaphoreSlim _loads = new(1, 1);
     private DateTime _videoAskedAt;
@@ -154,7 +159,7 @@ public sealed class AdMobAdService() : AdServiceBase(InterstitialPolicy.Default)
         if (!await FindVideoAsync(audience).WaitAsync(hurry) || hurry.IsCancellationRequested || !GameIsInFront)
             return RewardedAdResult.Unavailable;
         showing();
-        return await ShowAsync(QueueOf(audience), Timeout.InfiniteTimeSpan, CancellationToken.None);
+        return await ShowAsync(QueueOf(audience), LongestVideo, CancellationToken.None);
     }
 
     private static string QueueOf(AdAudience audience) => audience == AdAudience.Adult ? AdultQueue : TeenQueue;
