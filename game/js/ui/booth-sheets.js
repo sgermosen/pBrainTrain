@@ -3,7 +3,7 @@
 import { coin, clip, loco, svg, ticket, wheel } from '../art/sprites.js';
 import { lump } from '../art/yard.js';
 import { HELP_COINS } from '../engine/world.js';
-import { announce, h, number, plural, redraw } from './dom.js';
+import { announce, h, isOnTop, number, plural, redraw } from './dom.js';
 import { askShape, chispaFace, coinArt, dialog, FUNDING, go, quiet } from './sheets.js';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -85,7 +85,7 @@ export function waitSheet(root, { type, onLeave, away }) {
   });
   sheet.querySelector('h2').focus();
   const timer = setInterval(() => {
-    if (away?.()) return;
+    if (away?.() || !isOnTop(close)) return;
     left -= 1;
     if (left) return;
     clearInterval(timer);

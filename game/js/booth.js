@@ -118,10 +118,10 @@ export class Booth {
   async keep({ product, receipt }) {
     const asked = this.waiting?.answer === 'restored' || this.waiting?.product === product;
     let given;
-    try { given = await this.api.grant({ product, receipt }); } catch { return; /* of another version: it stays open for the one that knows it */ }
+    try { given = await this.api.grant({ product, receipt, asked }); } catch { return; /* of another version: it stays open for the one that knows it */ }
     this.shell.flush();
     this.shell.send('granted', { receipt });
-    this.onGrant({ product, asked, ...given });
+    this.onGrant({ product, ...given });
   }
 
   /** Whoever asked for the video is gone or gave up, and what it had promised is written in the progress. */

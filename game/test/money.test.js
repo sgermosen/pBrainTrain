@@ -201,6 +201,7 @@ test('whoever stops pretending gives back what nobody paid for, and only that', 
   await api.grant({ product: 'golden_ticket', receipt: 'GPA.1' });
   giveBack(api);
   assert.deepEqual([api.player.ticket, api.player.paints, api.player.receipts], [true, ['uva', 'dorada'], ['GPA.1']]);
+  assert.deepEqual(api.player.unsaid, []);
 });
 
 test('the golden paint cannot be bought with coins', async () => {
@@ -426,8 +427,8 @@ test('an app that does not answer leaves nobody waiting, and what it brings late
   assert.deepEqual(types(), ['age', 'video', 'drop', 'buy', 'restore', 'video'], 'and the app is told that nobody waits for the video');
 });
 
-test('a purchase that nobody has just asked for is told apart', async () => {
-  const { booth, shell, told } = open({ age: GROWN });
+test('a purchase that nobody has just asked for stays written until the player is told', async () => {
+  const { api, booth, shell, told } = open({ age: GROWN });
   const bought = (product, receipt) => shell.onMoney({ t: 'bought', product, receipt });
   bought('coins_300', 'paid in cash two days ago');
   const buying = booth.buy('coins_1000');
@@ -443,7 +444,11 @@ test('a purchase that nobody has just asked for is told apart', async () => {
   await settled();
   shell.onMoney({ t: 'restored', found: 1 });
   assert.equal(await back, 1);
-  assert.deepEqual(told.grants.map(({ product, asked }) => [product, asked]), [['coins_300', false], ['coins_1000', true], ['coins_300', false], ['golden_ticket', true]]);
+  assert.deepEqual(told.grants.map(({ product }) => product), ['coins_300', 'coins_1000', 'coins_300', 'golden_ticket']);
+  // Not even closing the app before is enough to lose it.
+  const again = new Game({ seed: 1, store: { load: () => JSON.stringify(api.player), save() {} } });
+  assert.deepEqual(again.profile().unsaid, ['coins_300', 'coins_300']);
+  assert.deepEqual([(await again.said()).products, again.profile().unsaid], [['coins_300', 'coins_300'], []]);
 });
 
 test('what the store says of another purchase is not the answer to this one', async () => {
@@ -524,6 +529,11 @@ test('the page is covered while the app looks for a video, and there is a way ou
   t.mock.timers.tick(30000);
   assert.equal(button(root, 'Dejarlo'), undefined);
   begun = false;
+  // Nor under something else that has opened over it.
+  fundingSheet(root, { ads: false, shop: false });
+  t.mock.timers.tick(30000);
+  assert.equal(button(root, 'Dejarlo'), undefined);
+  button(root, 'Entendido').click();
   t.mock.timers.tick(12000);
   button(root, 'Dejarlo').click();
 });

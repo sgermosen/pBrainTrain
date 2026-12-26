@@ -26,7 +26,7 @@ Si tienes encendida la copia de seguridad de Google o de Apple, esa copia puede 
 
 ## Qué sale de tu teléfono
 
-Nada, si tú no lo envías. Cuando tocas «Retar a mi gente», «Devolver el reto» o «Pasársela a mi gente», escoges con qué aplicación mandarlo y a quién. El mensaje lleva tu resultado y, si trae un enlace, qué preguntas te tocaron y cuáles acertaste. No lleva tu nombre.
+Nada, si tú no lo envías. Cuando tocas un botón de retar o de pasar una pregunta, escoges con qué aplicación mandarlo y a quién. El mensaje lleva tu resultado y, si trae un enlace, qué preguntas te tocaron y cuáles acertaste. No lleva tu nombre.
 
 Google Play y la App Store nos dicen cuántas veces se ha instalado el juego y si ha fallado en algún modelo de teléfono. No nos dicen quién eres.
 
@@ -46,7 +46,7 @@ Este juego es gratis. Más adelante se financiará con anuncios y con compras op
 
 ## Cómo borrarlo todo
 
-Desinstala el juego, o borra sus datos en los ajustes de tu teléfono. Si tenías copia de seguridad, bórrala también en tu cuenta de Google o de Apple.
+Desinstala el juego. En Android también puedes borrar sus datos en los ajustes del teléfono. Si tenías copia de seguridad, bórrala también en tu cuenta de Google o de Apple.
 
 ## Tus derechos
 

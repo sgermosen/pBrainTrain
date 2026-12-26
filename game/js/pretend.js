@@ -20,7 +20,7 @@ export function giveBack(api) {
   owned.list = [];
   const { player } = api;
   const mine = player.receipts.filter((receipt) => receipt.startsWith(MARK));
-  Object.assign(player, { born: null, ageAsked: false });
+  Object.assign(player, { born: null, ageAsked: false, unsaid: [] });
   if (mine.length) {
     player.receipts = player.receipts.filter((receipt) => !mine.includes(receipt));
     Object.assign(player, { ticket: false, paints: player.paints.filter((key) => key !== 'dorada'), paint: player.paint === 'dorada' ? 'uva' : player.paint });

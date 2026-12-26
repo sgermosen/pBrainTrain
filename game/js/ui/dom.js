@@ -98,6 +98,8 @@ const opened = [];
 const waiting = [];
 /** Whether some sheet covers the screen. */
 export const covered = () => opened.length > 0;
+/** Whether nothing covers that sheet. @param close what `openSheet` gave for it */
+export const isOnTop = (close) => opened.at(-1) === close;
 /** Resolves when nothing covers the screen. */
 export const uncovered = () => (covered() ? new Promise((done) => { waiting.push(done); }) : Promise.resolve());
 /** Takes away whatever covers the screen, as if the player had closed it: nobody is left waiting for an answer. */

@@ -52,9 +52,8 @@ const booth = new Booth(pretends() ? new PretendShell(root) : host, api, {
   }),
   onChange: () => refreshMap(),
   onWait: (type, onLeave) => waitSheet(root, { type, onLeave, away }),
-  onGrant: async ({ product, news, asked }) => {
+  onGrant: async ({ news }) => {
     if (news) { sound.gold(); haptics.success(); }
-    if (news && !asked) arrived.push(product);
     await refreshMap();
     tellNews();
   },
@@ -169,9 +168,11 @@ const openBooth = guard(async () => {
 }, SHOP);
 const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: host.policy ? () => host.send('open', { what: 'privacy' }) : null }); });
 
-/** What was paid in cash is confirmed days later, and what was bought on another phone comes back: neither was asked for now. */
-const arrived = [];
-const whatArrived = () => `Aquí ${arrived.length === 1 && arrived[0] === 'golden_ticket' ? 'está' : 'están'} ${new Intl.ListFormat('es').format(arrived.splice(0).map(yours))}.`;
+const arrived = () => api.profile().unsaid.length > 0;
+async function whatArrived() {
+  const { products } = await api.said();
+  return `Aquí ${products.length === 1 && products[0] === 'golden_ticket' ? 'está' : 'están'} ${new Intl.ListFormat('es').format(products.map(yours))}.`;
+}
 /** What a video had promised to whoever was no longer waiting for it. */
 const late = [];
 async function tellLate({ run, coins }) {
@@ -194,8 +195,8 @@ async function tellNews() {
   if (telling) return;
   telling = true;
   try {
-    while (screen instanceof MapScreen ? arrived.length || late.length : late.some(isWaited)) {
-      if (arrived.length && shop?.sheet.isConnected && !shop.sheet.classList.contains('closing')) { shop.tell(`Llegó tu compra. ${whatArrived()}`); continue; }
+    while (screen instanceof MapScreen ? arrived() || late.length : late.some(isWaited)) {
+      if (arrived() && shop?.sheet.isConnected && !shop.sheet.classList.contains('closing')) { shop.tell(`Llegó tu compra. ${await whatArrived()}`); continue; }
       await uncovered();
       // Whoever has just closed a sheet may be getting on a ride.
       await wait(400);
@@ -203,7 +204,7 @@ async function tellNews() {
       const fed = late.find(isWaited);
       if (fed) { late.splice(late.indexOf(fed), 1); await ride({ kind: 'level', level: fed.run.level.number }); continue; }
       if (!(screen instanceof MapScreen)) continue;
-      if (arrived.length) confirmSheet(root, { title: 'Llegó tu compra', text: whatArrived(), face: 'joy', yes: 'Entendido' }); else await tellLate(late.shift());
+      if (arrived()) confirmSheet(root, { title: 'Llegó tu compra', text: await whatArrived(), face: 'joy', yes: 'Entendido' }); else await tellLate(late.shift());
     }
   } finally { telling = false; }
 }
@@ -371,6 +372,7 @@ async function boot() {
   document.getElementById('boot')?.remove();
   host.send('drawn');
   booth.open();
+  tellNews();
 }
 
 window.game = { api, openMap, ride, get screen() { return screen; } };

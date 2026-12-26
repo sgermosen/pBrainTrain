@@ -24,7 +24,7 @@ node game/dev/boards.mjs measure              # after changing a board: writes i
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
 With `<meta name="demo">` in `index.html` the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`, also with `?money`). A version for the stores must not have that line.
-The tour accepts `TEXT=200%` (large text) and `CALM=1` (reduced motion). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
+The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion) and `SCALE=3` (pictures for the stores, with 360x720). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
 
 ## Folders
 

@@ -40,7 +40,7 @@ const NEW_DAY = { rides: 0, learned: 0, recovered: 0, warmed: false, back: false
 const FRESH = {
   coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
   days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
-  ticket: false, receipts: [], born: null, ageAsked: false, wanted: null,
+  ticket: false, receipts: [], unsaid: [], born: null, ageAsked: false, wanted: null,
 };
 
 const shape = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
@@ -133,7 +133,7 @@ export class Game {
     const held = facts.filter((f) => f.rival);
     const { rides, learned, recovered, back, resting, helps } = this.today();
     return {
-      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(), ageAsked: p.ageAsked,
+      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(), ageAsked: p.ageAsked, unsaid: p.unsaid,
       week: Array.from({ length: 7 }, (_, i) => p.days.includes(monday + i)), weekday: today - monday,
       today: { rides, learned, recovered, back, resting, great: GREAT_DAY },
       steel: facts.filter((f) => f.steelDay).length, cloudy: held.filter((f) => f.steelDay).length, held: held.length, due: Math.min(REMATCH, held.filter((f) => isDue(f, today)).length),
@@ -266,8 +266,11 @@ export class Game {
   /** The question comes by itself only once. Whoever puts it off finds it again at the door of the shop. */
   async askedAge() { this.player.ageAsked = true; return this.net({ profile: this.profile() }); }
 
-  /** What the store has charged. It tells it until somebody answers, so the same receipt can come many times. */
-  async grant({ product, receipt }) {
+  /**
+   * What the store has charged. It tells it until somebody answers, so the same receipt can come many times. What nobody
+   * asked for now (paid in cash days ago, or bought on another phone) stays written until the player has been told.
+   */
+  async grant({ product, receipt, asked = false }) {
     const p = this.player;
     const { coins = 0, ticket = false } = Object.hasOwn(PRODUCTS, product) && receipt ? PRODUCTS[product] : {};
     if (!coins && !ticket) throw new GameError('not_found', 'Eso no está a la venta.');
@@ -276,11 +279,19 @@ export class Game {
     const news = ticket ? !p.ticket : !told;
     if (!told) p.receipts = [...p.receipts, receipt].slice(-RECEIPTS_KEPT);
     if (news) p.coins += coins;
+    if (news && !asked) p.unsaid = [...p.unsaid, product];
     if (news && ticket) {
       const golden = PAINTS.filter((paint) => paint.ticket).map(({ key }) => key);
       Object.assign(p, { ticket, paint: golden[0], paints: [...new Set([...p.paints, ...golden])] });
     }
     return this.net({ news, profile: this.profile() });
+  }
+
+  /** The player is being told what arrived. */
+  async said() {
+    const products = this.player.unsaid;
+    this.player.unsaid = [];
+    return this.net({ products });
   }
 
   /**

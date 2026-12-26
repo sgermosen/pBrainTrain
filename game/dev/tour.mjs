@@ -1,18 +1,20 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
 //   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | week | sheets | tabs | broken …
-// TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion.
+// TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion; SCALE=3 gives
+// the pictures that the stores ask for.
 import { openBrowser } from '../test/browser.mjs';
 
 const [out, size = '390x844', ...specs] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
-const { TEXT, CALM, PORT = 5180 } = process.env;
+const { TEXT, CALM, SCALE = 1.5, PORT = 5180 } = process.env;
+const scale = Number(SCALE);
 const HOME = `http://localhost:${PORT}/?test=7&mute`;
 const RUN = 'game.api.find(game.screen.run.runId)';
 const browser = await openBrowser();
 
 /** One page with the game open and what is needed to play it. */
 async function player(spec) {
-  const page = await browser.page({ width, height, scale: 1.5 });
+  const page = await browser.page({ width, height, scale });
   if (CALM) await page.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   if (TEXT) await page.call('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--text', '${TEXT}'))` });
   const taken = new Set();
@@ -204,7 +206,7 @@ async function tour(spec) {
       const own = `http://localhost:${PORT}/?mute&map`;
       await page.goto(own);
       await page.until('document.querySelector(".node.now")');
-      const other = await browser.page({ width, height, scale: 1.5, beside: page });
+      const other = await browser.page({ width, height, scale, beside: page });
       await other.goto(own);
       await other.until('document.querySelector(".node.now")');
       await page.until('document.querySelector(".title .btn")');
