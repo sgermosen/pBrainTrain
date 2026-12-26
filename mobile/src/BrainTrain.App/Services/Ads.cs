@@ -4,6 +4,11 @@ using BrainTrain.App.Host;
 using Plugin.MauiMtAdmob;
 using Plugin.MauiMtAdmob.Controls;
 using Plugin.MauiMtAdmob.Extra;
+#if ANDROID
+using Android.Gms.Ads;
+#else
+using MT.GMA.iOS;
+#endif
 #endif
 
 namespace BrainTrain.App.Services;
@@ -100,6 +105,20 @@ public static class AdMobSetup
         ads.UserPersonalizedAds = false;
         // Sin licencia el plugin no puede pedir consentimiento: no se espera uno que nunca llegará.
         ads.SkipConsent = !ConsentAvailable;
+
+        // The plugin only tells the SDK at the first request, and by then it has started and may have asked for ads by itself.
+#if ANDROID
+        MobileAds.RequestConfiguration = new RequestConfiguration.Builder()
+            .SetTagForChildDirectedTreatment((int)ads.TagForChildDirectedTreatment)
+            .SetTagForUnderAgeOfConsent((int)ads.TagForUnderAgeOfConsent)
+            .SetMaxAdContentRating(RequestConfiguration.MaxAdContentRatingG)
+            .Build();
+#else
+        var sdk = GADMobileAds.SharedInstance.RequestConfiguration;
+        sdk.TagForChildDirectedTreatment = childDirected;
+        sdk.TagForUnderAgeOfConsent = underAgeOfConsent;
+        sdk.MaxAdContentRating = "G";
+#endif
     }
 }
 
