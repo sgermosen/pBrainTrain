@@ -3,11 +3,10 @@ using System.Text;
 namespace BrainTrain.Api.Services;
 
 /// <summary>
-/// Página liviana del enlace de duelo compartido (GET /d/{CODE}): botón "Abrir en BrainTrain"
-/// (braintrain://duel/{CODE}), el código bien visible para escribirlo a mano y enlaces a las
-/// tiendas (App:PlayStoreUrl / App:AppStoreUrl; se ocultan si están vacíos). Sin scripts, sin
-/// consultar la base y sin datos del retador (app para niños: el nombre no se publica en la web).
-/// En español, inglés o portugués según Accept-Language.
+/// The light page behind the link of a duel (GET /d/{CODE}): a button that opens the app (braintrain://duel/{CODE}),
+/// the code in sight to type it by hand, and links to the stores (App:PlayStoreUrl / App:AppStoreUrl; hidden when
+/// empty). It has no scripts, does not ask the database and says nothing of who sent it: children play too, and their
+/// names are not for the web. In Spanish, English or Portuguese, as Accept-Language says.
 /// </summary>
 public static class DuelLinkPage
 {

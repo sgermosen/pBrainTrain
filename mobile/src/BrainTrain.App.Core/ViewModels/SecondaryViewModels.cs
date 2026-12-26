@@ -80,7 +80,7 @@ public partial class ProfileViewModel(ApiClient api, INavigationService nav) : O
     [RelayCommand]
     private void CancelEditName() => IsEditingName = false;
 
-    /// <summary>Guarda el nombre visible. El servidor lo modera (app para niños): 400 name_not_allowed.</summary>
+    /// <summary>Saves the name that others see. The server moderates it: 400 name_not_allowed.</summary>
     [RelayCommand]
     private async Task SaveNameAsync()
     {

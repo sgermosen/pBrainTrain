@@ -33,7 +33,7 @@ public partial class OnboardingViewModel(
                 await api.UpdateProfileAsync(new UpdateProfileRequest(null, SelectedAvatar));
             await nav.GoToAsync("//home");
         }
-        // El servidor modera el nombre (app para niños): name_not_allowed / bad_name con mensaje propio.
+        // The server moderates the name: name_not_allowed and bad_name bring their own words.
         catch (ApiException e) { Error = ApiErrors.Message(e); }
         catch (HttpRequestException) { Error = L.Common_Offline; }
         catch (TaskCanceledException) { Error = L.Common_Offline; }

@@ -75,8 +75,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Referencias completas en el repositorio: docs/CIENCIA-ENFOQUE.md"
-                   Style="{StaticResource SubtitleText}" FontSize="11" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

@@ -15,7 +15,7 @@ public enum NameRejection
 }
 
 /// <summary>
-/// Moderación de nombres visibles. BrainTrain es una app para niños y los nombres salen en
+/// Moderación de nombres visibles. También juegan niños, y los nombres salen en
 /// ligas, duelos y el leaderboard: se rechazan groserías, insultos, contenido sexual y de odio
 /// (ES/EN/PT) y cualquier dato de contacto (URLs, emails y teléfonos de 7 o más dígitos).
 ///

@@ -221,7 +221,7 @@
 		<ProjectReference Include="..\BrainTrain.App.Core\BrainTrain.App.Core.csproj" />
 	</ItemGroup>
 
-	<!-- Android con anuncios: App ID, banderas del SDK y retiro del permiso AD_ID (público infantil). -->
+	<!-- Android with ads: the App ID, what the SDK may not do, and the AD_ID permission out, because children play too. -->
 	<ItemGroup Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">
 		<AndroidManifestOverlay Include="Platforms\Android\AdMobManifest.xml" />
 	</ItemGroup>
