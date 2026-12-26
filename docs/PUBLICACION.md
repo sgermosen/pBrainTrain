@@ -12,6 +12,7 @@
 - [ ] `Jwt__Key` generada, y todos los secretos en `/etc/braintrain/braintrain.env` (sección 1.5; ¡nunca en git!)
 - [ ] API publicada con systemd + nginx + HTTPS (secciones 1.4–1.6)
 - [ ] `Store:AllowTestReceipts=false` en producción (es el valor por defecto)
+- [ ] `Store__TestPlayerIds` solo con los jugadores de prueba, y sin ellos al terminar (sección 4.1)
 - [ ] App compilada con `-p:ApiBaseUrl` (la URL de producción) y `-p:WebStoreLink=false` (secciones 2.3 y 3.3)
 - [ ] Keystore Android creado y respaldado (sección 2.2)
 - [ ] Cuenta Google Play ($25 una vez) y/o Apple Developer ($99/año)
@@ -145,14 +146,26 @@ curl http://127.0.0.1:5000/health   # → Healthy (aplica migraciones y seed sol
 `/etc/nginx/sites-available/braintrain`:
 
 ```nginx
+# Corta las avalanchas de una sola dirección antes de que lleguen a la API.
+limit_req_zone $binary_remote_addr zone=braintrain:10m rate=50r/s;
+
 server {
     server_name api.tudominio.com;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
     location / {
+        limit_req zone=braintrain burst=300 nodelay;
+        limit_req_status 429;
         proxy_pass http://127.0.0.1:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Los avisos de AdMob llegan todos desde unas pocas direcciones de Google.
+    location = /api/v1/ads/ssv {
+        proxy_pass http://127.0.0.1:5000;
     }
 }
 ```
@@ -163,6 +176,22 @@ nginx -t && systemctl reload nginx
 apt install -y certbot python3-certbot-nginx
 certbot --nginx -d api.tudominio.com     # HTTPS automático + renovación
 ```
+
+Los límites finos los pone la API, por jugador y por dirección (IMPLEMENTACION.md §3.4). Si un
+colegio o un evento entero sale a internet por una sola dirección, súbelos mientras dure en
+`/etc/braintrain/braintrain.env` (entre paréntesis, los de siempre):
+
+```ini
+# Peticiones por minuto de una dirección (1200)
+RateLimiting__AddressPerMinute=5000
+# Entradas y cuentas nuevas por minuto (15), y cuentas nuevas al día (200)
+RateLimiting__AuthPerMinute=100
+RateLimiting__NewAccountsPerDay=1000
+```
+
+> Con Cloudflare u otro proxy delante de nginx, todos los jugadores llegarían desde las direcciones
+> de ese proxy y se repartirían los límites de una sola. En ese caso, dile a nginx de quién es cada
+> petición: `set_real_ip_from` con los rangos del proxy y `real_ip_header CF-Connecting-IP`.
 
 ### 1.7 Respaldos y monitoreo
 
@@ -280,7 +309,7 @@ con `-p:UseStoreBilling=true`.
 
 ### 2.7 Lanzamiento
 
-1. **Pruebas internas** → sube el `.aab` → agrega tu email como tester → prueba compra sandbox (Play permite testers de licencia sin cobro real).
+1. **Pruebas internas** → sube el `.aab` → agrega tu email como tester → prueba una compra sin cobro real: ponlo también en los probadores de licencia de Play, y a su jugador en `Store__TestPlayerIds` (sección 4.1).
 2. Corrige, sube versión (`ApplicationVersion` +1 en el csproj) y pasa a **Producción**.
 3. Primera revisión: 1–7 días.
 
@@ -321,7 +350,11 @@ dotnet publish -f net10.0-ios -c Release \
 3. Clasificación: 4+. Privacidad: igual que en Play (email opcional, deviceId, compras).
 4. **IAP**: crea los mismos 6 productos (tipo *Consumable*) con los mismos IDs.
 5. Notas para revisión: indica que se puede jugar como invitado (sin login) —
-   Apple lo exige y BrainTrain ya lo cumple.
+   Apple lo exige y BrainTrain ya lo cumple. **Apple prueba las compras en su
+   sandbox**: crea un jugador con correo para la revisión, ponlo en
+   `Store__TestPlayerIds` (sección 4.1), da su correo y su contraseña en esa misma
+   página y escribe en las notas que las compras se prueban con él. A cualquier otro
+   jugador la compra le da error, y eso es motivo de rechazo.
 
 ### 3.5 StoreKit en la app
 
@@ -340,7 +373,8 @@ credenciales, las compras de esa tienda responden 503 y quedan sin acreditar. Va
 # JSON de la service account, en una sola línea
 Store__GooglePlay__ServiceAccountJson='{"type":"service_account", ... }'
 Store__GooglePlay__PackageName=com.sgrysoft.braintrain
-Store__GooglePlay__RtdnToken=UN-SECRETO-LARGO-DE-16+CARACTERES
+# Lo que imprima: openssl rand -hex 32
+Store__GooglePlay__RtdnToken=PEGA-AQUI
 
 Store__AppStore__IssuerId=TU-ISSUER-ID
 Store__AppStore__KeyId=TU-KEY-ID
@@ -362,6 +396,23 @@ Store__AppStore__BundleId=com.sgrysoft.braintrain
 - **Apple, reembolsos:** App Store Connect → tu app → Información de la app →
   App Store Server Notifications (versión 2), con la URL
   `https://api.tudominio.com/api/v1/store/notifications/apple`.
+
+### 4.1 Compras de prueba
+
+Estas compras no las paga nadie, y para las tiendas son como las demás: las de los
+probadores de licencia de Google Play, las del sandbox del App Store (TestFlight y la
+revisión de Apple) y las del sandbox de PayPal. En el servidor publicado solo se
+acreditan a los jugadores de esta lista; a los demás les dice que es una compra de
+prueba y no suma nada:
+
+```ini
+Store__TestPlayerIds__0=1234
+Store__TestPlayerIds__1=1240
+```
+
+El número es el id del jugador: sale en el panel (sección 8.2), en «Usuarios», al
+buscarlo por su nombre o su correo. Sus recibos quedan marcados y no cuentan como
+ventas. Quita las líneas al terminar la prueba: lo que compren ahí es Premium de verdad.
 
 ---
 
@@ -439,34 +490,40 @@ web en `/portal`: el usuario inicia sesión con su cuenta del juego, elige
 producto y paga con PayPal; el servidor crea la orden, valida monto y usuario,
 la cobra y acredita con anti-replay (`PurchaseReceipts`). Si el cobro sale y la
 acreditación falla, la página vuelve a mandar la misma orden y, si el comprador
-ya se fue, la acredita el aviso de PayPal (webhook, paso 3).
+ya se fue, la acredita el aviso de PayPal (webhook, paso 4). También acredita ese
+aviso los pagos que PayPal retiene (una transferencia, un pago en revisión): hasta
+que PayPal tenga el dinero, el jugador ve que su pago está pendiente.
 
 Pasos para activarlo:
 
 1. https://developer.paypal.com → **Apps & Credentials** → Create App (tipo
    Merchant). Copia **Client ID** y **Secret** de *Sandbox*.
-2. En `/etc/braintrain/braintrain.env` (sección 1.5):
+2. **Prueba en tu PC**, no en el servidor: con los de *Sandbox* en las variables de
+   entorno `PayPal__ClientId` y `PayPal__Secret`, arranca la API
+   (`dotnet run` en `backend/src/BrainTrain.Api`), entra en
+   `http://localhost:5116/portal` y paga con una cuenta sandbox de comprador
+   (developer.paypal.com → Testing Tools → Sandbox Accounts). El dinero del sandbox es
+   de mentira: en el servidor publicado solo sirve para los jugadores de
+   `Store__TestPlayerIds` (sección 4.1), y los demás no pueden pagar con PayPal.
+3. En el servidor van los de *Live* (en la misma página, al cambiar de *Sandbox* a
+   *Live*), en `/etc/braintrain/braintrain.env` (sección 1.5):
 
 ```ini
 PayPal__ClientId=TU-CLIENT-ID
 PayPal__Secret=TU-SECRET
-# "live" al salir a producción
-PayPal__Mode=sandbox
-# El del paso 3
+PayPal__Mode=live
+# El del paso 4
 PayPal__WebhookId=TU-WEBHOOK-ID
 ```
 
-3. En la misma app, **Webhooks → Add Webhook** con la URL
+4. En la misma app, también en *Live*, **Webhooks → Add Webhook** con la URL
    `https://api.tudominio.com/api/v1/paypal/webhook` y estos cuatro eventos:
    `PAYMENT.CAPTURE.COMPLETED` (acredita un cobro que quedó sin acreditar) y
    `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` y
    `PAYMENT.CAPTURE.REVERSED` (retiran lo negado o reembolsado). Copia su
    **Webhook ID** en `PayPal__WebhookId`: sin él, el webhook responde 503.
-4. Prueba en `https://api.tudominio.com/portal` con una cuenta sandbox de
-   comprador (developer.paypal.com → Testing Tools → Sandbox Accounts).
-5. Para producción: crea/usa las credenciales **Live** de la misma app, con su
-   propio webhook, `PayPal__Mode=live`, y haz una compra real pequeña de
-   verificación.
+5. Haz una compra real pequeña en `https://api.tudominio.com/portal` y reembólsala
+   desde PayPal: se tiene que acreditar y después retirarse.
 6. Los precios PayPal salen de `Store:Products[].PriceUsd` en `appsettings.json`.
 
 > Nota de políticas: vender bienes digitales por web (portal) es válido; lo que
@@ -504,8 +561,8 @@ En iOS el push sale directo por APNs, sin Firebase: `Push__Apns__KeyId`, `Push__
 ### 8.2 Panel de administración
 
 `https://api.tudominio.com/admin` — métricas (usuarios, DAU, partidas, premium,
-compras) y CRUD de preguntas con invalidación de caché automática. Actívalo en
-`/etc/braintrain/braintrain.env` (sección 1.5) con:
+compras sin las de prueba), buscador de usuarios y CRUD de preguntas con invalidación
+de caché automática. Actívalo en `/etc/braintrain/braintrain.env` (sección 1.5) con:
 
 ```ini
 Admin__Key=una-clave-larga-y-aleatoria-de-32+caracteres
@@ -523,12 +580,18 @@ por #N» y ya no se edita ni se reactiva: solo la usan las partidas que ya la te
 
 `.github/workflows/ci.yml` corre en cada PR y en cada push a `master`: pruebas del
 backend con SQLite y con PostgreSQL (ahí se prueban las migraciones), pruebas
-móviles, pruebas del juego nuevo y de la página de pagos (Node), build del APK
-Android, que queda como artefacto, y build de iOS para el simulador.
+móviles, pruebas del juego nuevo y de la página de pagos (Node) y build Android.
 
-El `.aab` firmado para Google Play lo genera el job «Release Android», a mano:
-Actions → CI → *Run workflow*. Necesita los secretos del keystore (§2.3) y la
-variable `API_BASE_URL`, que se listan al principio de `ci.yml`.
+A mano (Actions → CI → *Run workflow*) hace además tres cosas:
+
+- Guarda el APK 3 días, para probarlo en un teléfono. Si solo quieres eso, desmarca «aab».
+- Compila para iOS (simulador), si marcas la casilla «ios». Con el repositorio privado,
+  un minuto de Mac cuesta como diez de Linux y los gratuitos son pocos: márcala antes
+  de publicar en el App Store y después de tocar `mobile/` o las versiones de .NET.
+- Genera el `.aab` firmado para Google Play (job «Release Android»), que se guarda 7
+  días. Necesita los secretos del keystore (§2.3) y la variable `API_BASE_URL`, que se
+  listan al principio de `ci.yml`, y falla mientras `game/index.html` tenga la línea
+  `<meta name="demo"`, que enciende el modo de demostración.
 
 ## 9. Costos y capacidad (referencia)
 

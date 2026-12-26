@@ -64,7 +64,8 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
   respuesta individual (a 1M de usuarios sería una tabla de miles de millones de filas).
 - **Achievement / UserAchievement** — catálogo de 26 logros + desbloqueos.
 - **DailyChallengeEntry** — PK compuesta (usuario, fecha): imposible repetir el reto.
-- **PurchaseReceipt** — índice único (plataforma, transactionId): anti-replay.
+- **PurchaseReceipt** — índice único (plataforma, transactionId): anti-replay. `IsTest` marca las
+  compras con dinero de mentira (sandbox o probadores de las tiendas): no son ventas.
 - **RefreshToken** — solo hash SHA-256, rotación en cada refresh.
 - **DeviceToken** — tokens push de FCM (Android) y APNs (iOS).
 
@@ -72,20 +73,20 @@ correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
 
 | Método | Ruta | Auth | Notas |
 |---|---|---|---|
-| POST | `/api/v1/auth/guest` | — | Cuenta invitada por deviceId (entrada sin fricción) |
-| POST | `/api/v1/auth/register` / `login` / `refresh` | — | Rate limit estricto (15/min/IP) |
+| POST | `/api/v1/auth/guest` | — | Cuenta invitada por deviceId (entrada sin fricción); tope diario de cuentas nuevas por dirección |
+| POST | `/api/v1/auth/register` / `login` / `refresh` | — | Rate limit estricto (15/min por dirección) y espera tras 10 contraseñas malas |
 | POST | `/api/v1/auth/upgrade` | ✔ | Invitado → cuenta completa conservando progreso |
 | GET/PATCH | `/api/v1/me` | ✔ | Perfil + edición validada (avatares locales) |
 | GET | `/api/v1/me/lives` | ✔ | Vidas con regeneración perezosa |
 | GET | `/api/v1/me/achievements` | ✔ | Con progreso hacia cada logro |
-| POST | `/api/v1/me/devices` | ✔ | Registro de token push |
+| POST | `/api/v1/me/devices` | ✔ | Registro de token push (se guardan los 10 usados más recientemente) |
 | GET | `/api/v1/categories` | — | OutputCache 5 min |
 | POST | `/api/v1/game/start` | ✔ | Quick/Category consumen 1 vida; Daily no |
 | POST | `/api/v1/game/{id}/submit` | ✔ | Corrección server-side, XP, logros, racha |
 | GET | `/api/v1/daily` | ✔ | Estado del reto del día |
 | GET | `/api/v1/leaderboard/weekly` | opcional | Top 50 + mi posición |
 | GET | `/api/v1/store/catalog` | — | OutputCache 5 min (incluye productos Premium) |
-| POST | `/api/v1/store/purchase` | ✔ | Verificación de recibo + anti-replay |
+| POST | `/api/v1/store/purchase` | ✔ | Verificación de recibo + anti-replay (20/min por dirección, junto con las órdenes y los cobros de PayPal) |
 | POST | `/api/v1/store/notifications/google` / `apple` | secreto de la URL / firma de Apple | Reembolsos de las tiendas: retiran lo acreditado o anulan lo que aún no se canjeó |
 | POST | `/api/v1/store/refill-with-coins` | ✔ | Economía blanda: monedas → vidas |
 | POST | `/api/v1/ads/reward-life` | ✔ | Rewarded ad → +1 vida (tope 5/día) |
@@ -161,10 +162,13 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   vida, +20 XP al ganador. La partida reutiliza el flujo del quiz. **El retador
   juega primero**: hasta que envía su partida nadie puede entrar, ni por código ni
   al azar, y ni él ve el código. Si otra cuenta pudiera entrar y enviar antes,
-  recibiría las respuestas correctas y se las podría pasar.
-- **Test inicial de calibración**: 10 preguntas variadas, gratis y una sola vez;
-  siembra `UserCategoryStat` (dificultad adaptativa afinada desde el minuto 1) y
-  alimenta el radar de habilidades del perfil.
+  recibiría las respuestas correctas y se las podría pasar. Por lo mismo, de los
+  duelos que dos jugadores terminan entre sí en un día solo el primero suma a la
+  liga: desde el segundo, lo que gana el rival y el premio son XP para el nivel.
+- **Test inicial de calibración**: 10 preguntas variadas, gratis y una sola vez
+  (empezarlo de nuevo devuelve el que quedó abierto); siembra `UserCategoryStat`
+  (dificultad adaptativa afinada desde el minuto 1) y alimenta el radar de
+  habilidades del perfil.
 - **Avatares premium**: 6 comprables con monedas — el destino cosmético de la
   economía blanda.
 - **Push FCM** (opcional): `FcmPushSender` implementa HTTP v1 completo (OAuth de
@@ -188,15 +192,24 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
 ### 3.4 Seguridad
 
 - JWT HS256 (60 min) + refresh tokens rotados (60 días), almacenados **solo como hash**.
-- La clave JWT **no existe en el repositorio**: en producción la app se niega a
-  arrancar sin `Jwt__Key` (variable de entorno). En dev usa una clave marcada dev-only.
+- La clave JWT de producción **no existe en el repositorio**: fuera de `Development` la
+  API se niega a arrancar sin `Jwt__Key` (variable de entorno), y también si es la de
+  desarrollo, que está en el código. Por lo mismo, el token de ejemplo de la guía no
+  enciende los avisos de Google Play (`RtdnTokenPolicy`), ni la clave de ejemplo el panel.
 - Contraseñas con `PasswordHasher` (PBKDF2) de ASP.NET Identity.
 - Anti-trampas: las respuestas correctas **nunca** viajan al cliente antes del
   submit; solo cuentan respuestas de preguntas servidas en esa sesión; sesiones
   expiran (60 min) y tienen edad mínima (4 s); anti-replay de partidas y de recibos.
-- Rate limiting global (120/min) y de credenciales (15/min/IP).
-- Verificación de compras en servidor (`IPurchaseVerifier`); el modo Test solo
-  funciona si `Store:AllowTestReceipts=true` (nunca en producción).
+- Límites (`RateLimiting:*`): cada jugador, 120 peticiones por minuto. Como una cuenta de
+  invitado es gratis, además cada dirección (en IPv6, su /64) tiene los suyos: 1200 por
+  minuto, 15 de credenciales, 20 de compras y órdenes, y 200 cuentas nuevas al día. Una
+  cuenta con 10 contraseñas malas espera 15 minutos (`AccountLimits`). Se cuentan en la
+  memoria del proceso: reiniciar la API los pone a cero.
+- Verificación de compras en servidor (`IPurchaseVerifier`). El dinero de mentira (sandbox
+  de PayPal y del App Store, probadores de Google Play, recibos de prueba) se acredita
+  siempre en desarrollo y, fuera de él, solo a los jugadores de `Store:TestPlayerIds`
+  (`TestPlayers`); a los demás, 403 `test_purchase`. Los recibos de prueba piden además
+  `Store:AllowTestReceipts=true` (nunca en producción).
 - Sin subida de contenido de usuario (avatares = catálogo local): superficie
   mínima y apto para niños.
 
@@ -236,7 +249,8 @@ primer arranque con base vacía (`Database:SeedOnStartup`).
 Todo en `appsettings.json` (sin secretos) sobrescribible por variables de entorno:
 `Database:Provider` (`sqlite`|`postgres`), `ConnectionStrings__Postgres`,
 `Jwt__Key`, `Game:*` (todas las reglas del juego son ajustables sin recompilar),
-`Store:Products` (catálogo IAP), `RateLimiting:*`.
+`Store:Products` (catálogo IAP), `Store:TestPlayerIds` (quién puede comprar con dinero
+de mentira), `RateLimiting:*`.
 
 ### 3.8 Escribir la fila del jugador (`Users`)
 
