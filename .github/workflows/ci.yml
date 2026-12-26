@@ -8,8 +8,8 @@
 # - with the "ios" box ticked, an iOS build for the simulator. Only then: in a private repository a
 #   minute of macOS costs ten times one of Linux, and the free ones are few. Tick it before an iOS
 #   release and after touching mobile/ or the versions of .NET;
-# - the signed .aab for Google Play, once the tests pass. It is refused while game/index.html has the
-#   demo mode on.
+# - with the "aab" box ticked, as it comes, the signed .aab for Google Play, once the tests pass. It is
+#   refused while game/index.html has the demo mode on. Untick it for an APK of the test version.
 #
 # El .aab necesita, en Settings > Secrets and variables > Actions:
 #   Secretos:  ANDROID_KEYSTORE_BASE64 (el keystore de subida en base64 de una línea),
@@ -41,6 +41,11 @@ on:
         required: false
         type: boolean
         default: false
+      aab:
+        description: "Generar el .aab firmado para Google Play (desmárcala si solo quieres el APK de prueba)."
+        required: false
+        type: boolean
+        default: true
 
 # El GITHUB_TOKEN solo puede leer el repo: ningún job escribe en GitHub (los artefactos no lo necesitan).
 permissions:
@@ -276,7 +281,7 @@ jobs:
 
   android-release:
     name: Release Android (.aab firmado)
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.aab
     needs: [tests, web, backend-postgres]
     runs-on: ubuntu-latest
     timeout-minutes: 45
