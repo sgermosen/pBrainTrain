@@ -70,9 +70,8 @@ public static class AdMobSetup
     }
 
     /// <summary>
-    /// Licencia de Plugin.MauiMTAdmob (opcional, -p:AdMobLicense). El formulario de consentimiento UMP
-    /// del plugin solo funciona con licencia; sin ella las solicitudes salen igual marcadas como
-    /// infantiles y para menores de la edad de consentimiento (anuncios no personalizados).
+    /// Licence of Plugin.MauiMTAdmob (optional, -p:AdMobLicense). The consent form of the plugin (UMP) only works with
+    /// one; without it the requests go out all the same, never personalised and saying who will see the ad.
     /// </summary>
     public static string? License => BuildConfig.AdMobLicense.Length > 0 ? BuildConfig.AdMobLicense : null;
 
