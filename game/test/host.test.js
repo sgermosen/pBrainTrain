@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 
 const kept = new Map();
 globalThis.location = { hostname: 'localhost' };
+globalThis.document = { documentElement: { style: { setProperty() {} } } };
 globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, text) => { kept.set(key, text); } };
 const { Host } = await import('../js/host.js');
 
@@ -58,6 +59,16 @@ test('of the copies that could not be opened, the one that stays aside is the on
   store.aside(long);
   store.aside(short);
   assert.equal(kept.get(`${KEY}.broken`), long);
+});
+
+test('the app says what it lives on; a browser, and an app of before, live on nothing', async () => {
+  const { host } = await tab();
+  const said = () => [host.funding, host.policy];
+  assert.deepEqual(said(), [{ ads: false, shop: false }, false]);
+  host.greet({ save: null, platform: 'android', version: '2.0', ads: true, shop: false, policy: true });
+  assert.deepEqual(said(), [{ ads: true, shop: false }, true]);
+  host.greet({ save: null, platform: 'android', version: '1.0' });
+  assert.deepEqual(said(), [{ ads: false, shop: false }, false]);
 });
 
 test('a browser that forgets or forbids the storage does not stop the game', async () => {

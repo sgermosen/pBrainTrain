@@ -67,11 +67,12 @@ export function countUp(el, from, to, ms = 700, format = number) {
   });
 }
 
-/** Draws the buttons of a group again and leaves the focus on the one that had it. */
+/** Draws the buttons of a group again and leaves the focus on the one that had it, or on the one that takes its place. */
 export function redraw(group, buttons) {
-  const at = [...group.children].indexOf(document.activeElement);
+  const had = document.activeElement;
+  const at = [...group.children].indexOf(had);
   group.replaceChildren(...buttons);
-  group.children[at]?.focus({ preventScroll: true });
+  if (at >= 0) (group.contains(had) ? had : group.children[at])?.focus({ preventScroll: true });
 }
 
 /** Says that a list goes on under its edge. */
@@ -92,33 +93,48 @@ export function rolls(list) {
   return list;
 }
 
-/** Traps the focus inside a sheet and gives it back when it closes. @returns what closes it, and tells whether it was still open */
-export function openSheet(root, sheet, { onClose } = {}) {
+/** What closes each sheet that is open, the newest one at the end. */
+const opened = [];
+/** Takes away whatever covers the screen, as if the player had closed it: nobody is left waiting for an answer. */
+export const uncover = () => { for (const close of [...opened].reverse()) close(); };
+
+/**
+ * Traps the focus inside a sheet and gives it back when it closes.
+ * @param onClose() it is gone @param held() whether the player cannot close it yet
+ * @returns what closes it, and tells whether it was still open
+ */
+export function openSheet(root, sheet, { onClose, held } = {}) {
   const before = document.activeElement;
+  // What opened it may be drawn again meanwhile: then it is known by its place.
+  const group = before?.parentNode;
+  const place = [...(group?.children ?? [])].indexOf(before);
   const shade = h('div', { class: 'shade' });
   const close = () => {
-    if (!shade.isConnected) return false;
+    const at = opened.indexOf(close);
+    if (at < 0) return false;
+    opened.splice(at, 1);
     shade.remove();
     sheet.classList.add('closing');
     setTimeout(() => sheet.remove(), reducedMotion() ? 0 : 200);
     document.removeEventListener('keydown', keys);
-    if (before && document.contains(before)) before.focus({ preventScroll: true });
+    (before && document.contains(before) ? before : group?.children[place])?.focus?.({ preventScroll: true });
     onClose?.();
     return true;
   };
+  const leave = () => { if (!held?.()) close(); };
   const keys = (e) => {
     // Under another sheet this one hears nothing: going back closes them one by one.
-    if ([...root.querySelectorAll('.shade')].at(-1) !== shade) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (opened.at(-1) !== close) return;
+    if (e.key === 'Escape') { e.preventDefault(); leave(); }
     if (e.key !== 'Tab') return;
     const items = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];
-    if (!items.length) return;
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); items[0].focus(); }
+    const at = items.indexOf(document.activeElement);
+    // Past the edges it goes round, and from wherever it got lost it comes back in.
+    if (!sheet.contains(document.activeElement) || (at >= 0 && !items[at + (e.shiftKey ? -1 : 1)]) || !items.length) { e.preventDefault(); items.at(e.shiftKey ? -1 : 0)?.focus(); }
   };
-  shade.addEventListener('click', close);
+  shade.addEventListener('click', leave);
   document.addEventListener('keydown', keys);
+  opened.push(close);
   root.append(shade, sheet);
   sheet.querySelector('[data-focus]')?.focus({ preventScroll: true });
   return close;

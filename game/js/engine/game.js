@@ -40,7 +40,7 @@ const NEW_DAY = { rides: 0, learned: 0, recovered: 0, warmed: false, back: false
 const FRESH = {
   coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
   days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
-  ticket: false, receipts: [], born: null, wanted: null,
+  ticket: false, receipts: [], born: null, ageAsked: false, wanted: null,
 };
 
 const shape = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
@@ -133,7 +133,7 @@ export class Game {
     const held = facts.filter((f) => f.rival);
     const { rides, learned, recovered, back, resting, helps } = this.today();
     return {
-      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(),
+      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(), ageAsked: p.ageAsked,
       week: Array.from({ length: 7 }, (_, i) => p.days.includes(monday + i)), weekday: today - monday,
       today: { rides, learned, recovered, back, resting, great: GREAT_DAY },
       steel: facts.filter((f) => f.steelDay).length, cloudy: held.filter((f) => f.steelDay).length, held: held.length, due: Math.min(REMATCH, held.filter((f) => isDue(f, today)).length),
@@ -263,16 +263,22 @@ export class Game {
     return this.net({ profile: this.profile() });
   }
 
+  /** The question comes by itself only once. Whoever puts it off finds it again at the door of the shop. */
+  async askedAge() { this.player.ageAsked = true; return this.net({ profile: this.profile() }); }
+
   /** What the store has charged. It tells it until somebody answers, so the same receipt can come many times. */
   async grant({ product, receipt }) {
     const p = this.player;
     const { coins = 0, ticket = false } = Object.hasOwn(PRODUCTS, product) && receipt ? PRODUCTS[product] : {};
     if (!coins && !ticket) throw new GameError('not_found', 'Eso no está a la venta.');
-    const news = !p.receipts.includes(receipt);
-    if (news) {
-      p.receipts = [...p.receipts, receipt].slice(-RECEIPTS_KEPT);
-      p.coins += coins;
-      if (ticket) Object.assign(p, { ticket, paints: [...new Set([...p.paints, ...PAINTS.filter((paint) => paint.ticket).map(({ key }) => key)])] });
+    const told = p.receipts.includes(receipt);
+    // Whoever owns the ticket has it, whatever the receipts say.
+    const news = ticket ? !p.ticket : !told;
+    if (!told) p.receipts = [...p.receipts, receipt].slice(-RECEIPTS_KEPT);
+    if (news) p.coins += coins;
+    if (news && ticket) {
+      const golden = PAINTS.filter((paint) => paint.ticket).map(({ key }) => key);
+      Object.assign(p, { ticket, paint: golden[0], paints: [...new Set([...p.paints, ...golden])] });
     }
     return this.net({ news, profile: this.profile() });
   }
@@ -283,7 +289,7 @@ export class Game {
    * @param {{ what: 'coal' | 'double', runId: string } | { what: 'coins' }} wanted
    */
   async want(wanted) {
-    if (this.today().helps >= HELPS_PER_DAY) throw new GameError('no_helps', 'Por hoy ya no quedan. Mañana hay más.');
+    if (this.today().helps >= HELPS_PER_DAY) throw new GameError('no_helps', 'Mañana hay más.');
     this.player.wanted = wanted;
     return this.net({ profile: this.profile() });
   }
@@ -323,9 +329,8 @@ export class Game {
   refill(run, by) {
     const p = this.player;
     const { coal } = this.rescueOf(run);
-    const { level, day } = run.lost;
+    const { level } = run.lost;
     if (level) p.levels[run.number] = level; else delete p.levels[run.number];
-    if (this.today().day === day) this.today().rides -= 1;
     const told = p.trips.findLastIndex(({ kind, number, won }) => kind === run.kind && number === run.number && !won);
     p.trips = p.trips.filter((_, i) => i !== told);
     // The last chance comes once in a ride.
@@ -358,6 +363,7 @@ export class Game {
       level: () => this.startLevel(level), rematch: () => this.startRematch(), promise: () => this.startPromise(), daily: () => this.startDaily(rival),
       duel: () => this.startDuel(rival), one: () => this.lineRun({ type: 'line', title: 'Esta me ganó', asks: key }, [key]),
     }[kind]();
+    if (old?.status === 'active') this.leave(old);
     this.player.rides += 1;
     this.player.runs[kind] = Object.assign(run, { id: `${this.player.rides}-${Math.floor(this.random() * 1e9).toString(36)}`, kind, day: this.day(), at: this.clock(), status: 'active' });
     return this.net(this.open(run));
@@ -764,17 +770,18 @@ export class Game {
   /**
    * What has just been asked here (a promise, a debt, one of the five of the day) may be on a siding of the station that
    * waits: that wagon asks something else, and has nothing to tell. But help that was paid for stays with its question.
+   * A lost ride that can still go on waits too.
    */
   letGo(here, key) {
     const { level: run } = this.player.runs;
-    if (run === here || run?.status !== 'active' || !run.yard) return;
+    if (run === here || !run?.yard || !(run.status === 'active' || run.lost)) return;
     for (const wagon of run.yard.lanes.flat()) {
       const seat = run.seats[wagon.id];
       if (seat?.key !== key || seat.helped) continue;
       delete run.seats[wagon.id];
       Object.assign(wagon, { rival: null, again: false, promised: false, warm: false, free: Boolean(wagon.wild) });
     }
-    if (!run.lastStop) this.ready(run);
+    if (run.status === 'active' && !run.lastStop) this.ready(run);
   }
 
   moveOn(run) {
@@ -878,8 +885,14 @@ export class Game {
 
   async abandon(runId) {
     const run = this.find(runId);
-    if (run.status === 'active' && run.kind !== 'daily') run.status = 'abandoned';
+    if (run.status === 'active' && run.kind !== 'daily') this.leave(run);
     return this.net({ profile: this.profile() });
+  }
+
+  /** Whoever leaves a ride halfway has not lost it, unless it had been lost already and went on with more coal: that loss stays, and its day was already counted. */
+  leave(run) {
+    run.status = run.fuel ? 'lost' : 'abandoned';
+    if (run.fuel) this.settle(run, true);
   }
 
   starsOf(run) {
@@ -890,7 +903,7 @@ export class Game {
     return 1 + marks.filter((m) => run.right >= m).length;
   }
 
-  settle(run) {
+  settle(run, left = false) {
     if (run.result) return run.result;
     const p = this.player;
     const today = this.today();
@@ -906,7 +919,7 @@ export class Game {
         p.levels[run.number] = { stars: Math.max(stars, before) };
         p.gold += run.gold ?? 0;
       } else {
-        run.lost = { level: p.levels[run.number] ?? null, day: today.day };
+        run.lost = { level: p.levels[run.number] ?? null };
         p.levels[run.number] = { stars: before, tries: this.tries(run.number) + 1, missed: wrong.filter(({ key }, i) => wrong.findLastIndex((a) => a.key === key) === i).slice(-MISSED_BACK).map(({ key, back }) => ({ key, back })) };
       }
     }
@@ -920,9 +933,11 @@ export class Game {
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
     // Any ride that reaches its end makes the day, won or lost. A single question does not: it is what opens it.
-    const ride = !['one', 'promise'].includes(run.kind);
+    const ride = !left && !['one', 'promise'].includes(run.kind);
     if (ride) {
-      today.rides += 1;
+      // One that was lost and went on with more coal ends twice, and counts once.
+      if (run.counted !== today.day) today.rides += 1;
+      run.counted = today.day;
       if (!p.days.includes(this.day())) { p.days = [...p.days, this.day()].slice(-DAYS_KEPT); p.travelled += 1; }
       p.teaser ??= this.promise();
     }

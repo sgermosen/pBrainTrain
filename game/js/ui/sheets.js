@@ -18,11 +18,11 @@ const who = (inner, box, wide = '') => h('div', { class: `ask-face ${wide}`, svg
 export const chispaFace = (mood) => who(chispa(mood), { x: -42, y: -84, w: 84, h: 90 });
 
 /** Opens a dialog and gives its content a way to close it. */
-export function dialog(root, { cls, title, role = 'dialog', onClose }, content) {
+export function dialog(root, { cls, title, role = 'dialog', onClose, held }, content) {
   let close = () => {};
   const id = `sheet-${cls.split(' ')[0]}`;
   const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id }, content((after) => { if (close()) after?.(); }, h('h2', { id }, title)));
-  close = openSheet(root, sheet, { onClose });
+  close = openSheet(root, sheet, { onClose, held });
   return { close, sheet };
 }
 
@@ -35,6 +35,9 @@ const back = (done) => h('button', { class: 'btn soft', 'data-focus': true, oncl
 const CROSS = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 /** Every way in has a way out in sight: these words, or the cross of a ticket. */
 const notNow = (done, action) => quiet('Ahora no', () => done(action));
+
+/** The same words at every door of the declaration. «¿Cómo se paga?» would ask what playing costs. */
+export const FUNDING = '¿De qué vive este juego?';
 
 const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de la tienda', pairs: 'Contra reloj', boss: 'El gran embustero' };
 
@@ -187,7 +190,7 @@ export function trainSheet(root, { journey, steel, diary, deps, pretending, onPa
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo en días distintos y vuelve a brillar.' : f.text)))))
       : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
-    quiet('¿Cómo se paga este juego?', () => done(onFunding)),
+    quiet(FUNDING, () => done(onFunding)),
     onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null,
     onPretend ? quiet(pretending ? 'Quitar los anuncios y las compras de mentira' : 'Probar anuncios y compras (de mentira)', () => done(onPretend)) : null);
   return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),

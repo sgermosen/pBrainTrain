@@ -3,7 +3,7 @@ import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { at, chispaHead, coin, loco, star, svg, ticket } from '../art/sprites.js';
 import { dayText, ring, teaserCard } from './day.js';
-import { h, nextFrame, number, plural, pulse, reducedMotion, wait } from './dom.js';
+import { h, nextFrame, number, plural, pulse, redraw, reducedMotion, wait } from './dom.js';
 
 const TOKEN = { w: 122, h: 88, scale: 0.6 };
 const drawn = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -61,23 +61,23 @@ export class MapScreen {
     // Where there is a shop the purse opens it, and the news about paint are at the door of the train.
     const sells = Boolean(this.deps.booth?.sells(profile));
     const paint = affordable ? 'Te alcanza para pintar el tren' : 'Pintar el tren';
-    this.bar.replaceChildren(
+    redraw(this.bar, [
       h('button', { class: `me${sells && affordable ? ' news' : ''}`, 'aria-label': `Mi tren${sells && affordable ? `. ${paint}` : ''}`, onclick: () => this.deps.onTrain() }, h('span', { svg: svg(chispaHead('happy'), { x: -34, y: -42, w: 68, h: 66 }) })),
       h('button', { class: `purse${affordable && !sells ? ' news' : ''}${sells ? ' shop' : ''}`, 'aria-label': `${profile.coins} monedas. ${sells ? 'Taquilla' : paint}`, onclick: () => (sells ? this.deps.onBooth() : this.deps.onTrain()) }, h('span', { svg: svg(coin(), { x: -13, y: -13, w: 26, h: 26 }) }), h('b', {}, number(profile.coins))),
-      h('button', { class: 'today', 'aria-label': `${dayText(profile.today)}. Ver mi semana`, onclick: () => this.deps.onWeek() }, ring(profile.today), h('b', {}, dayText(profile.today))));
+      h('button', { class: 'today', 'aria-label': `${dayText(profile.today)}. Ver mi semana`, onclick: () => this.deps.onWeek() }, ring(profile.today), h('b', {}, dayText(profile.today)))]);
     this.token.innerHTML = svg(loco('happy', profile.paint), { x: -4, y: -84, w: TOKEN.w, h: TOKEN.h });
     const extra = (cls, name, label, art, box, badge, onclick) => h('button', { class: `extra ${cls}`, 'aria-label': label, onclick }, h('span', { svg: svg(art, box) }), h('b', {}, name), badge ? h('i', {}, badge) : null);
     const played = Boolean(journey.daily.result);
     const [boldest] = Object.entries(profile.rivals).sort(([, a], [, b]) => b - a)[0];
-    this.side.replaceChildren(
+    redraw(this.side, [
       journey.current > 1 ? extra('daily', 'Del día', `Expreso del día: ${played ? 'ya lo hiciste' : 'te espera'}`, TODAY, { x: -20, y: -20, w: 40, h: 40 }, played ? null : '1', () => this.deps.onDaily()) : '',
       journey.sent ? extra('sent', 'Te retaron', `Te retaron: ${journey.sent.title} te espera`, ticket(), { x: -17, y: -17, w: 34, h: 34 }, '!', () => this.deps.onSent(journey.sent.kind)) : '',
       // Two doors at most: on a small phone a third one covers stations. What a friend sent is only for today.
-      profile.due && !journey.sent && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '');
+      profile.due && !journey.sent && journey.suggest !== 'rematch' ? extra('rematch', 'Revancha', `La revancha: ${plural(profile.due, 'vagón', 'vagones')} por recuperar`, rival(boldest), RIVAL_BOX, String(profile.due), () => this.deps.onRematch()) : '']);
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
     this.element.classList.toggle('night', resting);
-    this.dock.replaceChildren(resting ? teaserCard(journey.teaser) ?? '' : '', this.play);
+    redraw(this.dock, [resting ? teaserCard(journey.teaser) ?? '' : '', this.play]);
     this.play.className = resting ? 'btn soft' : 'btn sun big';
     const now = this.next;
     const place = now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`;
@@ -132,7 +132,8 @@ export class MapScreen {
   /** The reward of a won ride: the train runs to the station that has just opened. */
   async travel(from, to, journey) {
     const el = this.nodes[stopOf(from)];
-    this.journey = { ...journey };
+    const leaving = { ...journey };
+    this.journey = leaving;
     if (journey.levels[from - 1]) this.paint(el, journey.levels[from - 1]);
     pulse(el, 'land');
     await wait(reducedMotion() ? 50 : 700);
@@ -155,7 +156,8 @@ export class MapScreen {
       this.token.classList.remove('running');
     }
     if (!this.element.isConnected) return;
-    this.refresh(journey);
+    // Something may have been bought on the way.
+    this.refresh(this.journey === leaving ? journey : this.journey);
     pulse(this.nodes[stopOf(to)], 'open');
     this.deps.sound.star(1);
     this.deps.haptics.success();

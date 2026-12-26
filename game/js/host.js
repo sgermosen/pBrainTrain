@@ -2,10 +2,13 @@
 // app the shell keeps the progress, vibrates, shares and sends the back button.
 //
 // Messages are JSON in both directions.
-//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what }, exit
-//   shell to page: host { save, top, bottom, platform, version }, back, sleep { on }, link { hash }
+//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'classic', 'privacy' }, exit
+//   shell to page: host { save, top, bottom, platform, version, ads, shop, policy }, back, sleep { on }, link { hash }
+//                  ads, shop: what this app lives on, have it something to show now or not; policy: it can open its
+//                  privacy policy
 // About money (js/booth.js), and only in a build that has it switched on:
-//   page to shell: stock { once, many }, age { band }, video, buy { product }, restore, granted { receipt }
+//   page to shell: stock { once, many }, age { band }, video, drop (nobody waits for that video any more: it must not
+//                  open), buy { product }, restore, granted { receipt }
 //   shell to page: booth { videos, products: [{ id, price }] }, video { seen, why }, bought { product, receipt },
 //                  sold { product, why }, restored { found }
 const KEY = 'braintrain.save';
@@ -46,6 +49,11 @@ export class Host {
     this.onLink = () => {};
     this.onElsewhere = () => {};
     this.onMoney = () => {};
+    /** The app has answered and this page runs on the good copy of the progress. In a browser that never happens. */
+    this.settled = new Promise((done) => { this.settle = done; });
+    /** What this app lives on. */
+    this.funding = { ads: false, shop: false };
+    this.policy = false;
     this.saved = null;
     /** One of the app's own pages covers the game, or the app is not in front. The page of a web view is not hidden then. */
     this.asleep = false;
@@ -60,6 +68,8 @@ export class Host {
     }
     const answer = new Promise((done) => {
       window.addEventListener('HybridWebViewMessageReceived', (event) => {
+        // What comes now is for the page that is about to be loaded, which will ask again.
+        if (this.leaving) return;
         let message;
         try { message = JSON.parse(event.detail.message); } catch { return; }
         if (message.t === 'host') { this.greet(message); done(); }
@@ -74,12 +84,13 @@ export class Host {
     return this;
   }
 
-  greet({ save, top = 0, bottom = 0, platform, version }) {
+  greet({ save, top = 0, bottom = 0, platform, version, ads = false, shop = false, policy = false }) {
     const own = local.get();
     this.saved = newest(own, save ?? null);
-    Object.assign(this, { platform, version });
+    Object.assign(this, { platform, version, policy, funding: { ads, shop } });
     // The answer came late and the game already runs on an older copy: start again, from the good one.
-    if (this.late && this.saved !== own) { local.set(this.saved); location.reload(); return; }
+    if (this.late && this.saved !== own) { this.leaving = true; local.set(this.saved); location.reload(); return; }
+    this.settle();
     document.documentElement.style.setProperty('--host-top', `${top}px`);
     document.documentElement.style.setProperty('--host-bottom', `${bottom}px`);
   }

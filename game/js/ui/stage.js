@@ -42,7 +42,6 @@ export class Stage {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onHide);
     this.scene?.stop();
-    this.deps.sound.stopRide();
   }
 
   pause() {

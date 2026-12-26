@@ -1,26 +1,30 @@
 // Only for trying the game out: a shell that sells nothing and shows no advertisement of anybody, but talks as the app
 // will (the contract is in js/host.js). It is how the shop can be seen before there is a store.
-import { h, openSheet } from './ui/dom.js';
+import { h, openSheet, wait } from './ui/dom.js';
 
 const PRICES = { coins_300: 'US$0.99', coins_1000: 'US$2.99', golden_ticket: 'US$2.99' };
 const NAMES = { coins_300: '300 monedas', coins_1000: '1,000 monedas', golden_ticket: 'Boleto dorado' };
 const OWNED = 'braintrain.pretend.owned';
 const MARK = 'prueba-';
 const SECONDS = 5;
+/** What a video or a store takes to come. */
+const COMING_MS = 900;
 
 const owned = {
   get list() { try { return JSON.parse(localStorage.getItem(OWNED)) ?? []; } catch { return []; } },
   set list(all) { try { localStorage.setItem(OWNED, JSON.stringify(all)); } catch { /* private mode */ } },
 };
 
-/** Whoever stops pretending gives back what nobody paid for. The coins stay: they may be spent. */
+/** Whoever stops pretending gives back what nobody paid for, and can say another age the next time. The coins stay: they may be spent. */
 export function giveBack(api) {
   owned.list = [];
   const { player } = api;
   const mine = player.receipts.filter((receipt) => receipt.startsWith(MARK));
-  if (!mine.length) return;
-  player.receipts = player.receipts.filter((receipt) => !mine.includes(receipt));
-  Object.assign(player, { ticket: false, paints: player.paints.filter((key) => key !== 'dorada'), paint: player.paint === 'dorada' ? 'uva' : player.paint });
+  Object.assign(player, { born: null, ageAsked: false });
+  if (mine.length) {
+    player.receipts = player.receipts.filter((receipt) => !mine.includes(receipt));
+    Object.assign(player, { ticket: false, paints: player.paints.filter((key) => key !== 'dorada'), paint: player.paint === 'dorada' ? 'uva' : player.paint });
+  }
   api.save();
 }
 
@@ -28,6 +32,7 @@ export class PretendShell {
   constructor(root) {
     this.root = root;
     this.onMoney = () => {};
+    this.funding = { ads: true, shop: true };
     this.once = [];
   }
 
@@ -54,7 +59,12 @@ export class PretendShell {
     });
   }
 
+  drop() { this.dropped = true; }
+
   async video() {
+    this.dropped = false;
+    await wait(COMING_MS);
+    if (this.dropped) return;
     let left = SECONDS;
     let timer;
     const seen = await this.over('Un anuncio de prueba', (end) => {
@@ -68,12 +78,13 @@ export class PretendShell {
         out.textContent = 'Cerrar';
       }, 1000);
       return [h('p', { class: 'pretend-ad' }, h('small', {}, 'Anuncio de prueba'), 'Aquí iría el video de una empresa', count), out];
-    });
+    }) || left < 1;
     clearInterval(timer);
     this.say({ t: 'video', seen, why: seen ? 'seen' : 'closed' });
   }
 
   async buy({ product }) {
+    await wait(COMING_MS);
     const ok = await this.over('Una compra de prueba', (end) => [h('h2', {}, NAMES[product]), h('p', {}, `${PRICES[product]}. Es una prueba: no se cobra nada.`),
       h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => end(true) }, 'Comprar'), h('button', { class: 'btn quiet', onclick: () => end(false) }, 'Ahora no')]);
     if (ok) {

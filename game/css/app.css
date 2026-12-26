@@ -435,10 +435,10 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .purse.news::after, .me.news::after { content: ''; position: absolute; right: -2px; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--bad-d); border: 2px solid #fff; }
 .purse { position: relative; display: flex; align-items: center; gap: 5px; height: 42px; padding: 0 13px 0 5px; border-radius: 21px; background: #fff; box-shadow: 0 4px 0 rgba(43, 22, 80, .2); }
 .purse span { width: 34px; height: 30px; margin-left: -10px; }
-.purse b { font: 1.1875rem var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.purse b { font: min(1.1875rem, 6.6vw) var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.today { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px 0 4px; border-radius: 23px; background: #fff; box-shadow: 0 4px 0 rgba(43, 22, 80, .2); }
 button.today.down { transform: translateY(3px); box-shadow: 0 1px 0 rgba(43, 22, 80, .2); }
-button.today > b { font: min(1.0625rem, 6.6vw)/1 var(--display); text-align: left; }
+button.today > b { font: min(1.0625rem, 5.4vw)/1 var(--display); text-align: left; } .bar .me { flex: none; }
 button.today .ring { width: 38px; height: 38px; }
 .side { position: absolute; right: 10px; top: calc(82px + var(--top)); display: grid; gap: 14px; justify-items: center; }
 .extra { position: relative; display: grid; justify-items: center; min-width: 66px; }
@@ -458,7 +458,7 @@ button.today .ring { width: 38px; height: 38px; }
 /* ---------- Sheets ---------- */
 .shade { position: absolute; inset: 0; z-index: 20; background: rgba(43, 22, 80, .55); animation: fade .2s both; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { max-height: calc(100% - 60px - var(--top)); overflow-y: auto; scrollbar-width: none; position: absolute; left: 14px; right: 14px; bottom: calc(18px + var(--bottom)); z-index: 21; background: var(--paper); border-radius: 30px; padding: 22px 20px; text-align: center; animation: rise .34s cubic-bezier(.2, 1.25, .4, 1) both; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sheet { max-height: calc(100% - 60px - var(--top)); overflow-y: auto; scrollbar-width: none; position: absolute; left: 14px; right: 14px; bottom: calc(18px + var(--bottom)); z-index: 20; background: var(--paper); border-radius: 30px; padding: 22px 20px; text-align: center; animation: rise .34s cubic-bezier(.2, 1.25, .4, 1) both; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .sheet.closing { animation: sink .2s ease-in both; }
 .sheet h2 { font-size: min(1.9375rem, 12.4vw); text-wrap: balance; }
 .sheet h3 { width: 100%; margin-top: 6px; text-align: left; font: 1.1875rem var(--display); color: var(--ink-2); }
@@ -534,10 +534,10 @@ button.today .ring { width: 38px; height: 38px; }
 /* ---------- Money ---------- */
 .booth-purse { display: flex; align-items: center; gap: 6px; font: 1.5rem/1 var(--display); } .booth-purse .coin { width: 28px; height: 28px; }
 .booth-news { font-weight: 800; text-wrap: balance; } .booth-news:empty { display: none; }
-.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr)); gap: 10px; width: 100%; }
+.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.25rem, 34%)), 1fr)); gap: 10px; width: 100%; }
 .offer { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 12px 10px; border-radius: 20px; background: #fff; border: 2px solid var(--line); line-height: 1.2; }
 .offer-art { width: 54px; height: 48px; } .offer b { display: block; font: 1.125rem/1.15 var(--display); } .offer small { display: block; margin-top: 2px; font-size: .875rem; color: var(--ink-2); }
-.offer > i { min-width: min(5.5rem, 100%); padding: 7px 14px; border-radius: 14px; background: var(--good); color: #fff; font: 1.0625rem/1.1 var(--display); }
+.offer > i { min-width: min(5.5rem, 100%); max-width: 100%; padding: 7px 14px; border-radius: 14px; background: var(--good); color: #fff; font: min(1.0625rem, 6.4vw)/1.1 var(--display); }
 .offer.wide { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 8px 12px; text-align: left; } .offer.wide > i { grid-column: 2; text-align: center; }
 .offer.wide .offer-art { width: 72px; height: 54px; } .offer:disabled { opacity: .6; } .offer.mine { background: var(--good-l); border-color: transparent; }
 .funding .sheet-roll { gap: 10px; } .funding p { width: 100%; text-align: left; line-height: 1.35; text-wrap: pretty; } .funding p b { font-weight: 900; }
@@ -545,8 +545,11 @@ button.today .ring { width: 38px; height: 38px; }
 .months, .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .months button, .keypad button { min-height: 46px; border-radius: 14px; background: var(--grape-l); color: var(--grape-d); font: min(1.0625rem, 4.3vw)/1.1 var(--display); } .keypad button { font-size: 1.375rem; }
 .keypad button:last-child { grid-column: 2; grid-row: 4; } .keypad button:nth-last-child(2) { grid-column: 3; grid-row: 4; }
-.year { font: 2rem/1.1 var(--display); letter-spacing: .06em; } .year + .btn { margin-top: 4px; }
+.year { font: min(2rem, 8.2vw)/1.1 var(--display); letter-spacing: .06em; } .year + .btn { margin-top: 4px; }
 /* What the phone would put over the game, while there is no store: it must not look like a part of it. */
+.sheet.wait { bottom: 44%; width: fit-content; margin: 0 auto; padding: 16px 22px; gap: 10px; border-radius: 24px; } .wait h2 { font-size: min(1.375rem, 8vw); outline: none; }
+.wait-wheel { width: 44px; height: 44px; animation: roll 1.1s linear infinite; } @keyframes roll { to { transform: rotate(360deg); } }
+.booth-news, .record { outline: none; }
 .sheet.pretend { background: #1E1E24; color: #fff; border-radius: 12px; } .pretend h2 { font: 800 1.375rem/1.2 var(--body); } .pretend .btn.quiet { color: #D7D7E0; }
 .pretend-ad { display: grid; place-items: center; align-content: center; gap: 10px; width: 100%; height: min(46vh, 320px); border-radius: 8px; background: repeating-linear-gradient(45deg, #34343E 0 14px, #2B2B33 14px 28px); font-weight: 800; } .pretend-ad b { font: 2.5rem/1 var(--display); } .pretend-ad small { color: #D7D7E0; }
 
@@ -567,7 +570,7 @@ button.today .ring { width: 38px; height: 38px; }
   .ticket-who { width: 88px; height: 101px; } .sheet.ticket { max-height: calc(100% - 112px - var(--top)); } .shopper-says { min-height: 92px; } .shopper-says .rush-ask { font-size: 1.3125rem; }
   .thanks-who { width: 70px; height: 80px; }
 }
-@media (max-width: 350px) { .purse b { font-size: 1rem; } .question { font-size: min(1.1875rem, 10vw); } }
+@media (max-width: 350px) { .purse b { font-size: min(1rem, 6vw); } .question { font-size: min(1.1875rem, 10vw); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .big-word { animation: none !important; }

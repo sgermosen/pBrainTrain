@@ -57,7 +57,11 @@ class El {
 
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
 
+  contains(el) { return el === this || Boolean(el?.parentNode && this.contains(el.parentNode)); }
+
   focus() { document.activeElement = this; }
+
+  scrollIntoView() {}
 
   click() { return this.disabled ? null : Promise.all((this.heard.click ?? []).map((listener) => listener({ target: this, currentTarget: this }))); }
 }

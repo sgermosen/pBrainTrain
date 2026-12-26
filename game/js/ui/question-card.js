@@ -50,7 +50,8 @@ export class QuestionCard extends Card {
   }
 
   async rise(field) {
-    const keys = field.contains(document.activeElement);
+    // Nothing has it when a ride goes on at this very question.
+    const keys = document.activeElement === document.body || field.contains(document.activeElement);
     await super.rise(field);
     this.unlock();
     if (keys) this.text.focus({ preventScroll: true });

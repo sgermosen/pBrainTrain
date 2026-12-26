@@ -7,8 +7,9 @@ import { coalAtBest } from '../js/core/yard.js';
 import { Game } from '../js/engine/game.js';
 import { HELP_COINS, HELPS_PER_DAY, PRODUCTS, RESCUE } from '../js/engine/world.js';
 import { giveBack } from '../js/pretend.js';
-import { ageSheet, boothSheet, doubleUp, fundingSheet, rescueCard } from '../js/ui/booth-sheets.js';
+import { ageSheet, boothSheet, doubleUp, fundingSheet, rescueCard, waitSheet } from '../js/ui/booth-sheets.js';
 import { diaryText } from '../js/ui/diary.js';
+import { h, redraw, uncover } from '../js/ui/dom.js';
 import { wonText } from '../js/ui/verdict.js';
 import { emptyRoot, wordsOf } from './page.mjs';
 import { player, read, ride } from './play.mjs';
@@ -42,7 +43,7 @@ test('a lost ride goes on where it was, once, and arrives with one star', async 
     const fed = await api.refuel(run.runId);
     assert.deepEqual([fed.fed, fed.state.coal, fed.state.status, api.player.coins], [coal, coal, 'active', 100 - price]);
     assert.deepEqual(fed.state.order, state.order, 'nothing of what it had is gone');
-    assert.deepEqual([api.player.levels[level] ?? null, api.player.trips, api.today().rides], [before.level, before.trips, before.rides], 'as if it had not been lost');
+    assert.deepEqual([api.player.levels[level] ?? null, api.player.trips], [before.level, before.trips], 'as if it had not been lost');
     await refuses(api.refuel(run.runId), 'not_allowed');
     const best = coalAtBest(api.find(run.runId).yard);
     assert.ok(best >= RESCUE.spare, `the best way leaves ${best}`);
@@ -51,7 +52,7 @@ test('a lost ride goes on where it was, once, and arrives with one star', async 
     assert.equal(end.run.runId, run.runId, 'the same ride');
     assert.equal(end.result.rescue, null, 'once in a ride');
     assert.equal(end.result.fuel, price ? 'coins' : 'gift');
-    assert.equal(api.player.trips.length, 1);
+    assert.deepEqual([api.player.trips.length, api.today().rides], [1, before.rides + 1], 'it ended twice and counts once');
     if (!end.result.won) { assert.equal(api.player.levels[level].tries, 1); continue; }
     arrived += 1;
     assert.equal(end.result.stars, 1);
@@ -59,6 +60,47 @@ test('a lost ride goes on where it was, once, and arrives with one star', async 
     read(diaryText(await api.diary()), 'diary', { zero: true });
   }
   assert.ok(arrived > 8, `only ${arrived} arrived`);
+});
+
+test('a ride that went on with more coal and is left halfway was lost: whoever paid has what the platform had promised', async () => {
+  for (const leave of [(api, run) => api.abandon(run.runId), (api) => api.start({ kind: 'level', level: 1 })]) {
+    const { api, run, level, before } = await lost(5, { coins: RESCUE.price });
+    const after = structuredClone(api.player.levels[level]);
+    await api.refuel(run.runId);
+    await leave(api, run);
+    assert.deepEqual([api.player.levels[level], api.player.trips.length, api.today().rides], [after, 1, before.rides + 1]);
+    assert.equal(api.player.trips[0].fuel, 'coins');
+    assert.ok(after.tries === 1 && after.missed.length > 0);
+  }
+  // The day of the loss is already counted, and the one when it is dropped has done nothing.
+  const { api: next, run: old, later } = await lost(5, { coins: RESCUE.price });
+  await next.refuel(old.runId);
+  const before = [next.player.days.length, next.player.travelled];
+  later(1);
+  await next.abandon(old.runId);
+  assert.deepEqual([next.today().rides, next.player.days.length, next.player.travelled, next.player.trips.length], [0, ...before, 1]);
+  // And one that never was lost is only left.
+  const { api } = player(3, 4);
+  const run = await api.start({ kind: 'level', level: 5 });
+  await api.abandon(run.runId);
+  assert.deepEqual([api.player.levels[5], api.player.trips, api.today().rides], [undefined, [], 0]);
+});
+
+test('what was asked elsewhere meanwhile is not asked again when the lost ride goes on', async () => {
+  let let_go = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const { api, run } = await lost(seed, { coins: RESCUE.price });
+    const { yard, seats } = api.find(run.runId);
+    const waits = yard.lanes.map(([front]) => front).find((wagon) => wagon && seats[wagon.id] && !seats[wagon.id].helped);
+    if (!waits) continue;
+    const { key } = seats[waits.id];
+    api.letGo(null, key);
+    const { state } = await api.refuel(run.runId);
+    assert.ok(state.lanes.every(([front]) => !front || front.question), 'every siding asks something');
+    assert.ok(!Object.values(api.find(run.runId).seats).some((seat) => seat.key === key), `seed ${seed}`);
+    let_go += 1;
+  }
+  assert.ok(let_go > 6);
 });
 
 test('there is no more coal for whoever cannot pay it, has already arrived or plays something else', async () => {
@@ -135,12 +177,15 @@ test('a purchase is given once, however many times the store tells it', async ()
   assert.equal(api.player.coins, 1300);
   assert.ok(!(await api.journey()).shop.paints.some(({ key }) => key === 'dorada'), 'what only the ticket gives is not in the shop');
   const { profile } = await api.grant({ product: 'golden_ticket', receipt: 'three' });
-  assert.ok(profile.ticket && profile.paints.includes('dorada'));
-  assert.equal((await api.buy({ item: 'paint', paint: 'dorada' })).profile.paint, 'dorada');
+  assert.ok(profile.ticket && profile.paints.includes('dorada') && profile.paint === 'dorada', 'and the train wears it');
+  await api.buy({ item: 'paint', paint: 'uva' });
   assert.ok((await api.journey()).shop.paints.some(({ key }) => key === 'dorada'));
   // On another phone the store tells the same purchase with another receipt.
   await api.grant({ product: 'golden_ticket', receipt: 'four' });
-  assert.equal(api.player.paints.filter((key) => key === 'dorada').length, 1);
+  assert.deepEqual([api.player.paints.filter((key) => key === 'dorada').length, api.player.paint], [1, 'uva'], 'told again, it does not paint the train again');
+  // A save that lost the ticket and not its receipt gets it back.
+  api.player.ticket = false;
+  assert.equal((await api.grant({ product: 'golden_ticket', receipt: 'three' })).profile.ticket, true);
   for (const wrong of [{ product: 'lives', receipt: 'x' }, { product: 'toString', receipt: 'x' }, { product: 'coins_300' }]) await refuses(api.grant(wrong), 'not_found');
   assert.equal(api.player.coins, 1300);
 });
@@ -148,9 +193,11 @@ test('a purchase is given once, however many times the store tells it', async ()
 test('whoever stops pretending gives back what nobody paid for, and only that', async () => {
   const { api } = player(1, 3);
   await api.grant({ product: 'golden_ticket', receipt: 'prueba-1' });
-  await api.buy({ item: 'paint', paint: 'dorada' });
+  await api.tellAge({ year: 2018, month: 5 });
+  await api.askedAge();
   giveBack(api);
   assert.deepEqual([api.player.ticket, api.player.paint, api.player.paints, api.player.receipts], [false, 'uva', ['uva'], []]);
+  assert.deepEqual([api.profile().age, api.profile().ageAsked], ['unknown', false], 'and can say another age the next time');
   await api.grant({ product: 'golden_ticket', receipt: 'GPA.1' });
   giveBack(api);
   assert.deepEqual([api.player.ticket, api.player.paints, api.player.receipts], [true, ['uva', 'dorada'], ['GPA.1']]);
@@ -192,11 +239,12 @@ test('the games of before open, and what does not make sense in them is left out
 /* ---------- The booth ---------- */
 
 /** The booth with an app behind that notes what it hears and answers what it is told to. */
-function open({ stations = 4, age = null, videos = true, products = Object.keys(PRODUCTS), answers = {} } = {}) {
+function open({ stations = 4, age = null, videos = true, products = Object.keys(PRODUCTS), answers = {}, settled } = {}) {
   const { api, later } = player(1, stations);
   const heard = [];
-  const told = { grants: [], late: [], asked: 0, changes: 0 };
+  const told = { grants: [], late: [], asked: 0, changes: 0, covers: [] };
   const shell = {
+    settled,
     send(type, rest) {
       heard.push(rest ? { type, ...rest } : { type });
       const answer = type === 'stock' ? { t: 'booth', videos, products: products.map((id) => ({ id, price: 'US$0.99' })) } : answers[type];
@@ -207,6 +255,7 @@ function open({ stations = 4, age = null, videos = true, products = Object.keys(
   const booth = new Booth(shell, api, {
     askAge: async () => { told.asked += 1; return age && (await api.tellAge(age)).profile; },
     onChange: () => { told.changes += 1; }, onGrant: (given) => told.grants.push(given), onLate: (given) => told.late.push(given),
+    onWait: (type, giveUp) => { const cover = { type, giveUp, on: true }; told.covers.push(cover); return () => { cover.on = false; }; },
   });
   return { api, later, booth, shell, heard, told, types: () => heard.map(({ type }) => type) };
 }
@@ -254,10 +303,46 @@ test('the age is asked before the first video or purchase, the app is told only 
     await booth.help({ what: 'coins' });
     assert.deepEqual([told.asked, api.player.coins], [1, 2 * HELP_COINS]);
     assert.deepEqual(heard, [{ type: 'age', band }, { type: 'video' }, { type: 'video' }]);
+    assert.deepEqual(told.covers.map(({ type, on }) => [type, on]), [['video', false], ['video', false]], 'and the page was covered meanwhile');
     heard.length = 0;
-    booth.open();
+    await booth.open();
     assert.deepEqual(heard.map(({ type }) => type), ['stock', 'age'], 'and it is told in every session');
   }
+});
+
+test('nothing is asked for before this page is sure to have the good copy of the progress', async () => {
+  let settle;
+  const { booth, types } = open({ settled: new Promise((done) => { settle = done; }) });
+  booth.open();
+  await settled();
+  assert.deepEqual(types(), []);
+  settle();
+  await settled();
+  assert.deepEqual(types(), ['stock']);
+});
+
+test('the question about the age comes by itself once, where something is sold and before anything is offered', async () => {
+  const closed = open({ videos: false, products: [] });
+  await closed.booth.open();
+  await settled();
+  await closed.booth.meet();
+  assert.deepEqual([closed.told.asked, closed.api.profile().ageAsked], [0, false], 'where nothing is sold nobody is asked');
+
+  const shy = open();
+  await shy.booth.open();
+  await settled();
+  assert.equal(shy.booth.pays(shy.api.profile()), null, 'nothing is offered to whoever has not said it');
+  await shy.booth.meet();
+  await shy.booth.meet();
+  assert.equal(shy.told.asked, 1);
+  assert.equal(await shy.booth.grown(), false);
+  assert.equal(shy.told.asked, 2, 'and it is asked again at the door of the shop');
+
+  const { booth, api, told } = open({ age: GROWN });
+  await booth.open();
+  await settled();
+  await booth.meet();
+  assert.deepEqual([told.asked, booth.pays(api.profile())], [1, 'video']);
 });
 
 test('a video that was closed early or never came gives nothing and does not count', async () => {
@@ -276,6 +361,15 @@ test('with the golden ticket there are no videos, and the helps of a day are the
   await refuses(booth.help({ what: 'coins' }), 'no_helps');
   assert.equal(booth.pays(api.profile()), null);
   assert.deepEqual([types(), api.player.coins], [[], HELPS_PER_DAY * HELP_COINS]);
+});
+
+test('the helps of the golden ticket need neither signal nor store', async () => {
+  const { booth, api } = open({ videos: false, products: [] });
+  await api.tellAge(GROWN);
+  assert.ok(!booth.sells(api.profile()));
+  await api.grant({ product: 'golden_ticket', receipt: 'one' });
+  assert.ok(booth.sells(api.profile()));
+  assert.equal((await booth.help({ what: 'coins' })).coins, HELP_COINS);
 });
 
 test('the store hears that a purchase was given only after it is in the saved progress', async () => {
@@ -307,12 +401,71 @@ test('what comes from the app out of turn hurts nothing', async () => {
   assert.deepEqual([told.late.map(({ coins }) => coins), api.player.coins], [[HELP_COINS], HELP_COINS]);
 });
 
+test('an app that does not answer leaves nobody waiting, and what it brings later is not lost', async () => {
+  const { booth, api, told, shell, types } = open({ age: GROWN });
+  const first = booth.help({ what: 'coins' });
+  await settled();
+  const [cover] = told.covers;
+  assert.ok(cover.on);
+  cover.giveUp();
+  assert.deepEqual([await first, cover.on, api.player.coins], [null, false, 0]);
+  shell.onMoney(SEEN.video);
+  await settled();
+  assert.deepEqual([told.late.length, api.player.coins], [1, HELP_COINS], 'whoever watched it has it');
+
+  for (const [act, end] of [[() => booth.buy('coins_300'), 'left'], [() => booth.restore(), null]]) {
+    const waits = act();
+    await settled();
+    told.covers.at(-1).giveUp();
+    assert.equal(await waits, end);
+  }
+  const again = booth.help({ what: 'coins' });
+  await settled();
+  shell.onMoney(SEEN.video);
+  assert.equal((await again).coins, HELP_COINS);
+  assert.deepEqual(types(), ['age', 'video', 'drop', 'buy', 'restore', 'video'], 'and the app is told that nobody waits for the video');
+});
+
+test('a purchase that nobody has just asked for is told apart', async () => {
+  const { booth, shell, told } = open({ age: GROWN });
+  const bought = (product, receipt) => shell.onMoney({ t: 'bought', product, receipt });
+  bought('coins_300', 'paid in cash two days ago');
+  const buying = booth.buy('coins_1000');
+  await settled();
+  bought('coins_1000', 'now');
+  bought('coins_300', 'another day');
+  await settled();
+  shell.onMoney({ t: 'sold', product: 'coins_1000', why: 'done' });
+  await buying;
+  const back = booth.restore();
+  await settled();
+  bought('golden_ticket', 'of the other phone');
+  await settled();
+  shell.onMoney({ t: 'restored', found: 1 });
+  assert.equal(await back, 1);
+  assert.deepEqual(told.grants.map(({ product, asked }) => [product, asked]), [['coins_300', false], ['coins_1000', true], ['coins_300', false], ['golden_ticket', true]]);
+});
+
+test('what the store says of another purchase is not the answer to this one', async () => {
+  const { booth, shell } = open({ age: GROWN });
+  const waits = booth.buy('golden_ticket');
+  await settled();
+  let end = null;
+  waits.then((why) => { end = why; });
+  shell.onMoney({ t: 'sold', product: 'coins_300', why: 'done' });
+  await settled();
+  assert.equal(end, null);
+  shell.onMoney({ t: 'sold', product: 'golden_ticket', why: 'cancelled' });
+  assert.equal(await waits, 'cancelled');
+});
+
 test('two taps ask for one video', async () => {
   const { booth, api, types, shell } = open({ age: GROWN });
   const first = booth.help({ what: 'coins' });
   await settled();
-  const second = booth.help({ what: 'coins' });
+  const second = booth.help({ what: 'double', runId: 'another' });
   await settled();
+  assert.equal(api.player.wanted.what, 'coins', 'what the first one is for is still written down');
   shell.onMoney(SEEN.video);
   assert.deepEqual([(await first).coins, await second, api.player.coins], [HELP_COINS, null, HELP_COINS]);
   assert.equal(types().filter((type) => type === 'video').length, 1);
@@ -323,15 +476,73 @@ test('two taps ask for one video', async () => {
 const look = (sheet, where) => { const words = wordsOf(sheet); words.forEach((text) => read(text, where, { zero: true })); return words.join('\n'); };
 const button = (el, text) => el.querySelectorAll('button').find((one) => wordsOf(one).join(' ').includes(text));
 
-test('the game says how it is paid for, today and when there are ads', () => {
-  for (const on of [false, true]) {
+test('the game says how it is paid for, today and the day it has each thing', () => {
+  for (const [ads, shop, words] of [[false, false, /Se financiará con anuncios y compras\.[^]*Hoy no hay ninguno[^]*Comprar será opcional\.[^]*Lo que se venda dará/], [true, true, /Se financia con anuncios y compras\.[^]*Lo que se vende da /],
+    [true, false, /Se financia con anuncios\./], [false, true, /Se financia con compras\.[^]*Lo que se vende da /]]) {
     const root = emptyRoot();
-    fundingSheet(root, { on });
+    fundingSheet(root, { ads, shop });
     const text = look(root.querySelector('.sheet'), 'funding');
     assert.match(text, /Jugar es gratis/);
-    assert.match(text, on ? /Se financia con anuncios/ : /Se financiará con anuncios.*\n?.*Hoy no hay ninguno/);
-    assert.match(text, /Los niños no ven anuncios ni compras/);
+    assert.match(text, words);
+    if (!ads && shop) assert.doesNotMatch(text, /anuncio/);
+    if (ads && !shop) assert.doesNotMatch(text, /[Cc]ompra|vende/);
+    assert.doesNotMatch(text, /niñ|menor|años|privacidad/i, 'what a child does not get is not told before the question');
   }
+  const root = emptyRoot();
+  let opened = 0;
+  fundingSheet(root, { ads: false, shop: false, onPolicy: () => { opened += 1; } });
+  button(root, 'Política de privacidad').click();
+  assert.equal(opened, 1);
+  assert.ok(root.querySelector('.shade'), 'whoever comes back from reading it finds the game as it was');
+});
+
+test('the page is covered while the app looks for a video, and there is a way out only if it takes long', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const type of ['video', 'buy', 'restore']) {
+    const root = emptyRoot();
+    let left = 0;
+    const uncover = waitSheet(root, { type, onLeave: () => { left += 1; } });
+    const sheet = root.querySelector('.sheet');
+    look(sheet, type);
+    assert.deepEqual([sheet.querySelectorAll('button').length, left], [0, 0]);
+    root.querySelector('.shade').click();
+    assert.ok(root.querySelector('.shade'), 'a tap outside does not close it');
+    t.mock.timers.tick(12000);
+    look(sheet, type);
+    button(sheet, 'Dejarlo').click();
+    assert.equal(left, 1);
+    uncover();
+    assert.deepEqual([left, root.querySelector('.shade')], [1, null]);
+  }
+  const root = emptyRoot();
+  waitSheet(root, { type: 'video', onLeave() {} })();
+  t.mock.timers.tick(20000);
+  assert.equal(root.querySelector('.sheet'), null);
+});
+
+test('a link that takes away what covers the map leaves nobody waiting', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const root = emptyRoot();
+  const closed = [];
+  ageSheet(root, { onAge() {}, onClose: () => closed.push('age') });
+  waitSheet(root, { type: 'video', onLeave: () => closed.push('video') });
+  uncover();
+  uncover();
+  assert.deepEqual([closed, root.querySelector('.shade')], [['video', 'age'], null]);
+});
+
+test('what is drawn again keeps the focus, the same button or the one in its place', () => {
+  const root = emptyRoot();
+  const [play, purse] = [h('button', {}, '¡Súbete!'), h('button', {}, '180')];
+  root.append(play, purse);
+  play.focus();
+  redraw(root, [h('p', {}, 'Mañana'), play]);
+  assert.equal(document.activeElement, play);
+  const [again, more] = [h('button', {}, '¡Súbete!'), h('button', {}, '205')];
+  redraw(root, [again, more]);
+  assert.equal(document.activeElement, more, 'it was the second one');
+  redraw(h('div', {}), [h('button', {}, 'Mi tren')]);
+  assert.equal(document.activeElement, more, 'and nobody else takes it');
 });
 
 test('the question about the age hints at nothing, is read back and tells a date that cannot be', async () => {
@@ -360,7 +571,8 @@ test('the question about the age hints at nothing, is read back and tells a date
 });
 
 test('the shop shows the prices of the store and does one thing at a time', async () => {
-  const { api, booth } = open({ age: GROWN });
+  const { api, booth } = open();
+  await api.tellAge(GROWN);
   booth.open();
   await settled();
   const root = emptyRoot();
@@ -370,8 +582,15 @@ test('the shop shows the prices of the store and does one thing at a time', asyn
   const shop = boothSheet(root, { booth, look: () => api.profile(), onHelp: slow('help'), onBuy: slow('buy'), onRestore: slow('restore'), onFunding: () => calls.push('funding') });
   const { sheet } = shop;
   const text = look(sheet, 'shop');
-  for (const words of [/300 monedas/, /1,000 monedas/, /Boleto dorado/, /US\$0\.99/, /25 monedas/, /Hoy te quedan 3/, /Nada de esto hace falta para avanzar/]) assert.match(text, words);
+  for (const words of [/300 monedas/, /1,000 monedas/, /Boleto dorado/, /US\$0\.99/, /25 monedas/, /Viendo un anuncio\. Hoy te quedan 3 ayudas/, /Nada de esto hace falta para avanzar/, /se recupera en otro teléfono con la misma cuenta de la tienda; las monedas, no/]) assert.match(text, words);
   assert.doesNotMatch(text, /oferta|última|solo hoy|descuento|gratis|apóyanos|minutos/i);
+  for (const [used, words] of [[1, /Hoy te quedan 2 ayudas/], [2, /Hoy te queda 1 ayuda\./], [3, /Mañana hay más/]]) {
+    api.today().helps = used;
+    shop.refresh();
+    assert.match(look(sheet, 'shop'), words);
+  }
+  api.today().helps = 0;
+  shop.refresh();
   button(sheet, 'Boleto dorado').click();
   await settled();
   button(sheet, '300 monedas').click();
@@ -380,7 +599,22 @@ test('the shop shows the prices of the store and does one thing at a time', asyn
   await api.grant({ product: 'golden_ticket', receipt: 'x' });
   answer('done');
   await settled();
-  assert.match(look(sheet, 'shop'), /¡Gracias! Ya es tuyo[^]*Ya lo tienes/);
+  assert.match(look(sheet, 'shop'), /¡Gracias! Tu locomotora ya es dorada[^]*Ya lo tienes/);
+  assert.match(wordsOf(document.activeElement).join(' '), /¡Gracias!/, 'the focus goes to how it ended');
+  for (const [end, words] of [['done', /¡Gracias! Ya son tuyas/], ['pending', /todavía no confirma/], ['left', /Si llegaste a pagar/], ['failed', /no se hizo/]]) {
+    button(sheet, '300 monedas').click();
+    await settled();
+    answer(end);
+    await settled();
+    assert.match(look(sheet, 'shop'), words);
+  }
+  for (const [given, words] of [[{ coins: 25 }, /¡25 monedas más!/], [null, /^(?![^]*monedas más)/]]) {
+    button(sheet, '25 monedas').click();
+    await settled();
+    answer(given);
+    await settled();
+    assert.match(look(sheet, 'shop'), words);
+  }
   for (const [found, words] of [[1, /lo que compraste está aquí/], [0, /No hay compras que recuperar/], [null, /La tienda no contestó/]]) {
     button(sheet, 'Recuperar mis compras').click();
     await settled();
@@ -401,10 +635,18 @@ test('a lost ride offers the coal that can be paid, and an arrival its coins twi
   const offer = (rescue, more) => { Object.assign(api.player, more); return rescueCard({ rescue, profile: api.profile() }, { booth, api, onRefuel: async (by) => { taken.push(by); return false; } }); };
   const taken = [];
   assert.equal(offer(null, {}), null);
+  // Whoever has not said their age sees only what their own coins pay.
+  assert.match(words(offer({ coal: 4, price: 60 }, { coins: 60 })), /60/);
+  assert.doesNotMatch(words(offer({ coal: 4, price: 60 }, { coins: 60 })), /anuncio/);
+  assert.equal(offer({ coal: 4, price: 60 }, { coins: 59 }), null);
+  await api.tellAge(GROWN);
   const both = offer({ coal: 4, price: 60 }, { coins: 60 });
-  assert.match(words(both), /Con 4 de carbón más todavía llegas[^]*60[^]*Seguir con un video/);
+  assert.match(words(both), /Con 4 de carbón más todavía puedes completar el pedido y ganar una estrella[^]*60[^]*Ver un anuncio y seguir/);
+  const place = emptyRoot();
+  place.append(both);
   for (const one of both.querySelectorAll('button')) await one.click();
   assert.deepEqual(taken, ['coins'], 'after a tap the whole offer waits');
+  assert.equal(document.activeElement, place.querySelector('button'), 'and made again, it keeps the focus');
   assert.doesNotMatch(words(offer({ coal: 4, price: 60 }, { coins: 59 })), /60/);
   const gift = offer({ coal: 5, price: 0 }, { coins: 0 });
   assert.equal(gift.querySelectorAll('button').length, 1);
@@ -415,8 +657,8 @@ test('a lost ride offers the coal that can be paid, and an arrival its coins twi
   const root = emptyRoot();
   const twice = doubleUp({ coins: 45, profile: api.profile() }, { booth, api, onDouble: async () => ({ coins: 45, profile: { coins: 90 } }) });
   root.append(twice);
-  assert.match(words(twice), /Otras 45 con tu boleto/);
+  assert.match(words(twice), /45 monedas más con tu boleto/);
   await twice.querySelector('button').click();
-  assert.match(words(root), /¡45 más! Ya tienes 90/);
+  assert.match(words(root), /¡45 monedas más! Ya tienes 90/);
   assert.equal(doubleUp({ coins: 0, profile: api.profile() }, { booth, api, onDouble() {} }), null);
 });

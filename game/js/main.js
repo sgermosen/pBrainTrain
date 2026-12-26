@@ -4,9 +4,10 @@ import { Game } from './engine/game.js';
 import { Host } from './host.js';
 import { giveBack, PretendShell } from './pretend.js';
 import { showArrival } from './ui/arrival.js';
-import { ageSheet, boothSheet, fundingSheet } from './ui/booth-sheets.js';
+import { ageSheet, boothSheet, fundingSheet, nameOf, waitSheet } from './ui/booth-sheets.js';
 import { BossScreen } from './ui/boss-screen.js';
 import { diaryText } from './ui/diary.js';
+import { number, uncover } from './ui/dom.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
@@ -50,11 +51,18 @@ const booth = new Booth(pretends() ? new PretendShell(root) : host, api, {
     ageSheet(root, { onAge: async (date) => { ({ profile } = await api.tellAge(date)); }, onClose: () => done(profile) });
   }),
   onChange: () => refreshMap(),
-  onGrant: ({ news }) => { if (news) { sound.gold(); haptics.success(); } refreshMap(); },
-  onLate: ({ run, coins, profile }) => {
+  onWait: (type, onLeave) => waitSheet(root, { type, onLeave }),
+  onGrant: async ({ product, news, asked }) => {
+    if (news) { sound.gold(); haptics.success(); }
+    if (news && !asked) arrived.push(product);
+    await refreshMap();
+    tellArrived();
+  },
+  onLate: async ({ run, coins, profile }) => {
     refreshMap();
-    confirmSheet(root, run ? { title: 'Aquí está tu carbón', text: `Tu tren sigue en ${run.level.title}.`, face: 'joy', yes: 'Seguir el viaje', no: 'Ahora no', onYes: () => ride({ kind: 'level', level: run.level.number }) }
-      : { title: 'Aquí están tus monedas', text: `Son ${coins} por el video. Ya tienes ${profile.coins}.`, face: 'joy', yes: 'Entendido' });
+    const { active } = await api.journey();
+    confirmSheet(root, run ? { title: 'Aquí está tu carbón', text: `Tu tren sigue en ${active?.title ?? run.level.title}.`, face: 'joy', yes: 'Seguir el viaje', no: 'Ahora no', onYes: () => ride({ kind: 'level', level: run.level.number }) }
+      : { title: 'Aquí están tus monedas', text: `Son ${coins} por el anuncio que viste. Ya tienes ${number(profile.coins)}.`, face: 'joy', yes: 'Entendido' });
   },
 });
 const deps = { api, sound, haptics, away, booth, link: meta('share-link'), framed: window.self !== window.top, share: (text) => host.share(text) };
@@ -72,9 +80,6 @@ async function wake() {
   screen.refresh(await api.journey());
 }
 setInterval(wake, 30000);
-
-/** Takes away whatever covers the screen. */
-const uncover = () => root.querySelectorAll('.sheet, .shade').forEach((el) => el.remove());
 
 host.onElsewhere = () => {
   uncover();
@@ -99,8 +104,10 @@ function show(next) {
   screen = next;
   stage.append(next.element);
   if (!old) return;
-  // While it is being covered it begins nothing new: a platform that comes late would sound and take the focus.
+  // While it is being covered it begins nothing new: a platform that comes late would sound and take the focus. Its band
+  // stops now and not when it is taken away: by then the next ride may have started its own.
   old.gone = true;
+  sound.stopRide();
   next.element.classList.add('come');
   setTimeout(() => { old.unmount?.(); old.element.remove(); next.element.classList.remove('come'); }, 420);
 }
@@ -126,15 +133,17 @@ function rescue(error) {
 window.addEventListener('error', (event) => rescue(event.error));
 window.addEventListener('unhandledrejection', (event) => rescue(event.reason));
 
+/** What stops nobody from travelling has its own words. */
+const TITLES = { no_video: 'Ahora no hay anuncios', no_helps: 'Ya usaste tus tres ayudas' };
 const sorry = (error, title = 'No pudimos salir') => {
   if (!error.code && rescue(error)) return;
-  confirmSheet(root, { title, text: error.code ? error.message : 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' });
+  confirmSheet(root, { title: TITLES[error.code] ?? title, text: error.code ? error.message : 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' });
 };
 
 /** Runs an action of the interface; whatever goes wrong is told to the player. */
-const guard = (action) => async (...args) => {
+const guard = (action, title) => async (...args) => {
   sound.tap();
-  try { return await action(...args); } catch (error) { sorry(error); return null; }
+  try { return await action(...args); } catch (error) { sorry(error, title); return null; }
 };
 
 /** What the map and the shop say about the player is out of date. */
@@ -143,6 +152,7 @@ async function refreshMap() {
   if (shop?.sheet.isConnected) shop.refresh();
 }
 
+const SHOP = 'No se pudo';
 let shop = null;
 /** What is for sale is only shown to whoever has said when they were born. For a child the purse goes back to opening the train. */
 const openBooth = guard(async () => {
@@ -153,12 +163,21 @@ const openBooth = guard(async () => {
   booth.open();
   shop = boothSheet(root, {
     booth, look: () => api.profile(), onFunding: openFunding,
-    onHelp: guard(async () => { if (await booth.help({ what: 'coins' })) { sound.coin(); await refreshMap(); } }),
-    onBuy: guard((product) => booth.buy(product)), onRestore: guard(() => booth.restore()),
+    onHelp: guard(async () => { const given = await booth.help({ what: 'coins' }); if (given) { sound.coin(); await refreshMap(); } return given; }, SHOP),
+    onBuy: guard((product) => booth.buy(product), SHOP), onRestore: guard(() => booth.restore(), SHOP),
   });
-});
-/** Only an app that sells something asks for the age, so a child who said it is in one of those, though they are shown nothing. */
-const openFunding = guard(() => { const profile = api.profile(); fundingSheet(root, { on: booth.sells(profile) || profile.age === 'child' }); });
+}, SHOP);
+const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: host.policy ? () => host.send('open', { what: 'privacy' }) : null }); });
+
+const arrived = [];
+/** What is paid in cash is confirmed days later, and what was bought on another phone comes back: neither was asked for now. It is told on the map, or in the shop if it is open. */
+function tellArrived() {
+  if (!arrived.length || !(screen instanceof MapScreen)) return;
+  const open = shop?.sheet.isConnected;
+  if (!open && root.querySelector('.shade')) return;
+  const text = `Aquí ${arrived.length === 1 && arrived[0] === 'golden_ticket' ? 'está' : 'están'} ${new Intl.ListFormat('es').format(arrived.splice(0).map(nameOf))}.`;
+  if (open) shop.tell(`Llegó tu compra. ${text}`); else confirmSheet(root, { title: 'Llegó tu compra', text, face: 'joy', yes: 'Entendido' });
+}
 
 async function openMap(focus) {
   const journey = await api.journey();
@@ -178,7 +197,7 @@ async function openMap(focus) {
       trainSheet(root, {
         journey: map.journey, steel, deps, diary: meta('demo') ? diaryText(await api.diary()) : null, onFunding: openFunding,
         onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
-        onClassic: host.inside ? () => host.send('open', { what: 'classic' }) : null,
+        onClassic: host.inside && meta('demo') ? () => host.send('open', { what: 'classic' }) : null,
         onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
         pretending: pretends(), onPretend: meta('demo') ? guard(() => {
           if (pretends()) giveBack(api);
@@ -209,7 +228,15 @@ async function goHome() {
 }
 
 async function goBack(result) {
-  if (!await goHome() && result?.closing) closing(result);
+  if (await goHome()) return;
+  await meet();
+  if (result?.closing) closing(result); else tellArrived();
+}
+
+/** The first rides of all have enough to say already. After them, on the map and with nothing at stake, the player says when they were born. */
+async function meet() {
+  const { days, today } = api.profile();
+  if (days > 1 || today.rides >= today.great) await booth.meet();
 }
 
 /** After a won ride the train runs to the station that has just opened. The promised question leads to the next station, and on the open line the next order is already waiting, until the day is a great one. */
@@ -220,9 +247,12 @@ async function goOn(run, result) {
   try { if (result.firstWin) await map.travel(run.level.number, result.next, await api.journey()); } finally { map.element.classList.remove('still'); }
   // Whoever did not wait for the train has already chosen where to go.
   if (screen !== map || root.querySelector('.shade') || await openDare()) return;
+  await meet();
+  if (screen !== map || root.querySelector('.shade')) return;
   const { rides, great } = result.profile.today;
   if (result.closing) closing(result);
   else if (run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level')) map.deps.onPick(map.next);
+  else tellArrived();
 }
 
 /** A ride from the first question to the platform. */
@@ -232,7 +262,7 @@ async function board(run, what) {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(goHome),
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(async () => { if (!await goHome()) tellArrived(); }),
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); },

@@ -18,7 +18,7 @@ const nextStar = ({ stars }, { marks }) => (stars < 3 ? ` Con ${marks[stars - 1]
 /** What the ride was worth, and why it was not worth more. */
 const WON = {
   yard({ saved, fuel, stars, coal, right, wrong }, level) {
-    if (fuel) return 'Llegaste con carbón de más. ¡Qué nervios!';
+    if (fuel) return '¡Qué nervios! Con carbón extra se gana una estrella; sin él pueden ser tres.';
     if (saved) return 'Llegaste con lo último. ¡Qué nervios!';
     if (stars === 3) return wrong ? 'Elegiste tan bien que el carbón te sobró.' : 'Te sobró carbón: viaje perfecto.';
     const extra = level.spare - coal;
@@ -36,7 +36,7 @@ export const wonText = (result, level) => WON[result.type](result, level);
 
 /** What waits for whoever has lost twice in a row. @param n more than what this ride already had */
 const GIFTS = {
-  yard: (n) => `te guardé ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
+  yard: (n) => `si empiezas otra vez, sales con ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
   rocks: (n) => `la próxima vez te perdono ${plural(n, 'fallo', 'fallos')} más`, boss: (n) => `la próxima vez te ${n === 1 ? 'hace falta un acierto' : 'hacen falta dos aciertos'} menos`,
 };
 
