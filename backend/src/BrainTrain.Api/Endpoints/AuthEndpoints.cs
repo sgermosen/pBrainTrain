@@ -8,14 +8,14 @@ public static class AuthEndpoints
     {
         var g = app.MapGroup("/api/v1/auth").RequireRateLimiting("auth");
 
-        g.MapPost("/register", async (RegisterRequest req, AuthService auth, CancellationToken ct) =>
-            Results.Ok(await auth.RegisterAsync(req, ct)));
+        g.MapPost("/register", async (RegisterRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
+            Results.Ok(await auth.RegisterAsync(req, EndpointHelpers.ClientAddress(http), ct)));
 
         g.MapPost("/login", async (LoginRequest req, AuthService auth, CancellationToken ct) =>
             Results.Ok(await auth.LoginAsync(req, ct)));
 
-        g.MapPost("/guest", async (GuestRequest req, AuthService auth, CancellationToken ct) =>
-            Results.Ok(await auth.GuestAsync(req, ct)));
+        g.MapPost("/guest", async (GuestRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
+            Results.Ok(await auth.GuestAsync(req, EndpointHelpers.ClientAddress(http), ct)));
 
         g.MapPost("/refresh", async (RefreshRequest req, AuthService auth, CancellationToken ct) =>
             Results.Ok(await auth.RefreshAsync(req, ct)));

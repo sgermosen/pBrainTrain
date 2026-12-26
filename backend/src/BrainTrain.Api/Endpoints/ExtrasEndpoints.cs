@@ -74,12 +74,12 @@ public static class ExtrasEndpoints
         app.MapPost("/api/v1/paypal/create-order", async (PayPalCreateOrderRequest req, HttpContext http,
                 PayPalCheckoutService paypal, CancellationToken ct) =>
             Results.Ok(await paypal.CreateOrderAsync(http.User.UserId(), req.ProductId, ct)))
-            .RequireAuthorization();
+            .RequireAuthorization().RequireRateLimiting("purchases");
 
         app.MapPost("/api/v1/paypal/capture", async (PayPalCaptureRequest req, HttpContext http,
                 PayPalCheckoutService paypal, CancellationToken ct) =>
             Results.Ok(await paypal.CaptureAsync(http.User.UserId(), req.OrderId, ct)))
-            .RequireAuthorization();
+            .RequireAuthorization().RequireRateLimiting("purchases");
 
         // Notices of PayPal (C3): charges that were not credited, refunds, chargebacks and denied charges.
         // Without a session: PayPal itself verifies each one (verify-webhook-signature) over the raw body.

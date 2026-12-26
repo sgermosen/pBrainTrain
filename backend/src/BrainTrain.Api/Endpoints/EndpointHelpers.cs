@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Claims;
 using BrainTrain.Api.Services;
 using BrainTrain.Infrastructure;
@@ -26,7 +28,26 @@ public static class EndpointHelpers
         if (ctx.User.Identity?.IsAuthenticated == true
             && (ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.User.FindFirstValue("sub")) is { } sub)
             return "user:" + sub;
-        return "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "anon");
+        return "ip:" + ClientAddress(ctx);
+    }
+
+    /// <summary>
+    /// Whose requests count together when it is not a player: an IPv4 address or, in IPv6, its whole /64, because
+    /// that is the least that a home gets and it can change address within it at will. Behind the reverse proxy it is
+    /// the address that the proxy saw (UseForwardedHeaders).
+    /// </summary>
+    public static string ClientAddress(HttpContext ctx)
+    {
+        var address = ctx.Connection.RemoteIpAddress;
+        if (address is null)
+            return "anon";
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+            return address.ToString();
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
     }
 
     private static readonly string[] SupportedLanguages = ["es", "en", "pt"];

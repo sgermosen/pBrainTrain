@@ -52,7 +52,10 @@ public class ApiFactory : WebApplicationFactory<Program>
             ["Database:SeedOnStartup"] = "true",
             ["Game:MinSessionSeconds"] = "0",
             ["RateLimiting:GlobalPerMinute"] = "100000",
+            ["RateLimiting:AddressPerMinute"] = "100000",
             ["RateLimiting:AuthPerMinute"] = "100000",
+            ["RateLimiting:PurchasesPerMinute"] = "100000",
+            ["RateLimiting:NewAccountsPerDay"] = "100000",
             ["Store:AllowTestReceipts"] = "true",
             // PayPal "configurado" con credenciales falsas: el gateway real se
             // sustituye por FakePayPalGateway más abajo.

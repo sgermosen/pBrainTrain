@@ -12,7 +12,8 @@ public static class StoreEndpoints
         var g = app.MapGroup("/api/v1/store").RequireAuthorization();
 
         g.MapPost("/purchase", async (PurchaseRequest req, HttpContext http, StoreService store, CancellationToken ct) =>
-            Results.Ok(await store.PurchaseAsync(http.User.UserId(), req, ct)));
+                Results.Ok(await store.PurchaseAsync(http.User.UserId(), req, ct)))
+            .RequireRateLimiting("purchases");
 
         g.MapPost("/refill-with-coins", async (HttpContext http, StoreService store, CancellationToken ct) =>
             Results.Ok(await store.RefillWithCoinsAsync(http.User.UserId(), ct)));

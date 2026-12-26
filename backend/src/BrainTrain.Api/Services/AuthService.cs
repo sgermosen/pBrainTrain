@@ -11,6 +11,7 @@ namespace BrainTrain.Api.Services;
 public sealed class AuthService(
     AppDbContext db,
     TokenService tokens,
+    AccountLimits limits,
     GameClock clock,
     IOptions<GameOptions> gameOptions,
     IEmailSender emailSender,
@@ -31,17 +32,21 @@ public sealed class AuthService(
     internal static readonly TimeSpan PortalCodeLifetime = TimeSpan.FromMinutes(10);
     internal const int PortalCodeLength = 8;
 
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
+    /// <param name="address">Where the request comes from (<see cref="AccountLimits"/>).</param>
+    public async Task<AuthResponse> RegisterAsync(RegisterRequest req, string address, CancellationToken ct)
     {
         ValidateCredentials(req.Email, req.Password);
         var displayName = DisplayNames.Validate(req.DisplayName);
         var email = req.Email.Trim().ToLowerInvariant();
 
+        var counted = false;
         var user = await ConcurrencyRetry.RunAsync(db, async () =>
         {
             if (await db.Users.AsNoTracking().AnyAsync(u => u.Email == email, ct))
                 throw new GameError(409, "email_taken", "Ese correo ya está registrado.");
 
+            if (!counted) limits.CountNewAccount(address);
+            counted = true;
             var created = NewUser(displayName);
             created.Email = email;
             created.PasswordHash = Hasher.HashPassword(created, req.Password);
@@ -55,9 +60,13 @@ public sealed class AuthService(
     public async Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct)
     {
         var email = NormalizeEmail(req.Email);
+        limits.RequirePasswordTry(email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
         if (user is null || !PasswordMatches(user, req.Password))
+        {
+            limits.CountWrongPassword(email);
             throw new GameError(401, "bad_credentials", "Correo o contraseña incorrectos.");
+        }
         return await IssueAsync(user, ct);
     }
 
@@ -66,11 +75,13 @@ public sealed class AuthService(
     /// email and password later. It only gets GUESTS back: an account with an email is entered with its
     /// password, not by tapping "play as a guest" on that phone.
     /// </summary>
-    public async Task<AuthResponse> GuestAsync(GuestRequest req, CancellationToken ct)
+    /// <param name="address">Where the request comes from (<see cref="AccountLimits"/>).</param>
+    public async Task<AuthResponse> GuestAsync(GuestRequest req, string address, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.DeviceId) || req.DeviceId.Length is < 8 or > 128)
             throw new GameError(400, "bad_device", "Identificador de dispositivo inválido.");
 
+        var counted = false;
         var user = await ConcurrencyRetry.RunAsync(db, async () =>
         {
             if (await db.Users.FirstOrDefaultAsync(u => u.DeviceId == req.DeviceId && u.IsGuest, ct) is { } known)
@@ -88,6 +99,8 @@ public sealed class AuthService(
                 : DisplayNames.Validate(req.DisplayName));
             created.DeviceId = req.DeviceId;
             created.IsGuest = true;
+            if (!counted) limits.CountNewAccount(address);
+            counted = true;
             db.Users.Add(created);
             await db.SaveChangesAsync(ct);
             return created;
