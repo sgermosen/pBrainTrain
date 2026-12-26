@@ -17,7 +17,8 @@ public sealed class RewardService(
     /// counters of the activity are up to date: they decide the achievements. It does not save, so that the
     /// reward is stored together with what earned it.
     /// </summary>
-    public async Task<Reward> GrantAsync(User user, int xp, int coins, DateTime now, CancellationToken ct)
+    public async Task<Reward> GrantAsync(
+        User user, int xp, int coins, DateTime now, CancellationToken ct, bool forLeague = true)
     {
         ProgressionLogic.EnsureCurrentWeek(user, clock.DayOf(now));
 
@@ -35,7 +36,7 @@ public sealed class RewardService(
                 .ToDictionary(s => s.CategoryId, s => s.Correct);
         }
 
-        var reward = RewardRules.Grant(user, xp, coins, options.Value.LevelUpCoins, locked, correctByCategory);
+        var reward = RewardRules.Grant(user, xp, coins, options.Value.LevelUpCoins, locked, correctByCategory, forLeague);
         db.UserAchievements.AddRange(reward.Unlocked.Select(a =>
             new UserAchievement { UserId = user.Id, AchievementId = a.Id, UnlockedAtUtc = now }));
         return reward;

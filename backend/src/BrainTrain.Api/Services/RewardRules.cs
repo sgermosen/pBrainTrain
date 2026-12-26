@@ -20,12 +20,13 @@ public static class RewardRules
     /// </summary>
     /// <param name="locked">The achievements that the player does not have yet, in the order of the catalog.</param>
     /// <param name="correctByCategory">Right answers of the player in each category.</param>
+    /// <param name="forLeague">Whether the XP counts for the league too. That of the achievements always does.</param>
     public static Reward Grant(
         User user, int xp, int coins, int coinsPerLevel,
-        IEnumerable<Achievement> locked, IReadOnlyDictionary<int, int> correctByCategory)
+        IEnumerable<Achievement> locked, IReadOnlyDictionary<int, int> correctByCategory, bool forLeague = true)
     {
         var levelBefore = user.Level;
-        var levelUpCoins = Pay(user, xp, coins, coinsPerLevel);
+        var levelUpCoins = Pay(user, xp, coins, coinsPerLevel, forLeague);
 
         var pending = locked.ToList();
         var unlocked = new List<Achievement>();
@@ -33,7 +34,7 @@ public static class RewardRules
         {
             pending.Remove(next);
             unlocked.Add(next);
-            levelUpCoins += Pay(user, next.XpReward, next.CoinReward, coinsPerLevel);
+            levelUpCoins += Pay(user, next.XpReward, next.CoinReward, coinsPerLevel, forLeague: true);
         }
         return new Reward(user.Level > levelBefore, levelUpCoins, unlocked);
     }
@@ -49,10 +50,10 @@ public static class RewardRules
     }
 
     /// <summary>Adds XP and coins, and the coins of each level gained with them, which it returns.</summary>
-    private static int Pay(User user, int xp, int coins, int coinsPerLevel)
+    private static int Pay(User user, int xp, int coins, int coinsPerLevel, bool forLeague)
     {
         user.Xp += xp;
-        user.WeeklyXp += xp;
+        if (forLeague) user.WeeklyXp += xp;
         var level = ProgressionLogic.LevelForXp(user.Xp);
         var levelUpCoins = Math.Max(0, level - user.Level) * coinsPerLevel;
         user.Level = level;

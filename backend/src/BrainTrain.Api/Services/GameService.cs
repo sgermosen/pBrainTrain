@@ -298,10 +298,10 @@ public sealed class GameService(
         await UpsertCategoryStatsAsync(userId, correctByCategory, ct);
 
         // ------ The reward: the game, the bonus of the duel if this submission wins it, and what follows ------
-        var duelBonusXp = session.DuelId is { } duelId
+        var (duelBonusXp, forLeague) = session.DuelId is { } duelId
             ? await duels.RecordScoreAsync(duelId, userId, correct, now, ct)
-            : 0;
-        var reward = await rewards.GrantAsync(user, xp + duelBonusXp, coins, now, ct);
+            : (0, true);
+        var reward = await rewards.GrantAsync(user, xp + duelBonusXp, coins, now, ct, forLeague);
         coins += reward.LevelUpCoins;
 
         session.CompletedAtUtc = now;
