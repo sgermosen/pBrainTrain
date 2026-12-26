@@ -312,9 +312,9 @@ dotnet build mobile/src/BrainTrain.App/BrainTrain.App.csproj -f net10.0-android 
 |---|---|---|
 | Entrenamiento | `training` | Catálogo de 7 minijuegos |
 | Parejas de Memoria | `memorypairs` | 16 cartas, 8 parejas de emojis (memoria de trabajo) |
-| Simón Dice | `simon` | Secuencia de 4 colores que crece por ronda |
+| Secuencia de colores | `simon` | Secuencia de 4 colores que crece por ronda |
 | Encuentra las Diferencias | `spotdiff` | 3 escenas SVG generadas por código, 5 diferencias c/u, toque validado por regiones normalizadas |
-| Guía Cubo de Rubik | `rubikguide` | Método por capas en 9 pasos (patrones 3×3 + algoritmos) y timer con mejor tiempo y Ao5 |
+| Guía del cubo mágico | `rubikguide` | Método por capas en 9 pasos (patrones 3×3 + algoritmos) y timer con mejor tiempo y Ao5 |
 | Enfoque | `focus` | Hub: bloque de foco, calma/respiración y "la ciencia" |
 | Bloque de foco | `focustimer` | Meta única + 15/25/50/90 min + sonido de fondo (loops locales) |
 | Respiración | `breathe` | Suspiro fisiológico, caja, exhalación larga y NSDR con pacer animado |
@@ -372,10 +372,10 @@ pregunta-a-pregunta con explicaciones — que es donde ocurre el aprendizaje rea
 | Brain Wars / Brainia | Liga semanal competitiva con reinicio |
 | Apps de "flow"/"la zona" (Focus, Impulse, MentalUP) | Sección **Enfoque**: bloques de foco, respiración guiada, NSDR y audios — todo con nivel de evidencia visible (ver docs/CIENCIA-ENFOQUE.md) |
 
-Ya implementados sobre ese modelo: **Parejas de Memoria**, **Simón Dice**,
+Ya implementados sobre ese modelo: **Parejas de Memoria**, **Secuencia de colores**,
 **Encuentra las Diferencias** (escenas SVG→PNG generadas por
 `tools/generate_spotdiff.py` con regiones de acierto normalizadas emitidas a
-`SpotDiffScenes.g.cs`) y la **Guía del Cubo de Rubik** (método por capas, 9
+`SpotDiffScenes.g.cs`) y la **Guía del cubo mágico** (método por capas, 9
 pasos con patrón de cara objetivo y timer de speedcubing con Ao5).
 
 Ideas restantes para una v2: "Solve in 30s", ilusiones ópticas con explicación
