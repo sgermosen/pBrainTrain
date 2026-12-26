@@ -28,6 +28,9 @@ public class GameBoothTests : ProgressFolder
         public Func<Task>? Trouble { get; set; }
         public Func<Task>? TroubleClosing { get; set; }
 
+        /// <summary>Google says which purchases were acknowledged. Apple never does.</summary>
+        public bool SaysAcknowledged { get; set; } = true;
+
         public void Charge(string product, string receipt) => Purchases.Add(Purchase(product, receipt));
 
         /// <summary>The next purchase goes well.</summary>
@@ -46,7 +49,7 @@ public class GameBoothTests : ProgressFolder
         {
             Done.Add($"acknowledge {purchase.TransactionId}");
             if (TroubleClosing is not null) await TroubleClosing();
-            Purchases[Purchases.IndexOf(purchase)] = purchase with { IsAcknowledged = true };
+            Purchases[Purchases.IndexOf(purchase)] = purchase with { IsAcknowledged = SaysAcknowledged };
         }
 
         public async Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(IEnumerable<string> productIds, CancellationToken ct = default)
@@ -105,7 +108,9 @@ public class GameBoothTests : ProgressFolder
     private readonly Action<Action> _onUi;
     private GameBooth _booth;
     private GameBridge? _page;
+    private readonly List<string> _given = [];
     private int _saves;
+    private string _saved = "";
 
     public GameBoothTests() : this(atOnce: false) { }
 
@@ -139,7 +144,21 @@ public class GameBoothTests : ProgressFolder
 
     private void Say(params string[] messages) => Array.ForEach(messages, Say);
 
-    private void Save() => Say($$"""{"t":"save","data":{{JsonSerializer.Serialize(Progress(++_saves))}}}""");
+    /// <summary>The page hands over its progress, where the receipt of everything that it has given is written.</summary>
+    private void Save(params string[] given)
+    {
+        _given.AddRange(given);
+        _saved = JsonSerializer.Serialize(new { saves = ++_saves, receipts = _given });
+        Say($$"""{"t":"save","data":{{JsonSerializer.Serialize(_saved)}}}""");
+    }
+
+    /// <summary>Time enough for what must not happen.</summary>
+    private void Settle()
+    {
+        Assert.True(_progress.Flush(Patience));
+        Thread.Sleep(50);
+        _phone.RunUi();
+    }
 
     /// <summary>Turns of the UI thread, for as many as it takes.</summary>
     private void Until(Func<bool> done) => Assert.True(SpinWait.SpinUntil(() => { _phone.RunUi(); return done(); }, Patience));
@@ -306,25 +325,28 @@ public class GameBoothTests : ProgressFolder
         Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
         Assert.Empty(_store.Done);
 
-        Save();
+        Save("r1");
         Assert.Empty(_store.Done);
         Say(Granted("r1"));
         Until(() => _store.Done.Count > 0);
         Assert.Equal(["use up r1"], _store.Done);
         Assert.Empty(_store.Purchases);
-        Assert.Equal(Progress(1), File.ReadAllText(Current));
+        Assert.Equal(_saved, File.ReadAllText(Current));
     }
 
-    [Fact]
-    public void What_is_owned_for_good_is_acknowledged_and_stays_in_the_store()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void What_is_owned_for_good_is_acknowledged_once_and_stays_in_the_store(bool saysAcknowledged)
     {
+        _store.SaysAcknowledged = saysAcknowledged;
         Open();
         _store.WillCharge("r1");
         Say(Buy("golden_ticket"));
         Hears(HostMessage.Bought("golden_ticket", "r1"), HostMessage.Sold("golden_ticket", "done"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
-        Until(() => _store.Purchases[0].IsAcknowledged);
+        Until(() => _store.Done.Count > 0);
 
         // It is told every time, so that a new phone finds it, and the store is not bothered again.
         for (var again = 0; again < 2; again++)
@@ -336,9 +358,9 @@ public class GameBoothTests : ProgressFolder
             Save();
             Say(Granted("r1"));
         }
-        Assert.True(_progress.Flush(Patience));
-        _phone.RunUi();
+        Settle();
         Assert.Equal(["acknowledge r1"], _store.Done);
+        Assert.Single(_store.Purchases);
     }
 
     [Fact]
@@ -347,10 +369,9 @@ public class GameBoothTests : ProgressFolder
         _store.Purchases.Add(Purchase("golden_ticket", "r1") with { IsAcknowledged = true });
         Open();
         Until(() => _store.Asked.Contains("purchases"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
-        Assert.True(_progress.Flush(Patience));
-        _phone.RunUi();
+        Settle();
         Assert.Empty(_store.Done);
         Assert.Single(_store.Purchases);
     }
@@ -370,10 +391,30 @@ public class GameBoothTests : ProgressFolder
         Say(Stock);
         Until(() => _phone.Told.Contains(HostMessage.Bought("coins_300", "r1")));
         Assert.Empty(_store.Done);
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => _store.Done.Count > 0);
         Assert.Equal(["use up r1"], _store.Done);
+    }
+
+    /// <summary>One was on its way when the page heard of the purchase, and the one with the coins never came.</summary>
+    [Fact]
+    public void A_save_without_the_purchase_does_not_close_it()
+    {
+        Open();
+        _store.WillCharge("r1");
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
+        Save("r10");
+        Say(Granted("r1"));
+        Settle();
+        Assert.Empty(_store.Done);
+
+        Say(Stock);
+        Until(() => _phone.Told.Contains(HostMessage.Bought("coins_300", "r1")));
+        Say(Granted("r1"));
+        Settle();
+        Assert.Empty(_store.Done);
     }
 
     [Fact]
@@ -384,7 +425,7 @@ public class GameBoothTests : ProgressFolder
         _store.WillCharge("r1");
         Say(Buy("coins_300"));
         Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Assert.True(_progress.Flush(Patience));
 
@@ -407,7 +448,7 @@ public class GameBoothTests : ProgressFolder
         _store.WillCharge("r1");
         Say(Buy("coins_300"));
         Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => { Say(Stock); return _phone.Told.Contains(HostMessage.Bought("coins_300", "r1")); });
         Assert.Empty(_store.Done);
@@ -424,7 +465,7 @@ public class GameBoothTests : ProgressFolder
         _store.WillCharge("r1");
         Say(Buy(product));
         Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, "done"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => _store.Done.Count == 1);
 
@@ -433,6 +474,31 @@ public class GameBoothTests : ProgressFolder
         Until(() => { Say(Stock); Save(); Say(Granted("r1")); return _store.Done.Count == 2; });
         Assert.Contains(HostMessage.Bought(product, "r1"), _phone.Told);
         Assert.Equal([closing, closing], _store.Done);
+    }
+
+    /// <summary>The player who wants another pack would be thanked for coins that they already have. A ticket is theirs all the same.</summary>
+    [Theory]
+    [InlineData("coins_300", "failed")]
+    [InlineData("golden_ticket", "done")]
+    public void Buying_what_was_given_and_never_closed_only_closes_it(string product, string why)
+    {
+        _store.TroubleClosing = () => throw new PurchaseFailedException(PurchaseFailure.Network);
+        Open();
+        _store.WillCharge("r1");
+        Say(Buy(product));
+        Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, "done"));
+        Save("r1");
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count == 1);
+
+        _store.TroubleClosing = null;
+        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        Say(Buy(product));
+        Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, why));
+        Save();
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count == 2);
+        Assert.Single(_store.Done.Distinct());
     }
 
     [Fact]
@@ -444,7 +510,7 @@ public class GameBoothTests : ProgressFolder
         Open();
         Until(() => _store.Asked.Contains("purchases"));
         _phone.Told.Clear();
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => _store.Done.Count == 1);
 
@@ -457,6 +523,28 @@ public class GameBoothTests : ProgressFolder
         Assert.Single(_store.Done);
     }
 
+    /// <summary>The player would be thanked for nothing: this page has not been told of any purchase.</summary>
+    [Fact]
+    public void Buying_what_is_being_closed_has_failed()
+    {
+        var closing = new TaskCompletionSource();
+        _store.TroubleClosing = () => closing.Task;
+        _store.Charge("coins_300", "r1");
+        Open();
+        Until(() => _store.Asked.Contains("purchases"));
+        Save("r1");
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count == 1);
+
+        OpenPage();
+        Open();
+        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Sold("coins_300", "failed"));
+        closing.SetResult();
+        Until(() => _store.Purchases.Count == 0);
+    }
+
     [Fact]
     public void Two_purchases_can_go_in_the_same_save()
     {
@@ -465,7 +553,7 @@ public class GameBoothTests : ProgressFolder
         Say(Stock, Adult);
         Until(() => _phone.Told.Count == 3);
         Assert.Equal([HostMessage.Bought("coins_300", "r1"), HostMessage.Bought("coins_1000", "r2")], _phone.Told[1..]);
-        Save();
+        Save("r1", "r2");
         Say(Granted("r1"), Granted("r2"));
         Until(() => _store.Purchases.Count == 0);
         Assert.Equal(["use up r1", "use up r2"], _store.Done.Order());
@@ -531,14 +619,15 @@ public class GameBoothTests : ProgressFolder
         Say(Stock);
         Until(() => _store.Asked.Contains("purchases"));
         _phone.Told.Clear();
+        _store.WillCharge("r1");
         Say(Buy("coins_300"));
         Hears(HostMessage.Sold("coins_300", "failed"));
+        Assert.Empty(_store.Purchases);
         Say(Restore);
         Hears(HostMessage.Restored(null));
         Assert.DoesNotContain("restore", _store.Asked);
 
         Say(Adult);
-        _store.WillCharge("r1");
         Say(Buy("coins_300"));
         Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
     }
@@ -582,7 +671,7 @@ public class GameBoothTests : ProgressFolder
         _store.Charge("coins_300", "r1");
         paying.SetResult(_store.Purchases[0]);
         Hears(HostMessage.Bought("coins_300", "r1"));
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => _store.Purchases.Count == 0);
     }
@@ -611,9 +700,10 @@ public class GameBoothTests : ProgressFolder
         _store.Charge("coins_300", "r1");
         Open();
         Until(() => _store.Asked.Contains("purchases"));
-        Save();
+        Save("r1");
         OpenPage();
         Say(Granted("r1")); // a page only answers for what it was told
+        Settle();
         Assert.Empty(_store.Done);
 
         Say(Stock);
@@ -636,14 +726,14 @@ public class GameBoothTests : ProgressFolder
         Until(() => _store.Asked.Contains("purchases"));
         Assert.Equal("prices of coins_300", _store.Asked[0]);
 
+        _store.WillCharge("new");
         Say(Buy("braintrain.coins.pack300"));
         Hears(HostMessage.Sold("braintrain.coins.pack300", "failed"));
         Say(Restore);
         Hears(HostMessage.Restored(0));
-        Save();
+        Save("old", "x");
         Say(Granted("old"), Granted("x"));
-        Assert.True(_progress.Flush(Patience));
-        _phone.RunUi();
+        Settle();
         Assert.Empty(_store.Done);
         Assert.Equal(2, _store.Purchases.Count);
     }
@@ -655,7 +745,7 @@ public class GameBoothTests : ProgressFolder
         Say("""{"t":"stock","once":["golden_ticket"],"many":["golden_ticket"]}""");
         Until(() => _phone.Told.Contains(HostMessage.Bought("golden_ticket", "r1")));
         Assert.Equal(Booth(true, ("golden_ticket", "RD$ 180.00")), _phone.Told[0]);
-        Save();
+        Save("r1");
         Say(Granted("r1"));
         Until(() => _store.Done.Count > 0);
         Assert.Equal(["acknowledge r1"], _store.Done);
@@ -797,6 +887,19 @@ public class GameBoothTests : ProgressFolder
         Assert.Equal(2, _ads.Asked.Count(what => what == "show Adult"));
     }
 
+    /// <summary>The three come in the same turn: when the second video is asked for, the wait for the first has not ended yet.</summary>
+    [Fact]
+    public void Who_gives_up_and_asks_again_gets_the_end_of_the_second_video()
+    {
+        Open();
+        foreach (var message in new[] { Video, Drop, Video })
+            _page!.Receive(message);
+        Settle();
+        Assert.Empty(_phone.Told);
+        _ads.End(RewardedAdResult.Dismissed);
+        Hears(HostMessage.Video("closed"));
+    }
+
     [Fact]
     public void Only_the_page_that_waits_for_a_video_can_drop_it()
     {
@@ -848,8 +951,7 @@ public class GameBoothTests : ProgressFolder
         _clock.Advance(GameBooth.VideoPatience);
         Hears(HostMessage.Video("none"));
         _ads.End(RewardedAdResult.Dismissed);
-        Thread.Sleep(50);
-        _phone.RunUi();
+        Settle();
         Assert.Empty(_phone.Told);
     }
 
@@ -864,6 +966,7 @@ public class GameBoothTests : ProgressFolder
         _ads.End(RewardedAdResult.Earned);
         Until(() => _ads.Asked.Count == 3);
         Assert.Empty(_phone.Told); // it is listening, but it has not said that nobody under 13 plays
+        Save(); // it writes as soon as it begins, and it has not heard of the video yet
 
         Say(Stock);
         Until(() => _phone.Told.Count == 2);
@@ -887,6 +990,20 @@ public class GameBoothTests : ProgressFolder
         OpenPage();
         Say(Stock);
         Until(() => _store.Asked.Count(question => question == "purchases") == 3);
+        Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
+    }
+
+    /// <summary>If it waits for another one by then, it would take what it hears for the end of that one.</summary>
+    [Fact]
+    public void A_page_is_told_only_once_of_each_video()
+    {
+        Open();
+        Say(Video);
+        _ads.End(RewardedAdResult.Earned);
+        Hears(HostMessage.Video("seen"));
+
+        Say(Video, Stock);
+        Until(() => _store.Asked.Count(question => question == "purchases") == 2);
         Assert.DoesNotContain(HostMessage.Video("seen"), _phone.Told);
     }
 
@@ -916,9 +1033,10 @@ public class GameBoothTests : ProgressFolder
         Say("""{"t":"hello"}""");
         Until(() => _phone.Told.Count > 0);
         _phone.Told.Clear();
-        Save();
+        Save("r1");
         Say(Granted("r1"), Buy("coins_300"));
         Hears(HostMessage.Sold("coins_300", "failed"));
+        Settle();
         Assert.Empty(_store.Done);
 
         Say(Stock);

@@ -13,12 +13,25 @@ namespace BrainTrain.App.Core.Tests;
 /// </summary>
 public class StoreFlowE2ETests(BackendFixture backend) : IClassFixture<BackendFixture>
 {
-    private async Task<ApiClient> GuestAsync()
+    private Task<ApiClient> GuestAsync() => GuestAsync(backend.NewApiClient(out _));
+
+    private static async Task<ApiClient> GuestAsync(ApiClient api)
     {
-        var api = backend.NewApiClient(out _);
         await new OnboardingViewModel(api, new FakeDevice(), new FakeNav()) { DisplayName = "Compras" }
             .PlayAsGuestCommand.ExecuteAsync(null);
         return api;
+    }
+
+    /// <summary>Writes down what the app sends to the server.</summary>
+    private sealed class Wire : DelegatingHandler
+    {
+        public List<string> Sent { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Sent.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct));
+            return await base.SendAsync(request, ct);
+        }
     }
 
     private static PlatformPurchase Paid(string productId) =>
@@ -85,14 +98,17 @@ public class StoreFlowE2ETests(BackendFixture backend) : IClassFixture<BackendFi
     [Fact]
     public async Task What_was_bought_in_the_game_is_not_sent_to_the_server_nor_closed()
     {
-        var api = await GuestAsync();
+        var wire = new Wire();
+        var api = await GuestAsync(new ApiClient(backend.CreateDefaultClient(wire), new InMemoryTokenStore()));
         var purchaser = new FakePurchaser();
         var ofTheGame = new[] { Paid("coins_300"), Paid("coins_1000"), Paid("golden_ticket") };
         purchaser.Unfinished.AddRange(ofTheGame);
         purchaser.Unfinished.Add(Paid("braintrain.coins.pack300"));
 
+        wire.Sent.Clear();
         var recovered = await new PurchaseRedeemer(api, purchaser).RecoverUnfinishedAsync();
 
+        Assert.Contains("braintrain.coins.pack300", Assert.Single(wire.Sent));
         Assert.Equal("braintrain.coins.pack300", Assert.Single(recovered).Purchase.ProductId);
         Assert.Equal("braintrain.coins.pack300", Assert.Single(purchaser.Finalized).ProductId);
         Assert.Equal(ofTheGame, purchaser.Unfinished);

@@ -6,9 +6,9 @@ namespace BrainTrain.App.Core.Host;
 /// <summary>
 /// The money of the game: the page on one side, the store and the ads on the other. The page gives what was bought or
 /// earned, because the progress is its own, and this makes sure that nothing is lost on the way. The page may die behind
-/// an ad that covers it, and the app with it, so what was paid or watched is told again at every <c>stock</c> until the
-/// progress has it, and only then the store closes it. One for the whole life of the app: each page that says hello
-/// comes in with a visit of its own. The contract is at the top of game/js/host.js.
+/// an ad that covers it, and the app with it, so what was paid or watched is told to every page that says <c>stock</c>
+/// until the progress has it, and only then the store closes it. One for the whole life of the app: each page that says
+/// hello comes in with a visit of its own. The contract is at the top of game/js/host.js.
 /// </summary>
 /// <param name="store">null in an app whose game has videos and sells nothing.</param>
 /// <param name="onUi">Runs an action on the UI thread, which owns everything here and asks the store and the ads.</param>
@@ -74,15 +74,15 @@ public sealed class GameBooth(
     {
         switch (message)
         {
-            case PageMessage.Save:
-                page.Saves++;
+            case PageMessage.Save save:
+                page.Saved = save.Data;
                 if (_owedTo == page)
                     (_owed, _owedTo) = (false, null);
                 break;
             case PageMessage.Stock stock:
                 // What is owned for good is never used up, whatever the lists say.
                 page.Stock = new([.. stock.Once.Where(IsOurs)], [.. stock.Many.Where(IsOurs).Except(stock.Once)]);
-                if (_owed)
+                if (_owed && _owedTo != page)
                     PayVideo();
                 _askAgain = true;
                 if (!_asking)
@@ -117,8 +117,8 @@ public sealed class GameBooth(
             case PageMessage.Restore:
                 Tell(page, HostMessage.Restored(null));
                 break;
-            // A save that got lost must not close what only it knew: the last one has to be newer than the purchase.
-            case PageMessage.Granted granted when page.Offers.TryGetValue(granted.Receipt, out var offer) && page.Saves > offer.Saves:
+            // The save that had it may have got lost, and closing it then would leave nobody who knows of it.
+            case PageMessage.Granted granted when page.Offers.TryGetValue(granted.Receipt, out var offer) && page.HasGiven(granted.Receipt):
                 page.Offers.Remove(granted.Receipt);
                 if (_closed.Add(granted.Receipt))
                     _ = CloseAsync(offer);
@@ -166,8 +166,13 @@ public sealed class GameBooth(
     {
         var (why, charged) = await SellAsync(product);
         await Ui;
-        if (charged is not null && Offer(_page!, [charged]) == 0)
-            why = "failed";
+        if (charged is not null)
+        {
+            // A pack that the page gave before and the store could not close: it is told again to be closed, and nothing was bought.
+            var given = _page!.UsesUp(product) && _page.HasGiven(charged.TransactionId);
+            if (Offer(_page, [charged]) == 0 || given)
+                why = "failed";
+        }
         Tell(_buying, HostMessage.Sold(product, why));
         _buying = null;
     }
@@ -217,7 +222,7 @@ public sealed class GameBooth(
             var (product, receipt) = (purchase.ProductId, purchase.TransactionId);
             if (purchase.IsPending || !page.Sells(product) || (page.UsesUp(product) && _closed.Contains(receipt)))
                 continue;
-            page.Offers.TryAdd(receipt, new(purchase, page.UsesUp(product), page.Saves));
+            page.Offers[receipt] = new(purchase, page.UsesUp(product));
             Tell(page, HostMessage.Bought(product, receipt));
             told++;
         }
@@ -227,7 +232,7 @@ public sealed class GameBooth(
     /// <summary>The page has given it. If anything fails here it stays open, and the next stock tells it again.</summary>
     private async Task CloseAsync(Offered offer)
     {
-        var (purchase, usedUp, _) = offer;
+        var (purchase, usedUp) = offer;
         var kept = await progress.IsKeptAsync();
         await Ui;
         var closed = kept && await AnswerAsync(StorePatience, async (store, ct) =>
@@ -274,7 +279,7 @@ public sealed class GameBooth(
 
     /// <summary>
     /// The page that asked for the video may be gone, so it is the one on the screen who hears of it: now, or when it
-    /// says what it sells. It is told again until a save comes after it.
+    /// says what it sells. It hears it once; if it dies before it saves, the next one hears it too.
     /// </summary>
     private void PayVideo()
     {
@@ -336,16 +341,18 @@ public sealed class GameBooth(
         /// <summary>null until the player says how old they are. Nothing is shown nor sold before that.</summary>
         public AdAudience? Audience { get; set; }
 
-        /// <summary>How many copies of the progress it has handed over.</summary>
-        public int Saves { get; set; }
+        /// <summary>The last copy of the progress that it has handed over.</summary>
+        public string Saved { get; set; } = "";
 
         /// <summary>The purchases that it was told and has not given yet, by receipt.</summary>
         public Dictionary<string, Offered> Offers { get; } = [];
 
         public bool Sells(string product) => Stock is { } stock && (stock.Once.Contains(product) || stock.Many.Contains(product));
         public bool UsesUp(string product) => Stock is { } stock && stock.Many.Contains(product);
+
+        /// <summary>The page writes in its progress the receipt of everything that it gives.</summary>
+        public bool HasGiven(string receipt) => Saved.Contains($"\"{receipt}\"", StringComparison.Ordinal);
     }
 
-    /// <param name="Saves">The copies of the progress that the page had handed over when it was told.</param>
-    private sealed record Offered(PlatformPurchase Purchase, bool UsedUp, int Saves);
+    private sealed record Offered(PlatformPurchase Purchase, bool UsedUp);
 }
