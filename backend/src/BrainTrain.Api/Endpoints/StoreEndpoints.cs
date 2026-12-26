@@ -12,7 +12,8 @@ public static class StoreEndpoints
         var g = app.MapGroup("/api/v1/store").RequireAuthorization();
 
         g.MapPost("/purchase", async (PurchaseRequest req, HttpContext http, StoreService store, CancellationToken ct) =>
-            Results.Ok(await store.PurchaseAsync(http.User.UserId(), req, ct)));
+                Results.Ok(await store.PurchaseAsync(http.User.UserId(), req, ct)))
+            .RequireRateLimiting("purchases");
 
         g.MapPost("/refill-with-coins", async (HttpContext http, StoreService store, CancellationToken ct) =>
             Results.Ok(await store.RefillWithCoinsAsync(http.User.UserId(), ct)));
@@ -25,7 +26,7 @@ public static class StoreEndpoints
         {
             if (!notifications.GoogleConfigured)
                 return Results.Problem(statusCode: 503, title: "store_googleplay_rtdn_not_configured",
-                    detail: $"Las notificaciones de Google Play no están configuradas (Store__GooglePlay__RtdnToken de {StoreNotificationService.MinRtdnTokenLength}+ caracteres y Store__GooglePlay__PackageName).");
+                    detail: $"Las notificaciones de Google Play no están configuradas (Store__GooglePlay__RtdnToken propio, de {RtdnTokenPolicy.MinLength}+ caracteres, y Store__GooglePlay__PackageName).");
             if (!notifications.IsGoogleToken(token))
                 return Results.Problem(statusCode: 401, title: "invalid_token", detail: "Token de notificación inválido.");
             if (push is not null)

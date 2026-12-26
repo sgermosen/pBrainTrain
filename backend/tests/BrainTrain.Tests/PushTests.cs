@@ -363,6 +363,27 @@ public class PushRoutingTests : IClassFixture<ApiFactory>
         Assert.Contains(title, await resp.Content.ReadAsStringAsync());
     }
 
+    /// <summary>Each one is a call to Google or Apple every time there is a notice.</summary>
+    [Fact]
+    public async Task APlayer_KeepsTheTenDevicesUsedLast()
+    {
+        var client = _factory.CreateClient();
+        var userId = (await client.NewGuestAsync()).Profile.Id;
+        var tokens = Enumerable.Range(1, 12).Select(i => $"fcm-{i}-{Guid.NewGuid():N}").ToList();
+        async Task RegisterAsync(string token) => Assert.Equal(HttpStatusCode.NoContent,
+            (await client.PostJson("/api/v1/me/devices", new DeviceTokenRequest(StorePlatform.GooglePlay, token))).StatusCode);
+
+        foreach (var token in tokens.Take(10))
+            await RegisterAsync(token);
+        await RegisterAsync(tokens[0]); // used again, so it is no longer the oldest
+        foreach (var token in tokens.Skip(10))
+            await RegisterAsync(token);
+
+        var kept = await _factory.WithDbAsync(db => db.DeviceTokens.AsNoTracking()
+            .Where(t => t.UserId == userId).Select(t => t.Token).ToListAsync());
+        Assert.Equal(tokens.Except([tokens[1], tokens[2]]).Order(), kept.Order());
+    }
+
     [Fact]
     public async Task RegistroDeDispositivo_TokenApnsHexadecimal_SeGuardaComoAppStore()
     {

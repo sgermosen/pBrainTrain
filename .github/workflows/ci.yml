@@ -1,11 +1,17 @@
 # CI of BrainTrain.
 #
 # On every push to master and on every PR: the tests of the backend with SQLite and with PostgreSQL,
-# of the mobile client (Core), of the game and of the payments page, an Android build (Release) and
-# an iOS build for the simulator.
+# of the mobile client (Core), of the game and of the payments page, and an Android build (Release).
 #
-# Manual (Actions > CI > Run workflow): además genera el .aab firmado para Google Play, después de
-# que pasen las pruebas. Necesita, en Settings > Secrets and variables > Actions:
+# By hand (Actions > CI > Run workflow) also:
+# - the APK to try on a phone, kept for 3 days;
+# - with the "ios" box ticked, an iOS build for the simulator. Only then: in a private repository a
+#   minute of macOS costs ten times one of Linux, and the free ones are few. Tick it before an iOS
+#   release and after touching mobile/ or the versions of .NET;
+# - with the "aab" box ticked, as it comes, the signed .aab for Google Play, once the tests pass. It is
+#   refused while game/index.html has the demo mode on. Untick it for an APK of the test version.
+#
+# El .aab necesita, en Settings > Secrets and variables > Actions:
 #   Secretos:  ANDROID_KEYSTORE_BASE64 (el keystore de subida en base64 de una línea),
 #              ANDROID_KEY_ALIAS, ANDROID_KEY_PASS y ANDROID_STORE_PASS.
 #   Variable:  API_BASE_URL (URL https de la API de producción).
@@ -30,6 +36,16 @@ on:
         description: "Versión visible, p. ej. 1.2.0. Vacío = la del csproj."
         required: false
         type: string
+      ios:
+        description: "Compilar también para iOS (un minuto de Mac cuesta como diez de Linux)."
+        required: false
+        type: boolean
+        default: false
+      aab:
+        description: "Generar el .aab firmado para Google Play (desmárcala si solo quieres el APK de prueba)."
+        required: false
+        type: boolean
+        default: true
 
 # El GITHUB_TOKEN solo puede leer el repo: ningún job escribe en GitHub (los artefactos no lo necesitan).
 permissions:
@@ -170,19 +186,21 @@ jobs:
       - name: Compilar la app (Release)
         # Los runners de GitHub traen el Android SDK preinstalado en ANDROID_HOME. Sin keystore propio
         # el APK queda firmado con una clave de depuración: sirve para probar, no para Play (el .aab
-        # firmado lo genera el job manual "Release Android").
+        # firmado lo genera el job "Release Android").
         run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
 
       - name: Subir APK como artefacto
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: braintrain-apk
           path: mobile/src/BrainTrain.App/bin/Release/net10.0-android/*-Signed.apk
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   ios:
     name: Build iOS (simulador, sin firma)
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -263,7 +281,7 @@ jobs:
 
   android-release:
     name: Release Android (.aab firmado)
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.aab
     needs: [tests, web, backend-postgres]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -333,6 +351,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Comprobar que el juego no lleva el modo de demostración
+        # With it the page is a test page: it moves on to the next day and its shop gives without charging.
+        run: |
+          pagina=game/index.html
+          if [ ! -f "$pagina" ]; then
+            echo "::error title=Falta $pagina::No se puede comprobar si el juego lleva el modo de demostración."
+            exit 1
+          fi
+          if tr -d '[:space:]' < "$pagina" | grep -qiE '<meta[^>]*name=["'\'']?demo'; then
+            echo "::error file=$pagina,title=Modo de demostración encendido::Quita la línea <meta name=\"demo\"> de $pagina antes de publicar."
+            exit 1
+          fi
 
       - name: Instalar .NET 10
         uses: actions/setup-dotnet@v6
@@ -447,7 +478,7 @@ jobs:
           name: braintrain-aab-firmado
           path: ${{ env.AAB_PATH }}
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Borrar el keystore del runner
         if: always()

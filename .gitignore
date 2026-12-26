@@ -387,31 +387,90 @@ pBrainTrain.Domain/obj/Debug/TemporaryGeneratedFile_5937a670-0e60-4077-877b-f722
 pBrainTrain.Domain/obj/Debug/TemporaryGeneratedFile_E7A71F73-0F8D-4B9B-B56E-8E70B10BC5D3.cs
 Jmo.web/appsettings.Development.json
 
-# SQLite local databases (BrainTrain dev/tests)
+# Databases, and dumps and backups of them: real players are in there
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.dump.*
+*.backup
+*.bak
+*.bacpac
+*.sql.gz
+*.sql.zip
+/*.sql
+!/preguntados.sql
 
 # .NET MAUI / modern build outputs
 .idea/
 *.binlog
 
-# Secretos y credenciales: nunca se versionan
-*.keystore
-*.jks
-*.p12
-*.p8
+# Secrets: never here, not even for one commit, because the history keeps them
+*.env
+*.env.*
+!*.env.example
+secrets.json
+appsettings.*.json
+!/backend/src/BrainTrain.Api/appsettings.Development.json
+
+# Private keys and signing. A keystore goes to the secrets of GitHub in base64, which is the same key in a text file
 *.pem
 *.key
-google-services.json
-GoogleService-Info.plist
-.env
-.env.*
-appsettings.Production.json
-appsettings.*.local.json
-secrets.json
-!.env.example
+*.ppk
+*.p8
+*.p12
+id_rsa*
+id_ed25519*
+*.keystore
+*.keystore.*
+*keystore*.txt
+*.jks
+*.jks.*
+*.b64
+*.base64
+*.mobileprovision
+*.provisionprofile
 
-# Configuración de Firebase (push FCM de Android): cada entorno pone la suya; nunca se versiona.
+# Google: Firebase (each environment has its own), the service account of Google Play, OAuth clients
 google-services.json
 GoogleService-Info.plist
+*service*account*.json
+*firebase-adminsdk*.json
+client_secret*.json
+*credentials*.json
+# The key of a service account as it is downloaded: the project and twelve digits of its id
+*[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
+
+# Local settings that may keep a whole command with its password
+*.local.json
+
+# The app, built
+*.apk
+*.aab
+*.ipa
+
+# Loose media in the root. Only there: the game and the app have media of their own
+/*.mp4
+/*.mov
+/*.webm
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.gif
+/*.heic
+/*.ogg
+/*.opus
+/*.m4a
+/*.mp3
+/*.wav
+/*.pdf
+/*.zip
+/*.csv
+/*.xlsx
+/NOTA_*.md
+/*WhatsApp*

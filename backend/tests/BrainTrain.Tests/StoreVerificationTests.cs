@@ -187,6 +187,17 @@ public sealed class GooglePlayVerifierTests : IDisposable
             _api.Calls);
     }
 
+    /// <summary>Google says it of the purchases that were not made the usual way: 0, a license tester; 1, a promotion code.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task OnlyThePurchaseOfALicenseTester_IsATest(int? purchaseType, bool isTest)
+    {
+        _api.Add("token-8", Product, "GPA.8", acknowledgementState: 1, purchaseType: purchaseType);
+        Assert.Equal(PurchaseCheck.Valid with { IsTest = isTest }, await Create().VerifyAsync(Product, "GPA.8", "token-8", default));
+    }
+
     [Fact]
     public async Task APurchaseAlreadyAcknowledged_NeedsNothingElse_AndTheTokenIsUsedAgain()
     {
@@ -329,7 +340,7 @@ public sealed class AppStoreVerifierTests : IDisposable
     public async Task TransaccionDeProduccion_SeVerifica()
     {
         _api.Add("2000000000000001", Product);
-        Assert.True(await Create().VerifyAsync(Product, "2000000000000001", default));
+        Assert.Equal(PurchaseCheck.Valid, await Create().VerifyAsync(Product, "2000000000000001", default));
         Assert.Equal(new[] { "Production GET /inApps/v1/transactions/2000000000000001" }, _api.Calls);
     }
 
@@ -338,15 +349,15 @@ public sealed class AppStoreVerifierTests : IDisposable
     {
         _api.Add("2000000000000002", Product);
         var envStyle = _apiKey.ExportPkcs8PrivateKeyPem().Replace("\r", "").Replace("\n", "\\n");
-        Assert.True(await Create(privateKey: envStyle).VerifyAsync(Product, "2000000000000002", default));
+        Assert.Equal(PurchaseCheck.Valid, await Create(privateKey: envStyle).VerifyAsync(Product, "2000000000000002", default));
     }
 
     [Fact]
     public async Task EnProduccion_UnaTransaccionDeSandbox_SeBuscaEnSandbox()
     {
-        // Así compran la revisión de la App Store y los probadores de TestFlight.
+        // This is how the review of the App Store and the testers of TestFlight buy.
         _api.Add("2000000000000003", Product, environment: "Sandbox");
-        Assert.True(await Create().VerifyAsync(Product, "2000000000000003", default));
+        Assert.Equal(PurchaseCheck.Valid with { IsTest = true }, await Create().VerifyAsync(Product, "2000000000000003", default));
         Assert.Equal(
             new[] { "Production GET /inApps/v1/transactions/2000000000000003", "Sandbox GET /inApps/v1/transactions/2000000000000003" },
             _api.Calls);
@@ -356,7 +367,7 @@ public sealed class AppStoreVerifierTests : IDisposable
     public async Task EnSandbox_SoloSeConsultaSandbox()
     {
         _api.Add("2000000000000004", Product); // existe en producción, no en sandbox
-        Assert.False(await Create("Sandbox").VerifyAsync(Product, "2000000000000004", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create("Sandbox").VerifyAsync(Product, "2000000000000004", default));
         Assert.Equal(new[] { "Sandbox GET /inApps/v1/transactions/2000000000000004" }, _api.Calls);
     }
 
@@ -364,7 +375,7 @@ public sealed class AppStoreVerifierTests : IDisposable
     public async Task TransaccionRevocada_EsInvalida()
     {
         _api.Add("2000000000000005", Product, revocationDate: DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        Assert.False(await Create().VerifyAsync(Product, "2000000000000005", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "2000000000000005", default));
     }
 
     [Fact]
@@ -372,8 +383,8 @@ public sealed class AppStoreVerifierTests : IDisposable
     {
         _api.Add("2000000000000006", Product, bundle: "com.otra.app");
         _api.Add("2000000000000007", "braintrain.premium.year");
-        Assert.False(await Create().VerifyAsync(Product, "2000000000000006", default));
-        Assert.False(await Create().VerifyAsync(Product, "2000000000000007", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "2000000000000006", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "2000000000000007", default));
     }
 
     [Fact]
@@ -381,17 +392,17 @@ public sealed class AppStoreVerifierTests : IDisposable
     {
         // Producción respondió con una transacción que dice ser de Sandbox.
         _api.AddRaw("2000000000000008", _pki.Sign(AppleTestPki.TransactionJson("2000000000000008", Product, environment: "Sandbox")));
-        Assert.False(await Create().VerifyAsync(Product, "2000000000000008", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "2000000000000008", default));
     }
 
     [Fact]
     public async Task TransaccionInexistente_EsInvalida() =>
-        Assert.False(await Create().VerifyAsync(Product, "2999999999999999", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "2999999999999999", default));
 
     [Fact]
     public async Task TransactionIdConCaracteresRaros_EsInvalidoSinLlamarAApple()
     {
-        Assert.False(await Create().VerifyAsync(Product, "../../v1/otra", default));
+        Assert.Equal(PurchaseCheck.Invalid, await Create().VerifyAsync(Product, "../../v1/otra", default));
         Assert.Empty(_api.Calls);
     }
 

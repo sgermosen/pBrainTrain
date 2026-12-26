@@ -160,7 +160,7 @@ async function settle() {
     }
   } catch (e) {
     if (e.status === 401) return logOut();
-    msg(orders.next()
+    msg(orders.next() && e.code !== 'paypal_pending'
       ? 'Todavía no hemos podido acreditar tu pago. No pagues otra vez: inténtalo de nuevo en unos minutos.'
       : e.message, 'error');
   }
@@ -194,13 +194,22 @@ async function renderProducts() {
   const s = document.createElement('script');
   s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(cfg.clientId)}&currency=${cfg.currency}&intent=capture`;
   s.onload = () => {
+    let refusal; // why the server gave no order. The error that the SDK hands to onError may be another one
     for (const p of catalog.products) {
       paypal.Buttons({
         style: { shape: 'pill', label: 'pay', height: 40 },
-        createOrder: async () => (await api('/api/v1/paypal/create-order',
-          { method: 'POST', body: JSON.stringify({ productId: p.productId }) })).orderId,
+        createOrder: async () => {
+          refusal = null;
+          try {
+            return (await api('/api/v1/paypal/create-order',
+              { method: 'POST', body: JSON.stringify({ productId: p.productId }) })).orderId;
+          } catch (e) {
+            if (e.code) refusal = e.message;
+            throw e;
+          }
+        },
         onApprove: data => { orders.keep(data.orderID); return settle(); },
-        onError: () => msg('El pago no pudo completarse. Intenta de nuevo.', 'error')
+        onError: () => msg(refusal ?? 'El pago no pudo completarse. Intenta de nuevo.', 'error')
       }).render('#pp-' + p.productId.replaceAll('.', '-'));
     }
   };

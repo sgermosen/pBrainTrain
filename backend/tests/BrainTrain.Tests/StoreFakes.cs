@@ -205,6 +205,9 @@ public sealed class FakeGooglePlayApi(GoogleTestAccount account, string scope, s
         public string? OrderId { get; init; }
         public int PurchaseState { get; init; }
         public int AcknowledgementState { get; set; }
+
+        /// <summary>Google only sends it for what was not bought the usual way: 0, a license tester; 1, a promotion code.</summary>
+        public int? PurchaseType { get; init; }
         public int Quantity { get; init; } = 1;
         public int Acknowledgements { get; set; }
     }
@@ -229,11 +232,13 @@ public sealed class FakeGooglePlayApi(GoogleTestAccount account, string scope, s
     public int TokenRequests => _tokens;
     public IReadOnlyList<string> Calls => _calls.ToList();
 
-    public Purchase Add(string token, string productId, string? orderId, int purchaseState = 0, int acknowledgementState = 0)
+    public Purchase Add(string token, string productId, string? orderId, int purchaseState = 0, int acknowledgementState = 0,
+        int? purchaseType = null)
     {
         var purchase = new Purchase
         {
-            ProductId = productId, OrderId = orderId, PurchaseState = purchaseState, AcknowledgementState = acknowledgementState
+            ProductId = productId, OrderId = orderId, PurchaseState = purchaseState, AcknowledgementState = acknowledgementState,
+            PurchaseType = purchaseType
         };
         _purchases[token] = purchase;
         return purchase;
@@ -299,12 +304,13 @@ public sealed class FakeGooglePlayApi(GoogleTestAccount account, string scope, s
             ["consumptionState"] = 0,
             ["developerPayload"] = "",
             ["acknowledgementState"] = purchase.AcknowledgementState,
-            ["purchaseType"] = 0,
             ["quantity"] = purchase.Quantity,
             ["regionCode"] = "US"
         };
         if (purchase.OrderId is not null)
             body["orderId"] = purchase.OrderId;
+        if (purchase.PurchaseType is not null)
+            body["purchaseType"] = purchase.PurchaseType;
         return TestJose.Json(HttpStatusCode.OK, JsonSerializer.Serialize(body));
     }
 }
@@ -382,7 +388,7 @@ public sealed class FakeAppStoreApi(AppleTestPki pki, ECDsa apiKey, string issue
 /// API con Google Play y el App Store configurados contra los simuladores de arriba (cuenta de
 /// servicio, clave .p8 y PKI de Apple generadas en la prueba; la raíz de confianza se inyecta).
 /// </summary>
-public sealed class StoreApiFactory : ApiFactory
+public class StoreApiFactory : ApiFactory
 {
     /// <summary>El mismo id para el paquete Android y el bundle iOS, como en la app.</summary>
     public const string AppId = AppleTestPki.Bundle;

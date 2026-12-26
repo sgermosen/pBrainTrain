@@ -3,7 +3,7 @@
     {
       "code": "primera_partida",
       "name": "¡Despegue Mental!",
-      "description": "Completaste tu primera partida. Tu cerebro acaba de encender los motores.",
+      "description": "Completaste tu primera partida. ¡Arrancan los motores!",
       "emoji": "🚀",
       "tier": "bronze",
       "xpReward": 50,
@@ -39,7 +39,7 @@
     {
       "code": "cerebro_en_marcha",
       "name": "Cerebro en Marcha",
-      "description": "50 respuestas correctas. Esto ya no es suerte: es entrenamiento.",
+      "description": "50 respuestas correctas. Esto ya no es suerte.",
       "emoji": "🧠",
       "tier": "silver",
       "xpReward": 150,
@@ -123,7 +123,7 @@
     {
       "code": "racha_semanal",
       "name": "Semana de Fuego",
-      "description": "7 días seguidos. Tu cerebro ya te reclama su sesión diaria.",
+      "description": "7 días seguidos. Una semana entera sin faltar ni un día.",
       "emoji": "📅",
       "tier": "silver",
       "xpReward": 200,
@@ -255,7 +255,7 @@
     {
       "code": "maestro_matematica",
       "name": "Calculadora Humana",
-      "description": "100 respuestas correctas en Matemática Mental. Sumas más rápido que la calculadora del teléfono.",
+      "description": "100 respuestas correctas en Matemática Mental. Aquí las cuentas salen sin calculadora.",
       "emoji": "🔢",
       "tier": "gold",
       "xpReward": 500,

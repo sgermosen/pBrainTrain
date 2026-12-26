@@ -52,7 +52,10 @@ public class ApiFactory : WebApplicationFactory<Program>
             ["Database:SeedOnStartup"] = "true",
             ["Game:MinSessionSeconds"] = "0",
             ["RateLimiting:GlobalPerMinute"] = "100000",
+            ["RateLimiting:AddressPerMinute"] = "100000",
             ["RateLimiting:AuthPerMinute"] = "100000",
+            ["RateLimiting:PurchasesPerMinute"] = "100000",
+            ["RateLimiting:NewAccountsPerDay"] = "100000",
             ["Store:AllowTestReceipts"] = "true",
             // PayPal "configurado" con credenciales falsas: el gateway real se
             // sustituye por FakePayPalGateway más abajo.
@@ -116,6 +119,15 @@ public sealed class FakePayPalGateway : IPayPalGateway
     /// <summary>PayPal still shows the orders as they were before the charge.</summary>
     public bool ShowsOldOrders { get; set; }
 
+    /// <summary>PayPal looks into every payment before it takes the money (see <see cref="Complete"/>).</summary>
+    public bool HoldsPayments { get; set; }
+
+    public void Complete(string orderId)
+    {
+        lock (_orders)
+            _orders[orderId].IsPending = false;
+    }
+
     /// <summary>The browser of the buyer can change an order until it is charged.</summary>
     public void Reprice(string orderId, decimal amount)
     {
@@ -160,6 +172,7 @@ public sealed class FakePayPalGateway : IPayPalGateway
         public string Currency { get; } = currency;
         public string CustomId { get; } = customId;
         public string? CaptureId { get; set; }
+        public bool IsPending { get; set; }
     }
 
     private readonly Dictionary<string, FakeOrder> _orders = [];
@@ -190,13 +203,16 @@ public sealed class FakePayPalGateway : IPayPalGateway
             if (order.CaptureId is not null)
                 return new PayPalCaptureResult(PayPalCaptureOutcome.AlreadyCaptured, null);
             order.CaptureId = $"PPCAP-{Guid.NewGuid():N}";
+            order.IsPending = HoldsPayments;
         }
 
         if (OnCaptured is { } hook)
             await hook(order.CaptureId);
         if (Interlocked.Exchange(ref _loseNextCaptureResponse, 0) == 1)
             throw new HttpRequestException("The answer to the capture got lost (simulated).");
-        return new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(order));
+        return order.IsPending
+            ? new PayPalCaptureResult(PayPalCaptureOutcome.Unknown, null)
+            : new PayPalCaptureResult(PayPalCaptureOutcome.Completed, ToOrder(order));
     }
 
     public Task<PayPalOrder?> GetOrderAsync(string orderId, CancellationToken ct)
@@ -214,7 +230,10 @@ public sealed class FakePayPalGateway : IPayPalGateway
     }
 
     private static PayPalOrder ToOrder(FakeOrder o) =>
-        new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.CaptureId, o.CustomId, o.Amount, o.Currency);
+        new(o.CaptureId is null ? "APPROVED" : "COMPLETED", o.IsPending ? null : o.CaptureId, o.CustomId, o.Amount, o.Currency)
+        {
+            IsPending = o.IsPending
+        };
 
     private static PayPalOrder BeforeTheCharge(FakeOrder o) => new("APPROVED", null, o.CustomId, o.Amount, o.Currency);
 }

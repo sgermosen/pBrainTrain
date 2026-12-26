@@ -5,12 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BrainTrain.Tests;
 
-/// <summary>Límite global chico (6/min) para agotarlo en la prueba; credenciales holgadas.</summary>
+/// <summary>A small limit for each player, and one for their address that several of them fit in.</summary>
 public sealed class TightGlobalLimitApiFactory : ApiFactory
 {
     protected override Dictionary<string, string?> ExtraSettings => new()
     {
         ["RateLimiting:GlobalPerMinute"] = "6",
+        ["RateLimiting:AddressPerMinute"] = "20",
         ["RateLimiting:AuthPerMinute"] = "1000"
     };
 }
@@ -54,6 +55,21 @@ public class RateLimitingTests
         // ...y las peticiones sin sesión de esa IP van por su propio cupo (solo gastaron 2).
         var anon = factory.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/")).StatusCode);
+    }
+
+    /// <summary>The address is shared, so one player who insists must not leave the others without it.</summary>
+    [Fact]
+    public async Task WhatAPlayerSendsOverTheirLimit_DoesNotCountAgainstTheAddress()
+    {
+        using var factory = new TightGlobalLimitApiFactory();
+        var (noisy, other) = (factory.CreateClient(), factory.CreateClient());
+        await noisy.NewGuestAsync();
+        await other.NewGuestAsync();
+
+        for (var i = 0; i < 30; i++)
+            await noisy.GetAsync("/api/v1/me");
+
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync("/api/v1/me")).StatusCode);
     }
 
     [Fact]

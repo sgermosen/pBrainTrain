@@ -22,6 +22,10 @@ namespace BrainTrain.Api.Services;
 /// The game of a duel already gives its normal XP, coins and streak when it is submitted, so the life paid
 /// for that game like for any other, and not submitting it loses it like any abandoned game. A refund would
 /// let people play for free by creating duels that nobody accepts.
+///
+/// League: whoever has played a duel has seen its answers. So that two accounts cannot climb by passing them on, only
+/// their first duel of the day counts for it: from the second on, what the rival earns and the bonus are XP for the
+/// level and not for the league.
 /// </summary>
 public sealed class DuelService(
     AppDbContext db,
@@ -169,31 +173,49 @@ public sealed class DuelService(
     /// <summary>
     /// Stores the score of a player who submits their game of a duel, and closes the duel if that decides it
     /// (both have submitted, or the other one had abandoned). Returns the bonus XP won by THIS player, for
-    /// GameService to pay in the same reward as the game; a rival who wins is paid here. Does not save.
+    /// GameService to pay in the same reward as the game, and whether that reward counts for the league; a rival who
+    /// wins is paid here. Does not save.
     /// </summary>
-    internal async Task<int> RecordScoreAsync(Guid duelId, long userId, int score, DateTime now, CancellationToken ct)
+    internal async Task<(int BonusXp, bool ForLeague)> RecordScoreAsync(
+        Guid duelId, long userId, int score, DateTime now, CancellationToken ct)
     {
         var duel = await db.Duels.FirstOrDefaultAsync(d => d.Id == duelId, ct);
         if (duel is null || duel.Status is DuelStatus.Complete or DuelStatus.Expired)
-            return 0;
+            return (0, true);
 
         if (duel.ChallengerUserId == userId) duel.ChallengerScore = score;
         else if (duel.OpponentUserId == userId) duel.OpponentScore = score;
-        else return 0;
+        else return (0, true);
 
         var (_, winnerId) = Settle(duel, now);
+        var forLeague = await IsFirstOfTheDayAsync(duel, ct);
         if (winnerId == userId)
-            return WinnerBonusXp;
-        await PayWinnerAsync(winnerId, now, ct);
-        return 0;
+            return (WinnerBonusXp, forLeague);
+        await PayWinnerAsync(winnerId, forLeague, now, ct);
+        return (0, forLeague);
     }
 
     /// <summary>Closes a duel that is already decided and pays its winner; true if it was. Does not save.</summary>
     private async Task<bool> SettleAsync(Duel duel, DateTime now, CancellationToken ct)
     {
         var (closed, winnerId) = Settle(duel, now);
-        await PayWinnerAsync(winnerId, now, ct);
+        if (winnerId is not null)
+            await PayWinnerAsync(winnerId, await IsFirstOfTheDayAsync(duel, ct), now, ct);
         return closed;
+    }
+
+    /// <summary>
+    /// Whether it is the first duel between these two, whoever made it, that a rival joined that day. The end of a duel
+    /// does not say it: several can be closed at the same time, and one that was abandoned is closed days later.
+    /// </summary>
+    private async Task<bool> IsFirstOfTheDayAsync(Duel duel, CancellationToken ct)
+    {
+        if (duel.ChallengerUserId is not { } one || duel.OpponentUserId is not { } other || duel.OpponentJoinedAtUtc is not { } joined)
+            return true;
+        var startOfDay = clock.DayStartUtc(clock.DayOf(joined));
+        return !await db.Duels.AnyAsync(d =>
+            ((d.ChallengerUserId == one && d.OpponentUserId == other) || (d.ChallengerUserId == other && d.OpponentUserId == one))
+            && d.OpponentJoinedAtUtc >= startOfDay && d.OpponentJoinedAtUtc < joined, ct);
     }
 
     /// <summary>Applies the verdict of <see cref="DuelRules"/>. A draw and an expired duel have no winner.</summary>
@@ -225,10 +247,10 @@ public sealed class DuelService(
         }
     }
 
-    private async Task PayWinnerAsync(long? winnerId, DateTime now, CancellationToken ct)
+    private async Task PayWinnerAsync(long? winnerId, bool forLeague, DateTime now, CancellationToken ct)
     {
         if (winnerId is { } id && await db.Users.FindAsync([id], ct) is { } winner)
-            await rewards.GrantAsync(winner, WinnerBonusXp, coins: 0, now, ct);
+            await rewards.GrantAsync(winner, WinnerBonusXp, coins: 0, now, ct, forLeague);
     }
 
     public static DuelDto ToDto(Duel d, long viewerId)

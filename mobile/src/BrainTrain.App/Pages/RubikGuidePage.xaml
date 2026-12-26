@@ -14,7 +14,7 @@
                 <Button Text="✕" FontSize="18" BackgroundColor="Transparent"
                         TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
                         Command="{Binding ExitCommand}" />
-                <Label Grid.Column="1" Text="🧊 Cubo de Rubik" Style="{StaticResource TitleText}" FontSize="22"
+                <Label Grid.Column="1" Text="🧊 Guía del cubo mágico" Style="{StaticResource TitleText}" FontSize="22"
                        HorizontalOptions="Center" VerticalOptions="Center" />
                 <Button Grid.Column="2" Text="⏱" FontSize="20" BackgroundColor="Transparent" Command="{Binding ToggleTimerCommand}" />
             </Grid>

@@ -20,13 +20,10 @@ public sealed class StoreNotificationService(
     IOptions<StoreOptions> options,
     ILogger<StoreNotificationService> logger)
 {
-    /// <summary>Largo mínimo del secreto de RTDN: viaja en la URL y no debe poder adivinarse.</summary>
-    public const int MinRtdnTokenLength = 16;
-
     private readonly StoreOptions _opt = options.Value;
 
     public bool GoogleConfigured =>
-        _opt.GooglePlay.RtdnToken.Length >= MinRtdnTokenLength && !string.IsNullOrWhiteSpace(_opt.GooglePlay.PackageName);
+        RtdnTokenPolicy.IsSecure(_opt.GooglePlay.RtdnToken) && !string.IsNullOrWhiteSpace(_opt.GooglePlay.PackageName);
 
     public bool AppleConfigured => !string.IsNullOrWhiteSpace(_opt.AppStore.BundleId);
 
@@ -167,4 +164,18 @@ public sealed class StoreNotificationService(
             return null;
         }
     }
+}
+
+/// <summary>
+/// The secret of the notices of Google Play (Store:GooglePlay:RtdnToken). It travels in the URL, so it must be hard to
+/// guess, and the example that the publishing guide had is not a secret: with either the notices stay off (503).
+/// </summary>
+public static class RtdnTokenPolicy
+{
+    public const int MinLength = 16;
+
+    public const string GuideExample = "UN-SECRETO-LARGO-DE-16+CARACTERES";
+
+    public static bool IsSecure(string token) =>
+        token.Trim().Length >= MinLength && !token.Trim().Equals(GuideExample, StringComparison.OrdinalIgnoreCase);
 }

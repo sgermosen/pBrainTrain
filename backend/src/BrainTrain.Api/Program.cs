@@ -50,15 +50,16 @@ builder.Services.AddDbContextPool<AppDbContext>((sp, opt) =>
 });
 
 // ---------- Autenticación JWT ----------
+const string developmentJwtKey = "dev-only-key-do-not-use-in-production-0123456789"; // anybody can read it in the repository
 var jwtKey = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32 || jwtKey.Trim() == developmentJwtKey)
 {
     if (builder.Environment.IsDevelopment())
-        // Clave SOLO para desarrollo local; producción exige Jwt__Key por variable de entorno.
-        builder.Configuration["Jwt:Key"] = jwtKey = "dev-only-key-do-not-use-in-production-0123456789";
+        builder.Configuration["Jwt:Key"] = jwtKey = developmentJwtKey;
     else
         throw new InvalidOperationException(
-            "Jwt:Key no configurada. Define la variable de entorno Jwt__Key con una clave aleatoria de 64+ caracteres.");
+            "Jwt:Key falta, tiene menos de 32 caracteres o es la de desarrollo, que está publicada en el repositorio. "
+            + "Define la variable de entorno Jwt__Key con una clave propia: openssl rand -base64 48");
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -96,18 +97,19 @@ builder.Services.AddOutputCache(o =>
     o.AddPolicy("content", p => p.Cache().Expire(TimeSpan.FromMinutes(5)), excludeDefaultPolicy: true);
 });
 
-// ---------- Rate limiting: protege el VPS de abuso y de picos ----------
-// El límite global es POR USUARIO autenticado y, sin sesión, por IP. Para eso UseRateLimiter
-// va después de UseAuthentication (ver el pipeline): antes iba primero, ctx.User siempre
-// estaba vacío y todos los jugadores detrás de una misma IP (una escuela, una familia, CGNAT
-// de la operadora) compartían un único cupo.
-// Los cupos se leen de la configuración final (al resolver las opciones, no al armar el
-// builder), así también aplican los valores que agregan las pruebas de integración.
+// ---------- Rate limiting: protects the server from abuse and from peaks ----------
+// Each player has a limit of their own (UseRateLimiter goes after UseAuthentication), so that a school, a family or
+// the customers of an operator who share one address do not use up each other's. As accounts are free, all the players
+// of one address together have a ceiling too, much higher.
+// The limits are read from the final configuration (when the options are resolved, not when the builder is set up), so
+// that the values of the integration tests apply as well.
 builder.Services.AddRateLimiter(_ => { });
 builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
 {
     var globalPerMinute = config.GetValue("RateLimiting:GlobalPerMinute", 120);
+    var addressPerMinute = config.GetValue("RateLimiting:AddressPerMinute", 1200);
     var authPerMinute = config.GetValue("RateLimiting:AuthPerMinute", 15);
+    var purchasesPerMinute = config.GetValue("RateLimiting:PurchasesPerMinute", 20);
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.OnRejected = async (ctx, ct) =>
     {
@@ -121,28 +123,32 @@ builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, 
             Detail = "Demasiadas solicitudes seguidas. Espera un momento y vuelve a intentarlo."
         }, ct);
     };
-    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
-        RateLimitPartition.GetSlidingWindowLimiter(
-            EndpointHelpers.RateLimitPartitionKey(ctx),
+    // In this order: what a player sends over their own limit does not count against the address.
+    o.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        SlidingMinute(EndpointHelpers.RateLimitPartitionKey, globalPerMinute),
+        SlidingMinute(EndpointHelpers.ClientAddress, addressPerMinute));
+    // Much stricter, and always per address: signing in is where passwords are guessed, with hardly ever a session,
+    // and every purchase makes the server ask the store, whose answers are rationed for the whole game.
+    o.AddPolicy("auth", ctx => FixedMinute(ctx, authPerMinute));
+    o.AddPolicy("purchases", ctx => FixedMinute(ctx, purchasesPerMinute));
+
+    static PartitionedRateLimiter<HttpContext> SlidingMinute(Func<HttpContext, string> partition, int permits) =>
+        PartitionedRateLimiter.Create<HttpContext, string>(ctx => RateLimitPartition.GetSlidingWindowLimiter(
+            partition(ctx),
             _ => new SlidingWindowRateLimiterOptions
             {
-                PermitLimit = globalPerMinute,
+                PermitLimit = permits,
                 Window = TimeSpan.FromMinutes(1),
                 SegmentsPerWindow = 6,
                 QueueLimit = 0
             }));
-    // Los endpoints de credenciales llevan un límite mucho más estricto (fuerza bruta), y
-    // siempre por IP: ahí casi nunca hay sesión y un atacante no debe repartirse entre cuentas.
-    o.AddPolicy("auth", ctx =>
+
+    static RateLimitPartition<string> FixedMinute(HttpContext ctx, int permits) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = authPerMinute,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
+            EndpointHelpers.ClientAddress(ctx),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 });
+builder.Services.AddSingleton<AccountLimits>();
 
 // ---------- Compresión de respuestas (JSON comprime ~80%) ----------
 builder.Services.AddResponseCompression(o =>
@@ -163,6 +169,7 @@ builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<AchievementService>();
 builder.Services.AddScoped<RewardService>();
 builder.Services.AddScoped<StoreService>();
+builder.Services.AddSingleton<TestPlayers>();
 // Verificación de recibos con Google Play y el App Store (C2). Los verificadores guardan sus tokens
 // de acceso: se crean una vez, cada uno con su HttpClient, dentro del verificador único.
 builder.Services.AddSingleton(_ => AppleRootCertificates.AppleRootCaG3());
@@ -245,6 +252,14 @@ if (app.Configuration["Admin:Key"] is { Length: > 0 } adminKey && !AdminKeyPolic
     app.Logger.LogWarning(
         "Admin__Key es insegura (menos de {Min} caracteres o el valor de ejemplo de la guía): el panel de administración queda desactivado",
         AdminKeyPolicy.MinLength);
+if (app.Configuration["Store:GooglePlay:RtdnToken"] is { Length: > 0 } rtdnToken && !RtdnTokenPolicy.IsSecure(rtdnToken))
+    app.Logger.LogWarning(
+        "Store__GooglePlay__RtdnToken no sirve (menos de {Min} caracteres o el valor de ejemplo de la guía): los avisos de reembolso de Google Play quedan desactivados",
+        RtdnTokenPolicy.MinLength);
+if (!app.Environment.IsDevelopment()
+    && app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PayPalOptions>>().Value is { IsConfigured: true, IsLive: false })
+    app.Logger.LogWarning(
+        "PayPal está en su sandbox (PayPal__Mode): el dinero es de mentira y solo pueden pagar los jugadores de Store__TestPlayerIds");
 
 app.UseForwardedHeaders();
 app.UseResponseCompression();

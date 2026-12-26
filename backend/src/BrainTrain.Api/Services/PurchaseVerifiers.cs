@@ -7,8 +7,16 @@ using Microsoft.Extensions.Options;
 
 namespace BrainTrain.Api.Services;
 
-/// <summary>What the store answers about a receipt. ValidToAcknowledge: it also waits to hear that it was delivered.</summary>
-public enum PurchaseCheck { Invalid, Valid, ValidToAcknowledge }
+/// <summary>
+/// What the store answers about a receipt. <paramref name="ToAcknowledge"/>: it also waits to hear that it was
+/// delivered. <paramref name="IsTest"/>: a real purchase in everything, except that nobody paid for it.
+/// </summary>
+public readonly record struct PurchaseCheck(bool IsValid, bool ToAcknowledge = false, bool IsTest = false)
+{
+    public static readonly PurchaseCheck Invalid = new(false);
+    public static readonly PurchaseCheck Valid = new(true);
+    public static readonly PurchaseCheck ValidToAcknowledge = new(true, ToAcknowledge: true);
+}
 
 /// <summary>Checks the receipts of the app with the store that issued them. No purchase is credited without it.</summary>
 public interface IPurchaseVerifier
@@ -41,13 +49,15 @@ public sealed class PurchaseVerifier(
         switch (platform)
         {
             case StorePlatform.Test:
-                return Check(options.Value.AllowTestReceipts && receipt == "TEST-OK");
+                return options.Value.AllowTestReceipts && receipt == "TEST-OK"
+                    ? PurchaseCheck.Valid with { IsTest = true }
+                    : PurchaseCheck.Invalid;
             case StorePlatform.GooglePlay:
                 // Agreed with the app: TransactionId = orderId and Receipt = purchaseToken.
                 return await googlePlay.VerifyAsync(productId, transactionId, receipt, ct);
             case StorePlatform.AppStore:
                 // TransactionId = the transactionId of StoreKit. Apple is asked, so the client's JWS is not needed.
-                return Check(await appStore.VerifyAsync(productId, transactionId, ct));
+                return await appStore.VerifyAsync(productId, transactionId, ct);
             default:
                 logger.LogWarning("Receipt of {Platform} refused: that platform is not redeemed with receipts", platform);
                 return PurchaseCheck.Invalid;
@@ -58,8 +68,6 @@ public sealed class PurchaseVerifier(
         platform == StorePlatform.GooglePlay
             ? googlePlay.AcknowledgeAsync(productId, transactionId, receipt)
             : Task.CompletedTask;
-
-    private static PurchaseCheck Check(bool valid) => valid ? PurchaseCheck.Valid : PurchaseCheck.Invalid;
 }
 
 /// <summary>Errores comunes de la verificación con las tiendas.</summary>
@@ -153,7 +161,9 @@ public sealed class GooglePlayPurchaseVerifier
             if (JsonFields.Int(purchase, "quantity") is > 1)
                 _logger.LogWarning("The purchase {OrderId} is of {Quantity} units and one is credited: turn off multi-quantity in the Play Console",
                     orderId, JsonFields.Int(purchase, "quantity"));
-            return JsonFields.Int(purchase, "acknowledgementState") == 0 ? PurchaseCheck.ValidToAcknowledge : PurchaseCheck.Valid;
+            return new PurchaseCheck(true,
+                ToAcknowledge: JsonFields.Int(purchase, "acknowledgementState") == 0,
+                IsTest: JsonFields.Int(purchase, "purchaseType") == 0); // a license tester; it is absent from what is paid
         }
         catch (Exception e) when (StoreErrors.IsTransient(e, ct))
         {
@@ -239,14 +249,14 @@ public sealed class AppStorePurchaseVerifier
         && !string.IsNullOrWhiteSpace(_opt.IssuerId) && !string.IsNullOrWhiteSpace(_opt.KeyId)
         && !string.IsNullOrWhiteSpace(_opt.BundleId);
 
-    public async Task<bool> VerifyAsync(string productId, string transactionId, CancellationToken ct)
+    public async Task<PurchaseCheck> VerifyAsync(string productId, string transactionId, CancellationToken ct)
     {
         if (!IsConfigured)
             throw new GameError(503, "store_appstore_not_configured",
                 "Las compras del App Store no están configuradas en el servidor (Store__AppStore__IssuerId, KeyId, PrivateKeyP8 y BundleId).");
         // Los id de transacción de StoreKit son numéricos; nada que pueda torcer la ruta de la API.
         if (transactionId.Length > 64 || !transactionId.All(char.IsAsciiLetterOrDigit))
-            return false;
+            return PurchaseCheck.Invalid;
 
         try
         {
@@ -260,7 +270,7 @@ public sealed class AppStorePurchaseVerifier
             if (status is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
             {
                 _logger.LogInformation("Apple no reconoce la transacción {TransactionId}: HTTP {Status}", transactionId, (int)status);
-                return false;
+                return PurchaseCheck.Invalid;
             }
             if (status != HttpStatusCode.OK || string.IsNullOrEmpty(signedInfo))
             {
@@ -290,16 +300,16 @@ public sealed class AppStorePurchaseVerifier
             {
                 _logger.LogWarning("La transacción {TransactionId} de Apple no coincide con el recibo ({ProductId}, {Environment})",
                     transactionId, tx.ProductId, tx.Environment);
-                return false;
+                return PurchaseCheck.Invalid;
             }
             if (tx.RevocationDate is not null)
             {
                 _logger.LogInformation("La transacción {TransactionId} de Apple está revocada (reembolsada)", transactionId);
-                return false;
+                return PurchaseCheck.Invalid;
             }
             if (tx.Quantity > 1)
                 _logger.LogWarning("Transacción {TransactionId} de {Quantity} unidades: se acredita una", transactionId, tx.Quantity);
-            return true;
+            return PurchaseCheck.Valid with { IsTest = sandbox };
         }
         catch (Exception e) when (StoreErrors.IsTransient(e, ct))
         {

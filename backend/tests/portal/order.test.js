@@ -54,7 +54,7 @@ test('an order that cannot be settled now is still there for later', async () =>
 });
 
 for (const code of ['bad_order', 'unknown_product', 'wrong_user', 'user_not_found', 'amount_mismatch', 'paypal_not_completed',
-  'duplicate_receipt'])
+  'duplicate_receipt', 'test_purchase'])
   test(`${code} ends the order`, async () => {
     const { orders, capture, sent } = approved(answer(402, code));
     await assert.rejects(orders.settle(capture), { code });
@@ -67,6 +67,16 @@ test('a session that ended does not end the order', async () => {
   await assert.rejects(orders.settle(capture), { status: 401 });
   assert.equal(sent.length, 1);
   assert.equal(orders.next(), 'ORDER-1');
+});
+
+test('a payment that PayPal still holds waits for another day', async () => {
+  const { orders, capture, sent } = approved(answer(409, 'paypal_pending'), bought);
+  await assert.rejects(orders.settle(capture), { code: 'paypal_pending' });
+  assert.equal(sent.length, 1);
+  assert.equal(orders.next(), 'ORDER-1');
+
+  assert.equal(await orders.settle(capture), bought);
+  assert.equal(orders.next(), undefined);
 });
 
 test('each player only sees their own orders', () => {

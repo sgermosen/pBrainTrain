@@ -12,7 +12,7 @@
                 <Button Text="✕" FontSize="18" BackgroundColor="Transparent"
                         TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
                         Command="{Binding ExitCommand}" />
-                <Label Grid.Column="1" Text="🚦 Simón Dice" Style="{StaticResource TitleText}" FontSize="22"
+                <Label Grid.Column="1" Text="🚦 Secuencia de colores" Style="{StaticResource TitleText}" FontSize="22"
                        HorizontalOptions="Center" VerticalOptions="Center" />
                 <Label Grid.Column="2" Text="{Binding Round, StringFormat='Ronda {0}'}"
                        Style="{StaticResource SubtitleText}" FontSize="13" VerticalOptions="Center" />

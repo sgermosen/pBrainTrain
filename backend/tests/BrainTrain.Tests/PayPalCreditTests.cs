@@ -105,6 +105,25 @@ public class PayPalCreditTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task APaymentThatPayPalHolds_IsCreditedWhenItCompletes()
+    {
+        var (client, userId, orderId) = await ApprovedOrderAsync();
+        PayPal.HoldsPayments = true;
+        await AssertProblemAsync(HttpStatusCode.Conflict, "paypal_pending", await CaptureAsync(client, orderId));
+        await AssertProblemAsync(HttpStatusCode.Conflict, "paypal_pending", await CaptureAsync(client, orderId)); // the page asks again
+        PayPal.HoldsPayments = false;
+        Assert.Equal(0, (await client.MeAsync()).Coins);
+        Assert.Empty(await ReceiptsAsync(PayPal.CaptureIdOf(orderId)!));
+
+        PayPal.Complete(orderId);
+        await NoticeAsync("PAYMENT.CAPTURE.COMPLETED", PayPal.CaptureIdOf(orderId)!, $"{Coins300}|{userId}");
+        await AssertCreditedOnceAsync(client, orderId);
+
+        await (await CaptureAsync(client, orderId)).ReadAs<PurchaseResponse>();
+        await AssertCreditedOnceAsync(client, orderId);
+    }
+
+    [Fact]
     public async Task ANoticeThatCouldNotBeSaved_IsSentAgainByPayPal()
     {
         var (client, userId, orderId) = await ApprovedOrderAsync();
