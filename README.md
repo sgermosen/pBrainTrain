@@ -8,14 +8,12 @@ node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node
 
 | Carpeta | Qué es |
 |---|---|
-| `game/` | **El juego**, en HTML, CSS y JavaScript sin dependencias. Sus reglas están en `game/README.md`, y a dónde va, en `game/PLAN.md`. |
+| `game/` | **El juego**, en HTML, CSS y JavaScript sin dependencias. Sus reglas están en `game/README.md`. |
 | `content/` | Las 717 preguntas y sus comprobaciones. |
 | `mobile/` | La app **.NET MAUI** que lleva el juego al teléfono, con sus pruebas. Todavía trae las pantallas de la primera versión. |
 | `backend/` | La API de la primera versión, en **.NET 10**, y sus pruebas. El juego no la usa. |
 | `docs/PUBLICACION.md` | Cómo publicarlo, paso a paso. |
-| `docs/DINERO.md` | Cómo gana dinero el juego: está hecho y apagado. |
 | `docs/PRIVACIDAD.md` | Borrador de la política de privacidad. |
-| `docs/PRUEBA_CON_DIEZ_PERSONAS.md` | Cómo probarlo con gente que no lo conoce. |
 | `docs/IMPLEMENTACION.md` | Cómo está hecha la primera versión: API, app y panel. |
 | `docs/renders/`, `docs/store-assets/` | Imágenes de la primera versión. |
 | `Jmo.*`, `jmo_flutapp/` | Los proyectos de 2018 a 2020 (Xamarin y .NET Core 3.1). Solo de referencia. |

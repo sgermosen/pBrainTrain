@@ -9,8 +9,6 @@ The same folder has two homes:
 
 A whole ride happens on the phone, without signal: the engine is `js/engine/game.js`. A server is only needed for what is compared between people.
 
-`PLAN.md` says what the design bets on, which decisions must not be undone by accident and what comes next.
-
 ## Run it
 
 ```bash

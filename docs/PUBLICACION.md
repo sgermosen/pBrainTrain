@@ -5,8 +5,7 @@
 >
 > **Lo primero que se publica es el juego, y no necesita servidor**: se juega, se guarda y vuelve a preguntar dentro del
 > teléfono. Las secciones 1, 4, 7, 8.1 y 8.2 son de las pantallas de la primera versión (cuenta, duelos, tienda y
-> PayPal), que salen de la app antes de publicar. Se quedan aquí porque el servidor vuelve más adelante: el orden está
-> en `game/PLAN.md`.
+> PayPal), que salen de la app antes de publicar. Se quedan aquí porque el servidor vuelve más adelante.
 
 ---
 
@@ -26,7 +25,7 @@
 
 ### Para encender los anuncios y las compras del juego
 
-- [ ] Todo `docs/DINERO.md`, en orden, y la sección 6
+- [ ] La sección 6, en orden, con la política de privacidad y las respuestas de la ficha revisadas por un abogado
 
 ### Para montar el servidor
 
@@ -322,9 +321,9 @@ El `.aab` también lo compila y lo firma GitHub, cuando se lo pidas (sección 8.
    | Clasificación del contenido | Cuestionario de juego: sin violencia, sin sustos, sin apuestas, sin chat. En Europa puede salir 7 en vez de 3, porque el juego premia volver cada día |
    | Público objetivo | 9 a 12, 13 a 15, 16 a 17 y 18 o más. Al incluir niños se aplica la política de familias |
    | Seguridad de los datos | «No se recoge ningún dato», siempre que las pantallas de la primera versión ya no estén: esas recogen correo e identificador del teléfono |
-   | ¿Comerciante? | Se contesta para toda la cuenta, antes del 1 de febrero de 2027 (`docs/DINERO.md`) |
+   | ¿Comerciante? | Se contesta para toda la cuenta, antes del 1 de febrero de 2027 |
 
-4. **Países:** República Dominicana y América Latina en español. Los demás, cuando `docs/DINERO.md` diga.
+4. **Países:** República Dominicana y América Latina en español. Los demás, más adelante.
 
 ### 2.5 Productos dentro de la app
 
@@ -362,7 +361,7 @@ La app separa los productos por su identificador:
 1. **Prueba interna** → sube el `.aab` → agrega tu correo como probador e instálala desde el enlace.
 2. **Prueba cerrada.** Si tu cuenta es personal y se creó después del 13 de noviembre de 2023, Google la exige antes de
    dejarte publicar: 12 probadores apuntados durante 14 días seguidos. El que se sale deja de contar, y si vuelve
-   empieza de cero. Invita a 15 o 20. Esos 14 días son también la segunda prueba de `game/PLAN.md`.
+   empieza de cero. Invita a 15 o 20.
 3. **Solicita la producción.** Google pregunta qué usaron los probadores, qué te dijeron y qué cambiaste: ve anotándolo.
    Suele contestar en siete días o menos.
 4. Cada versión nueva sube `ApplicationVersion` en `BrainTrain.App.csproj`.
@@ -496,8 +495,7 @@ El juego trae sus videos con premio y sus compras, **apagados**. Se encienden al
 | `true` | Los videos y las compras |
 
 Los videos necesitan además los identificadores de AdMob de esa plataforma. Sin ellos la app ni siquiera lleva el SDK de
-anuncios, y con `true` el juego solo vende. Qué da cada cosa, cuánto puede dejar y qué se contesta en la ficha está en
-`docs/DINERO.md`.
+anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/README.md` («Money»).
 
 ### 6.1 Verlo sin tienda ni servidor
 

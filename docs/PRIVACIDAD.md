@@ -1,7 +1,7 @@
 <!--
   Borrador para publicar en una página con dirección propia: las dos tiendas la exigen en la ficha y dentro del juego.
   - Vale solo para una versión que lleve el juego nuevo y nada más. Con las pantallas de la primera versión dentro
-    (cuenta, duelos, tienda), o con AdMob o las compras encendidas, lo que dice deja de ser verdad: ver docs/DINERO.md.
+    (cuenta, duelos, tienda), o con AdMob o las compras encendidas, lo que dice deja de ser verdad.
   - Falta poner lo que va entre corchetes. El correo y la dirección los ve todo el mundo.
   - Antes de encender anuncios o compras la revisa un abogado.
 -->

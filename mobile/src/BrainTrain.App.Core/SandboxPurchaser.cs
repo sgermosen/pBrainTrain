@@ -43,7 +43,7 @@ public sealed class SandboxPurchaser(IAppPreferences prefs) : IPlatformPurchaser
         return Task.CompletedTask;
     }
 
-    /// <summary>The old pages show the price of the server; for the game, the ones of docs/DINERO.md, each saying that it is a test.</summary>
+    /// <summary>The old pages show the price of the server; for the game, the ones that were decided, each saying that it is a test.</summary>
     public Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(
         IEnumerable<string> productIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyDictionary<string, string>>(
