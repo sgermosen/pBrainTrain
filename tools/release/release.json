@@ -1,0 +1,14 @@
+{
+  "properties": {},
+  "launcher": ".MainActivity",
+  "permissions": [
+    ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "android.permission.INTERNET",
+    "android.permission.VIBRATE"
+  ],
+  "features": ["android.hardware.faketouch"],
+  "abis": ["arm64-v8a", "armeabi-v7a", "x86_64"],
+  "minSdk": 24,
+  "targetSdk": 36,
+  "megabytes": 80
+}

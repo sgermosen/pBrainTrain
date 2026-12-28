@@ -17,6 +17,8 @@
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# The folder of the tool that makes the releases is not a build result.
+!/tools/release/
 x64/
 x86/
 bld/
