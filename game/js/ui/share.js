@@ -1,5 +1,6 @@
 // What a player sends to a chat: the daily express as a little train of emoji, or the question that beat them. With a
 // link, whoever opens it plays the same questions; without one the text is enough to play in the chat itself.
+import { NAME } from '../art/logo.js';
 import { FLAVORS, icon, svg } from '../art/sprites.js';
 import { h } from './dom.js';
 
@@ -17,9 +18,9 @@ function taunt({ points, versus }) {
   return points > versus.points ? `Te gané ${points} a ${versus.points}. ¿Quién sigue?` : `Me ganaste ${versus.points} a ${points}. Mañana va la revancha.`;
 }
 
-const BRAND = 'BrainTrain';
-export const shareText = (result, base) => lines(`${BRAND} · Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
-export const oneText = ({ text, dare, missed }, base) => lines(`${BRAND} · ${missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?'}`, `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
+// The name goes alone: with anything next to it the line does not fit in the bubble of a chat.
+export const shareText = (result, base) => lines(NAME, `Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
+export const oneText = ({ text, dare, missed }, base) => lines(NAME, missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?', `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
 
 /**
  * A button that shares and tells what became of it. A page inside another one is not allowed to open the share sheet of

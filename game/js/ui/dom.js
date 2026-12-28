@@ -26,6 +26,35 @@ export function pulse(el, name) {
   el.classList.add(name);
 }
 
+const JUMP = [{ transform: 'none' }, { transform: 'translateY(-14px) scale(.96, 1.06)', offset: 0.3 }, { transform: 'scale(1.05, .95)', offset: 0.6 }, { transform: 'none' }];
+const SHAKE = [0, -5, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+/** On top of whatever already places it or moves it. */
+const move = (el, frames, options) => { if (!reducedMotion()) el.animate(frames, { composite: 'add', ...options }); };
+
+/** What can be touched hops, one after the other. */
+export const hop = (els, options) => [...els].forEach((el, i) => move(el, JUMP, { duration: 460, delay: i * 80, ...options }));
+export const shrug = (el) => move(el, SHAKE, { duration: 340 });
+
+let refused = null;
+/**
+ * What cannot do what is asked of it still answers: it shrugs and the few words that say why light up. The same «no» is
+ * never given twice in a row: asked again, what can be touched instead hops.
+ */
+export function refuse(el, others = [el], why = el.querySelector('small'), words = why?.textContent) {
+  const again = refused === el;
+  refused = again ? null : el;
+  if (again) { hop(others); return; }
+  shrug(el);
+  if (why) pulse(why, 'lit');
+  if (words) announce(words);
+}
+
+/** Nothing on the screen is painted on a wall: what is drawn or counted there, and is no button, hops when it is touched. */
+export const lively = (root) => root.addEventListener('click', ({ target }) => {
+  const it = target.closest('svg, .facts li, .week li, .offer.mine');
+  if (it && !it.closest('button, a, summary, .ground')) hop([it]);
+});
+
 const boxOf = (place) => (place instanceof Element ? place.getBoundingClientRect() : place);
 
 /** Sends a copy of some art from one place of the screen to another, along an arc. Places are elements or boxes. */

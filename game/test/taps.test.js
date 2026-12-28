@@ -1,0 +1,395 @@
+// Nothing on the screen is dead: whatever is touched answers beside the finger, never with the same «no» twice, and what was
+// one tap away still is. In a browser, because only there something covers something else, moves or goes away by itself.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { after, before, describe, test } from 'node:test';
+import { serve } from '../dev/serve.mjs';
+import { hasBrowser, openBrowser } from './browser.mjs';
+
+const SLOW = 60000;
+/** What moves, what falls and what is told to a screen reader, written down as it happens: a slow computer would miss it. */
+const SPY = `
+  Object.assign(window, { moved: [], fell: [], said: [] });
+  const { animate } = Element.prototype;
+  Element.prototype.animate = function (...how) { moved.push(this); return animate.apply(this, how); };
+  new MutationObserver((all) => all.forEach(({ target, addedNodes }) => {
+    if (target.id === 'live' && target.textContent) said.push(target.textContent);
+    addedNodes.forEach((el) => { if (el.classList?.contains('fallen')) fell.push(el.textContent.trim()); });
+  })).observe(document, { childList: true, subtree: true });`;
+const RUN = 'game.api.find(game.screen.run.runId)';
+
+let browser;
+let plain;
+let trial;
+
+/** A phone with the map open and the stations before one already done. @param more what else to write in the player `p` */
+async function phone({ level = 1, more = '', home = plain.url, query = '', calm = false, large = false, width = 360, height = 740 } = {}) {
+  const page = await browser.page({ width, height, scale: 1 });
+  if (calm) await page.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await page.call('Page.addScriptToEvaluateOnNewDocument', { source: SPY });
+  await page.goto(`${home}?test=7&mute&map${query}`);
+  await page.until('document.querySelector(".node.now")', SLOW);
+  if (large) await page.evaluate('document.documentElement.style.setProperty("--text", "200%")');
+  await page.evaluate(`(async () => { const p = game.api.player; for (let n = 1; n < ${level}; n++) p.levels[n] = { stars: 1 }; ${more}; await game.openMap(); })()`);
+  await page.until('document.querySelectorAll(".map").length === 1', SLOW);
+  return page;
+}
+
+/** The words of something, once it is there. */
+const read = (page, selector) => page.until(`document.querySelector(${JSON.stringify(selector)})?.textContent.replace(/\\s+/g, ' ').trim()`);
+/** It has arrived where it was going. */
+const still = (page, selector) => page.until(`document.querySelector(${JSON.stringify(selector)})?.getAnimations().every((it) => it.playState !== 'running')`, SLOW);
+const last = (page) => page.evaluate('said.at(-1)');
+const count = (page, selector) => page.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+const state = (page, what) => page.evaluate(`game.screen.state.${what}`);
+/** What has moved since the last time, by its class. */
+const moved = (page) => page.evaluate('moved.splice(0).map((el) => el.getAttribute("class") ?? el.tagName)');
+const middle = (page, selector) => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+
+async function board(page, level) {
+  await page.evaluate(`void game.ride({ kind: 'level', level: ${level} })`); // Chrome may lose the promise of a ride that starts
+  await page.until('game.screen.run && document.querySelector(".siding .plate, .rock") && !game.screen.busy', SLOW);
+}
+
+/** A wagon that waits behind one of another topic: where to touch it and what leaves before it. */
+const waiting = (page) => page.evaluate(`(() => {
+  for (const [lane, wagons] of game.screen.state.lanes.entries()) for (const [at, wagon] of wagons.entries()) {
+    if (!at || wagon.topic === wagons[0].topic) continue;
+    const { left, top, width, height } = game.screen.cars.get(wagon.id).getBoundingClientRect();
+    return { lane, turns: wagons.map((_, i) => i + 1).join(), first: wagons[0].question.text, x: left + width * .55, y: top + height * .7 };
+  }
+})()`);
+
+const opened = (page) => page.until('game.screen.card?.open', SLOW);
+async function answer(page, wrong = false) {
+  await opened(page);
+  const right = await page.evaluate(`(() => { const run = ${RUN}; const wagon = run.lastStop ?? run.yard.lanes[game.screen.lane][0]; return run.seats[wagon.id].order.indexOf(0); })()`);
+  await page.tap(`.option[data-i="${wrong ? (right + 1) % 4 : right}"]`);
+  await page.until('document.querySelector(".fact, .why .btn")', SLOW);
+}
+/** From what the answer tells back to the yard. */
+async function goOn(page) {
+  await page.until('(() => { const next = document.querySelector(".skip, .why .btn"); if (next && !document.querySelector(".card.sink")) next.click(); return !document.querySelector(".fact, .why") && !game.screen.busy; })()', SLOW);
+}
+
+// The pipeline always has a browser.
+describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI ? false : 'there is no Chrome here', concurrency: 3 }, () => {
+  before(async () => {
+    const line = '<meta name="demo" content="yes">';
+    [browser, plain, trial] = await Promise.all([openBrowser(), serve(0), serve(0, (page) => page.replace('<title>', `${line}<title>`))]);
+  });
+  after(async () => {
+    await browser?.close();
+    for (const it of [plain, trial]) { it?.server.closeAllConnections(); it?.server.close(); }
+  });
+
+  test('a wagon that is behind comes forward, the front one says that it goes first, and the next tap takes it', async () => {
+    const page = await phone({ level: 3 });
+    await board(page, 3);
+    const foot = await read(page, '.tip');
+    const one = await waiting(page);
+    await page.touch(one);
+    assert.equal(await read(page, '.called .tag'), '¡Yo primero!');
+    assert.equal(await page.evaluate('[...document.querySelectorAll(".called .turn")].map((el) => el.textContent).join()'), one.turns, 'each one shows its turn');
+    assert.ok((await moved(page)).includes('car'), 'it rolls');
+    assert.match(await last(page), /^Primero sale [^.]+\. Después, [^.]+\.$/);
+    assert.equal(await read(page, '.tip'), foot, 'the foot goes on with what it was saying');
+    assert.equal(await count(page, '.card'), 0);
+    // The same wagon again, once it is back in its place: whoever insists wants that siding.
+    await still(page, '.called .car[data-at="1"]');
+    await page.touch(one);
+    await opened(page);
+    assert.deepEqual([await state(page, 'step'), await page.evaluate('game.screen.lane'), await page.evaluate('game.screen.question.text')], [0, one.lane, one.first]);
+    await answer(page);
+    await goOn(page);
+
+    const two = await waiting(page);
+    await page.touch(two);
+    await page.until('document.querySelector(".called")');
+    await page.until('!document.querySelector(".called, .turn")', 15000);
+    await page.touch(two);
+    await opened(page);
+    assert.equal(await page.evaluate('game.screen.lane'), two.lane, 'also when it has stopped calling');
+    await answer(page);
+    await goOn(page);
+
+    // It has been told twice in this ride. From now on a tap is a tap.
+    const three = await waiting(page);
+    await page.evaluate('window.tags = 0; new MutationObserver(() => { tags += document.querySelectorAll(".called").length; }).observe(document.querySelector(".sidings"), { subtree: true, attributes: true })');
+    await page.touch(three);
+    await opened(page);
+    assert.deepEqual([await page.evaluate('game.screen.lane'), await page.evaluate('tags')], [three.lane, 0]);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('with reduced motion nothing rolls, and where there are no hints a tap takes the front wagon', async () => {
+    const [calm, late] = await Promise.all([phone({ level: 3, calm: true }), phone({ level: 5 })]);
+    await Promise.all([board(calm, 3), board(late, 5)]);
+    await calm.touch(await waiting(calm));
+    assert.equal(await read(calm, '.called .tag'), '¡Yo primero!');
+    assert.ok(await count(calm, '.called .turn') > 1);
+    assert.deepEqual(await moved(calm), []);
+    const { lane, ...spot } = await waiting(late);
+    await late.touch(spot);
+    await opened(late);
+    assert.equal(await late.evaluate('game.screen.lane'), lane);
+    assert.equal(await count(late, '.called, .tag'), 0);
+  });
+
+  test('a star that the way costs falls with two words beside it, and one that a mistake costs falls alone', async () => {
+    const page = await phone({ level: 3 });
+    await board(page, 3);
+    const lose = async (wrong) => {
+      for (;;) {
+        const { ahead, lane } = await page.evaluate(`(() => { const { lanes, good, ahead } = game.screen.state; const full = lanes.flatMap((wagons, i) => (wagons.length ? [i] : [])); return { ahead, lane: full.find((i) => !good?.includes(i)) ?? full[0] }; })()`);
+        await page.tap(`.siding:nth-child(${lane + 1}) .plate b`);
+        await answer(page, wrong);
+        if (await state(page, 'ahead') < ahead) return;
+        await goOn(page);
+      }
+    };
+    const heard = async () => (await page.evaluate('said.splice(0).join("|")')).match(/Ahora vas para \d estrellas?\./)?.[0];
+    await lose(false);
+    assert.deepEqual(await page.evaluate('fell.splice(0)'), ['camino largo']);
+    const ahead = await state(page, 'ahead');
+    assert.equal(await heard(), `Ahora vas para ${ahead} ${ahead === 1 ? 'estrella' : 'estrellas'}.`);
+    await goOn(page);
+    assert.match(await read(page, '.tip'), /[Ff]alta/);
+    assert.doesNotMatch(await read(page, '.tip'), /estrella/, 'the foot blames nobody');
+    await lose(true);
+    assert.deepEqual(await page.evaluate('fell.splice(0)'), ['']);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a tool that rests says why, and asked again shows what can be touched', async () => {
+    const more = (tools) => `p.tools = ${tools}; p.given = ["whistle", "brake", "shunt"]`;
+    const [page, small] = await Promise.all([phone({ level: 10, more: more('{ whistle: 2, brake: 0, shunt: 1 }') }), phone({ level: 10, more: more('{ whistle: 0, brake: 0, shunt: 0 }'), width: 320, height: 568 })]);
+    // The reasons are longer than what the tools do. They push no answer out of a small screen.
+    await board(small, 10);
+    await small.tap('.siding:nth-child(1) .plate b');
+    await opened(small);
+    await still(small, '.card');
+    assert.equal(await count(small, '.card .tool.rest'), 2);
+    assert.ok(await small.evaluate('document.querySelector(".option:last-child").getBoundingClientRect().bottom <= document.querySelector(".card .tool").getBoundingClientRect().top'));
+    await board(page, 10);
+    await page.tap('.siding:nth-child(1) .plate b');
+    await opened(page);
+    const rests = (tool) => page.evaluate(`(() => { const el = document.querySelector('.tool-${tool}'); return [el.disabled, el.getAttribute('aria-disabled'), el.querySelector('small').textContent]; })()`);
+    assert.deepEqual(await rests('brake'), [false, 'true', 'Se te acabaron: hay más antes de subir']);
+    assert.equal((await rests('whistle'))[1], 'false');
+    await page.tap('.tool-whistle');
+    await page.until('document.querySelector(".tool-whistle.rest")');
+    for (const tool of ['whistle', 'brake']) assert.deepEqual(await rests(tool), [false, 'true', 'Esta pregunta ya tiene ayuda']);
+    await moved(page);
+    await page.tap('.tool-brake');
+    await page.until('document.querySelector(".tool-brake small.lit")');
+    assert.deepEqual([(await moved(page)).length, await last(page)], [1, 'Esta pregunta ya tiene ayuda'], 'only it shakes');
+    await page.tap('.tool-brake');
+    assert.deepEqual(await page.until('moved.length && moved.splice(0).map((el) => el.className)'), ['option', 'option'], 'the two answers that are left');
+
+    await answer(page);
+    await goOn(page);
+    await page.tap('.tool-shunt');
+    await page.tap('.siding:nth-child(1) .plate b');
+    await page.until('!game.screen.state.toolsLeft && !game.screen.busy', SLOW);
+    assert.deepEqual(await rests('shunt'), [false, 'true', 'Ya usaste dos en este viaje']);
+    await page.tap('.tool-shunt');
+    assert.equal(await page.until('(() => { const el = document.querySelector(".tool-shunt small.lit"); return el && getComputedStyle(el).display; })()'), 'block', 'it is only read when it is asked for');
+    assert.equal(await last(page), 'Ya usaste dos en este viaje');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a closed station says who waits there and how far it is, inside the screen and never over the main button', async () => {
+    const sign = '.post:not(.closing)';
+    /** Touches a closed station in the middle of the screen. @returns the place that was touched */
+    const ask = async (page, stop) => {
+      await page.evaluate(`document.querySelectorAll('.node')[${stop - 1}].scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await page.pause(150); // the map is still telling that it has moved
+      const spot = await middle(page, `.node:nth-of-type(${stop}) .disc`);
+      await page.touch(spot);
+      await page.until(`document.querySelector('${sign} b')?.textContent === game.screen.nodes[${stop - 1}].querySelector('.sign').textContent`);
+      await still(page, sign);
+      return spot;
+    };
+    const gone = (page) => page.until('!document.querySelector(".post")', 15000);
+    const home = 'Math.abs(document.querySelector(".node.now").getBoundingClientRect().top - innerHeight / 2) < innerHeight / 4';
+    const looks = [{}, { width: 320, height: 568, large: true }];
+    const [page] = await Promise.all(looks.map(async (look) => {
+      const page = await phone({ level: 3, ...look });
+      for (const [stop, words] of [[4, /^Derrumbe en la vía.+Te espera Don Soleno.*Es la próxima parada/], [5, /Se abre 2 estaciones más adelante/], [8, /^Estación brava.+Se abre 5 estaciones más adelante/], [13, /Vía libre.+Se abre 10 estaciones más adelante/]]) {
+        await ask(page, stop);
+        assert.match(await read(page, sign), words);
+        const room = await page.evaluate(`(() => { const [sign, main, bar] = ['${sign}', '.dock .btn', '.bar'].map((it) => document.querySelector(it)); const x = sign.offsetLeft; return [x, innerWidth - x - sign.offsetWidth, main.getBoundingClientRect().top - sign.offsetTop - sign.offsetHeight, sign.offsetTop - bar.offsetTop - bar.offsetHeight]; })()`);
+        assert.ok(room.every((px) => px >= 8), `room around the sign of ${stop} with ${JSON.stringify(look)}: ${room}`);
+      }
+      // Whoever insists gets to the station that is open.
+      const spot = await ask(page, 9);
+      assert.ok(!await page.evaluate(home));
+      await page.touch(spot);
+      await gone(page);
+      await page.until(home);
+      assert.deepEqual(page.errors, []);
+      return page;
+    }));
+    // It goes away with a tap on anything else, when the map rolls and by itself.
+    await ask(page, 5);
+    await page.touch({ x: 4, y: 300 });
+    await gone(page);
+    await ask(page, 5);
+    await page.evaluate('document.querySelector(".scroller").scrollBy({ top: 60, behavior: "instant" })');
+    await gone(page);
+    await ask(page, 6);
+    await gone(page);
+    await ask(page, 9);
+    await moved(page);
+    assert.equal(await read(page, `${sign} .btn`), 'Ir a El Cruce');
+    await page.tap(`${sign} .btn`);
+    await gone(page);
+    await page.until(home);
+    assert.ok((await moved(page)).includes('token'), 'its train hops');
+    assert.equal(await count(page, '.sheet'), 0);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a paint is tried on before it is paid, and touching it buys nothing', async () => {
+    await Promise.all([{}, { width: 320, height: 568, large: true }].map(async (look) => {
+      const page = await phone({ level: 6, more: 'p.coins = 260; p.paints = ["uva", "fresa"]', ...look });
+      await page.tap('.me');
+      await still(page, '.sheet.train');
+      const wears = () => page.evaluate('document.querySelector(".train-art").innerHTML');
+      const place = () => page.evaluate('document.querySelector(".paint:nth-child(3)").offsetTop');
+      const till = () => page.evaluate('[game.api.player.coins, game.api.player.paint, game.api.player.paints.length].join()');
+      /** The list goes back to where the drawing is, and while it rolls a finger only stops it. */
+      const tryOn = async (n) => { await page.tap(`.paint:nth-child(${n})`); await page.pause(100); await page.until('!document.querySelector(".sheet-roll").scrollTop'); await page.pause(150); };
+      const [grape, spot] = [await wears(), await place()];
+      await tryOn(3);
+      assert.equal(await read(page, '.try-on .btn'), 'Pintarlo250');
+      assert.notEqual(await wears(), grape, 'the drawing wears it');
+      if (!look.large) assert.ok(Math.abs(await place() - spot) <= 1, 'nothing moves under the finger');
+      assert.match(await last(page), /^Así queda de Menta\. Pintarlo cuesta 250 monedas\.$/);
+      await moved(page);
+      await tryOn(3);
+      await page.until('moved.some((el) => el.matches(".try-on .btn"))');
+      assert.equal(await till(), '260,uva,2', 'two taps on it buy nothing either');
+
+      await tryOn(6);
+      assert.equal(await page.until('document.querySelector(".try-on small") && document.querySelector(".try-on").innerText.replace(/\\s+/g, " ")'), 'Te faltan 640 monedas Una estación nueva te da 10 y cada estrella nueva, 5.');
+      assert.equal(await count(page, '.try-on .btn'), 0);
+      // What is already of the player is put on at once.
+      await page.tap('.paint:nth-child(2)');
+      await page.until('game.api.player.paint === "fresa"');
+      assert.equal(await count(page, '.try-on > *'), 0);
+      await tryOn(3);
+      await page.tap('.try-on .btn');
+      await page.until('game.api.player.paint === "menta"');
+      assert.equal(await till(), '10,menta,3');
+      const mint = await wears();
+      await tryOn(6);
+      await page.until('document.querySelector(".try-on small")');
+      assert.notEqual(await wears(), mint);
+      await page.tap('.sheet-foot .btn.sun');
+      await page.until('!document.querySelector(".sheet")');
+      assert.equal(await till(), '10,menta,3', 'whoever leaves keeps what is theirs');
+      assert.deepEqual(page.errors, []);
+    }));
+  });
+
+  test('a tool that the coins do not reach says how many are missing, and asked again points to the ride', async () => {
+    const page = await phone({ level: 10, more: 'p.coins = 55; p.tools = { whistle: 0, brake: 0, shunt: 0 }; p.given = ["whistle", "brake", "shunt"]' });
+    await page.tap('.dock .btn');
+    await still(page, '.sheet.ticket');
+    const purse = () => page.evaluate('JSON.stringify([game.api.player.coins, game.api.player.tools])');
+    const before = await purse();
+    await page.tap('.kit:nth-child(2)');
+    assert.equal(await page.until('document.querySelector(".kit:nth-child(2) small.lit")?.textContent'), 'Faltan25');
+    assert.deepEqual([await count(page, '.kit:disabled'), await purse(), await last(page)], [0, before, 'Te faltan 25 monedas.']);
+    await moved(page);
+    await page.tap('.kit:nth-child(2)');
+    await page.until('moved.some((el) => el.textContent === "¡Súbete!")');
+    await page.tap('.kit:nth-child(3)');
+    await page.until('game.api.player.coins === 5');
+    assert.equal(await page.evaluate('game.api.player.tools.shunt'), 1, 'and the one that they reach is one tap away');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a rock that stays answers without costing anything more, and a tap on nothing shows what can be touched', async () => {
+    const page = await phone({ level: 4 });
+    await board(page, 4);
+    const { bad, whole } = await page.evaluate('(() => { const { rocks } = game.screen.run.rounds[0]; return { bad: rocks.findIndex((it) => !it.hit && it.note) + 1 || rocks.findIndex((it) => !it.hit) + 1, whole: rocks.length - 1 }; })()');
+    await still(page, '.rock:last-child');
+    await page.tap(`.rock:nth-child(${bad})`);
+    await page.until('document.querySelector(".rock.wrong")');
+    for (const [who, many] of [['.rock.wrong', 1], ['.rock.wrong', whole], ['.rocks-ask .order-who', whole + 1]]) {
+      await still(page, who);
+      await moved(page);
+      await page.touch(await middle(page, who));
+      await page.until(`moved.length >= ${many}`);
+      assert.deepEqual([await page.evaluate('moved.length'), await page.evaluate('game.screen.wrong')], [many, 1], who);
+    }
+    // The platform too.
+    await page.evaluate('(async () => { const { result } = await game.api.finish(game.screen.run.runId, { right: 99, wrong: 0 }); game.screen.finish(result); })()');
+    await page.until('document.querySelector(".cta .btn.sun")', SLOW);
+    await still(page, '.desk');
+    await moved(page);
+    await page.touch(await middle(page, '.desk h1'));
+    await page.until('moved.some((el) => el.matches(".cta .btn.sun"))');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('wherever a finger lands, what can be done hops', async () => {
+    const page = await phone({ level: 3 });
+    /** Touches something that is only read. */
+    const land = async (on, hops) => {
+      await still(page, on);
+      await moved(page);
+      await page.touch(await middle(page, on));
+      await page.until(`moved.some((el) => el.matches(${JSON.stringify(hops)}))`);
+    };
+    await land('.bar', '.dock .btn');
+    await moved(page);
+    await page.touch({ x: 300, y: 560 });
+    assert.deepEqual(await page.until('moved.length > 1 && moved.map((el) => el.className)'), ['token', 'btn sun big'], 'the sea shows the way');
+    await page.tap('.token');
+    assert.equal(await read(page, '.sheet.ticket h2'), 'El Cruce', 'whoever touches the train wants to get on');
+    await still(page, '.sheet');
+    await land('.sheet h2', '.sheet .btn.sun');
+    await page.tap('.sheet .btn.sun');
+    await page.until('game.screen.run && document.querySelector(".siding .plate") && !game.screen.busy', SLOW);
+    await land('.order', '.siding .car');
+    await page.tap('.siding .plate b');
+    await opened(page);
+    await still(page, '.card');
+    await land('.question', '.option');
+    await answer(page);
+    await land('.scene canvas', '.skip');
+    await goOn(page);
+    await page.tap('.siding .plate b');
+    await answer(page, true);
+    await still(page, '.why');
+    await land('.why-right', '.why .btn');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('only a page with the line of the demo, or an address that asks for it, has the diary, the next day and the pretended shop', async () => {
+    const look = async (options, on) => {
+      const page = await phone({ level: 2, ...options });
+      await page.tap('.me');
+      const words = await read(page, '.sheet.train');
+      for (const door of ['Enviar mi prueba', 'Adelantar un día', 'Probar anuncios y compras']) assert.equal(words.includes(door), on, `${door} with ${JSON.stringify(options)}`);
+      return page;
+    };
+    const [store, asked, app] = await Promise.all([look({}, false), look({ query: '&demo' }, true), look({ home: trial.url }, true)]);
+    const press = (page, words) => page.evaluate(`[...document.querySelectorAll('.sheet .btn')].find((el) => el.textContent.startsWith('${words}')).click()`);
+    const today = await asked.evaluate('game.api.day()');
+    await press(asked, 'Adelantar un día');
+    await asked.until(`game.api.day() === ${today + 1}`);
+    await press(app, 'Probar anuncios');
+    await app.until('document.querySelector(".purse.shop")', SLOW);
+    assert.equal(await count(store, '.purse.shop'), 0);
+    for (const page of [store, asked, app]) assert.deepEqual(page.errors, []);
+  });
+});
+
+test('the page that goes to the stores is not the one of the tests', () => {
+  assert.doesNotMatch(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /name=["']?demo/);
+});

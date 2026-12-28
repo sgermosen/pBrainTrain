@@ -92,6 +92,8 @@ export class RushScreen extends Stage {
     this.options.forEach((el, i) => el.append(h('i', { class: 'bar-fill', 'aria-hidden': true, style: { '--to': String(Math.max(0.04, values[i] / most)) } })));
   }
 
+  ready() { return this.locked ? [] : this.options; }
+
   async choose(i) {
     if (this.locked || this.paused) return;
     this.locked = true;

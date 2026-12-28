@@ -46,6 +46,19 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .coin { display: inline-block; width: 22px; height: 22px; flex: none; }
 .btn.quiet { font: 800 1rem var(--body); color: var(--ink-2); min-height: 44px; }
 
+/* ---------- Nothing on the screen is dead ---------- */
+/* Every button gives way under the finger. These have no movement of their own. */
+:where(.quiet, .me, .purse, .kit, .tool, .paint, .offer, .swatch, .switch, .close, .months button, .keypad button) { transition: transform .06s; }
+:where(.quiet, .me, .purse, .kit, .tool, .paint, .offer, .swatch, .switch, .close, .months button, .keypad button).down { transform: scale(.96); }
+/* The line that says why something cannot be done now. */
+.lit { border-radius: 6px; animation: lit 2.6s; }
+@keyframes lit { 0%, 75% { background: #FFE08A; box-shadow: 0 0 0 4px #FFE08A; color: #4B2400; } }
+/* A few words beside what was touched. */
+.tag { position: absolute; z-index: 3; padding: 6px 10px; border-radius: 11px; background: var(--ink); color: #fff; font: min(.9375rem, 4.6vw)/1 var(--display); white-space: nowrap; pointer-events: none; animation: tag .3s cubic-bezier(.2, 1.7, .4, 1) both; }
+@keyframes tag { from { transform: scale(0); } }
+@keyframes late { 0% { opacity: 0; } 36% { opacity: 1; } }
+@keyframes shown { 0% { visibility: visible; } }
+
 /* ---------- Every way of playing ---------- */
 .screen.play { background: linear-gradient(#EBC27C, #FBE7BF 46%, #F2D08F); }
 /* Nothing rolls here, so a finger that slides is still a finger: see rolls(). Each piece says it for itself, because on an iPhone what is said around a list may count for the list too. */
@@ -95,8 +108,16 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .ahead { flex: none; display: flex; margin-left: 9px; padding-left: 8px; border-left: 2px solid var(--line); }
 .ahead i { width: 21px; height: 21px; transition: filter .3s, opacity .3s; }
 .ahead i:not(.on) { filter: grayscale(1); opacity: .3; }
-.ahead i.out { animation: drop-out .9s both; }
-@keyframes drop-out { 0% { filter: none; opacity: 1; } 25% { transform: scale(1.7) rotate(-14deg); filter: none; opacity: 1; } 60% { transform: translateY(26px) rotate(60deg); filter: none; opacity: 0; } 61% { transform: none; filter: grayscale(1); opacity: 0; } 100% { filter: grayscale(1); opacity: .3; } }
+/* A star that is lost falls to the rails. With something to say it hangs from the bar, beside the cheer, and speaks when the cheer is over. */
+.fallen { --hang: 46px; position: absolute; z-index: 5; pointer-events: none; transform: translateY(var(--hang)); animation: fall-off 1.1s cubic-bezier(.5, 0, .9, .6) both; }
+.fallen i { display: block; width: 100%; height: 100%; animation: tumble 1.1s both; }
+@keyframes fall-off { from { transform: none; } 80% { opacity: 1; } to { transform: translateY(var(--fall)); opacity: 0; } }
+@keyframes tumble { 20% { transform: scale(1.7) rotate(-16deg); } to { transform: scale(1.3) rotate(200deg); } }
+.fallen.told { animation: hang 3.2s both; } .fallen.told i { animation: sway 3.2s both; }
+@keyframes hang { from { transform: none; animation-timing-function: cubic-bezier(.4, 0, .3, 1.3); } 10% { transform: translateY(var(--hang)); } 84% { transform: translateY(var(--hang)); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .6); } to { transform: translateY(var(--fall)); opacity: 0; } }
+@keyframes sway { 10% { transform: scale(1.7) rotate(-18deg); } 24% { transform: scale(1.5) rotate(12deg); } 38% { transform: scale(1.5) rotate(-8deg); } 52% { transform: scale(1.5) rotate(5deg); } 66%, 84% { transform: scale(1.5) rotate(0); } to { transform: scale(1.3) rotate(160deg); } }
+.fallen .tag { right: calc(100% + 12px); top: -2px; transform-origin: 100% 50%; animation: tag .3s 1.1s cubic-bezier(.2, 1.7, .4, 1) both, over .2s 2.6s forwards; }
+@keyframes over { to { opacity: 0; } }
 .coal.low b { color: var(--bad-d); }
 .coal.bump { animation: bump .5s; }
 .steps { flex: 1; display: flex; gap: 6px; height: 14px; }
@@ -109,7 +130,7 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 /* ---------- The yard ---------- */
 .order { position: relative; z-index: 2; flex: none; margin: -24px 12px 0; padding: 7px 84px 8px 12px; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 rgba(43, 22, 80, .16); }
 .slots { display: flex; align-items: center; justify-content: center; gap: 4px; }
-.order-who { position: absolute; right: 4px; bottom: 5px; width: 82px; height: 94px; pointer-events: none; transform-origin: 50% 100%; }
+.order-who { position: absolute; right: 4px; bottom: 5px; width: 82px; height: 94px; transform-origin: 50% 100%; }
 .order-who.jump { animation: jump .5s; }
 .slot { position: relative; flex: 0 1 42px; height: 40px; }
 .slot svg { opacity: .34; filter: grayscale(.35); transition: opacity .2s; }
@@ -123,11 +144,18 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .siding::before { content: ''; position: absolute; left: 12px; right: 12px; bottom: 7px; height: 9px; border-radius: 3px; background: repeating-linear-gradient(90deg, #8A4B2A 0 11px, transparent 11px 21px); }
 .siding::after { content: ''; position: absolute; left: 7px; right: 7px; bottom: 14px; height: 5px; border-radius: 3px; background: linear-gradient(#E9E2FF 0 1.5px, #6B5B8E 1.5px); }
 .siding.empty { opacity: .45; }
+/* The front wagon says that it goes first, and each one shows its turn. */
+.called .tag { top: -13px; transform-origin: 0 100%; animation-delay: .26s; }
+.called .tag::before { content: ''; position: absolute; left: 12px; bottom: -4px; width: 11px; height: 11px; background: inherit; transform: rotate(45deg); }
+.called .car[data-at='0']::before { content: ''; position: absolute; inset: 20% -3% -8% -3%; border-radius: 50%; background: radial-gradient(closest-side, #FFE9A8 50%, #FFD75E 72%, rgba(255, 215, 94, 0)); animation: glow .7s .2s ease-in-out infinite alternate both; }
+.called .car[data-at='0'] svg { position: relative; animation: jump .5s .24s, ready 1s .8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes glow { from { opacity: .5; transform: scale(.94); } to { transform: scale(1.12); } }
+@keyframes ready { 50% { transform: translateY(-4px); } }
+.turn { position: absolute; z-index: 2; bottom: 4px; display: grid; place-items: center; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 2px solid #fff; background: var(--ink); color: #fff; font: normal 14px/1 var(--display); pointer-events: none; animation: tag .3s calc(.3s + var(--n) * 170ms) cubic-bezier(.2, 1.7, .4, 1) both; }
 .sidings.one .siding { flex-basis: 206px; }
 .hand { position: absolute; z-index: 3; left: 74px; bottom: -14px; width: 46px; height: 54px; pointer-events: none; animation: tap-here 1.3s ease-in-out infinite; }
 @keyframes tap-here { 0%, 100% { transform: translate(10px, 12px) rotate(-8deg); } 45%, 55% { transform: translate(0, 0) rotate(-8deg) scale(.92); } }
 .car { position: absolute; z-index: 1; left: 0; bottom: 18px; transform-origin: 0 100%; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); pointer-events: none; }
-.car.first svg { animation: bump .5s 2; transform-origin: 50% 100%; }
 .plate { position: absolute; z-index: 1; top: 0; bottom: 22px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; line-height: 1.12; }
 /* A single siding is tall and its second wagon big: the words go over it, side to side. */
 .plate b { font: min(1.5rem, 8vw)/1 var(--display); }
@@ -150,15 +178,18 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .tool { position: relative; flex: 1 1 8.75rem; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 10px; border-radius: 16px; background: var(--grape-l); text-align: left; line-height: 1.1; }
 .tool .art { width: 34px; height: 30px; flex: none; }
 .tool b { font: 1.0625rem var(--display); display: block; }
-.tool small { font-size: 0.8125rem; color: var(--ink-2); }
+.tool small { display: block; font-size: 0.8125rem; color: var(--ink-2); }
 .count { position: absolute; top: -7px; right: -4px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--grape); color: #fff; font: 0.9375rem/1 var(--display); font-style: normal; }
 .count.price { background: var(--ink); padding-left: 4px; }
 .count span { width: 16px; height: 16px; }
-.tool:disabled { opacity: .45; }
-.tool.armed { opacity: 1; background: #FFE1E7; }
+.tool.armed { background: #FFE1E7; }
+.tool.rest { background: #F5F1FB; } .tool.rest .art { filter: grayscale(1); opacity: .4; } .tool.rest b { color: var(--ink-2); } .tool.rest .count { background: var(--lip); color: var(--ink); } .card .tool.rest small { font-size: min(.8125rem, 4.9vw); }
 .tool-shunt { flex: none; flex-direction: column; justify-content: center; gap: 0; min-width: 82px; min-height: 58px; background: #fff; box-shadow: 0 4px 0 rgba(43, 22, 80, .13); text-align: center; }
 .tool-shunt.down { transform: translateY(3px); box-shadow: 0 1px 0 rgba(43, 22, 80, .13); }
+/* The foot has no room for a second line: when it has something to say, it says it over itself. */
 .tool-shunt small { display: none; }
+.tool-shunt small.lit { display: block; position: absolute; z-index: 3; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: calc(100vw - 24px); padding: 7px 11px; border-radius: 11px; background: var(--ink); color: #fff; font: min(.9375rem, 4.4vw)/1.1 var(--display); visibility: hidden; transform-origin: 85% 100%; animation: say 2.6s; }
+@keyframes say { 0%, 97% { visibility: visible; } 0% { transform: scale(0); animation-timing-function: cubic-bezier(.2, 1.7, .4, 1); } 11%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 .tool-shunt b { font-size: min(.9375rem, 5vw); }
 .shunting .tool-shunt { background: var(--ink); color: #fff; }
 
@@ -203,7 +234,6 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .tool-double { background: #FFF1C2; }
 .tool-double[aria-pressed='true'] { background: var(--sun); box-shadow: inset 0 3px 0 #FFE795, 0 4px 0 var(--sun-d); }
 .tool-double[aria-pressed='true'] small { color: #4B2400; }
-.tool-double:disabled { opacity: 1; }
 .tool .art.twins { position: relative; width: 58px; height: 34px; } .twins i { position: absolute; bottom: 0; width: 36px; height: 34px; } .twins i:last-child { left: 23px; }
 
 .why { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 88%; display: flex; flex-direction: column; gap: 12px; padding: 0 16px calc(18px + var(--bottom)); background: #fff; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 0 rgba(43, 22, 80, .1), 0 -30px 60px rgba(43, 22, 80, .3); animation: rise .34s cubic-bezier(.2, 1.2, .4, 1) both; }
@@ -424,10 +454,22 @@ a.btn { text-decoration: none; user-select: none; -webkit-user-select: none; }
 .sign { position: absolute; top: 80px; white-space: nowrap; font-size: min(0.8125rem, 17px); font-weight: 900; line-height: 1; padding: 5px 10px; border-radius: 10px; background: #fff; box-shadow: 0 3px 0 rgba(43, 22, 80, .16); }
 .node.locked .sign { display: none; }
 .map.still, .map.still * { pointer-events: none; }
-.token { position: absolute; left: 0; top: 0; width: 122px; height: 88px; transform-origin: 0 0; pointer-events: none; z-index: 2; }
+.token { position: absolute; left: 0; top: 0; width: 122px; height: 88px; transform-origin: 0 0; z-index: 2; }
 .token svg { animation: idle 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
 .token.running svg { animation-duration: .22s; }
 @keyframes idle { 50% { transform: translateY(-3px) scaleY(1.02); } }
+
+/* What waits at a closed station. It grows from there: --x is where its station is. */
+.post { position: absolute; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; width: max-content; max-width: min(18.5rem, calc(100% - 24px)); padding: 12px 14px 14px; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 rgba(43, 22, 80, .24), 0 14px 30px rgba(43, 22, 80, .22); font-size: min(.9375rem, 4.9vw); line-height: 1.2; transform-origin: var(--x) calc(100% + 14px); animation: grow-up .34s cubic-bezier(.2, 1.5, .4, 1) both; }
+.post.under { transform-origin: var(--x) -14px; }
+.post::before { content: ''; position: absolute; left: var(--x); bottom: -8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 4px; background: inherit; box-shadow: 4px 4px 0 rgba(43, 22, 80, .24); transform: rotate(45deg); }
+.post.under::before { bottom: auto; top: -8px; box-shadow: none; }
+@keyframes grow-up { from { transform: scale(.1); opacity: 0; } }
+.post.closing { animation: over .16s both; pointer-events: none; }
+.post > * { position: relative; }
+.post-who { width: min(70px, 20vw); aspect-ratio: 70 / 80; margin: -4px 0 0 -4px; }
+.post small { display: block; font-size: .875em; color: var(--accent-d); font-weight: 800; } .post b { display: block; margin: 1px 0 3px; font: min(1.25rem, 6.6vw)/1.08 var(--display); }
+.post-far { grid-column: 1 / -1; margin-top: 6px; text-align: center; color: var(--ink-2); } .post .btn { grid-column: 1 / -1; min-height: 46px; margin-top: 6px; padding: 6px 14px; font-size: min(1.0625rem, 5.4vw); }
 
 .bar { position: absolute; left: 12px; right: 12px; top: calc(12px + var(--top)); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .me { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 3px solid #fff; box-shadow: 0 5px 0 rgba(43, 22, 80, .22); padding: 5px; }
@@ -474,7 +516,7 @@ button.today .ring { width: 38px; height: 38px; }
 .kit { display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; gap: 0 5px; min-height: 54px; padding: 5px 4px 6px; border-radius: 14px; background: var(--grape-l); }
 .kit-art { width: 32px; height: 28px; } .kit b { font: min(1.1875rem, 7vw)/1 var(--display); text-align: left; }
 .kit small { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: min(.8125rem, 4.6vw); line-height: 1.2; color: var(--ink-2); } .kit .coin { width: 15px; height: 15px; }
-.kit:disabled small { opacity: .5; }
+.kit.rest small:not(.lit) .coin { filter: grayscale(1); opacity: .6; }
 .new-tool { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 10px; border-radius: 18px; background: #FFF1C2; text-align: left; line-height: 1.25; }
 .new-tool span { flex: none; width: 52px; height: 46px; } .new-tool b { display: block; font: 1.125rem/1.2 var(--display); }
 .ticket-head .close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; padding: 11px; border-radius: 50%; color: #fff; opacity: .85; }
@@ -498,7 +540,7 @@ button.today .ring { width: 38px; height: 38px; }
 .ticket-says { font-size: 1.0625rem; line-height: 1.3; text-wrap: balance; } .tight .ticket-says { order: 1; } .ticket-says b { display: block; font: 1.125rem var(--display); color: var(--accent-d); }
 .ticket-goal { display: inline-flex; align-items: center; gap: 8px; }
 .ticket-lump { width: 34px; height: 30px; }
-.brand { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; line-height: 1.25; } .brand span { flex: none; width: 96px; height: 54px; } .ticket-body .brand .small { margin: 0; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; line-height: 1.25; } .brand span { flex: none; width: 118px; height: 85px; } .ticket-body .brand .small { margin: 0; }
 .ticket.brave { --ticket: #A5162E; }
 .left-ride { width: 100%; padding: 8px 14px; border-radius: 14px; background: #FFF1C2; font-weight: 800; line-height: 1.25; }
 .ticket-body .small { margin-top: -8px; }
@@ -528,8 +570,13 @@ button.today .ring { width: 38px; height: 38px; }
 .paint small { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--ink-2); }
 .paint .coin { width: 16px; height: 16px; }
 .paint.on { border-color: var(--grape); background: var(--grape-l); }
-.paint:disabled { opacity: .55; }
-.train-art { width: 100%; max-width: 270px; height: 106px; margin-top: -4px; }
+.paint.tried { border: 2px dashed var(--grape); }
+.train-art { width: 100%; max-width: 270px; height: 106px; margin-top: -4px; } .train-art.bump { animation: bump .4s; }
+/* While a paint is being tried on, its price takes the place of the figures. */
+.stand { flex: none; display: grid; width: 100%; } .stand.trying { min-height: var(--row); } .stand.trying .facts { display: none; }
+.try-on { display: grid; align-content: center; justify-items: center; gap: 3px; line-height: 1.25; text-wrap: balance; } .try-on:empty { display: none; }
+.try-on b { font: min(1.3125rem, 6.8vw)/1.1 var(--display); } .try-on small { font-size: min(.875rem, 6vw); color: var(--ink-2); }
+.try-on .btn { width: 100%; min-height: 54px; font-size: min(1.1875rem, 8vw); }
 
 /* ---------- Money ---------- */
 .booth-purse { display: flex; align-items: center; gap: 6px; font: 1.5rem/1 var(--display); } .booth-purse .coin { width: 28px; height: 28px; }
@@ -539,7 +586,7 @@ button.today .ring { width: 38px; height: 38px; }
 .offer-art { width: 54px; height: 48px; } .offer b { display: block; font: 1.125rem/1.15 var(--display); } .offer small { display: block; margin-top: 2px; font-size: .875rem; color: var(--ink-2); }
 .offer > i { min-width: min(5.5rem, 100%); max-width: 100%; padding: 7px 14px; border-radius: 14px; background: var(--good); color: #fff; font: min(1.0625rem, 6.4vw)/1.1 var(--display); }
 .offer.wide { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 8px 12px; text-align: left; } .offer.wide > i { grid-column: 2; text-align: center; }
-.offer.wide .offer-art { width: 72px; height: 54px; } .offer:disabled { opacity: .6; } .offer.mine { background: var(--good-l); border-color: transparent; }
+.offer.wide .offer-art { width: 72px; height: 54px; } .offer:disabled, .offer.rest .offer-art { opacity: .6; } .offer.mine { background: var(--good-l); border-color: transparent; }
 .funding .sheet-roll { gap: 10px; } .funding p { width: 100%; text-align: left; line-height: 1.35; text-wrap: pretty; } .funding p b { font-weight: 900; }
 .age-step { display: grid; justify-items: center; gap: 12px; width: 100%; }
 .months, .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
@@ -570,9 +617,14 @@ button.today .ring { width: 38px; height: 38px; }
   .ticket-who { width: 88px; height: 101px; } .sheet.ticket { max-height: calc(100% - 112px - var(--top)); } .shopper-says { min-height: 92px; } .shopper-says .rush-ask { font-size: 1.3125rem; }
   .thanks-who { width: 70px; height: 80px; }
 }
-@media (max-width: 350px) { .purse b { font-size: min(1rem, 6vw); } .question { font-size: min(1.1875rem, 10vw); } }
+@media (max-width: 350px) {
+  .purse b { font-size: min(1rem, 6vw); } .question { font-size: min(1.1875rem, 10vw); }
+  /* Why it rests is longer than what it does: it takes the room under the drawing too, and no answer leaves the screen. */
+  .card .tool.rest { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; } .card .tool.rest .words { display: contents; } .card .tool.rest small { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .big-word { animation: none !important; }
   .cheer.pop { animation: stay var(--ms) step-end !important; }
+  .fallen, .fallen * { animation: none !important; } .fallen .tag { animation: late 3.2s step-end !important; } .lit { animation: lit 2.6s step-end !important; } .tool-shunt small.lit { animation: shown 2.6s step-end !important; }
 }

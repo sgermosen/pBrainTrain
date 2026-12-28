@@ -1,4 +1,4 @@
-# BrainTrain: the game
+# Chispas Mentales: the game
 
 Map, stations, results and the engine that runs them. Plain ES modules, SVG and canvas: no dependencies, no build step.
 
@@ -13,16 +13,16 @@ A whole ride happens on the phone, without signal: the engine is `js/engine/game
 
 ```bash
 node game/dev/serve.mjs                       # http://localhost:5180
-cd game && npm test                           # every test; one file: node test/game.test.js
-node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week tabs   # plays it like a person and saves pictures
+cd game && npm test                           # every test; one file: node test/game.test.js. taps.test.js opens a Chrome (CHROME_PATH), and is skipped where there is none
+node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week taps tabs   # plays it like a person and saves pictures
 node game/dev/bank.mjs                        # packs content/ into js/engine/content.js and writes the days that are missing in the calendar
 node game/dev/bots.mjs 8 b12                  # what the bots get at station 8 and on board 12 of the open line; without arguments, at every yard of the map
 node game/dev/boards.mjs measure              # after changing a board: writes its numbers down for test/world.test.js
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
-With `<meta name="demo">` in `index.html` the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`, also with `?money`). A version for the stores must not have that line.
-The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion) and `SCALE=3` (pictures for the stores, with 360x720). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
+With `?demo` in the address, or with the line `<meta name="demo" content="yes">` in the `index.html` of a test build, the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`; `?demo&money` starts with it). The `index.html` of this folder goes to the stores as it is, so it never has that line.
+The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` (pictures for the stores, with 360x720) and `DEMO=1` (the page of the tests). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
 
 ## Folders
 
@@ -42,7 +42,7 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion) and `SCALE=
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
 - A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known and its four options.
 - The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
-- Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. When a right answer costs one, because of the siding, the screen says so.
+- Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. A star that is lost falls from the bar, and when the siding cost it, and not a mistake, two words fall with it: «camino largo».
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - After a lost ride, the next one at that station brings the last three questions that were missed, in the same words: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come, and what another ride asks meanwhile leaves the sidings of the one that waits: that wagon asks something else, unless help was already spent on it.
 - A yard that is lost four coals or fewer from its station can go on, once in a ride, with what the best way still needs and two more. Whoever missed nothing gets it for nothing; the rest pay coins or a help of the day (see «Money»). That ride is worth one star, counts once, and if it is left halfway it was lost. It is not offered at a station already won, nor where people are compared: the daily express, a challenge, the rematch.
@@ -93,6 +93,16 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 - **What is never done:** countdowns, prices crossed out, «last chance», chests with a surprise for money, selling at the moment of losing anything but the coal of that ride, asking to watch ads «to support us».
 
 **What the texts never say:** that the game makes anybody more intelligent, improves memory or helps with a condition; that something will never be forgotten; that it is addictive; that time is running out.
+
+## How the screen answers
+
+**Nothing on the screen is dead.** Whatever is touched answers at the finger, by moving, and shows what can be done. It never says what should have been done. Words are the last resort: a few, beside what was touched, and never a sentence of reproach at the bottom of the screen. The same «no» is never given twice in a row: the second tap does the useful thing, or makes it hop. And nothing gets slower: what is right costs no extra tap and no wait. `test/taps.test.js` touches it like a finger.
+
+- **A wagon that is behind another**, where the sidings give advice, rolls forward and knocks the front one, which says «¡Yo primero!», and each one shows its turn. The next tap on that siding takes the front wagon; after two of these in a ride, any tap does.
+- **What cannot be used now rests.** It is `aria-disabled`, never `disabled`, and its small line says why. `refuse` (`js/ui/dom.js`) shakes it and lights that line; asked again, what can be touched instead hops. `disabled` is for what is over, and for the moment in which the game itself is answering.
+- **A closed station** grows a sign: who waits there, how far it is and the way to the open one. It goes away by itself, with a scroll or with another tap, and never covers the main button.
+- **A paint is tried on** before it is paid: the tap that looks at it buys nothing. When the coins do not reach, the screen says how many are missing and where they come from, and never offers to sell them there.
+- **The rest**, which is only drawn or read, answers too: a drawing hops (`lively`), and a tap on anything that is no button makes what can be touched hop (`ready()` in the screens of a ride, the main button in the sheets, the train and the main button in the map).
 
 ## The engine, for the screens
 

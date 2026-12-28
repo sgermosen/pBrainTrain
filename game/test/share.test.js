@@ -8,12 +8,12 @@ const line = { day: 20810, marks: [true, true, false, true, true], doubleAt: 1, 
 test('the shared train shows every wagon, and the double one takes two places', () => {
   assert.equal(strip(line), '🚂🟩🟨🟨⬛🟩🟩');
   assert.equal(strip({ marks: [false, true], doubleAt: 0 }), '🚂⬛⬛🟩');
-  assert.deepEqual(shareText(line, 'https://example.org/jugar').split('\n'), ['BrainTrain · Expreso del 23 de diciembre', '🚂🟩🟨🟨⬛🟩🟩 5/6', '¿Cuántos vagones traes tú?', 'https://example.org/jugar#reto-x']);
+  assert.deepEqual(shareText(line, 'https://example.org/jugar').split('\n'), ['Chispas Mentales', 'Expreso del 23 de diciembre', '🚂🟩🟨🟨⬛🟩🟩 5/6', '¿Cuántos vagones traes tú?', 'https://example.org/jugar#reto-x']);
   assert.ok(!shareText(line, null).includes('http'), 'without a page there is no link');
 });
 
 test('the answer to a challenge says who won', () => {
-  const said = (points, theirs) => shareText({ ...line, points, versus: { points: theirs } }).split('\n')[2];
+  const said = (points, theirs) => shareText({ ...line, points, versus: { points: theirs } }).split('\n')[3];
   assert.match(said(6, 5), /^Te gané 6 a 5/);
   assert.match(said(5, 5), /^Empatamos a 5/);
   assert.match(said(4, 5), /^Me ganaste 5 a 4/);
@@ -21,7 +21,7 @@ test('the answer to a challenge says who won', () => {
 
 test('one question travels without its answer', () => {
   const text = oneText({ text: '¿En qué país está?', right: 'México', dare: 'esta-ab12', missed: true }, 'https://example.org/jugar');
-  assert.equal(text, 'BrainTrain · Esta me ganó:\n«¿En qué país está?»\n¿Tú la sabes?\nhttps://example.org/jugar#esta-ab12');
+  assert.equal(text, 'Chispas Mentales\nEsta me ganó:\n«¿En qué país está?»\n¿Tú la sabes?\nhttps://example.org/jugar#esta-ab12');
 });
 
 test('the diary of a test tells each day in one line', () => {
@@ -31,7 +31,7 @@ test('the diary of a test tells each day in one line', () => {
     ride(20812, 'promise', { right: 1 }), ride(20812, 'later', { seconds: 0 }), ride(20812, 'rematch', { right: 1, wrong: 4 }),
   ];
   assert.equal(diaryText({ trips, current: 3, stations: 12, profile: { steel: 1, held: 5 }, skipped: 0 }), [
-    'BrainTrain · mi prueba',
+    'Chispas Mentales · mi prueba',
     '23 de diciembre, 4 min: 1 ★★★ · 3 ✗ · expreso 4/5',
     '25 de diciembre, 3 min: promesa ✓ · revancha: ahora no · revancha 1/5',
     'Voy por la estación 3 de 12. De acero: 1. Me deben: 5.',

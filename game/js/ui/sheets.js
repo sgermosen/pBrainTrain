@@ -7,8 +7,9 @@ import { chispa, coin, FLAVORS, loco, soleno, star, svg, wagon } from '../art/sp
 import { lump, slotArt, steelWagon, TOOLS, wagonArt } from '../art/yard.js';
 import { orderOf } from '../core/yard.js';
 import { sameLine } from '../engine/dare.js';
+import { COINS } from '../engine/world.js';
 import { dayStrip, teaserCard, weekText } from './day.js';
-import { h, number, openSheet, plural, redraw } from './dom.js';
+import { announce, h, hop, number, openSheet, plural, pulse, redraw, reducedMotion, refuse } from './dom.js';
 import { RIVALS } from './rivals.js';
 import { dayName, shareDiary, shareStrip, versusTable } from './share.js';
 
@@ -21,7 +22,13 @@ export const chispaFace = (mood) => who(chispa(mood), { x: -42, y: -84, w: 84, h
 export function dialog(root, { cls, title, role = 'dialog', onClose, held }, content) {
   let close = () => {};
   const id = `sheet-${cls.split(' ')[0]}`;
-  const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id }, content((after) => { if (close()) after?.(); }, h('h2', { id }, title)));
+  /** A tap on what is only read shows what can be done: the main button or, without one, all of them. */
+  const nudge = ({ target }) => {
+    if (target.closest('button, a, summary, .teaser')) return;
+    const main = sheet.querySelectorAll('[data-focus]');
+    hop(main.length ? main : sheet.querySelectorAll('button:not(:disabled)'));
+  };
+  const sheet = h('div', { class: `sheet ${cls}`, role, 'aria-modal': 'true', 'aria-labelledby': id, onclick: nudge }, content((after) => { if (close()) after?.(); }, h('h2', { id }, title)));
   close = openSheet(root, sheet, { onClose, held });
   return { close, sheet };
 }
@@ -40,6 +47,8 @@ const notNow = (done, action) => quiet('Ahora no', () => done(action));
 export const FUNDING = '¿De qué vive este juego?';
 
 const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de la tienda', pairs: 'Contra reloj', boss: 'El gran embustero' };
+/** What waits at a station, in a few words. */
+export const kindOf = ({ type, free, brave }) => (brave ? (free ? 'Pedido bravo' : 'Estación brava') : KINDS[type]);
 
 /** What a station asks for, drawn when it can be drawn. */
 function task(level) {
@@ -58,29 +67,47 @@ function task(level) {
   return [h('p', { class: 'ticket-goal' }, title), h('p', { class: 'small' }, hint), record ? h('p', { class: 'record' }, `Tu récord: ${record}`) : null];
 }
 
-/** The only shop of tools is here, before getting on: inside a station nothing is sold. */
-function toolbox({ tools, news }, profile, shop, onBuy) {
+const lacks = (coins) => `Te ${coins === 1 ? 'falta' : 'faltan'} ${plural(coins, 'moneda', 'monedas')}`;
+const EARN = `Una estación nueva te da ${COINS.arrive} y cada estrella nueva, ${COINS.star}.`;
+
+/** The only shop of tools is here, before getting on: inside a station nothing is sold. @param way what brings the coins that are missing: the ride */
+function toolbox({ tools, news }, { profile, shop, deps, onBuy }, way) {
   if (news) {
     const { name, hint, art } = TOOLS[news.tool];
     return h('div', { class: 'new-tool' }, h('span', { svg: art }), h('p', {}, h('b', {}, `Estrenas el ${name}`), `${hint}. Te regalan ${news.gift}.`));
   }
   if (!tools.length) return null;
   const box = h('div', { class: 'toolbox', role: 'group', 'aria-label': 'Tus herramientas' });
-  const draw = ({ tools: mine, coins }) => redraw(box, tools.map((key) => h('button', {
-    class: 'kit', disabled: coins < shop[key], 'aria-label': `${TOOLS[key].name}: tienes ${mine[key]}. Otro cuesta ${shop[key]} monedas`,
-    onclick: async () => { const next = await onBuy(key); if (next) draw(next); },
-  }, h('span', { class: 'kit-art', svg: TOOLS[key].art }), h('b', {}, String(mine[key])), h('small', {}, '+1', coinArt(), number(shop[key])))));
+  const draw = ({ tools: mine, coins }) => redraw(box, tools.map((key) => {
+    const short = shop[key] - coins;
+    const price = h('small', {}, '+1', coinArt(), number(shop[key]));
+    const kit = h('button', {
+      class: `kit${short > 0 ? ' rest' : ''}`, 'aria-disabled': String(short > 0), 'aria-label': `${TOOLS[key].name}: tienes ${mine[key]}. Otro cuesta ${shop[key]} monedas${short > 0 ? `. ${lacks(short)}` : ''}`,
+      onclick: async () => {
+        if (short > 0) {
+          deps.sound.tick();
+          deps.haptics.light();
+          price.replaceChildren(short === 1 ? 'Falta' : 'Faltan', coinArt(), String(short));
+          refuse(kit, way(), price, `${lacks(short)}.`);
+          return;
+        }
+        const next = await onBuy(key);
+        if (next) draw(next);
+      },
+    }, h('span', { class: 'kit-art', svg: TOOLS[key].art }), h('b', {}, String(mine[key])), price);
+    return kit;
+  }));
   draw(profile);
   return box;
 }
 
-export function ticketSheet(root, { level, world, profile, shop, active, onRide, onBuy }) {
+export function ticketSheet(root, { level, world, active, onRide, ...till }) {
   const [key, line] = level.says;
   const left = active?.kind === 'level' && active.level !== level.number ? h('p', { class: 'left-ride' }, `Dejaste un viaje a medias en ${active.title}. Si subes aquí, se pierde.`) : null;
   const open = dialog(root, { cls: `ticket${level.brave ? ' brave' : ''}`, title: level.title }, (done, title) => [
     h('div', { class: 'ticket-who', svg: figure(key) }),
-    ticketShape(done, [h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, level.brave ? (level.free ? 'Pedido bravo' : 'Estación brava') : KINDS[level.type])],
-      [left, level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, profile, shop, onBuy)], go(done, onRide))]);
+    ticketShape(done, [h('small', {}, `${world.name} · ${level.free ? 'Vía libre' : `Estación ${level.number}`}`), title, h('span', {}, kindOf(level))],
+      [left, level.stars ? stars(level.stars) : null, h('p', { class: 'ticket-says' }, h('b', {}, nameOf(key)), `«${line}»`), task(level), toolbox(level, till, () => [open.sheet.querySelector('[data-focus]')])], go(done, onRide))]);
   // When not everything fits, the order and the coal come before the joke.
   const body = open.sheet.querySelector('.ticket-body');
   body.classList.toggle('tight', body.scrollHeight > body.clientHeight + 4);
@@ -164,28 +191,67 @@ export function closingSheet(root, { profile, teaser, onDone, onStay }) {
  * The train belongs to the player: its colour, what is theirs for good and who is keeping the rest.
  * @param diary, onSkip, onPretend only while the game is being tried out. pretending: the shop of that trial is open
  */
-export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onClassic, onSkip, onPretend }) {
+export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onSkip, onPretend }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
+  const shelf = journey.shop.paints;
   let { profile } = journey;
+  /** What the drawing wears: the paint of the train or, until it is paid, one that is only being tried on. */
+  let worn = profile.paint;
+  const isMine = ({ key, ticket }) => ticket || profile.paints.includes(key);
   const art = h('div', { class: 'train-art' });
   const paints = h('div', { class: 'paints', role: 'group', 'aria-label': 'Pintura del tren' });
+  const fact = (value, label) => h('li', {}, h('b', {}, number(value)), h('span', {}, label));
+  const facts = h('ul', { class: 'facts' }, fact(total, `de ${journey.levels.length * 3} estrellas`), fact(profile.gold, 'de oro'), fact(profile.steel, 'de acero'));
+  const till = h('div', { class: 'try-on' });
+  const stand = h('div', { class: 'stand' }, facts, till);
   const cars = [...steel.slice(0, 2).map((f) => steelWagon(f.topic)), wagon('musica'), wagon('mundo')].slice(0, 2);
+  const put = async (key) => {
+    const next = await onPaint(key);
+    if (!next) return;
+    if (next.coins < profile.coins) announce('¡Pintado!');
+    profile = next;
+    worn = next.paint;
+    draw();
+    paints.children[shelf.findIndex((paint) => paint.key === key)].focus({ preventScroll: true });
+  };
+  /** The drawing and what the paint costs have to be in sight of whoever tries it on. @returns whether the list has to roll */
+  const rollUp = () => {
+    const roll = art.parentNode;
+    const away = roll.scrollTop > 8;
+    if (away) roll.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+    return away;
+  };
+  /** A paint that is not of the player yet is tried on: nothing is bought without the button of its price. */
+  const wear = async (paint) => {
+    if (isMine(paint)) { await put(paint.key); return; }
+    deps.sound.tap();
+    if (worn === paint.key) { hop(till.children, rollUp() ? { delay: 400 } : {}); till.querySelector('button')?.focus({ preventScroll: true }); return; }
+    worn = paint.key;
+    draw();
+    const short = paint.price - profile.coins;
+    announce(`Así queda de ${paint.name}. ${short > 0 ? `${lacks(short)}. ${EARN}` : `Pintarlo cuesta ${paint.price} monedas.`}`);
+    rollUp();
+  };
   const draw = () => {
-    art.innerHTML = svg(`<g transform="translate(112 0)">${loco('joy', profile.paint)}</g><g transform="translate(56 0)">${cars[0]}</g>${cars[1]}`, { x: -2, y: -84, w: 232, h: 90 });
-    redraw(paints, journey.shop.paints.map(({ key, name, price }) => {
-      const mine = profile.paints.includes(key);
-      return h('button', {
-        class: `paint ${key === profile.paint ? 'on' : ''}`, disabled: !mine && profile.coins < price, 'aria-pressed': String(key === profile.paint),
-        onclick: async () => { const next = await onPaint(key); if (next) { profile = next; draw(); } },
-      }, h('span', { svg: svg(loco('happy', key), { x: -4, y: -84, w: 122, h: 88 }) }), h('b', {}, name), mine ? h('small', {}, key === profile.paint ? 'puesta' : 'tuya') : h('small', {}, coinArt(), number(price)));
+    art.innerHTML = svg(`<g transform="translate(112 0)">${loco('joy', worn)}</g><g transform="translate(56 0)">${cars[0]}</g>${cars[1]}`, { x: -2, y: -84, w: 232, h: 90 });
+    if (art.isConnected) pulse(art, 'bump');
+    const tried = worn === profile.paint ? null : shelf.find(({ key }) => key === worn);
+    // Where the figures take one row, what comes in their place is as tall, and nothing moves under the finger.
+    const { offsetHeight: tall } = facts;
+    if (tall) stand.style.setProperty('--row', `${tall > facts.firstElementChild.offsetHeight ? 0 : tall}px`);
+    stand.classList.toggle('trying', Boolean(tried));
+    till.replaceChildren(...(!tried ? [] : tried.price > profile.coins ? [h('b', {}, lacks(tried.price - profile.coins)), h('small', {}, EARN)]
+      : [h('button', { class: 'btn sun', onclick: () => put(tried.key) }, 'Pintarlo', coinArt(), number(tried.price))]));
+    redraw(paints, shelf.map((paint) => {
+      const { key, name, price } = paint;
+      const on = key === profile.paint;
+      return h('button', { class: `paint${on ? ' on' : ''}${tried === paint ? ' tried' : ''}`, 'aria-pressed': String(on), onclick: () => wear(paint) },
+        h('span', { svg: svg(loco('happy', key), { x: -4, y: -84, w: 122, h: 88 }) }), h('b', {}, name), isMine(paint) ? h('small', {}, on ? 'puesta' : 'tuya') : h('small', {}, coinArt(), number(price)));
     }));
   };
   draw();
-  const fact = (value, label) => h('li', {}, h('b', {}, number(value)), h('span', {}, label));
   const keepers = Object.entries(profile.rivals).filter(([, n]) => n > 0);
-  const roll = (title, done) => h('div', { class: 'sheet-roll' }, art, title,
-    h('ul', { class: 'facts' }, fact(total, `de ${journey.levels.length * 3} estrellas`), fact(profile.gold, 'de oro'), fact(profile.steel, 'de acero')),
-    paints,
+  const roll = (title, done) => h('div', { class: 'sheet-roll' }, art, title, stand, paints,
     keepers.length ? [h('h3', {}, 'Vagones que te deben'), h('ul', { class: 'keepers' }, keepers.map(([key, n]) => h('li', {}, h('span', { svg: svg(rival(key), RIVAL_BOX) }), h('span', {}, h('b', {}, `${RIVALS[key].name} · ${plural(n, 'vagón', 'vagones')}`), h('small', {}, RIVALS[key].does)))))] : null,
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo en días distintos y vuelve a brillar.' : f.text)))))
@@ -194,6 +260,6 @@ export function trainSheet(root, { journey, steel, diary, deps, pretending, onPa
     onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null,
     onPretend ? quiet(pretending ? 'Quitar los anuncios y las compras de mentira' : 'Probar anuncios y compras (de mentira)', () => done(onPretend)) : null);
   return dialog(root, { cls: 'train', title: 'Mi tren' }, (done, title) => [roll(title, done), h('div', { class: 'sheet-foot' }, go(done, null, 'Volver al mapa'),
-    diary ? shareDiary(diary, deps) : null, onClassic ? quiet('Más juegos y mi cuenta', () => done(onClassic)) : null)]);
+    diary ? shareDiary(diary, deps) : null)]);
 }
 

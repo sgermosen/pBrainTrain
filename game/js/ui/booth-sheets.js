@@ -3,7 +3,7 @@
 import { coin, clip, loco, svg, ticket, wheel } from '../art/sprites.js';
 import { lump } from '../art/yard.js';
 import { HELP_COINS } from '../engine/world.js';
-import { announce, h, isOnTop, number, plural, redraw } from './dom.js';
+import { announce, h, isOnTop, number, plural, redraw, refuse } from './dom.js';
 import { askShape, chispaFace, coinArt, dialog, FUNDING, go, quiet } from './sheets.js';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -117,15 +117,18 @@ export function boothSheet(root, { booth, look, onHelp, onBuy, onRestore, onFund
   const purse = h('p', { class: 'booth-purse' });
   const news = h('p', { class: 'booth-news', role: 'status', tabindex: '-1' });
   const list = h('div', { class: 'offers' });
-  const offer = ({ art, name, hint, price, wide, disabled = busy }, act) => h('button', { class: `offer${wide ? ' wide' : ''}`, disabled, onclick: () => run(act) },
-    h('span', { class: 'offer-art', svg: art }), h('span', { class: 'offer-words' }, h('b', {}, name), hint ? h('small', {}, hint) : null), price ? h('i', {}, price) : null);
+  const offer = ({ art, name, hint, price, wide, rest = false }, act) => {
+    const el = h('button', { class: `offer${wide ? ' wide' : ''}${rest ? ' rest' : ''}`, disabled: busy, 'aria-disabled': rest ? 'true' : null, onclick: () => (rest ? refuse(el, [opened.sheet.querySelector('[data-focus]')]) : run(act)) },
+      h('span', { class: 'offer-art', svg: art }), h('span', { class: 'offer-words' }, h('b', {}, name), hint ? h('small', {}, hint) : null), price ? h('i', {}, price) : null);
+    return el;
+  };
   const draw = () => {
     const player = look();
     purse.replaceChildren(coinArt(), number(player.coins));
     const how = booth.pays(player);
     const priceOf = (id) => booth.products.find((one) => one.id === id)?.price;
     redraw(list, [
-      how || booth.videos || player.ticket ? offer({ art: how === 'ticket' ? svg(golden(), box(34, 26)) : svg(clip(), box(30, 24)), name: `${HELP_COINS} monedas`, wide: true, disabled: busy || !how,
+      how || booth.videos || player.ticket ? offer({ art: how === 'ticket' ? svg(golden(), box(34, 26)) : svg(clip(), box(30, 24)), name: `${HELP_COINS} monedas`, wide: true, rest: !how,
         hint: how ? `${how === 'ticket' ? 'Con tu boleto dorado' : 'Viendo un anuncio'}. Hoy te ${player.helps === 1 ? 'queda' : 'quedan'} ${plural(player.helps, 'ayuda', 'ayudas')}.` : 'Mañana hay más.' }, help) : null,
       ...Object.entries(PACK).filter(([id]) => priceOf(id)).map(([id, coins]) => offer({ art: svg(coin(), box(26, 26)), name: `${number(coins)} monedas`, price: priceOf(id) }, () => buy(id))),
       player.ticket ? h('div', { class: 'offer wide mine' }, h('span', { class: 'offer-art', svg: svg(golden(), box(34, 26)) }), h('span', {}, h('b', {}, 'Boleto dorado'), h('small', {}, 'Ya lo tienes.')))

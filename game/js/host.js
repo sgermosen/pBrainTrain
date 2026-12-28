@@ -2,7 +2,7 @@
 // app the shell keeps the progress, vibrates, shares and sends the back button.
 //
 // Messages are JSON in both directions.
-//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'classic', 'privacy' }, exit
+//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'privacy' }, exit
 //   shell to page: host { save, top, bottom, platform, version, ads, shop, policy }, back, sleep { on }, link { hash }
 //                  ads, shop: what this app lives on, have it something to show now or not; policy: it can open its
 //                  privacy policy

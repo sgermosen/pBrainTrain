@@ -16,8 +16,12 @@ function shells() {
 const CANDIDATES = [process.env.CHROME_PATH, ...shells(), 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
+const found = () => CANDIDATES.find((p) => p && existsSync(p));
+/** Whether the tests that need a browser can run here. */
+export const hasBrowser = () => Boolean(process.env.CHROME_WS || found());
+
 async function launch() {
-  const binary = CANDIDATES.find((p) => p && existsSync(p));
+  const binary = found();
   if (!binary) throw new Error('Chrome not found: set CHROME_PATH');
   const profile = await mkdtemp(join(tmpdir(), 'bt-chrome-'));
   const child = spawn(binary, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
@@ -81,6 +85,9 @@ export async function openBrowser() {
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
         return result.value;
       };
+      let touched = 0;
+      /** Two taps in less than this are a double one for the game, and a person who means two takes longer. */
+      const rest = () => pause(touched + 360 - Date.now());
       const page = {
         errors, call, evaluate, pause, browserContextId,
         goto: async (url) => { await call('Page.navigate', { url }); await hurry(); await page.until('document.readyState === "complete"', 60000); },
@@ -93,13 +100,20 @@ export async function openBrowser() {
             await pause(60);
           }
         },
+        /** A finger on a point of the screen, whatever is there. */
+        touch: async ({ x, y }) => {
+          await rest();
+          // No pause between both events: on a busy machine any wait turns the tap into a long press.
+          const start = call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          await Promise.all([start, call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+          touched = Date.now();
+        },
         /** Real input at the centre of the element, so overlays and hidden buttons fail like they would for a person.
          *  What is out of sight is scrolled to, as a person would, and noted in `scrolled`. */
         tap: async (selector) => {
+          await rest();
           const spot = await page.until(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || el.disabled) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y); if (el.contains(top)) return { x, y }; const box = (() => { for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p.getBoundingClientRect(); return { top: 0, bottom: innerHeight }; })(); if (x < 0 || x > innerWidth || y < Math.max(0, box.top) || y > Math.min(innerHeight, box.bottom)) { el.scrollIntoView({ block: 'nearest', behavior: 'instant' }); (window.scrolledTo ??= new Set()).add(${JSON.stringify(selector)}); } return null; })()`);
-          // No pause between both events: on a busy machine any wait turns the tap into a long press.
-          const start = call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot.x, y: spot.y }] });
-          await Promise.all([start, call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+          await page.touch(spot);
         },
         shot: async (file) => { const { data } = await call('Page.captureScreenshot', { format: 'png' }); await writeFile(file, Buffer.from(data, 'base64')); },
         close: () => { contexts.delete(browserContextId); return send('Target.disposeBrowserContext', { browserContextId }); },

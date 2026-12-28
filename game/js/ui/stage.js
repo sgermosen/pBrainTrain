@@ -1,7 +1,7 @@
 // What every way of playing shares: the train on top, room to shout, the pause button and the platform.
 import { COSTA } from '../art/worlds.js';
 import { RideScene } from '../scene/ride.js';
-import { h, pulse, reducedMotion, rimmed, wait } from './dom.js';
+import { h, hop, pulse, reducedMotion, refuse, rimmed, wait } from './dom.js';
 
 const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5,6 V18 M15.5,6 V18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 
@@ -17,7 +17,7 @@ export class Stage {
     this.signal = h('p', { class: 'signal', role: 'status', hidden: true }, 'Sin señal en el túnel. Buscando…');
     this.hud = h('header', { class: 'hud' }, h('button', { class: 'round', 'aria-label': 'Pausa', svg: PAUSE, onclick: () => this.pause() }));
     this.board = h('main', { class: 'board' });
-    this.element = h('section', { class: `screen play is-${run.type}` }, h('div', { class: 'scene' }, this.canvas, this.cheer, this.signal, this.hud), this.board);
+    this.element = h('section', { class: `screen play is-${run.type}`, onclick: ({ target }) => { if (!target.closest('button, a')) this.nudge(target); } }, h('div', { class: 'scene' }, this.canvas, this.cheer, this.signal, this.hud), this.board);
   }
 
   async mount({ topics = [], train = [] } = {}) {
@@ -50,6 +50,22 @@ export class Stage {
     if (this.finished || this.paused) return;
     this.paused = true;
     this.deps.pause({ stage: this, onClose: () => { this.paused = false; } });
+  }
+
+  /** What can be touched now. */
+  ready() { return []; }
+
+  /** A tap on what does nothing shows what does something, and the train whistles. */
+  nudge(target) {
+    if (target === this.canvas) this.deps.sound.whistle(false);
+    if (!this.paused) hop(this.finished ? this.element.querySelectorAll('.cta .btn.sun') : this.ready());
+  }
+
+  /** What cannot do what is asked of it says why: see `refuse` in dom.js. */
+  refuse(...what) {
+    this.deps.sound.tick();
+    this.deps.haptics.light();
+    refuse(...what);
   }
 
   /** The speed of the train and the band follow the answers in a row. */

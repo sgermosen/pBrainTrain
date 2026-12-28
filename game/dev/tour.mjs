@@ -1,14 +1,14 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | week | sheets | tabs | broken …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | week | sheets | taps | tabs | broken …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion; SCALE=3 gives
-// the pictures that the stores ask for.
+// the pictures that the stores ask for; DEMO=1 opens the page of the tests.
 import { openBrowser } from '../test/browser.mjs';
 
 const [out, size = '390x844', ...specs] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
-const { TEXT, CALM, SCALE = 1.5, PORT = 5180 } = process.env;
+const { TEXT, CALM, DEMO, SCALE = 1.5, PORT = 5180 } = process.env;
 const scale = Number(SCALE);
-const HOME = `http://localhost:${PORT}/?test=7&mute`;
+const HOME = `http://localhost:${PORT}/?test=7&mute${DEMO ? '&demo' : ''}`;
 const RUN = 'game.api.find(game.screen.run.runId)';
 const browser = await openBrowser();
 
@@ -144,6 +144,75 @@ const reach = (page, level, more = '') => page.evaluate(`(async () => { const p 
 /** Facts that rivals took some days ago. */
 const debts = (n) => `const day = game.api.day(); game.api.bank.filter((q, i) => i % 41 === 0).slice(0, ${n}).forEach((q, i) => { p.facts[q.key] = { known: false, day: day - 3, rival: ['laguna', 'prisa', 'despiste', 'embuste', 'olvido'][i % 5], wins: i % 2, need: i % 5 === 3 ? 3 : 2, missDay: day - 3 - i, dueDay: day - 1, steelDay: null }; })`;
 
+/** What the screen answers to a tap that is not the best one, or that cannot do what it asks. */
+async function playTaps({ page, shot }) {
+  const ready = async (level) => {
+    await page.evaluate(`void game.ride({ kind: 'level', level: ${level} })`);
+    await page.until('game.screen.run && document.querySelector(".siding .plate, .rock") && !game.screen.busy', 45000);
+    await page.pause(900);
+  };
+  await reach(page, 10, "p.coins = 260; p.paints = ['uva', 'fresa']; p.tools = { whistle: 0, brake: 2, shunt: 1 }; p.given = ['whistle', 'brake', 'shunt']");
+  await page.until('document.querySelectorAll(".map").length === 1');
+  await page.evaluate("document.querySelector('.node:nth-of-type(12)').scrollIntoView({ block: 'center', behavior: 'instant' })");
+  await page.pause(150);
+  await page.tap('.node:nth-of-type(12)');
+  await page.pause(600);
+  await shot('1-closed-station');
+  await page.tap('.me');
+  await page.pause(700);
+  await page.tap('.paint:nth-child(3)');
+  await page.pause(500);
+  await shot('2-paint');
+  await page.tap('.paint:nth-child(6)');
+  await page.pause(500);
+  await shot('2-paint-far');
+  await page.tap('.sheet .btn.sun');
+  await page.until('!document.querySelector(".sheet")');
+  await page.evaluate('game.api.player.coins = 35');
+  await page.evaluate('game.openMap()');
+  await page.until('document.querySelectorAll(".map").length === 1');
+  await page.tap('.dock .btn');
+  await page.pause(700);
+  await page.tap('.kit');
+  await page.pause(200);
+  await shot('3-kit');
+  await ready(10);
+  await page.tap('.siding .plate b');
+  await page.until('game.screen.card?.open');
+  await page.tap('.tool-brake');
+  await page.until('game.screen.question.brake');
+  await page.tap('.tool-whistle');
+  await page.pause(120);
+  await shot('4-tool');
+  await page.evaluate('Object.assign(game.api.player, { given: [], tools: { whistle: 0, brake: 0, shunt: 0 } })'); // the first time there
+  await ready(3);
+  await page.touch(await page.evaluate('(() => { const { lanes } = game.screen.state; const lane = lanes.find(([front, next]) => next && next.topic !== front.topic); const r = game.screen.cars.get(lane[1].id).getBoundingClientRect(); return { x: r.left + r.width * .55, y: r.top + r.height * .7 }; })()'));
+  await page.pause(500);
+  await shot('5-behind');
+  for (;;) {
+    const state = await page.evaluate('(() => { const { lanes, good, ahead } = game.screen.state; const full = lanes.flatMap((wagons, i) => (wagons.length ? [i] : [])); return { ahead, lane: full.find((i) => !good?.includes(i)) ?? full[0] }; })()');
+    await page.tap(`.siding:nth-child(${state.lane + 1}) .plate b`);
+    await page.until('game.screen.card?.open');
+    await page.pause(200);
+    const right = await page.evaluate(`(() => { const run = ${RUN}; return run.seats[run.yard.lanes[game.screen.lane][0].id].order.indexOf(0); })()`);
+    await page.tap(`.option[data-i="${right}"]`);
+    await page.until('document.querySelector(".fact, .fallen")', 20000);
+    if (await page.evaluate('game.screen.state.ahead') < state.ahead) break;
+    await page.pause(520);
+    await page.tap('.skip');
+    await page.until('!document.querySelector(".fact") && !game.screen.busy', 20000);
+  }
+  await page.pause(1200);
+  await shot('6-star');
+  await ready(4);
+  const stays = await page.evaluate('game.screen.run.rounds[0].rocks.findIndex((it) => !it.hit) + 1');
+  await page.tap(`.rock:nth-child(${stays})`);
+  await page.pause(900);
+  await page.touch(await page.evaluate(`(() => { const r = document.querySelector('.rock:nth-child(${stays})').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`));
+  await page.pause(120);
+  await shot('7-rock');
+}
+
 async function tour(spec) {
   const me = await player(spec);
   const { page, shot } = me;
@@ -265,6 +334,8 @@ async function tour(spec) {
       await page.tap('.cta .btn');
       await page.pause(1200);
       await shot('8-map-after');
+    } else if (name === 'taps') {
+      await playTaps(me);
     } else if (name === 'sheets') {
       await reach(page, 6, `p.coins = 90; p.teaser = { key: 'mundo-cholula-cerro', day: game.api.day() }; ${debts(9)}; p.days = [day - 3, day - 1, day]; p.travelled = 3; Object.assign(game.api.today(), { rides: 5, learned: 14, recovered: 2 })`);
       const open = {

@@ -1,9 +1,11 @@
 // The map: stations along a railway, with the train parked at the next one to play.
+import { figure, nameOf } from '../art/cast.js';
 import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { at, chispaHead, coin, loco, star, svg, ticket } from '../art/sprites.js';
 import { dayText, ring, teaserCard } from './day.js';
-import { h, nextFrame, number, plural, pulse, redraw, reducedMotion, wait } from './dom.js';
+import { announce, h, hop, nextFrame, number, plural, pulse, redraw, reducedMotion, wait } from './dom.js';
+import { kindOf } from './sheets.js';
 
 const TOKEN = { w: 122, h: 88, scale: 0.6 };
 const drawn = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -16,6 +18,10 @@ const TYPE_ICON = {
 };
 /** Every stretch of the open line is played from the same stop, the last one of the map. */
 const stopOf = (number) => Math.min(number, STOPS.length) - 1;
+
+/** The sign of a closed station stays this long, and leaves with a map that moves this much. */
+const POST_MS = 7000;
+const POST_PX = 8;
 
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
@@ -30,7 +36,8 @@ export class MapScreen {
   build() {
     const { journey } = this;
     this.nodes = STOPS.map((stop, i) => this.node(i + 1, stop));
-    this.token = h('div', { class: 'token', 'aria-hidden': true });
+    // Whoever touches the train wants to get on. For keys and screen readers its station says the same.
+    this.token = h('button', { class: 'token', tabindex: '-1', 'aria-hidden': true, onclick: () => this.deps.onPick(this.next) });
     this.world = h('div', { class: 'world' }, h('div', { class: 'ground', svg: svg(mapArt(), { w: WIDTH, h: HEIGHT }) }),
       h('div', { class: 'gate' }, h('b', {}, journey.world.next), h('small', {}, 'La vía está en obras. Mientras tanto, vía libre.')), this.nodes, this.token);
     this.scroller = h('div', { class: 'scroller', tabindex: '0', 'aria-label': `Mapa de ${journey.world.name}` }, h('div', { class: 'sizer' }, this.world));
@@ -39,6 +46,9 @@ export class MapScreen {
     this.play = h('button', { onclick: () => ({ promise: () => this.deps.onPromise(), rematch: () => this.deps.onRematch(), level: () => this.deps.onPick(this.next) })[this.journey.suggest]() });
     this.dock = h('footer', { class: 'dock' });
     this.element = h('section', { class: 'screen map' }, this.scroller, h('div', { class: 'dark', 'aria-hidden': true }), this.bar, this.side, this.dock);
+    this.element.addEventListener('click', ({ target }) => { if (!target.closest('button, .post')) hop([this.token, this.play]); });
+    this.scroller.addEventListener('scroll', () => { if (this.post && Math.abs(this.scroller.scrollTop - this.post.from) > POST_PX) this.unpost(); });
+    this.element.addEventListener('pointerdown', ({ target }) => { if (this.post && !this.post.el.contains(target) && !this.nodes[this.post.stop - 1].contains(target)) this.unpost(); });
     this.refresh(journey);
   }
 
@@ -46,15 +56,80 @@ export class MapScreen {
   get next() { return this.journey.free ?? this.journey.levels[this.journey.current - 1]; }
 
   node(stop, [x, y]) {
-    return h('button', { class: 'node', style: { left: `${x}px`, top: `${y}px` }, onclick: () => this.pick(stop) });
+    return h('button', { class: 'node', style: { left: `${x}px`, top: `${y}px` }, onclick: (e) => this.pick(stop, e) });
   }
 
-  pick(stop) {
-    if (stop > this.journey.current) { pulse(this.nodes[stop - 1], 'nope'); this.deps.haptics.light(); this.deps.sound.tick(); return; }
-    this.deps.onPick(this.journey.levels[stop - 1] ?? this.journey.free);
+  pick(stop, { detail } = {}) {
+    if (stop <= this.journey.current) { this.deps.onPick(this.journey.levels[stop - 1] ?? this.journey.free); return; }
+    // Whoever insists wants to go somewhere: to the one that is open.
+    if (this.post?.stop === stop) { this.comeBack(); return; }
+    this.deps.haptics.light();
+    this.deps.sound.tick();
+    pulse(this.nodes[stop - 1], 'nope');
+    this.tell(stop, !detail);
+  }
+
+  /** A sign grows from a closed station: who waits there, how far it is and the way to the open one. @param keys whether a key or a screen reader asked */
+  tell(stop, keys) {
+    this.unpost();
+    const { levels, current } = this.journey;
+    const level = levels[stop - 1] ?? { title: 'Vía libre' };
+    const [kind, guest] = level.type ? [kindOf(level), `Te espera ${nameOf(level.says[0]).replace(/^Capitán/, 'el Capitán')}`] : ['Después de la última estación', 'Aquí la vía sigue y sigue'];
+    const far = stop - current > 1 ? `Se abre ${stop - current} estaciones más adelante` : 'Es la próxima parada';
+    const way = h('button', { class: 'btn soft' }, `Ir a ${levels[current - 1].title}`);
+    // All of it is the way: on a small screen with large letters it covers its own station, and whoever insists touches it.
+    const el = h('aside', { class: 'post', onclick: () => this.comeBack() }, h('span', { class: 'post-who', svg: figure(level.says?.[0] ?? 'chispa') }), h('p', {}, h('small', {}, kind), h('b', {}, level.title), guest), h('p', { class: 'post-far' }, far), way);
+    el.addEventListener('keydown', ({ key }) => { if (key === 'Escape') this.unpost(); });
+    this.element.append(el);
+    this.post = { el, stop, from: this.scroller.scrollTop, timer: setTimeout(() => this.fade(), POST_MS) };
+    this.place(el, this.nodes[stop - 1].querySelector('.disc'));
+    announce(`${level.title}. ${kind}. ${guest}. ${far}.`);
+    if (keys) way.focus({ preventScroll: true });
+  }
+
+  /** Over its station or, without room, under it: always between the bar and the main button, and inside the screen. */
+  place(el, disc) {
+    const [box, spot, bar, dock] = [this.element, disc, this.bar, this.play].map((it) => it.getBoundingClientRect());
+    const { offsetWidth: w, offsetHeight: tall } = el;
+    const fit = (value, low, high) => Math.max(low, Math.min(high, value));
+    const x = spot.left + spot.width / 2 - box.left;
+    const left = fit(x - w / 2, 12, box.width - 12 - w);
+    const [top, bottom] = [bar.bottom - box.top + 10, dock.top - box.top - 12];
+    const over = spot.top - box.top - tall - 14;
+    const y = over >= top ? over : fit(spot.bottom - box.top + 22, top, bottom - tall);
+    el.classList.toggle('under', over < top);
+    for (const [name, value] of Object.entries({ left, top: y, '--x': fit(x - left, 24, w - 24) })) el.style.setProperty(name, `${value}px`);
+  }
+
+  /** It goes away by itself, but not from under the keys of whoever is on it. */
+  fade() {
+    if (!this.post?.el.contains(document.activeElement)) { this.unpost(); return; }
+    this.post.timer = setTimeout(() => this.fade(), POST_MS);
+  }
+
+  unpost() {
+    if (!this.post) return;
+    const { el, stop, timer } = this.post;
+    this.post = null;
+    clearTimeout(timer);
+    if (el.contains(document.activeElement)) this.nodes[stop - 1].focus({ preventScroll: true });
+    el.classList.add('closing');
+    setTimeout(() => el.remove(), reducedMotion() ? 0 : 160);
+  }
+
+  /** To the station that is open, where the train jumps for whoever gets there. */
+  comeBack() {
+    this.unpost();
+    const { current } = this.journey;
+    this.deps.sound.whistle(false);
+    this.deps.haptics.light();
+    this.lookAt(current);
+    hop([this.token], { delay: 300, iterations: 3 });
+    this.nodes[stopOf(current)].focus({ preventScroll: true });
   }
 
   refresh(journey) {
+    this.unpost();
     this.journey = journey;
     const { profile, shop } = journey;
     const affordable = shop.paints.some(({ key, price }) => !profile.paints.includes(key) && price <= profile.coins);
@@ -112,7 +187,7 @@ export class MapScreen {
     await nextFrame();
   }
 
-  unmount() { window.removeEventListener('resize', this.fit); }
+  unmount() { this.unpost(); window.removeEventListener('resize', this.fit); }
 
   lookAt(level, behavior = reducedMotion() ? 'instant' : 'smooth') {
     // From the last stop one can read where the line will go.

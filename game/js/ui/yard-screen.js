@@ -6,7 +6,7 @@ import { RIVAL_BOX, rival } from '../art/rivals.js';
 import { chispaHead, FLAVORS, icon, soleno, star, svg } from '../art/sprites.js';
 import { cargo, cargoBox, goldWagon, lump, slotArt, TOOLS, wagonArt } from '../art/yard.js';
 import { chain } from '../core/yard.js';
-import { announce, fly, h, plural, pulse, reducedMotion, wait } from './dom.js';
+import { announce, fly, h, hop, plural, pulse, reducedMotion, shrug, wait } from './dom.js';
 import { asks, lack } from './order.js';
 import { Card, QuestionCard } from './question-card.js';
 import { gives, RIVALS, takes } from './rivals.js';
@@ -29,6 +29,13 @@ const JOKER = 'Un comodín vale por cualquier tema que te falte.';
 /** How big the first, second and third wagon of a siding are, and where their art starts and ends. */
 const SCALE = [1, 0.6, 0.48];
 const EDGE = { left: 13, single: 70, double: 126 };
+const end = (wagon) => (wagon.double ? EDGE.double : EDGE.single);
+
+/** A wagon that is behind another is explained this many times in a ride; the front one stays ready for this long. */
+const CALLS = 2;
+const CALLED_MS = 4000;
+/** A star that is lost, with something to read beside it and without. */
+const FALL_MS = { told: 3200, plain: 1100 };
 
 const STARS = [0, 1, 2];
 const heat = (combo) => (combo >= 5 ? 3 : combo >= 3 ? 2 : combo === 2 ? 1 : 0);
@@ -47,6 +54,8 @@ export class YardScreen extends Stage {
     this.line = run.type === 'line';
     this.busy = true;
     this.cars = new Map();
+    this.places = [];
+    this.calls = 0;
     this.build();
   }
 
@@ -104,6 +113,8 @@ export class YardScreen extends Stage {
   /* ---------- Drawing the state ---------- */
 
   draw() {
+    this.hush();
+    this.called = null;
     this.drawCoal();
     this.drawStars();
     this.drawOrder();
@@ -123,15 +134,26 @@ export class YardScreen extends Stage {
     this.coal.classList.toggle('low', coal <= 2);
   }
 
-  /** The stars that this ride is still heading for. One goes out the moment that it is lost. */
-  drawStars() {
+  /** The stars that this ride is still heading for. One that is lost falls off the bar. @param why what took it, when it was not a mistake */
+  drawStars(why = '') {
     if (!this.stars) return;
     const { coal, ahead } = this.state;
     this.stars.forEach((el, i) => {
-      if (el.classList.contains('on') && i >= ahead) pulse(el, 'out');
+      if (el.classList.contains('on') && i >= ahead) this.drop(el, i === ahead ? why : '');
       el.classList.toggle('on', i < ahead);
     });
     this.coal.setAttribute('aria-label', `Carbón: ${coal}. Vas para ${plural(ahead, 'estrella', 'estrellas')}.`);
+  }
+
+  /** It falls to the rails. With something to say it hangs for as long as it takes to read it. */
+  drop(el, why) {
+    if (reducedMotion() && !why) return;
+    const [seat, box, sky] = [el, this.element, this.canvas].map((place) => place.getBoundingClientRect());
+    const fallen = h('span', { class: `fallen${why ? ' told' : ''}`, 'aria-hidden': true, style: {
+      left: `${seat.left - box.left}px`, top: `${seat.top - box.top}px`, width: `${seat.width}px`, height: `${seat.height}px`, '--fall': `${sky.bottom - 62 - seat.top}px`,
+    } }, h('i', { svg: svg(star(), { x: -16, y: -16, w: 32, h: 32 }) }), why ? h('b', { class: 'tag' }, why) : null);
+    this.element.append(fallen);
+    setTimeout(() => fallen.remove(), FALL_MS[why ? 'told' : 'plain']);
   }
 
   drawSteps() {
@@ -153,12 +175,12 @@ export class YardScreen extends Stage {
     const el = this.sidings.children[i];
     const [front, second, third] = wagons;
     el.classList.toggle('empty', !front);
-    el.disabled = !front;
+    el.setAttribute('aria-disabled', String(!front));
     const { clientWidth: width, clientHeight: height } = el;
     const unit = Math.min(this.state.lanes.length === 1 ? 2.3 : 1.62, Math.max(1, height / 84));
     const size = (w, at) => unit * SCALE[at] * (w.double ? 0.74 : 1);
-    const end = (w) => (w.double ? EDGE.double : EDGE.single);
     const places = [];
+    this.places[i] = places;
     if (front) places[0] = { x: -2, k: size(front, 0) };
     if (third) places[2] = { x: width - 10 - end(third) * size(third, 2), k: size(third, 2) };
     if (second) places[1] = { x: (third ? places[2].x + EDGE.left * places[2].k - 5 : width - 10) - end(second) * size(second, 1), k: size(second, 1) };
@@ -205,7 +227,7 @@ export class YardScreen extends Stage {
     // Where there is no order, there are no jokers either.
     if (front.promised) return ['la que te prometí', 'hot'];
     if (front.rival) return [`la trae ${RIVALS[front.rival].name}`, 'hot'];
-    const advice = this.run.level.hints && (good?.includes(lane) ? this.advice(front, behind) : this.use(front, behind));
+    const advice = this.run.level.hints && (good?.includes(lane) ? this.advice(front, behind) : lanes.length > 1 && asks(this.state.order, front.topic) && ['está en el pedido']);
     if (advice) return advice;
     if (front.chest) return ['lleva un cofre', 'gold'];
     return [front.double ? 'vale por dos' : ''];
@@ -226,15 +248,6 @@ export class YardScreen extends Stage {
     return asks(order, 'chest') && behind.some((w) => w.chest) ? ['abre paso a un cofre'] : null;
   }
 
-  /** What the order says about a siding that is not one of the best: nothing, if something there may still serve. */
-  use(front, behind) {
-    const { order, train, lanes } = this.state;
-    if (lanes.length === 1) return null;
-    if (asks(order, front.topic)) return ['está en el pedido'];
-    const serves = [front, ...behind].some((w) => asks(order, w.topic) || (w.chest && asks(order, 'chest')));
-    return serves || asks(order, 'any') || (asks(order, 'gold') && train.at(-1)?.topic === front.topic) ? null : ['no hace falta'];
-  }
-
   drawFoot() {
     const text = this.line ? '' : this.arming ? 'Toca una vía: su primer vagón se va al final.' : this.advise();
     // It speaks to screen readers too, and drawing the yard again must not repeat it.
@@ -242,17 +255,16 @@ export class YardScreen extends Stage {
     if (this.shuntTool) this.drawTool(this.shuntTool, 'shunt');
   }
 
-  /** One sentence at a time: what the last choice cost, the lesson of the station, or what is missing. */
+  /** One sentence at a time: the lesson of the station, or what is missing. */
   advise() {
     const { step, order, coal, best, over, lanes } = this.state;
     const { text, one } = lack(order);
     const need = `${one ? 'Falta' : 'Faltan'} ${text}`;
-    if (this.detour) return `Bien, pero esa vía te costó una estrella. ${need}.`;
     const lesson = LESSONS[this.run.level.number]?.[step] ?? (step < 2 && lanes.some(([w]) => w?.wild) && order.some(({ kind, full }) => !full && FLAVORS[kind]) ? JOKER : null);
     if (lesson) return lesson;
     if (over) return 'El carbón ya no da. Lo que aprendas sí cuenta.';
     if (best === null) return `${need}, y con lo que se ve no alcanza. ¡A buscar!`;
-    return best ? `${need}. Te queda carbón para ${coal}.` : `Carbón justo: ¡ni un fallo más! ${need}.`;
+    return best ? `${need}. Te queda carbón para ${coal}.` : `Carbón justo: cada una cuenta. ${need}.`;
   }
 
   /* ---------- Tools ---------- */
@@ -264,12 +276,24 @@ export class YardScreen extends Stage {
     return el;
   }
 
-  /** Two in one station at most, and none is sold here: help is not a shop. */
+  /** Why a tool rests, if it does. Two in one ride at most, and none is sold here: help is not a shop. */
+  rests(key) {
+    if (key !== 'shunt' && this.question?.helped) return 'Esta pregunta ya tiene ayuda';
+    if (!this.state.toolsLeft) return 'Ya usaste dos en este viaje';
+    return this.run.profile.tools[key] ? null : 'Se te acabaron: hay más antes de subir';
+  }
+
   drawTool(el, key) {
     const many = this.run.profile.tools[key];
+    const armed = key === 'brake' && Boolean(this.question?.brake);
+    const why = this.rests(key);
+    const hint = armed ? 'Listo: puedes fallar una vez' : why ?? TOOLS[key].hint;
     el.querySelector('.count').textContent = String(many);
-    el.disabled = !many || !this.state.toolsLeft || (key !== 'shunt' && this.question?.helped);
-    el.setAttribute('aria-label', `${TOOLS[key].name}: ${TOOLS[key].hint}. Te ${many === 1 ? 'queda' : 'quedan'} ${many}`);
+    el.querySelector('small').textContent = hint;
+    el.classList.toggle('armed', armed);
+    el.classList.toggle('rest', Boolean(why) && !armed);
+    el.setAttribute('aria-disabled', String(Boolean(why)));
+    el.setAttribute('aria-label', `${TOOLS[key].name}: ${hint}. Te ${many === 1 ? 'queda' : 'quedan'} ${many}`);
   }
 
   async spend(use) {
@@ -288,11 +312,10 @@ export class YardScreen extends Stage {
     if (this.run.kind !== 'level' || this.state.lastStop || !owned.length) return null;
     this.whistle = owned.includes('whistle') ? this.tool('whistle', () => this.useWhistle()) : null;
     this.brake = owned.includes('brake') ? this.tool('brake', () => this.useBrake()) : null;
-    if (this.question.brake) this.brake.classList.add('armed');
     return h('div', { class: 'tools' }, this.whistle, this.brake);
   }
 
-  closeTools() {
+  drawTools() {
     if (this.whistle) this.drawTool(this.whistle, 'whistle');
     if (this.brake) this.drawTool(this.brake, 'brake');
   }
@@ -304,7 +327,14 @@ export class YardScreen extends Stage {
     const words = (on) => (last ? ['Este va doble', 'Era el último: vale por dos'] : on ? ['¡Este va doble!', 'Vale por dos si aciertas'] : ['Ponle el doble', '¿Te la sabes? Vale por dos']);
     const [name, hint] = [h('b'), h('small')];
     const art = `${wagonArt(this.state.lanes[0][0].topic)}`;
-    const el = h('button', { class: 'tool tool-double', disabled: last, onclick: () => { this.double = !this.double; this.deps.sound.couple(); this.deps.haptics.light(); draw(); } }, h('span', { class: 'art twins' }, h('i', { svg: art }), h('i', { svg: art })), h('span', { class: 'words' }, name, hint));
+    const flip = () => {
+      if (last) { this.refuse(el, this.ready()); return; }
+      this.double = !this.double;
+      this.deps.sound.couple();
+      this.deps.haptics.light();
+      draw();
+    };
+    const el = h('button', { class: 'tool tool-double', 'aria-disabled': String(last), onclick: flip }, h('span', { class: 'art twins' }, h('i', { svg: art }), h('i', { svg: art })), h('span', { class: 'words' }, name, hint));
     const draw = () => {
       [name.textContent, hint.textContent] = words(this.double);
       el.setAttribute('aria-pressed', String(this.double));
@@ -315,28 +345,31 @@ export class YardScreen extends Stage {
 
   async useWhistle() {
     const { question } = this;
-    if (!this.card.open || question.helped) return;
+    if (!this.card.open) return;
+    if (this.rests('whistle')) { this.refuse(this.whistle, this.ready()); return; }
     question.helped = true;
     this.deps.sound.whistle(false);
     const reply = await this.spend((api) => api.whistle(this.run.runId, this.state.step, this.lane));
     if (!reply) { question.helped = false; return; }
     reply.hidden.forEach((i) => this.card.hide(i));
-    this.closeTools();
+    this.drawTools();
   }
 
   async useBrake() {
     const { question } = this;
-    if (!this.card.open || question.helped) return;
+    if (!this.card.open) return;
+    if (this.rests('brake')) { this.refuse(this.brake, this.ready()); return; }
     question.helped = true;
     this.deps.sound.tick();
     if (!await this.spend((api) => api.brake(this.run.runId, this.state.step, this.lane))) { question.helped = false; return; }
-    this.closeTools();
-    this.brake.classList.add('armed');
-    this.brake.querySelector('small').textContent = 'Listo: puedes fallar una vez';
+    question.brake = true;
+    this.drawTools();
   }
 
   armShunt(on = !this.arming) {
     if (this.busy) return;
+    if (this.rests('shunt')) { this.refuse(this.shuntTool, this.fronts()); return; }
+    this.hush();
     this.arming = on;
     this.deps.sound.tick();
     this.element.classList.toggle('shunting', on);
@@ -364,12 +397,25 @@ export class YardScreen extends Stage {
     this.busy = false;
     if (this.line) this.take(0);
     // The question takes the focus with it.
-    else if (document.activeElement === document.body || this.card?.element.contains(document.activeElement)) this.sidings.querySelector('.siding:enabled')?.focus({ preventScroll: true });
+    else if (document.activeElement === document.body || this.card?.element.contains(document.activeElement)) this.sidings.querySelector('.siding:not(.empty)')?.focus({ preventScroll: true });
   }
 
-  /** Where the screen gives hints, a tap on a wagon that cannot leave yet says which one goes first. */
+  /** The wagons that can leave now. */
+  fronts() { return this.state.lanes.flatMap(([front]) => (front ? [this.cars.get(front.id)] : [])); }
+
+  ready() {
+    if (!this.busy) return this.fronts();
+    if (this.card?.open) return this.card.options.filter((el) => !el.disabled);
+    return [...this.element.querySelectorAll('.swatch:not(:disabled), .skip, .why .btn')];
+  }
+
+  /**
+   * A tap on a siding takes its front wagon. Where the screen gives hints, a wagon that is behind and carries something
+   * else answers first: see `call`. It does it once in a row for each siding, and twice in a ride.
+   */
   pick(i, { detail, clientX, clientY }) {
     const [front, ...behind] = this.state.lanes[i];
+    if (!front) { this.idle(i); return; }
     // The box of a wagon has room to spare around the drawing: over it hangs the name of the front one.
     const under = ({ id }) => {
       const { left, top, width, height } = this.cars.get(id).getBoundingClientRect();
@@ -377,11 +423,52 @@ export class YardScreen extends Stage {
       return x > 0.15 && x < 0.95 && y > 0.32;
     };
     // A key press has no place on the screen (detail is 0): it always means the siding.
-    const stuck = detail && this.run.level.hints && !this.busy && !this.arming && behind.some((w) => w.topic !== front.topic && under(w));
-    if (!stuck) { this.take(i); return; }
-    this.tip.textContent = `Ese no puede salir todavía. Primero va el de delante: ${FLAVORS[front.topic].name}.`;
-    pulse(this.cars.get(front.id), 'first');
+    const listens = detail && this.run.level.hints && !this.busy && !this.arming && this.called !== i && this.calls < CALLS;
+    const eager = listens && behind.find((w) => w.topic !== front.topic && under(w));
+    if (eager) this.call(i, eager); else this.take(i);
+  }
+
+  /** The wagon rolls up to the front one, which goes first and says so, and each one shows its turn: how many questions away it is. */
+  call(i, wagon) {
+    this.hush();
+    const wagons = this.state.lanes[i];
+    const spots = this.places[i].map(({ x, k }, n) => ({ x, k, left: x + EDGE.left * k, right: x + end(wagons[n]) * k }));
+    const el = this.sidings.children[i];
+    this.calls += 1;
+    this.called = i;
+    el.classList.add('called');
+    el.append(h('b', { class: 'tag', style: { left: `${spots[0].right - 30}px` } }, '¡Yo primero!'), ...spots.map(({ left, right }, n) => h('i', { class: 'turn', style: { left: `${(left + right) / 2}px`, '--n': n } }, String(n + 1))));
+    this.hushing = setTimeout(() => this.hush(), CALLED_MS);
+    this.deps.sound.roll();
+    this.deps.haptics.light();
+    const [first, ...next] = wagons.map(({ topic }) => FLAVORS[topic].name);
+    announce(`Primero sale ${first}. Después, ${next.join(' y ')}.`);
+    if (reducedMotion()) return;
+    let edge = spots[0].right;
+    for (let n = 1; n <= wagons.indexOf(wagon); n++) {
+      const { x, k, left, right } = spots[n];
+      const at = (shift) => ({ transform: `translateX(${x - shift}px) scale(${k})` });
+      const way = left - edge;
+      this.cars.get(wagons[n].id).animate([{ ...at(0), easing: 'cubic-bezier(.5, 0, .9, .7)' }, { ...at(way), offset: 0.36, easing: 'ease-out' }, { ...at(way * 0.86), offset: 0.5, easing: 'ease-in-out' }, at(0)], { duration: 760 });
+      edge = right - way;
+    }
+  }
+
+  /** The siding stops calling. A second tap on it still means yes. */
+  hush() {
+    clearTimeout(this.hushing);
+    this.sidings.querySelector('.called')?.classList.remove('called');
+    this.sidings.querySelectorAll('.tag, .turn').forEach((el) => el.remove());
+  }
+
+  /** Nothing waits there: the wagons that can leave hop. */
+  idle(i) {
+    if (this.busy) return;
     this.deps.sound.tick();
+    this.deps.haptics.light();
+    shrug(this.sidings.children[i]);
+    hop(this.fronts());
+    announce(`La vía ${i + 1} está vacía.`);
   }
 
   async take(i) {
@@ -391,6 +478,7 @@ export class YardScreen extends Stage {
     if (this.arming) { this.useShunt(i); return; }
     this.busy = true;
     this.lane = i;
+    this.hush();
     this.hand?.remove();
     const { sound, haptics } = this.deps;
     sound.tap();
@@ -446,8 +534,9 @@ export class YardScreen extends Stage {
     this.card.resolve(option, feedback.correctOption);
     if (!feedback.freed && !before.lastStop) sound.coal();
     this.drawCoal(before.lastStop ? before.coal : before.coal - (feedback.freed ? 0 : 1));
-    this.drawStars();
-    this.detour = feedback.wasCorrect && this.state.best !== null && this.state.ahead < before.ahead;
+    // The best siding answered right never costs a star: if one is lost, there was a shorter way.
+    this.drawStars(feedback.wasCorrect ? 'camino largo' : '');
+    this.heading = this.state.ahead && this.state.ahead < before.ahead ? ` Ahora vas para ${plural(this.state.ahead, 'estrella', 'estrellas')}.` : '';
     if (feedback.wasCorrect) await this.celebrate(feedback, before); else await this.stumble(feedback, elapsedMs);
     if (this.gone) return;
     this.card.sink();
@@ -461,7 +550,8 @@ export class YardScreen extends Stage {
     this.shout('¡Freno!');
     this.deps.sound.wrong();
     this.card.hide(option);
-    this.brake.classList.remove('armed');
+    this.question.brake = false;
+    this.drawTools();
     this.card.unlock();
     announce('No era esa, pero el freno te salvó. Elige otra.');
   }
@@ -480,7 +570,7 @@ export class YardScreen extends Stage {
     const words = CHEERS[heat(state.combo)];
     if (steel) this.steel(since);
     else this.shout(last ? '¡Llegamos!' : recovered ? '¡Recuperado!' : repaired ? '¡Arreglado!' : words[(state.step + state.combo) % words.length], '', recovered || last ? 3 : repaired ? 2 : heat(state.combo));
-    announce(`Correcto. ${why}`);
+    announce(`Correcto. ${why}${this.heading}`);
     this.fill(before);
     const note = from && !last ? h('p', { class: 'note' }, h('span', { svg: face(from, 'beaten') }), `«${gives(from)}»`) : null;
     await Promise.all([this.card.tell(why, note), gold ? this.fuse() : null, result && this.slots ? wait(700) : null]);
@@ -548,7 +638,7 @@ export class YardScreen extends Stage {
     const line = takes(taker, elapsedMs);
     const mine = state.lastStop ? null : state.away.at(-1);
     const note = result && !this.line ? '' : this.line ? 'Mañana te lo trae de vuelta.' : mine ? `El vagón vuelve a su vía en ${plural(mine.turns, 'pregunta', 'preguntas')}. Ya sabes la respuesta.` : '';
-    announce(`No era esa. La respuesta es ${right}. ${why} ${note}`);
+    announce(`No era esa. La respuesta es ${right}. ${[why, note].filter(Boolean).join(' ')}${this.heading}`);
     await wait(reducedMotion() ? 60 : 560);
     if (this.gone) return;
     sound.rival(taker);
@@ -605,6 +695,7 @@ export class YardScreen extends Stage {
     this.run.profile = profile;
     this.state = state;
     this.swatches[correctOption].classList.add('right');
+    const was = `${Number(options[correctOption]) > 1 ? 'Eran' : 'Era'} ${options[correctOption]}`;
     if (wasCorrect) {
       who.innerHTML = art('happy');
       sound.coin();
@@ -614,9 +705,9 @@ export class YardScreen extends Stage {
     } else {
       this.swatches[choice].classList.add('wrong');
       sound.tick();
-      this.shout('Se te pasó');
+      this.shout(was);
     }
-    announce(wasCorrect ? `Buen ojo.${coins ? ` Ganas ${coins} monedas.` : ''}` : `Se te pasó. Era ${options[correctOption]}.`);
+    announce(wasCorrect ? `Buen ojo.${coins ? ` Ganas ${coins} monedas.` : ''}` : `${was}.`);
     await wait(1500);
     if (this.gone) return;
     this.card.sink();

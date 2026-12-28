@@ -65,6 +65,8 @@ export class BossScreen extends Stage {
     this.tug.setAttribute('aria-label', `Te ${left === 1 ? 'falta' : 'faltan'} ${left} para ganarle. A él, ${Math.max(0, rope + slack)}.`);
   }
 
+  ready() { return this.foot.childElementCount ? this.foot.children : this.locked ? [] : this.buttons ?? []; }
+
   say() {
     if (this.gone) return;
     const { big, claims, step, rounds } = this.state;

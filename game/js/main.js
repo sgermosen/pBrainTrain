@@ -7,7 +7,7 @@ import { showArrival } from './ui/arrival.js';
 import { ageSheet, boothSheet, fundingSheet, waitSheet, yours } from './ui/booth-sheets.js';
 import { BossScreen } from './ui/boss-screen.js';
 import { diaryText } from './ui/diary.js';
-import { covered, number, uncover, uncovered, wait } from './ui/dom.js';
+import { covered, lively, number, uncover, uncovered, wait } from './ui/dom.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
@@ -25,6 +25,8 @@ const query = new URLSearchParams(location.search);
 const root = document.getElementById('app');
 const stage = document.getElementById('stage');
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || null;
+/** The game is being tried out. The page that goes to the stores has no such line. */
+const demo = Boolean(meta('demo')) || query.has('demo');
 
 function remember(sound) {
   try { localStorage.setItem(SETTINGS, JSON.stringify({ music: sound.music, effects: sound.effects })); } catch { /* private mode */ }
@@ -35,7 +37,7 @@ function settings() {
 }
 /** Whoever is trying the game out can also try what the app will sell. Nothing is charged there. */
 function pretends() {
-  if (!meta('demo')) return false;
+  if (!demo) return false;
   try { return query.has('money') || localStorage.getItem(PRETEND) === 'on'; } catch { return false; }
 }
 
@@ -68,6 +70,7 @@ const deps = { api, sound, haptics, away, booth, link: meta('share-link'), frame
 /** The back button of the phone: it closes what is on top, and only leaves the game from the map. */
 host.onBack = () => {
   if (root.querySelector('.sheet:not(.closing)')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  else if (screen instanceof MapScreen && screen.post) screen.unpost();
   else if (screen instanceof MapScreen || screen instanceof TitleScreen) host.send('exit');
   else if (screen?.finished) guard(() => goBack(screen.result))();
   else screen?.pause();
@@ -93,6 +96,7 @@ document.addEventListener('pointerdown', () => sound.unlock(), { capture: true }
 document.addEventListener('keydown', () => sound.unlock(), { capture: true });
 document.addEventListener('visibilitychange', () => { sound.sleep(away()); wake(); });
 squash(document);
+lively(document);
 
 let screen = null;
 
@@ -215,7 +219,7 @@ async function openMap(focus) {
     sound, haptics, booth, onBooth: openBooth,
     onPick: guard((level) => {
       const onRide = () => ride({ kind: 'level', level: level.number });
-      if (map.journey.active?.level === level.number) onRide(); else ticketSheet(root, { level, onRide, ...map.journey, onBuy: guard(async (item) => { const { profile } = await api.buy({ item }); sound.coin(); map.refresh(await api.journey()); return profile; }) });
+      if (map.journey.active?.level === level.number) onRide(); else ticketSheet(root, { level, onRide, deps, ...map.journey, onBuy: guard(async (item) => { const { profile } = await api.buy({ item }); sound.coin(); map.refresh(await api.journey()); return profile; }) });
     }),
     onPromise: guard(() => ride({ kind: 'promise' })),
     onDaily: guard(() => { dailySheet(root, { daily: map.journey.daily, deps, onRide: () => ride({ kind: 'daily' }) }); }),
@@ -225,11 +229,16 @@ async function openMap(focus) {
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
-        journey: map.journey, steel, deps, diary: meta('demo') ? diaryText(await api.diary()) : null, onFunding: openFunding,
-        onPaint: guard(async (paint) => { const { profile } = await api.buy({ item: 'paint', paint }); map.refresh(await api.journey()); return profile; }),
-        onClassic: host.inside && meta('demo') ? () => host.send('open', { what: 'classic' }) : null,
-        onSkip: meta('demo') && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
-        pretending: pretends(), onPretend: meta('demo') ? guard(() => {
+        journey: map.journey, steel, deps, diary: demo ? diaryText(await api.diary()) : null, onFunding: openFunding,
+        onPaint: guard(async (paint) => {
+          const { coins } = api.profile();
+          const { profile } = await api.buy({ item: 'paint', paint });
+          if (profile.coins < coins) sound.coin();
+          map.refresh(await api.journey());
+          return profile;
+        }),
+        onSkip: demo && api.skipDays ? guard(async () => { api.skipDays(); map.refresh(await api.journey()); }) : null,
+        pretending: pretends(), onPretend: demo ? guard(() => {
           if (pretends()) giveBack(api);
           localStorage.setItem(PRETEND, pretends() ? 'off' : 'on');
           host.flush();

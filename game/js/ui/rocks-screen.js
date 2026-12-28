@@ -49,25 +49,30 @@ export class RocksScreen extends Stage {
     announce(`${ask}. Hay ${rocks.length} piedras.`);
   }
 
+  ready() { return this.locked ? [] : this.rocks?.filter((el) => !/broken|wrong/.test(el.className)) ?? []; }
+
   async hit(el, { text, hit: good, note }) {
     if (this.paused || this.locked || el.disabled) return;
-    el.disabled = true;
+    const stays = [`${text}: se queda.`, note].filter(Boolean).join(' ');
+    if (el.classList.contains('wrong')) { this.refuse(el, this.ready(), el.querySelector('small'), stays); return; }
     const { sound, haptics } = this.deps;
     if (!good) {
       this.wrong += 1;
       this.combo = 0;
       el.classList.add('wrong');
+      el.setAttribute('aria-disabled', 'true');
       if (note) { el.append(h('small', {}, note)); this.slips.push({ right: text, text: `${note}.` }); }
       const broken = this.picks[this.picks.length - this.wrong];
       broken?.classList.add('broken');
       this.count();
       sound.wrong();
       haptics.error();
-      this.shout('¡Esa no!');
-      announce(`${text}: esa no. ${note ?? ''}`);
+      this.shout('¡Esa se queda!');
+      announce(stays);
       if (this.wrong >= this.run.level.picks) this.end();
       return;
     }
+    el.disabled = true;
     this.right += 1;
     this.combo += 1;
     this.left -= 1;

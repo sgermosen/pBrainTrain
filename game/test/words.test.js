@@ -59,7 +59,7 @@ test('the platform says what is true of any ride, in good Spanish', async () => 
 
 test('the yard tells its state and gives advice that is true', async () => {
   const random = seeded(5);
-  let [advised, silent] = [0, 0];
+  let [advised, silent, plain] = [0, 0, 0];
   for (let number = 1; number <= 44; number++) {
     if ((STATIONS[number - 1]?.type ?? 'yard') !== 'yard') continue;
     for (let seed = 1; seed <= 3; seed++) {
@@ -73,11 +73,14 @@ test('the yard tells its state and gives advice that is true', async () => {
         const words = state.lanes.map((lane, i) => (lane.length ? view.reason(lane, i)[0] : ''));
         words.forEach((text) => text && read(text, 'plate'));
         if (!state.good || state.lanes.length === 1) return;
-        state.good.forEach((lane) => assert.notEqual(words[lane], 'no hace falta', `station ${number}: the best siding is of use`));
-        state.lanes.forEach(([front, ...behind], lane) => {
-          if (words[lane] !== 'no hace falta') return;
-          const wanted = state.order.filter((slot) => !slot.full).map((slot) => slot.kind);
-          assert.ok(!front.wild && ![front, ...behind].some((w) => wanted.includes(w.topic) || (w.chest && wanted.includes('chest'))), `station ${number}: something there is wanted`);
+        // A plate marks what helps. About the rest it is silent, instead of saying that it is not needed.
+        const wanted = state.order.filter((slot) => !slot.full).map((slot) => slot.kind);
+        state.lanes.forEach((wagons, lane) => {
+          const [front] = wagons;
+          assert.doesNotMatch(words[lane], /\bno\b/);
+          if (!front || front.wild || front.again || front.promised || front.rival || front.chest || front.double) return;
+          if (wagons.some((w) => wanted.includes(w.topic) || (w.chest && wanted.includes('chest')))) return;
+          if (words[lane]) assert.ok(/oro/.test(words[lane]) && state.train.at(-1).topic === front.topic, `station ${number}: ${words[lane]}`); else plain += 1;
         });
         if (state.good.some((lane) => words[lane])) advised += 1; else silent += 1;
       };
@@ -86,6 +89,40 @@ test('the yard tells its state and gives advice that is true', async () => {
     }
   }
   assert.ok(advised > 4 * silent, `the best siding says why ${advised} times and is silent ${silent}`);
+  assert.ok(plain > 20, `${plain} sidings that are not needed`);
+});
+
+test('a tool rests just when the rules would refuse it, and it says the true reason', async () => {
+  const reasons = {};
+  for (let seed = 1; seed <= 40; seed++) {
+    const { api } = player(seed, 12);
+    const random = seeded(seed);
+    api.player.given = ['whistle', 'brake', 'shunt'];
+    api.player.tools = { whistle: Math.floor(random() * 3), brake: Math.floor(random() * 3), shunt: Math.floor(random() * 3) };
+    const run = await api.start({ kind: 'level', level: 10 });
+    const view = Object.assign(Object.create(YardScreen.prototype), { run, state: run.state });
+    for (let step = 0; step < 3; step++) {
+      view.question = view.state.lanes[0][0].question;
+      for (const tool of ['brake', 'whistle', 'shunt', 'brake'].slice(step % 2)) {
+        const why = view.rests(tool);
+        const { tools } = api.player;
+        let refused = null;
+        try {
+          const reply = await api[tool](run.runId, view.state.step, 0);
+          run.profile = reply.profile;
+          view.state = reply.state ?? { ...view.state, toolsLeft: view.state.toolsLeft - 1 };
+          view.question = tool === 'shunt' ? view.state.lanes[0][0].question : { ...view.question, helped: true };
+        } catch ({ code }) { refused = code; }
+        assert.equal(Boolean(why), Boolean(refused), `${tool}: ${why} and ${refused}`);
+        if (/acabaron/.test(why)) assert.deepEqual([refused, tools[tool]], ['no_tool', 0]);
+        if (/ dos /.test(why)) assert.equal(api.find(run.runId).toolsUsed, 2);
+        reasons[why ?? 'works'] = (reasons[why ?? 'works'] ?? 0) + 1;
+      }
+      view.state = (await api.answer(run.runId, { step: view.state.step, lane: 0, option: 0, elapsedMs: 9000 })).state;
+      if (view.state.status !== 'active') break;
+    }
+  }
+  assert.ok(Object.keys(reasons).length === 4 && Object.values(reasons).every((n) => n > 10), JSON.stringify(reasons));
 });
 
 test('a wagon of another day that is missed again comes back as one more, whatever it was before', async () => {

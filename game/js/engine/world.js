@@ -62,6 +62,9 @@ export const FIRST_DAY_LIMIT = 10;
 /** Days without playing after which the train goes easy on whoever comes back. */
 export const LONG_AWAY = 3;
 
+/** Coins come only from first times and from steel: repeating an easy station pays nothing. */
+export const COINS = { arrive: 10, boss: 50, star: 5, steel: 10, inspector: 5 };
+
 /** Each tool arrives as a gift with the problem that it solves. */
 export const TOOLS_FROM = { whistle: { station: 5, gift: 3 }, brake: { station: 8, gift: 2 }, shunt: { station: 10, gift: 2 } };
 export const TOOLS_PER_RUN = 2;

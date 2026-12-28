@@ -10,14 +10,12 @@ import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './da
 import { freeStation } from './free.js';
 import { afterBreak, planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { AGES, DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HELP_COINS, HELPS_PER_DAY, HINTS_UNTIL, LONG_AWAY, MISSED_BACK, NAMES, PAINTS, PRICES, PRODUCTS, RESCUE, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { AGES, COINS, DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HELP_COINS, HELPS_PER_DAY, HINTS_UNTIL, LONG_AWAY, MISSED_BACK, NAMES, PAINTS, PRICES, PRODUCTS, RESCUE, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
 /** The stations of the map, and the open line after them. */
 const stationAt = (number) => STATIONS[number - 1] ?? (number > STATIONS.length ? freeStation(number) : null);
-/** Coins come only from first times and from steel: repeating an easy station pays nothing. */
-const COINS = { arrive: 10, boss: 50, star: 5, steel: 10, inspector: 5 };
 /** Wagons of other days in one yard: what rivals bring back, yesterday's promise and the one to warm up. */
 const EXTRA = 2;
 /** Days before something known is worth asking again, and before it can come back as one more question. */

@@ -1,6 +1,6 @@
 // The day and the week of the player. Days only add up: nothing here ever goes back to zero.
 import { star, svg } from '../art/sprites.js';
-import { h } from './dom.js';
+import { h, refuse } from './dom.js';
 
 const DAYS = [['L', 'lunes'], ['M', 'martes'], ['M', 'miércoles'], ['J', 'jueves'], ['V', 'viernes'], ['S', 'sábado'], ['D', 'domingo']];
 const GOOD_WEEK = 4;
@@ -26,4 +26,4 @@ export function weekText({ week, days }) {
 export const dayStrip = (profile) => h('div', { class: `day-strip${profile.today.rides ? ' met' : ''}` }, ring(profile.today), h('div', {}, h('b', {}, dayText(profile.today)), weekDots(profile)));
 
 /** What opens tomorrow. */
-export const teaserCard = (text, lead = 'Mañana, la primera pregunta es esta:') => (text ? h('div', { class: 'teaser' }, h('small', {}, lead), h('b', {}, text)) : null);
+export const teaserCard = (text, lead = 'Mañana, la primera pregunta es esta:') => (text ? h('div', { class: 'teaser', onclick: ({ currentTarget }) => refuse(currentTarget) }, h('small', {}, lead), h('b', {}, text)) : null);

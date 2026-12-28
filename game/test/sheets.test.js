@@ -9,7 +9,7 @@ import * as sheets from '../js/ui/sheets.js';
 import { emptyRoot, wordsOf } from './page.mjs';
 import { player, read, ride } from './play.mjs';
 
-const deps = { sound: { tap() {} }, share: async () => 'shared', framed: false, link: 'https://example.org/jugar' };
+const deps = { sound: { tap() {}, tick() {} }, haptics: { light() {} }, share: async () => 'shared', framed: false, link: 'https://example.org/jugar' };
 const DEMO = { sound: { music: true, effects: false, tap() {} } };
 
 /** Opens a sheet and reads it whole. */
@@ -48,22 +48,28 @@ test('a link opens its sheet, whatever it asks for and whoever made it', async (
 });
 
 test('the ticket of every station tells what it asks for, also with a ride left somewhere else', async () => {
+  let shops = 0;
   for (let number = 1; number <= STATIONS.length + 8; number++) {
     const { api } = player(number, Math.max(number - 1, 4));
+    api.player.coins = 140;
     const left = await api.start({ kind: 'level', level: 2 });
     await api.answer(left.runId, { step: 0, lane: 0, option: 0, elapsedMs: 9000 });
     const journey = await api.journey();
     const level = journey.levels[number - 1] ?? journey.free;
     let [rides, bought] = [0, 0];
-    api.player.coins = 500;
-    const { text, sheet, press } = open('ticketSheet', { ...journey, level, onRide: () => { rides += 1; }, onBuy: async (item) => { bought += 1; return (await api.buy({ item })).profile; } });
+    const { text, sheet, press } = open('ticketSheet', { ...journey, level, deps, onRide: () => { rides += 1; }, onBuy: async (item) => { bought += 1; return (await api.buy({ item })).profile; } });
     assert.ok(text.includes(level.title) && (number === 2) !== /Dejaste un viaje a medias/.test(text), text);
-    const kit = sheet.querySelector('.kit');
-    if (kit && !kit.disabled) { await press('.kit'); await press('.kit'); assert.equal(bought, 2); }
+    if (sheet.querySelector('.kit')) {
+      // The coins are enough for two whistles. Asked for one more, it says what is missing and buys nothing.
+      for (let n = 0; n < 4; n++) await press('.kit');
+      assert.deepEqual([bought, api.player.coins, sheet.querySelector('.kit').querySelector('small').textContent], [2, 20, 'Faltan40']);
+      shops += 1;
+    }
     await press('.sun');
     await press('.sun');
     assert.equal(rides, 1);
   }
+  assert.ok(shops > 10, `${shops} tickets sell tools`);
 });
 
 test('the day, the week, the train and the goodbyes', async () => {
@@ -72,7 +78,7 @@ test('the day, the week, the train and the goodbyes', async () => {
   assert.match(await daily(), /Un solo intento/);
   await ride(api, { kind: 'daily' }, seeded(4), 0);
   assert.match(await daily(), /Ya hiciste el de hoy/);
-  open('trainSheet', { journey: await api.journey(), steel: [], diary: null, deps, onPaint() {}, onClassic: null, onSkip: null });
+  open('trainSheet', { journey: await api.journey(), steel: [], diary: null, deps, onPaint() {}, onSkip: null });
   later(2);
   for (let trip = 0; trip < 2; trip++, later(8)) {
     const journey = await api.journey();
@@ -86,9 +92,28 @@ test('the day, the week, the train and the goodbyes', async () => {
   const journey = await api.journey();
   assert.ok(journey.profile.steel > 0);
   api.player.coins = 500;
-  const train = open('trainSheet', { journey: await api.journey(), steel: (await api.train()).steel, diary: diaryText(await api.diary()), deps, onPaint: async (paint) => (await api.buy({ item: 'paint', paint })).profile, onClassic() {}, onSkip() {} });
+  const train = open('trainSheet', { journey: await api.journey(), steel: (await api.train()).steel, diary: diaryText(await api.diary()), deps, onPaint: async (paint) => (await api.buy({ item: 'paint', paint })).profile, onSkip() {} });
   assert.match(train.text, /Vagones de acero/);
-  for (const i of journey.shop.paints.keys()) await train.sheet.querySelectorAll('.paint')[i].click();
+  const paid = [];
+  for (const [i, { key, name, price }] of journey.shop.paints.entries()) {
+    const { coins, paint } = api.player;
+    const tap = () => train.sheet.querySelectorAll('.paint')[i].click();
+    await tap();
+    await tap();
+    if (key === 'uva') continue;
+    assert.deepEqual([api.player.coins, api.player.paint], [coins, paint], `${name} is only tried on`);
+    const till = train.sheet.querySelector('.try-on');
+    const [words, way] = [wordsOf(till).join(' '), till.querySelector('.btn')];
+    read(words, 'try-on');
+    if (price > coins) { assert.ok(!way && words.includes(`Te faltan ${price - coins} monedas`), words); continue; }
+    await way.click();
+    assert.deepEqual([api.player.coins, api.player.paint, till.children.length], [coins - price, key, 0]);
+    paid.push(key);
+  }
+  assert.deepEqual(paid, ['fresa', 'menta'], 'what 500 coins reach');
+  await train.sheet.querySelectorAll('.paint')[0].click();
+  assert.equal(api.player.paint, 'uva', 'what is owned is put on at once');
+  assert.ok(train.sheet.querySelectorAll('.paint')[0].classList.contains('on'));
   assert.equal(train.sheet.querySelectorAll('.paint.on').length, 1);
   for (const teaser of [journey.teaser, null, '¿Qué capital de América está más alta?']) {
     open('weekSheet', { profile: journey.profile, teaser });

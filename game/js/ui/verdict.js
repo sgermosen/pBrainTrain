@@ -23,9 +23,9 @@ const WON = {
     if (stars === 3) return wrong ? 'Elegiste tan bien que el carbón te sobró.' : 'Te sobró carbón: viaje perfecto.';
     const extra = level.spare - coal;
     const fewest = level.coal - level.gift - level.spare;
-    if (!wrong) return `Las acertaste todas en ${plural(right, 'pregunta', 'preguntas')}. Por el mejor camino eran ${fewest}.`;
+    if (!wrong) return `Las acertaste todas en ${plural(right, 'pregunta', 'preguntas')}. Hay un camino de ${fewest}, y da tres estrellas.`;
     const left = coal ? `Te ${coal === 1 ? 'sobró' : 'sobraron'} ${coal} de carbón.` : 'Llegaste con el carbón justo.';
-    return `${left} ${extra <= wrong ? `Con ${plural(extra, 'fallo', 'fallos')} menos eran tres estrellas.` : `Con ${level.spare} de sobra son tres estrellas.`}`;
+    return `${left} ${extra <= wrong ? `Con ${plural(extra, 'fallo', 'fallos')} menos son tres estrellas.` : `Con ${level.spare} de sobra son tres estrellas.`}`;
   },
   boss: ({ stars, wrong }) => (stars === 3 ? 'No te engañó ni una vez.' : `Te engañó ${plural(wrong, 'vez', 'veces')} y aun así se quedó sin mentiras.`),
   rocks: ({ wrong }) => (wrong ? `Vía limpia, con ${plural(wrong, 'fallo', 'fallos')}. Sin fallos son tres estrellas.` : 'Vía limpia y sin un solo fallo.'),
@@ -41,7 +41,7 @@ const GIFTS = {
 };
 
 /** Whoever knew everything and still fell short needs a plan, not an answer. */
-const plan = (open) => `Las acertaste todas, pero no eran las del pedido. ${open.includes('gold') ? 'El oro sale con tres iguales, uno detrás del otro.' : open.includes('chest') ? 'Los cofres vienen detrás: saca primero lo de delante.' : 'Mira qué viene detrás antes de elegir vía.'}`;
+const plan = (open) => `Las acertaste todas. El truco está en el pedido: ${open.includes('gold') ? 'el oro sale con tres iguales, uno detrás del otro.' : open.includes('chest') ? 'los cofres vienen detrás, así que saca primero lo de delante.' : 'mira qué viene detrás antes de elegir vía.'}`;
 
 const LOST = {
   yard({ short: left, wrong, open, facts }, level, { order }) {
@@ -52,7 +52,7 @@ const LOST = {
   // He takes the wagon away, or his turns run out with the wagon on its way.
   boss: (result, level, { rope, pull, slack, rounds }) => ['Don Embuste ganó esta vez',
     `${rope > -slack ? `Se acabaron los ${rounds} turnos y al vagón le ${short(pull - rope, 'paso', 'pasos')}. ` : ''}Las mentiras que ya oíste no las puede repetir.`],
-  rocks: () => ['Esas piedras eran duras', 'Aquí no hay prisa: lee cada una antes de tocarla.'],
+  rocks: () => ['Esas piedras eran duras', 'Aquí no hay prisa: puedes leerlas todas antes de tocar una.'],
   till: ({ right }, { goal }) => [`Te ${short(goal - right, 'cliente', 'clientes')}`, 'Redondea primero y ajusta después: es más rápido.'],
   pairs: ({ right }, { goal }) => [`Te ${short(goal - right, 'acierto', 'aciertos')}`, 'La próxima vez sale con otras parejas.'],
 };
