@@ -1,6 +1,10 @@
 namespace BrainTrain.App.Core.Host;
 
-/// <summary>Where the page of the game lives: a made-up address that the web view answers from the files of the app.</summary>
+/// <summary>
+/// Where the page of the game lives: a made-up address that the web view answers from the files of the app. MAUI chooses
+/// it, and it can never change: the web view keeps under it a copy of the progress, and by it the page knows that it is
+/// inside the app and has to ask for the good one (game/js/host.js).
+/// </summary>
 public static class PageOrigin
 {
     /// <summary>

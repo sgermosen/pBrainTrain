@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Up to Android 11. The folder is the one of ProgressFiles; naming one leaves the rest out. The web view has a copy of the progress too, but it is not the good one. -->
+<full-backup-content>
+	<include domain="file" path="progress/" />
+</full-backup-content>

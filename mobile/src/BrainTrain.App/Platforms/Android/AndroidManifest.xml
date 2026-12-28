@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+	<!-- The copy of the phone (Google, or cable to a new one) brings back the progress and nothing else: backup_rules.xml up to Android 11, data_extraction_rules.xml from 12 on. -->
+	<application android:allowBackup="true" android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">
 		<!-- Children play: the web view that draws the game sends no statistics to Google. -->
 		<meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+		<!-- A door for the tools of whoever measures the app with a cable. No player needs it. -->
+		<receiver android:name="androidx.profileinstaller.ProfileInstallReceiver" tools:node="remove" />
+		<!--
+		  AndroidX asks Google Play services for a font of emojis at every start. The game uses those of the web view, and
+		  when Play services updates itself at that moment, Android closes whoever is asking.
+		-->
+		<provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+			<meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+		</provider>
 	</application>
-	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<!-- For the web view that draws the game. The page itself cannot ask for anything outside the phone (PageOrigin). -->
 	<uses-permission android:name="android.permission.INTERNET" />
-	<!-- HapticFeedback throws on the first tap of an answer without it -->
 	<uses-permission android:name="android.permission.VIBRATE" />
-	<!-- Recordatorios del reto diario -->
-	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-	<!-- Compras dentro de la app (Google Play Billing) -->
-	<uses-permission android:name="com.android.vending.BILLING" />
-	<!-- Android 11+: navegador para el portal de compras y la política de privacidad (Browser.OpenAsync) -->
+	<!-- To find, from Android 11 on, the browser that opens the privacy policy. -->
 	<queries>
 		<intent>
 			<action android:name="android.support.customtabs.action.CustomTabsService" />

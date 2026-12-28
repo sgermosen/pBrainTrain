@@ -7,8 +7,15 @@ namespace BrainTrain.App.Core.Host;
 /// The progress of the player on disk. A save is written whole to a file of its own, forced to the disk and only then
 /// renamed over the current one, which stays as the previous copy. Whatever moment the phone dies at, a whole copy is left.
 /// </summary>
+/// <remarks>
+/// The folder, the names and what is written in them can never change: an update finds there what the version before it
+/// left, and the backup of the phone brings back that folder and nothing else (Platforms/Android/Resources/xml).
+/// </remarks>
 public sealed class ProgressFiles(string folder)
 {
+    /// <summary>Where they are, inside the private folder of the app.</summary>
+    public const string Folder = "progress";
+
     private readonly string _fresh = Path.Combine(folder, "progress.new.json");
     private readonly string _current = Path.Combine(folder, "progress.json");
     private readonly string _previous = Path.Combine(folder, "progress.old.json");

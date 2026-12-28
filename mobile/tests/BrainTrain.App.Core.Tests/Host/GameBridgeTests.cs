@@ -12,15 +12,13 @@ public class GameBridgeTests : ProgressFolder
     public GameBridgeTests()
     {
         _progress = new ProgressKeeper(new ProgressFiles(Folder));
-        _bridge = NewBridge();
+        _bridge = new GameBridge(_phone, _progress, _phone.OnUi, "android", "1.0.0");
     }
 
-    private GameBridge NewBridge() => new(_phone, _progress, _phone.OnUi, "android", "1.0.0");
-
     /// <summary>The answer to a hello waits for the progress, so it reaches the UI thread a little later.</summary>
-    private void SayHello(GameBridge? bridge = null)
+    private void SayHello()
     {
-        (bridge ?? _bridge).Receive("""{"t":"hello"}""");
+        _bridge.Receive("""{"t":"hello"}""");
         Assert.True(SpinWait.SpinUntil(() => { lock (_phone.Ui) return _phone.Ui.Count > 0; }, Patience));
         _phone.RunUi();
     }
@@ -88,16 +86,18 @@ public class GameBridgeTests : ProgressFolder
         _bridge.Receive("""{"t":"haptic","kind":"light"}""");
         _bridge.Receive("""{"t":"haptic","kind":"error"}""");
         _bridge.Receive("""{"t":"share","text":"¡Mañana!"}""");
-        _bridge.Receive("""{"t":"open","what":"classic"}""");
+        _bridge.Receive("""{"t":"open","what":"privacy"}""");
         _bridge.Receive("""{"t":"exit"}""");
         Assert.Empty(_phone.Done);
         _phone.RunUi();
-        Assert.Equal(["vibrate Light", "vibrate Error", "share ¡Mañana!", "classic", "leave"], _phone.Done);
+        Assert.Equal(["vibrate Light", "vibrate Error", "share ¡Mañana!", "policy", "leave"], _phone.Done);
     }
 
+    /// <summary>"classic" is what the first pages of the game asked for: the app that had those screens is gone.</summary>
     [Fact]
     public void Ignores_places_it_does_not_know_and_broken_messages()
     {
+        Say("""{"t":"open","what":"classic"}""");
         Say("""{"t":"open","what":"settings"}""");
         Say("""{"t":"open","what":"https://example.com"}""");
         Say("{");
@@ -139,21 +139,12 @@ public class GameBridgeTests : ProgressFolder
     }
 
     [Fact]
-    public void Sleeps_while_the_app_is_away_or_something_covers_the_game()
+    public void Sleeps_while_the_app_is_away()
     {
         Start();
         _bridge.Pause(true);
         _bridge.Pause(true);
         _bridge.Pause(false);
-        Assert.Equal([HostMessage.Sleep(true), HostMessage.Sleep(false)], _phone.Told);
-
-        // Classic pages on top; the player leaves the app and comes back to them: the game goes on sleeping.
-        _phone.Told.Clear();
-        _bridge.Cover(true);
-        _bridge.Pause(true);
-        _bridge.Pause(false);
-        Assert.Equal([HostMessage.Sleep(true)], _phone.Told);
-        _bridge.Cover(false);
         Assert.Equal([HostMessage.Sleep(true), HostMessage.Sleep(false)], _phone.Told);
     }
 
@@ -184,36 +175,5 @@ public class GameBridgeTests : ProgressFolder
         Assert.Equal(2, _phone.Told.Count);
         Assert.Equal(48, Last.GetProperty("bottom").GetDouble());
         Assert.Equal(JsonValueKind.Null, Last.GetProperty("save").ValueKind);
-    }
-
-    [Fact]
-    public void A_link_waits_until_the_page_has_a_screen()
-    {
-        _bridge.Follow("#esta-aaaa");
-        _bridge.Follow("#esta-bbbb"); // the last one wins
-        SayHello();
-        Assert.Single(_phone.Told);
-
-        Say("""{"t":"drawn"}""");
-        Assert.Equal(HostMessage.Link("#esta-bbbb"), _phone.Told[^1]);
-        Say("""{"t":"drawn"}""");
-        Assert.Equal(2, _phone.Told.Count); // only once
-
-        _bridge.Follow("#esta-cccc");
-        Assert.Equal(HostMessage.Link("#esta-cccc"), _phone.Told[^1]);
-        Assert.Null(_bridge.PendingLink);
-    }
-
-    [Fact]
-    public void A_link_outlives_a_page_that_died_before_seeing_it()
-    {
-        _bridge.Follow("#esta-aaaa");
-        SayHello();
-        var next = NewBridge();
-        next.Follow(_bridge.PendingLink!);
-        SayHello(next);
-        next.Receive("""{"t":"drawn"}""");
-        _phone.RunUi();
-        Assert.Equal(HostMessage.Link("#esta-aaaa"), _phone.Told[^1]);
     }
 }

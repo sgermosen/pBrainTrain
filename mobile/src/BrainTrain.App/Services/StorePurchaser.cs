@@ -5,25 +5,19 @@ namespace BrainTrain.App.Services;
 
 /// <summary>
 /// The real store, through Plugin.InAppBilling: Google Play Billing 9 on Android, StoreKit 2 on iOS and Mac Catalyst.
-/// All that the old pages sell is used up (Premium adds days in the server); of what the game sells, the golden ticket
-/// is owned for good. Nothing is closed before <see cref="FinalizeAsync"/> or <see cref="AcknowledgeAsync"/>: on iOS,
-/// MauiProgram turns off <c>FinishAllTransactions</c> so that StoreKit does not do it by itself.
+/// Of what the game sells, the coins are used up and the golden ticket is owned for good. Nothing is closed before
+/// <see cref="FinalizeAsync"/> or <see cref="AcknowledgeAsync"/>: on iOS, Money.cs turns off <c>FinishAllTransactions</c>
+/// so that StoreKit does not do it by itself.
 /// </summary>
 public sealed class StorePurchaser : IPlatformPurchaser
 {
-    // El BillingClient de Android admite una operación por conexión: se serializa todo.
+    /// <summary>The client of Google does one thing for each connection, so everything goes one by one.</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     /// <summary>With the Play Store updating itself nobody answers the plugin, and everybody else would wait behind it for ever.</summary>
     private static readonly TimeSpan ConnectPatience = TimeSpan.FromSeconds(30);
 
     private static readonly IReadOnlyDictionary<string, string> NoPrices = new Dictionary<string, string>();
-
-#if ANDROID
-    private const string PlatformName = StorePlatforms.GooglePlay;
-#else
-    private const string PlatformName = StorePlatforms.AppStore;
-#endif
 
     public Task<PlatformPurchase?> BuyAsync(string productId, CancellationToken ct = default) =>
         WithBillingAsync<PlatformPurchase?>(async billing =>
@@ -37,7 +31,7 @@ public sealed class StorePurchaser : IPlatformPurchaser
             {
                 return null;
             }
-            // null: la tienda no devolvió la compra (si se cobró, la recuperación la encuentra después).
+            // null: the store did not give the purchase back. If it was charged, the next question about purchases finds it.
             return purchase is null ? null : ToPlatformPurchase(purchase, productId);
         }, ct);
 
@@ -47,12 +41,12 @@ public sealed class StorePurchaser : IPlatformPurchaser
             try
             {
                 // On Android this acknowledges it too.
-                if (!await billing.ConsumePurchaseAsync(purchase.ProductId, TokenOf(purchase), ct))
-                    throw new PurchaseFailedException(PurchaseFailure.Unknown, "The store did not close the purchase.");
+                if (!await billing.ConsumePurchaseAsync(purchase.ProductId, purchase.Token, ct))
+                    throw new PurchaseFailedException("The store did not close the purchase.");
             }
             catch (InAppBillingPurchaseException e) when (e.PurchaseError == PurchaseError.NotOwned)
             {
-                // Ya estaba consumida/terminada: no queda nada por cerrar.
+                // It was closed before: there is nothing left to do.
             }
             return true;
         }, ct);
@@ -60,19 +54,11 @@ public sealed class StorePurchaser : IPlatformPurchaser
     public Task AcknowledgeAsync(PlatformPurchase purchase, CancellationToken ct = default) =>
         WithBillingAsync(async billing =>
         {
-            var ended = await billing.FinalizePurchaseAsync([TokenOf(purchase)], ct);
+            var ended = await billing.FinalizePurchaseAsync([purchase.Token], ct);
             if (!ended.Any(one => one.Success))
-                throw new PurchaseFailedException(PurchaseFailure.Unknown, "The store did not take note of the purchase.");
+                throw new PurchaseFailedException("The store did not take note of the purchase.");
             return true;
         }, ct);
-
-    /// <summary>What the store calls a purchase when it is closed.</summary>
-    private static string TokenOf(PlatformPurchase purchase) =>
-#if ANDROID
-        purchase.Receipt; // purchaseToken
-#else
-        purchase.TransactionId; // the id that Transaction.finish() is called for
-#endif
 
     public async Task<IReadOnlyDictionary<string, string>> GetLocalizedPricesAsync(
         IEnumerable<string> productIds, CancellationToken ct = default)
@@ -94,19 +80,7 @@ public sealed class StorePurchaser : IPlatformPurchaser
         }
         catch (PurchaseFailedException)
         {
-            return NoPrices; // la tienda no respondió: la app muestra el PriceHint del servidor
-        }
-    }
-
-    public async Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            return await GetPurchasesAsync(restore: false, ct);
-        }
-        catch (PurchaseFailedException)
-        {
-            return []; // se reintenta en la próxima apertura de la tienda
+            return NoPrices;
         }
     }
 
@@ -134,29 +108,25 @@ public sealed class StorePurchaser : IPlatformPurchaser
             return purchases;
         }, ct);
 
-    /// <summary>Contrato de recibos con el servidor (PurchaseRequest).</summary>
     private static PlatformPurchase ToPlatformPurchase(InAppBillingPurchase p, string fallbackProductId)
     {
-        var productId = string.IsNullOrEmpty(p.ProductId) ? fallbackProductId : p.ProductId;
 #if ANDROID
-        // GooglePlay: TransactionId = orderId; Receipt = purchaseToken.
-        // Una compra con código promocional no trae orderId: entonces va el purchaseToken.
-        var receipt = p.PurchaseToken ?? string.Empty;
-        var transactionId = string.IsNullOrEmpty(p.Id) ? receipt : p.Id;
+        // One made with a promotional code has no order: then the token is all there is.
+        var token = p.PurchaseToken ?? string.Empty;
+        var id = string.IsNullOrEmpty(p.Id) ? token : p.Id;
 #else
-        // AppStore: TransactionId = transactionId de StoreKit; Receipt = JWS firmado de la transacción.
-        var transactionId = p.TransactionIdentifier ?? p.Id ?? string.Empty;
-        var receipt = p.PurchaseToken ?? string.Empty;
+        var id = p.TransactionIdentifier ?? p.Id ?? string.Empty;
+        var token = id; // Transaction.finish() is called for it
 #endif
-        return new PlatformPurchase(PlatformName, transactionId, receipt)
+        return new PlatformPurchase(id, token)
         {
-            ProductId = productId,
+            ProductId = string.IsNullOrEmpty(p.ProductId) ? fallbackProductId : p.ProductId,
             IsPending = p.State != PurchaseState.Purchased, // only what the store says that is charged can be given
             IsAcknowledged = p.IsAcknowledged == true
         };
     }
 
-    /// <summary>Conecta, ejecuta y desconecta, traduciendo los errores del plugin a <see cref="PurchaseFailedException"/>.</summary>
+    /// <summary>Connects, asks and disconnects. Whatever the plugin throws comes out as <see cref="PurchaseFailedException"/>.</summary>
     private static async Task<T> WithBillingAsync<T>(Func<IInAppBilling, Task<T>> action, CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
@@ -165,48 +135,26 @@ public sealed class StorePurchaser : IPlatformPurchaser
         {
             billing = CrossInAppBilling.Current;
             if (!await billing.ConnectAsync(true, ct).WaitAsync(ConnectPatience, ct))
-                throw new PurchaseFailedException(PurchaseFailure.StoreUnavailable, "No se pudo conectar con la tienda.");
+                throw new PurchaseFailedException("The store did not let the app in.");
             return await action(billing);
-        }
-        catch (TimeoutException e)
-        {
-            throw new PurchaseFailedException(PurchaseFailure.StoreUnavailable, e.Message, e);
         }
         catch (InAppBillingPurchaseException e)
         {
-            throw new PurchaseFailedException(Translate(e.PurchaseError), e.Message, e);
+            throw new PurchaseFailedException($"{e.PurchaseError}: {e.Message}", e) { AlreadyOwned = e.PurchaseError == PurchaseError.AlreadyOwned };
         }
-        catch (ArgumentException e)
+        // Nobody answered, Play Console does not have the product, or the phone has no store.
+        catch (Exception e) when (e is TimeoutException or ArgumentException or NotSupportedException)
         {
-            // Android: el producto no existe en Play Console.
-            throw new PurchaseFailedException(PurchaseFailure.ProductUnavailable, e.Message, e);
-        }
-        catch (NotSupportedException e)
-        {
-            throw new PurchaseFailedException(PurchaseFailure.StoreUnavailable, e.Message, e);
+            throw new PurchaseFailedException(e.Message, e);
         }
         finally
         {
             if (billing is not null)
             {
                 try { await billing.DisconnectAsync(CancellationToken.None); }
-                catch (InAppBillingPurchaseException) { /* desconectar nunca debe romper la compra */ }
+                catch (InAppBillingPurchaseException) { /* what was asked is done, or has failed by itself */ }
             }
             Gate.Release();
         }
     }
-
-    private static PurchaseFailure Translate(PurchaseError error) => error switch
-    {
-        PurchaseError.AlreadyOwned => PurchaseFailure.AlreadyOwned,
-        PurchaseError.ItemUnavailable or PurchaseError.InvalidProduct or PurchaseError.ProductRequestFailed
-            => PurchaseFailure.ProductUnavailable,
-        PurchaseError.BillingUnavailable or PurchaseError.AppStoreUnavailable or PurchaseError.ServiceUnavailable
-            or PurchaseError.ServiceDisconnected or PurchaseError.FeatureNotSupported or PurchaseError.DeveloperError
-            or PurchaseError.AppleTermsConditionsChanged
-            => PurchaseFailure.StoreUnavailable,
-        PurchaseError.PaymentNotAllowed => PurchaseFailure.NotAllowed,
-        PurchaseError.NetworkError or PurchaseError.ServiceTimeout => PurchaseFailure.Network,
-        _ => PurchaseFailure.Unknown
-    };
 }

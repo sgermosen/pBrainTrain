@@ -91,7 +91,7 @@ public sealed class GameBooth(
                 break;
             case PageMessage.Stock stock:
                 // What is owned for good is never used up, whatever the lists say.
-                page.Stock = new([.. stock.Once.Where(IsOurs)], [.. stock.Many.Where(IsOurs).Except(stock.Once)]);
+                page.Stock = store is null ? new([], []) : new(stock.Once, [.. stock.Many.Except(stock.Once)]);
                 if (Owed && _owedTo != page && _video is not { IsCompleted: false }) // one that is still on is paid when it ends
                     PayVideo();
                 _askAgain = true;
@@ -135,8 +135,6 @@ public sealed class GameBooth(
                 break;
         }
     }
-
-    private bool IsOurs(string product) => store is not null && !ClassicProducts.Has(product);
 
     /// <summary>The page waits for the end from now on.</summary>
     /// <returns>false if it was already on its way.</returns>
@@ -194,7 +192,7 @@ public sealed class GameBooth(
             var purchase = await store!.BuyAsync(product); // without a store nothing is ours to sell
             return purchase is null ? ("cancelled", null) : EndOf(purchase);
         }
-        catch (PurchaseFailedException e) when (e.Reason == PurchaseFailure.AlreadyOwned)
+        catch (PurchaseFailedException e) when (e.AlreadyOwned)
         {
             // Paid before and never given, or owned for good. Nothing is charged again.
             await Ui;

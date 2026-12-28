@@ -31,9 +31,6 @@ public static class HostMessage
 
     public static string Sleep(bool on) => Write("sleep", json => json.WriteBoolean("on", on));
 
-    /// <param name="hash">The tail of the link that opened the app, with its «#».</param>
-    public static string Link(string hash) => Write("link", json => json.WriteString("hash", hash));
-
     /// <summary>What this app can show and sell. An app with neither never says it.</summary>
     /// <param name="products">Each with the price as the store writes it.</param>
     public static string Booth(bool videos, IEnumerable<(string Id, string Price)> products) => Write("booth", json =>

@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What the themes of MAUI take for whatever nobody paints: the bars of the system while the app starts, the ripple of a button. -->
 <resources>
-    <!-- Colores de marca de BrainTrain (Resources/Styles/Colors.xaml: Primary y Tertiary). -->
     <color name="colorPrimary">#6C4DF4</color>
     <color name="colorPrimaryDark">#3B21A8</color>
     <color name="colorAccent">#3B21A8</color>
-    <!--
-      Color de las notificaciones que FCM muestra solo (FcmManifest.xml). En minúsculas: .NET para Android
-      pasa a minúsculas las referencias a recursos del manifiesto (@color/colorPrimary no se encontraría).
-    -->
-    <color name="bt_notification">#6C4DF4</color>
 </resources>

@@ -6,7 +6,4 @@
   <Folder Name="/tests/">
     <Project Path="tests/BrainTrain.App.Core.Tests/BrainTrain.App.Core.Tests.csproj" />
   </Folder>
-  <Project Path="../backend/src/BrainTrain.Api/BrainTrain.Api.csproj" />
-  <Project Path="../backend/src/BrainTrain.Domain/BrainTrain.Domain.csproj" />
-  <Project Path="../backend/src/BrainTrain.Infrastructure/BrainTrain.Infrastructure.csproj" />
 </Solution>

@@ -1,9 +1,8 @@
-using BrainTrain.App.Core;
 using BrainTrain.App.Core.Host;
 
 namespace BrainTrain.App.Host;
 
-/// <summary>The home of the app: the game, on the whole screen.</summary>
+/// <summary>The game, on the whole screen. There is no other page in the app.</summary>
 public sealed partial class GamePage : ContentPage, IGameShell
 {
     /// <summary>The same in the splash (BrainTrain.App.csproj) and in the loading screen of the page (game/css/app.css), so that nothing flashes between them.</summary>
@@ -13,35 +12,21 @@ public sealed partial class GamePage : ContentPage, IGameShell
     private static GamePage? s_playing;
 
     private readonly ProgressKeeper _progress;
-    private readonly IShareService _share;
-    private readonly AppLinks _links;
-    private readonly ILinkOpener _opener;
     private readonly GameBooth? _booth;
     private readonly RestartGuard _restarts = new(TimeProvider.System);
     private GameWebView? _web;
     private GameBridge? _bridge;
     private bool _paused;
-    private bool _covered;
 
     /// <param name="booth">null in a build whose game has no videos and no purchases.</param>
-    public GamePage(ProgressKeeper progress, IShareService share, AppLinks links, ILinkOpener opener, GameBooth? booth)
+    public GamePage(ProgressKeeper progress, GameBooth? booth)
     {
         _progress = progress;
-        _share = share;
-        _links = links;
-        _opener = opener;
         _booth = booth;
         BackgroundColor = Color.FromArgb(BootColor);
         SafeAreaEdges = SafeAreaEdges.None;
-        Shell.SetNavBarIsVisible(this, false);
         Play();
     }
-
-    /// <summary>The player asked for the pages of the first version of the app.</summary>
-    public event Action? ClassicAsked;
-
-    /// <summary>The game can be seen: whatever could wait until now can start.</summary>
-    public event Action? Drawn;
 
     /// <summary>The app goes to the background, or comes back.</summary>
     public void Pause(bool on)
@@ -52,7 +37,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
             _bridge?.Pause(true);
             return;
         }
-        TakeWindow(!_covered);
+        TakeWindow();
         if (_web is null || s_playing != this)
             Play();
         else
@@ -67,35 +52,13 @@ public sealed partial class GamePage : ContentPage, IGameShell
             s_playing = null;
     }
 
-    /// <summary>The back button, while the game is on top. With a notice in its place there is nobody to ask.</summary>
+    /// <summary>The back button. With a notice in the place of the game there is nobody to ask.</summary>
     public void Back()
     {
         if (_web is null)
             LeaveApp();
         else
             _bridge?.Back();
-    }
-
-    /// <summary>A link opened the app; its tail (<c>#reto-…</c>, <c>#esta-…</c>) is for the page.</summary>
-    public void Follow(string hash) => _bridge?.Follow(hash);
-
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        Cover(false);
-    }
-
-    protected override void OnDisappearing()
-    {
-        base.OnDisappearing();
-        Cover(true);
-    }
-
-    private void Cover(bool on)
-    {
-        _covered = on;
-        _bridge?.Cover(on);
-        TakeWindow(!on);
     }
 
     /// <summary>Builds the page, or says why it cannot be drawn.</summary>
@@ -105,11 +68,10 @@ public sealed partial class GamePage : ContentPage, IGameShell
             s_playing?.Clear();
         s_playing = this;
 
-        var link = _bridge?.PendingLink;
         Clear();
         if (!CanDraw())
         {
-            Content = new NoticeView(L.Game_OldEngineTitle, L.Game_OldEngineText, L.Game_OldEngineButton, OpenEngineStore);
+            Content = NoticeView.OldEngine(OpenEngineStore);
             return;
         }
 
@@ -119,9 +81,6 @@ public sealed partial class GamePage : ContentPage, IGameShell
         bridge = new GameBridge(this, _progress, action => Dispatcher.Dispatch(() => { if (_bridge == bridge) action(); }),
             DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString, _booth);
         bridge.Pause(_paused);
-        bridge.Cover(_covered);
-        if (link is not null)
-            bridge.Follow(link);
         web.RawMessageReceived += (_, e) => bridge.Receive(e.Message);
         web.EdgesChanged += bridge.EdgesChanged;
         web.RendererGone += () => Dispatcher.Dispatch(() => { if (_web == web) Rebuild(); });
@@ -139,7 +98,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
         if (_restarts.MayRestart())
             Play();
         else
-            Content = new NoticeView(L.Game_StoppedTitle, L.Game_StoppedText, L.Game_StoppedButton, () => { _restarts.Reset(); Play(); });
+            Content = NoticeView.Stopped(() => { _restarts.Reset(); Play(); });
     }
 
     private void Clear()
@@ -153,24 +112,17 @@ public sealed partial class GamePage : ContentPage, IGameShell
     }
 
     Edges IGameShell.Edges => _web is null ? default : ReadEdges(_web);
-    bool IGameShell.HasPolicy => _links.PrivacyUrl is not null;
+    bool IGameShell.HasPolicy => BuildConfig.PrivacyUrl.Length > 0;
     void IGameShell.Post(string message) => _web?.SendRawMessage(message);
-
-    void IGameShell.Shown()
-    {
-        ReportDrawn();
-        Drawn?.Invoke();
-    }
-
+    void IGameShell.Shown() => ReportDrawn();
     void IGameShell.Vibrate(Buzz kind) => GameHaptics.Play(kind);
-    void IGameShell.OpenClassic() => ClassicAsked?.Invoke();
     void IGameShell.Leave() => LeaveApp();
 
     async void IGameShell.Share(string text)
     {
         try
         {
-            await _share.ShareTextAsync("BrainTrain", text);
+            await Share.Default.RequestAsync(new ShareTextRequest { Title = AppInfo.Current.Name, Text = text });
         }
         catch (Exception e)
         {
@@ -182,8 +134,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
     {
         try
         {
-            if (_links.PrivacyUrl is { } policy)
-                await _opener.OpenAsync(policy);
+            await Browser.Default.OpenAsync(BuildConfig.PrivacyUrl, BrowserLaunchMode.SystemPreferred);
         }
         catch (Exception e)
         {
@@ -194,8 +145,8 @@ public sealed partial class GamePage : ContentPage, IGameShell
     /// <summary>The system measures from the tap on the icon to here.</summary>
     partial void ReportDrawn();
 
-    /// <summary>What surrounds the page (system bars, back button) belongs to the game only while it is on top.</summary>
-    partial void TakeWindow(bool on);
+    /// <summary>What surrounds the page, the system bars and the back button, is for the game.</summary>
+    partial void TakeWindow();
 
     /// <summary>The process that has just died may have been drawing an ad too.</summary>
     partial void CloseDeadAd();

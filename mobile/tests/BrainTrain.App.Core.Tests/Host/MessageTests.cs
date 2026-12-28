@@ -13,7 +13,7 @@ public class PageMessageTests
         Assert.IsType<PageMessage.Exit>(PageMessage.Parse("""{"t":"exit"}"""));
         Assert.Equal(new PageMessage.Save("{}"), PageMessage.Parse("""{"t":"save","data":"{}"}"""));
         Assert.Equal(new PageMessage.Share("¡Mira!\nMañana"), PageMessage.Parse("""{"t":"share","text":"¡Mira!\nMañana"}"""));
-        Assert.Equal(new PageMessage.Open("classic"), PageMessage.Parse("""{"t":"open","what":"classic"}"""));
+        Assert.Equal(new PageMessage.Open("a_newer_place"), PageMessage.Parse("""{"t":"open","what":"a_newer_place"}"""));
         Assert.Equal(new PageMessage.Open("privacy"), PageMessage.Parse("""{"t":"open","what":"privacy"}"""));
     }
 
@@ -181,8 +181,6 @@ public class HostMessageTests
         Assert.Equal("""{"t":"back"}""", HostMessage.Back);
         Assert.Equal("""{"t":"sleep","on":true}""", HostMessage.Sleep(true));
         Assert.Equal("""{"t":"sleep","on":false}""", HostMessage.Sleep(false));
-        Assert.Equal("""{"t":"link","hash":"#esta-0abc"}""", HostMessage.Link("#esta-0abc"));
-        Assert.Equal("""{"t":"link","hash":"#\"}//"}""", HostMessage.Link("#\"}//"));
     }
 
     [Fact]

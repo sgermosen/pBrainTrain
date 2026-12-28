@@ -15,7 +15,7 @@ public sealed partial class GamePage
     private MainActivity? Activity => Window?.Handler?.PlatformView as MainActivity;
 
     partial void ReportDrawn() => Activity?.ReportFullyDrawn();
-    partial void TakeWindow(bool on) => Activity?.ShowGame(on ? this : null);
+    partial void TakeWindow() => Activity?.ShowGame(this);
 
     /// <summary>One that has not ended stays black, and Google's screen does not let the back button close it. The build may not have that class.</summary>
     partial void CloseDeadAd()

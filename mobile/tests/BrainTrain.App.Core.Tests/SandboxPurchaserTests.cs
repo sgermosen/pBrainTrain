@@ -16,7 +16,7 @@ public class SandboxPurchaserTests : ProgressFolder
     [Fact]
     public async Task Prices_say_that_they_are_a_test()
     {
-        var prices = await Store.GetLocalizedPricesAsync(["coins_300", "coins_1000", "golden_ticket", "braintrain.coins.pack300"]);
+        var prices = await Store.GetLocalizedPricesAsync(["coins_300", "coins_1000", "golden_ticket"]);
         Assert.Equal(["coins_300", "coins_1000", "golden_ticket"], prices.Keys);
         Assert.Equal(["US$0.99 (prueba)", "US$2.99 (prueba)", "US$2.99 (prueba)"], prices.Values);
     }
@@ -26,8 +26,7 @@ public class SandboxPurchaserTests : ProgressFolder
     {
         var purchase = Assert.IsType<PlatformPurchase>(await Store.BuyAsync("coins_300"));
         Assert.Equal([purchase], await Store.GetPurchasesAsync(restore: false));
-        Assert.Equal(PurchaseFailure.AlreadyOwned,
-            (await Assert.ThrowsAsync<PurchaseFailedException>(() => Store.BuyAsync("coins_300"))).Reason);
+        Assert.True((await Assert.ThrowsAsync<PurchaseFailedException>(() => Store.BuyAsync("coins_300"))).AlreadyOwned);
 
         await Store.FinalizeAsync(purchase);
         Assert.Empty(await Store.GetPurchasesAsync(restore: true));
@@ -40,19 +39,7 @@ public class SandboxPurchaserTests : ProgressFolder
         var purchase = (await Store.BuyAsync("golden_ticket"))!;
         await Store.AcknowledgeAsync(purchase);
         Assert.Equal([purchase with { IsAcknowledged = true }], await Store.GetPurchasesAsync(restore: true));
-        await Assert.ThrowsAsync<PurchaseFailedException>(() => Store.BuyAsync("golden_ticket"));
-    }
-
-    [Fact]
-    public async Task The_old_pages_buy_as_they_did()
-    {
-        var first = (await Store.BuyAsync("braintrain.coins.pack300"))!;
-        var second = (await Store.BuyAsync("braintrain.coins.pack300"))!;
-        Assert.Equal((StorePlatforms.Test, "TEST-OK", "braintrain.coins.pack300"), (first.Platform, first.Receipt, first.ProductId));
-        Assert.NotEqual(first.TransactionId, second.TransactionId);
-        await Store.FinalizeAsync(first);
-        Assert.Empty(await Store.GetUnfinishedPurchasesAsync());
-        Assert.Empty(await Store.GetLocalizedPricesAsync(["braintrain.coins.pack300"]));
+        Assert.True((await Assert.ThrowsAsync<PurchaseFailedException>(() => Store.BuyAsync("golden_ticket"))).AlreadyOwned);
     }
 
     /// <summary>A whole life of the game in a Debug build, with nothing behind it.</summary>

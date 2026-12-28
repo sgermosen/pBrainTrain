@@ -1,24 +1,18 @@
 # CI of BrainTrain.
 #
 # On every push to master and on every PR: the tests of the backend with SQLite and with PostgreSQL,
-# of the mobile client (Core), of the game and of the payments page, and an Android build (Release).
+# of the app (Core), of the game, of the payments page and of the tools that make a version, and the
+# app for Android as a version of the store carries it (Release, no options).
 #
 # By hand (Actions > CI > Run workflow) also:
-# - the APK to try on a phone, kept for 3 days;
+# - the APK, kept for 3 days. A debug key signs it, so it can neither update the app of the store nor
+#   be updated by it;
 # - with the "ios" box ticked, an iOS build for the simulator. Only then: in a private repository a
 #   minute of macOS costs ten times one of Linux, and the free ones are few. Tick it before an iOS
-#   release and after touching mobile/ or the versions of .NET;
-# - with the "aab" box ticked, as it comes, the signed .aab for Google Play, once the tests pass. It is
-#   refused while game/index.html has the demo mode on. Untick it for an APK of the test version.
+#   release and after touching mobile/ or the versions of .NET.
 #
-# El .aab necesita, en Settings > Secrets and variables > Actions:
-#   Secretos:  ANDROID_KEYSTORE_BASE64 (el keystore de subida en base64 de una línea),
-#              ANDROID_KEY_ALIAS, ANDROID_KEY_PASS y ANDROID_STORE_PASS.
-#   Variable:  API_BASE_URL (URL https de la API de producción).
-#   Variables opcionales (si faltan, el .aab usa los valores por defecto del csproj): STORE_URL,
-#              PRIVACY_URL, GAME_MONEY, ADMOB_APP_ID_ANDROID, ADMOB_REWARDED_ID, ADMOB_BANNER_ID y
-#              ADMOB_INTERSTITIAL_ID.
-# Si falta un secreto o API_BASE_URL, el job de release falla con un mensaje que dice cuál.
+# No version for a store comes out of here: they are made on the computer of the owner (tools/release),
+# and the key that signs them never goes to GitHub.
 
 name: CI
 
@@ -28,30 +22,17 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      version_code:
-        description: "versionCode de Android (entero que Play exige mayor en cada subida). Vacío = el del csproj."
-        required: false
-        type: string
-      version_name:
-        description: "Versión visible, p. ej. 1.2.0. Vacío = la del csproj."
-        required: false
-        type: string
       ios:
-        description: "Compilar también para iOS (un minuto de Mac cuesta como diez de Linux)."
+        description: "Build for iOS too (a minute of Mac costs like ten of Linux)."
         required: false
         type: boolean
         default: false
-      aab:
-        description: "Generar el .aab firmado para Google Play (desmárcala si solo quieres el APK de prueba)."
-        required: false
-        type: boolean
-        default: true
 
 # El GITHUB_TOKEN solo puede leer el repo: ningún job escribe en GitHub (los artefactos no lo necesitan).
 permissions:
   contents: read
 
-# En un PR, un push nuevo cancela la corrida anterior; en master y en el release manual se espera.
+# En un PR, un push nuevo cancela la corrida anterior; en master se espera.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -82,7 +63,7 @@ jobs:
       - name: Pruebas del backend (SQLite)
         run: dotnet test backend --nologo
 
-      - name: Pruebas móviles (motores + E2E contra la API real)
+      - name: Test what carries the game in the app
         run: dotnet test mobile/tests/BrainTrain.App.Core.Tests --nologo
 
   web:
@@ -105,6 +86,10 @@ jobs:
 
       - name: Test the payments page
         run: node --test backend/tests/portal/order.test.js
+
+      - name: Test the tools that make a version
+        run: node --test
+        working-directory: tools/release
 
   backend-postgres:
     name: Pruebas backend (PostgreSQL)
@@ -175,28 +160,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Instalar .NET 10
+      - name: Install .NET 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - name: Instalar workload MAUI Android
+      - name: Install the MAUI Android workload
         run: dotnet workload install maui-android
 
-      - name: Compilar la app (Release)
-        # Los runners de GitHub traen el Android SDK preinstalado en ANDROID_HOME. Sin keystore propio
-        # el APK queda firmado con una clave de depuración: sirve para probar, no para Play (el .aab
-        # firmado lo genera el job "Release Android"). GameDemo: lleva la demostración, como el de Debug.
-        run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Release -p:GameDemo=true -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - name: Build the app (Release)
+        # The runners of GitHub bring the Android SDK in ANDROID_HOME. The project checks the package id,
+        # the launcher activity, the permissions and that the page has no demo.
+        run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
 
-      - name: Subir APK como artefacto
+      - name: Keep the APK
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
-          name: braintrain-apk
+          name: chispas-mentales-apk
           path: mobile/src/BrainTrain.App/bin/Release/net10.0-android/*-Signed.apk
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Compile what the game will live on (GameMoney)
+        # It is switched off, so the build above leaves out its code and its libraries.
+        run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Debug -t:Compile -p:GameMoney=true -p:UseStoreBilling=true -p:AndroidSdkDirectory="$ANDROID_HOME"
 
   ios:
     name: Build iOS (simulador, sin firma)
@@ -250,14 +238,12 @@ jobs:
           dotnet workload install maui-ios maui-maccatalyst maui-android
           echo "SDK $(dotnet --version), workloads $(dotnet workload --version)"
 
-      - name: Compilar para el simulador (Release, sin firma)
-        # dotnet build (no publish) de una app iOS apunta por defecto al simulador de la arquitectura del
-        # runner (iossimulator-arm64). EnableCodeSigning=false evita la firma y el perfil de
-        # aprovisionamiento, que se exigirían aunque fuera simulador si hay Entitlements.plist (APNs).
+      - name: Build for the simulator (Release, not signed)
+        # dotnet build (not publish) of an iOS app goes by default to the simulator of the architecture of
+        # the runner (iossimulator-arm64). EnableCodeSigning=false: there is no key nor profile here.
         run: |
           dotnet build mobile/src/BrainTrain.App/BrainTrain.App.csproj \
             -f net10.0-ios -c Release \
-            -p:GameDemo=true \
             -p:EnableCodeSigning=false \
             -bl:"$RUNNER_TEMP/ios-build.binlog"
 
@@ -279,210 +265,3 @@ jobs:
           path: ${{ runner.temp }}/ios-build.binlog
           if-no-files-found: ignore
           retention-days: 7
-
-  android-release:
-    name: Release Android (.aab firmado)
-    if: github.event_name == 'workflow_dispatch' && inputs.aab
-    needs: [tests, web, backend-postgres]
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Verificar secretos, variables y entradas
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
-          ANDROID_STORE_PASS: ${{ secrets.ANDROID_STORE_PASS }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          STORE_URL: ${{ vars.STORE_URL }}
-          PRIVACY_URL: ${{ vars.PRIVACY_URL }}
-          GAME_MONEY: ${{ vars.GAME_MONEY }}
-          ADMOB_APP_ID_ANDROID: ${{ vars.ADMOB_APP_ID_ANDROID }}
-          ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
-          ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
-          ADMOB_INTERSTITIAL_ID: ${{ vars.ADMOB_INTERSTITIAL_ID }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          faltan=()
-          for nombre in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEY_PASS ANDROID_STORE_PASS; do
-            [ -n "${!nombre}" ] || faltan+=("secreto $nombre")
-          done
-          [ -n "$API_BASE_URL" ] || faltan+=("variable API_BASE_URL")
-          if [ ${#faltan[@]} -gt 0 ]; then
-            printf -v lista '%s, ' "${faltan[@]}"
-            echo "::error title=Faltan secretos o variables del release::Falta: ${lista%, }. Créalos en Settings > Secrets and variables > Actions (los secretos en Secrets y API_BASE_URL en Variables). El keystore va en base64 de una sola línea: base64 -w0 braintrain-release.keystore (Linux), base64 -i braintrain-release.keystore (macOS) o [Convert]::ToBase64String([IO.File]::ReadAllBytes('braintrain-release.keystore')) en PowerShell."
-            exit 1
-          fi
-
-          if ! [[ "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]]; then
-            echo "::error title=API_BASE_URL inválida::Debe ser una URL https sin espacios ni parámetros, p. ej. https://api.midominio.com/ (es la API que usará la app publicada)."
-            exit 1
-          fi
-          if [[ "$API_BASE_URL" == *tudominio* ]]; then
-            echo "::error title=API_BASE_URL de ejemplo::API_BASE_URL todavía es el dominio de ejemplo; pon el dominio real de la API."
-            exit 1
-          fi
-
-          if [ -n "$VERSION_CODE" ] && { ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; }; then
-            echo "::error title=version_code inválido::Debe ser un entero entre 1 y 2100000000, mayor que el de la última subida a Play."
-            exit 1
-          fi
-          if [ -n "$VERSION_NAME" ] && ! [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
-            echo "::error title=version_name inválido::Usa hasta tres números separados por puntos, p. ej. 1.2.0."
-            exit 1
-          fi
-
-          # Espacios, comillas, punto y coma, comas y % romperían las propiedades de MSBuild.
-          prohibidos='[[:space:];,"%'\'']'
-          sin_definir=()
-          for nombre in STORE_URL PRIVACY_URL GAME_MONEY ADMOB_APP_ID_ANDROID ADMOB_REWARDED_ID ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID; do
-            valor=${!nombre}
-            if [ -z "$valor" ]; then
-              sin_definir+=("$nombre")
-            elif [[ "$valor" =~ $prohibidos ]]; then
-              echo "::error title=Variable con caracteres no permitidos::$nombre no puede tener espacios, comillas, punto y coma, comas ni %."
-              exit 1
-            fi
-          done
-          if [ ${#sin_definir[@]} -gt 0 ]; then
-            printf -v lista '%s, ' "${sin_definir[@]}"
-            echo "::notice title=Variables opcionales sin definir::${lista%, }: el .aab usa los valores por defecto del csproj."
-          fi
-
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Comprobar que el juego no lleva el modo de demostración
-        # With it the page is a test page: it moves on to the next day and its shop gives without charging.
-        run: |
-          pagina=game/index.html
-          if [ ! -f "$pagina" ]; then
-            echo "::error title=Falta $pagina::No se puede comprobar si el juego lleva el modo de demostración."
-            exit 1
-          fi
-          if tr -d '[:space:]' < "$pagina" | grep -qiE '<meta[^>]*name=["'\'']?demo'; then
-            echo "::error file=$pagina,title=Modo de demostración encendido::Quita la línea <meta name=\"demo\"> de $pagina antes de publicar."
-            exit 1
-          fi
-
-      - name: Instalar .NET 10
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Instalar workload MAUI Android
-        run: dotnet workload install maui-android
-
-      - name: Restaurar el keystore de subida
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_STORE_PASS: ${{ secrets.ANDROID_STORE_PASS }}
-        run: |
-          ks="$RUNNER_TEMP/braintrain-upload.keystore"
-          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$ks" 2> /dev/null || [ ! -s "$ks" ]; then
-            echo "::error title=Keystore inválido::ANDROID_KEYSTORE_BASE64 no es el keystore en base64 válido."
-            exit 1
-          fi
-          chmod 600 "$ks"
-          keytool="${JAVA_HOME:+$JAVA_HOME/bin/}keytool"
-          if ! "$keytool" -list -keystore "$ks" -storepass:env ANDROID_STORE_PASS -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error title=Keystore o alias incorrectos::keytool no pudo abrir el keystore con ANDROID_STORE_PASS o no encontró el alias ANDROID_KEY_ALIAS."
-            exit 1
-          fi
-          echo "KEYSTORE_PATH=$ks" >> "$GITHUB_ENV"
-
-      - name: Generar el .aab firmado
-        env:
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
-          ANDROID_STORE_PASS: ${{ secrets.ANDROID_STORE_PASS }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          STORE_URL: ${{ vars.STORE_URL }}
-          PRIVACY_URL: ${{ vars.PRIVACY_URL }}
-          GAME_MONEY: ${{ vars.GAME_MONEY }}
-          ADMOB_APP_ID_ANDROID: ${{ vars.ADMOB_APP_ID_ANDROID }}
-          ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
-          ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
-          ADMOB_INTERSTITIAL_ID: ${{ vars.ADMOB_INTERSTITIAL_ID }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          api=$API_BASE_URL
-          [[ "$api" == */ ]] || api="$api/"
-          # Las contraseñas llegan a la firma como env:VARIABLE, nunca en la línea de comandos.
-          args=(
-            -f net10.0-android -c Release
-            -p:AndroidSdkDirectory="$ANDROID_HOME"
-            -p:AndroidPackageFormats=aab
-            -p:AndroidKeyStore=true
-            -p:AndroidSigningKeyStore="$KEYSTORE_PATH"
-            -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS"
-            -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASS
-            -p:AndroidSigningStorePass=env:ANDROID_STORE_PASS
-            -p:ApiBaseUrl="$api"
-            -p:WebStoreLink=false # Google Play does not allow a link to another way to pay
-          )
-          [ -z "$VERSION_CODE" ] || args+=(-p:ApplicationVersion="$VERSION_CODE")
-          [ -z "$VERSION_NAME" ] || args+=(-p:ApplicationDisplayVersion="$VERSION_NAME")
-          for par in StoreUrl=STORE_URL PrivacyUrl=PRIVACY_URL GameMoney=GAME_MONEY AdMobAppIdAndroid=ADMOB_APP_ID_ANDROID \
-                     AdMobRewardedId=ADMOB_REWARDED_ID AdMobBannerId=ADMOB_BANNER_ID AdMobInterstitialId=ADMOB_INTERSTITIAL_ID; do
-            variable=${par#*=}
-            [ -z "${!variable}" ] || args+=("-p:${par%%=*}=${!variable}")
-          done
-          dotnet publish mobile/src/BrainTrain.App/BrainTrain.App.csproj "${args[@]}"
-
-      - name: Verificar la firma del .aab
-        env:
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_STORE_PASS: ${{ secrets.ANDROID_STORE_PASS }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          shopt -s nullglob
-          aabs=(mobile/src/BrainTrain.App/bin/Release/net10.0-android/publish/*-Signed.aab)
-          if [ ${#aabs[@]} -ne 1 ]; then
-            echo "::error title=Sin .aab firmado::Se esperaba un *-Signed.aab en bin/Release/net10.0-android/publish/ y hay ${#aabs[@]}."
-            exit 1
-          fi
-          aab=${aabs[0]}
-          jdk="${JAVA_HOME:+$JAVA_HOME/bin/}"
-          if ! "${jdk}jarsigner" -verify "$aab" > /dev/null; then
-            echo "::error title=Firma inválida::jarsigner -verify rechaza $aab."
-            exit 1
-          fi
-          if ! cert_aab=$("${jdk}keytool" -printcert -jarfile "$aab") \
-            || ! cert_ks=$("${jdk}keytool" -list -v -keystore "$KEYSTORE_PATH" -storepass:env ANDROID_STORE_PASS -alias "$ANDROID_KEY_ALIAS"); then
-            echo "::error title=Certificado ilegible::keytool no pudo leer el certificado del .aab o del keystore."
-            exit 1
-          fi
-          huella_aab=$(awk '/^[[:space:]]*SHA256: / { print $2; exit }' <<< "$cert_aab")
-          huella_ks=$(awk '/^[[:space:]]*SHA256: / { print $2; exit }' <<< "$cert_ks")
-          if [ -z "$huella_aab" ] || [ "$huella_aab" != "$huella_ks" ]; then
-            echo "::error title=Firmado con otra clave::El .aab no está firmado con el certificado del alias ANDROID_KEY_ALIAS."
-            exit 1
-          fi
-          {
-            echo "### .aab firmado para Google Play"
-            echo "- Archivo: \`$(basename "$aab")\` ($(du -h "$aab" | cut -f1)), SHA-256 \`$(sha256sum "$aab" | cut -d' ' -f1)\`"
-            echo "- Certificado de subida (SHA-256): \`$huella_aab\`"
-            echo "- Commit: \`$GITHUB_SHA\` ($GITHUB_REF_NAME)"
-            echo "- API: $API_BASE_URL"
-            echo "- versionCode: ${VERSION_CODE:-el del csproj}; versión: ${VERSION_NAME:-la del csproj}"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "AAB_PATH=$aab" >> "$GITHUB_ENV"
-
-      - name: Subir el .aab firmado
-        uses: actions/upload-artifact@v7
-        with:
-          name: braintrain-aab-firmado
-          path: ${{ env.AAB_PATH }}
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Borrar el keystore del runner
-        if: always()
-        run: rm -f "$RUNNER_TEMP/braintrain-upload.keystore"

@@ -66,9 +66,6 @@ public class GameBoothTests : ProgressFolder
             if (Trouble is not null) await Trouble();
             return [.. Purchases];
         }
-
-        public Task<IReadOnlyList<PlatformPurchase>> GetUnfinishedPurchasesAsync(CancellationToken ct = default) =>
-            throw new InvalidOperationException("this one is of the old pages");
     }
 
     /// <summary>Ads whose videos stay on the screen until the test ends them.</summary>
@@ -76,7 +73,6 @@ public class GameBoothTests : ProgressFolder
     {
         private TaskCompletionSource<RewardedAdResult> _screen = new();
 
-        public bool BannerEnabled => false;
         public bool RewardedEnabled { get; set; } = true;
         public List<string> Asked { get; } = [];
         public Action Showing { get; private set; } = () => { };
@@ -94,13 +90,10 @@ public class GameBoothTests : ProgressFolder
 
         public void End(RewardedAdResult result) => _screen.SetResult(result);
         public void Break(Exception error) => _screen.SetException(error);
-
-        public Task<RewardedAdResult> ShowRewardedAdAsync(string ssvUserId, CancellationToken ct = default) => throw new InvalidOperationException("this one is of the old pages");
-        public Task ShowInterstitialIfDueAsync(bool userSeesAds, CancellationToken ct = default) => throw new InvalidOperationException("this one is of the old pages");
     }
 
     private static PlatformPurchase Purchase(string product, string receipt, bool pending = false) =>
-        new(StorePlatforms.Test, receipt, $"token of {receipt}") { ProductId = product, IsPending = pending };
+        new(receipt, $"token of {receipt}") { ProductId = product, IsPending = pending };
 
     private readonly Phone _phone = new();
     private readonly TestClock _clock = new();
@@ -284,7 +277,7 @@ public class GameBoothTests : ProgressFolder
     public void A_price_that_was_heard_once_is_not_forgotten()
     {
         Open();
-        _store.Trouble = () => throw new PurchaseFailedException(PurchaseFailure.Network);
+        _store.Trouble = () => throw new PurchaseFailedException("no network");
         Say(Stock);
         Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
 
@@ -469,7 +462,7 @@ public class GameBoothTests : ProgressFolder
     [InlineData("golden_ticket", "acknowledge r1")]
     public void What_the_store_could_not_close_is_told_again(string product, string closing)
     {
-        _store.TroubleClosing = () => throw new PurchaseFailedException(PurchaseFailure.Network);
+        _store.TroubleClosing = () => throw new PurchaseFailedException("no network");
         Open();
         _store.WillCharge("r1");
         Say(Buy(product));
@@ -491,7 +484,7 @@ public class GameBoothTests : ProgressFolder
     [InlineData("golden_ticket", "done")]
     public void Buying_what_was_given_and_never_closed_only_closes_it(string product, string why)
     {
-        _store.TroubleClosing = () => throw new PurchaseFailedException(PurchaseFailure.Network);
+        _store.TroubleClosing = () => throw new PurchaseFailedException("no network");
         Open();
         _store.WillCharge("r1");
         Say(Buy(product));
@@ -501,7 +494,7 @@ public class GameBoothTests : ProgressFolder
         Until(() => _store.Done.Count == 1);
 
         _store.TroubleClosing = null;
-        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        _store.Sell = _ => throw new PurchaseFailedException("it is open") { AlreadyOwned = true };
         Say(Buy(product));
         Hears(HostMessage.Bought(product, "r1"), HostMessage.Sold(product, why));
         Save();
@@ -547,7 +540,7 @@ public class GameBoothTests : ProgressFolder
 
         OpenPage();
         Open();
-        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        _store.Sell = _ => throw new PurchaseFailedException("it is open") { AlreadyOwned = true };
         Say(Buy("coins_300"));
         Hears(HostMessage.Sold("coins_300", "failed"));
         closing.SetResult();
@@ -593,7 +586,7 @@ public class GameBoothTests : ProgressFolder
         Say(Buy("coins_300"));
         Hears(HostMessage.Sold("coins_300", "cancelled"));
 
-        foreach (var error in new Exception[] { new PurchaseFailedException(PurchaseFailure.Network), new InvalidOperationException("the plugin fell over"), new TaskCanceledException() })
+        foreach (var error in new Exception[] { new PurchaseFailedException("no network"), new InvalidOperationException("the plugin fell over"), new TaskCanceledException() })
         {
             _store.Sell = _ => Task.FromException<PlatformPurchase?>(error);
             Say(Buy("coins_300"));
@@ -610,7 +603,7 @@ public class GameBoothTests : ProgressFolder
     {
         Open();
         Until(() => _store.Asked.Contains("purchases"));
-        _store.Sell = _ => throw new PurchaseFailedException(PurchaseFailure.AlreadyOwned);
+        _store.Sell = _ => throw new PurchaseFailedException("it is open") { AlreadyOwned = true };
         _store.Purchases.Add(Purchase("coins_300", "", pending: true));
         _store.Charge("golden_ticket", "r1");
 
@@ -722,29 +715,25 @@ public class GameBoothTests : ProgressFolder
         Until(() => _store.Purchases.Count == 0);
     }
 
-    // ---------- The old pages ----------
+    // ---------- What the page does not sell ----------
 
     [Fact]
-    public void What_belongs_to_the_old_pages_is_not_sold_nor_told_nor_closed()
+    public void What_the_page_does_not_know_is_not_sold_nor_told_nor_closed()
     {
-        _store.Prices["braintrain.coins.pack300"] = "US$1.99";
-        _store.Charge("braintrain.coins.pack300", "old");
-        _store.Charge("another_game", "x");
-        Say("""{"t":"stock","once":["braintrain.premium.year"],"many":["coins_300","braintrain.coins.pack300"]}""", Adult);
-        Hears(Booth(true, ("coins_300", "US$0.99")));
+        _store.Charge("coins_of_tomorrow", "x");
+        Open();
         Until(() => _store.Asked.Contains("purchases"));
-        Assert.Equal("prices of coins_300", _store.Asked[0]);
 
         _store.WillCharge("new");
-        Say(Buy("braintrain.coins.pack300"));
-        Hears(HostMessage.Sold("braintrain.coins.pack300", "failed"));
+        Say(Buy("coins_of_tomorrow"));
+        Hears(HostMessage.Sold("coins_of_tomorrow", "failed"));
         Say(Restore);
         Hears(HostMessage.Restored(0));
-        Save("old", "x");
-        Say(Granted("old"), Granted("x"));
+        Save("x");
+        Say(Granted("x"));
         Settle();
         Assert.Empty(_store.Done);
-        Assert.Equal(2, _store.Purchases.Count);
+        Assert.Single(_store.Purchases);
     }
 
     [Fact]
@@ -783,7 +772,7 @@ public class GameBoothTests : ProgressFolder
     {
         Open();
         Until(() => _store.Asked.Contains("purchases"));
-        _store.Trouble = () => throw new PurchaseFailedException(PurchaseFailure.StoreUnavailable);
+        _store.Trouble = () => throw new PurchaseFailedException("nobody answers");
         Say(Restore);
         Hears(HostMessage.Restored(null));
 

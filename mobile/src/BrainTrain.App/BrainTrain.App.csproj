@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFrameworks>net10.0-android</TargetFrameworks>
-		<!-- iOS/MacCatalyst se compilan desde una Mac (ver docs/PUBLICACION.md) -->
+		<!-- iOS and Mac Catalyst are built on a Mac. -->
 		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
 
 		<OutputType>Exe</OutputType>
@@ -11,28 +11,26 @@
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!--
-		  Versión fija de .NET MAUI (no la del workload instalado): las referencias implícitas del SDK
-		  (Resizetizer, Essentials) usan esta misma propiedad, así que todo queda alineado y reproducible.
+		  A fixed version of .NET MAUI, not the one of the workload of each computer. The packages that the SDK adds by itself
+		  (Resizetizer, Essentials) read this same property.
 		-->
 		<MauiVersion>10.0.120</MauiVersion>
 
 		<!-- The game lives in a HybridWebView. Full trimming and AOT take it out unless the app says that it uses it. -->
 		<MauiHybridWebViewSupported>true</MauiHybridWebViewSupported>
 
-		<!-- Display name -->
-		<ApplicationTitle>BrainTrain</ApplicationTitle>
+		<!-- The name under the icon, in the settings of the phone and in the share sheet. -->
+		<ApplicationTitle>Chispas Mentales</ApplicationTitle>
 
-		<!-- App Identifier -->
-		<ApplicationId>com.sgrysoft.braintrain</ApplicationId>
+		<!-- It can never change (see BtCheckManifest). -->
+		<ApplicationId>com.sgrysoft.chispasmentales</ApplicationId>
 
-		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<!-- iOS 15.4: mínimo que declara Plugin.MauiMTAdmob para su SDK de Google Mobile Ads 12 (StoreKit 2 pide 15.0). -->
+		<!-- 15.4 is the first iOS whose web view has what the game needs (see WebEngine), and the oldest that the SDK of the ads takes. -->
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.4</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
@@ -42,55 +40,28 @@
 	</PropertyGroup>
 
 	<!--
-	  ======================= Configuración de publicación (propiedades MSBuild) =======================
-	  Publicación y CI las pasan con -p:Nombre=valor. Ningún ID ni secreto vive en el repositorio.
+	  What a build can be told, with -p:Name=value. A version for the stores needs none of it. No ID and no secret lives in
+	  the repository.
 
-	    ApiBaseUrl           Base URL of the API. By default: Debug → http://10.0.2.2:5116/ (Android emulator) or
-	                         http://localhost:5116/ (iOS/Mac); Release → an address that cannot exist (RFC 2606):
-	                         an example domain has an owner, who would get what players type.
-	    AdMobAppIdAndroid    App ID de AdMob de Android (ca-app-pub-XXXX~YYYY).
-	    AdMobAppIdIos        App ID de AdMob de iOS.
-	    AdMobRewardedId      Unidad recompensada (ca-app-pub-XXXX/ZZZZ) de la plataforma que se compila.
-	    AdMobBannerId        Unidad banner (Home).
-	    AdMobInterstitialId  Unidad intersticial (cada N partidas).
-	    AdMobLicense         Opcional: licencia de Plugin.MauiMTAdmob. Activa el formulario de consentimiento UMP.
-	    UseStoreBilling      Debug: true para probar la tienda real (Play/StoreKit) en vez del sandbox del backend.
-	    StoreUrl             Ficha de la app en la tienda de la plataforma que se compila (p. ej.
-	                         https://play.google.com/store/apps/details?id=com.sgrysoft.braintrain). Va al final
-	                         del resultado compartido; vacía → se comparte sin enlace.
-	    PrivacyUrl           Política de privacidad (https://...). Ajustes la enlaza; vacía → el enlace se oculta.
-	    WebStoreLink         true | false (por defecto true). «Comprar en la web» en Tienda y Ajustes: el código de
-	                         la app para entrar al portal {ApiBaseUrl}portal y pagar con PayPal. Google Play y el
-	                         App Store no permiten, fuera de sus programas de pagos alternativos, enlazar desde la
-	                         app a otro medio de pago: en esas compilaciones se pasa -p:WebStoreLink=false.
+	    GameDemo             true | false (false by default). true puts the line of the demo in the page that is packed: a made-up
+	                         shop and a way to skip days. That package is to try the game, not for a store.
 	    GameMoney            false | videos | true (false by default, in Debug too). What the game lives on: nothing, its
-	                         rewarded videos, or those and its purchases. With false it hears nothing about money, never
-	                         reaches the store and never starts the ads SDK. The videos also need the AdMob IDs of the
-	                         platform: with true and without them, the game only has its purchases.
-	    GameDemo             true | false (false by default). A Release build stops while game/index.html has the line that
-	                         turns on the demo: a made-up shop, a way to skip days and the door to the old pages. With true
-	                         it goes on: that package is to try, not for a store.
-	    GoogleServicesJsonPath  Android: google-services.json de Firebase (push FCM). Por defecto
-	                         Platforms/Android/google-services.json. NO se versiona; sin el archivo la app se
-	                         compila SIN Firebase: arranca normal y no registra push.
-	    ApnsEnvironment      iOS: development | production | disabled. Entitlement aps-environment del push APNs
-	                         (por defecto development en Debug y production en Release). El App ID necesita la
-	                         capacidad Push Notifications; disabled compila sin push.
-
-	  En Debug, las unidades vacías toman los IDs de prueba públicos de Google.
-	  Sin App ID de AdMob para la plataforma (Release por defecto) la app se compila SIN el SDK de anuncios:
-	  arranca normal y no muestra anuncios. Ejemplo de publicación Android:
-	    dotnet publish -f net10.0-android -c Release -p:ApiBaseUrl=https://api.midominio.com/
-	      -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ ...
-	      -p:StoreUrl=https://play.google.com/store/apps/details?id=com.sgrysoft.braintrain
-	      -p:GoogleServicesJsonPath=/ruta/segura/google-services.json
+	                         rewarded videos, or those and its purchases. With false the app does not even carry the libraries
+	                         of the ads and of the store. The videos also need the AdMob IDs of the platform: with true and
+	                         without them, the game only has its purchases.
+	    AdMobAppIdAndroid    App ID of AdMob for Android (ca-app-pub-XXXX~YYYY).
+	    AdMobAppIdIos        App ID of AdMob for iOS.
+	    AdMobRewardedId      Rewarded unit (ca-app-pub-XXXX/ZZZZ) of the platform that is being built.
+	                         In Debug, whatever is missing of the three is one of the public test IDs of Google.
+	    AdMobLicense         Optional: licence of Plugin.MauiMTAdmob. It turns on the consent form (UMP).
+	    UseStoreBilling      Debug: true to buy in the real store (Play, StoreKit) and not in the made-up one.
+	    PrivacyUrl           The privacy policy (https). Given empty, the game has no link to it.
 	-->
 	<PropertyGroup>
 		<BtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</BtPlatform>
-
-		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">http://10.0.2.2:5116/</ApiBaseUrl>
-		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == '' and '$(Configuration)' == 'Debug'">http://localhost:5116/</ApiBaseUrl>
-		<ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://api.invalid/</ApiBaseUrl>
+		<GameDemo Condition="'$(GameDemo)' == ''">false</GameDemo>
+		<GameMoney Condition="'$(GameMoney)' == ''">false</GameMoney>
+		<PrivacyUrl Condition="'$(PrivacyUrl)' == ''">https://sgermosen.com/chispas-mentales/privacidad/</PrivacyUrl>
 	</PropertyGroup>
 
 	<!--
@@ -115,60 +86,6 @@
 		</ItemGroup>
 	</Target>
 
-	<!-- IDs de prueba públicos de Google (solo Debug): https://developers.google.com/admob/android/test-ads -->
-	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'android'">
-		<AdMobAppIdAndroid Condition="'$(AdMobAppIdAndroid)' == ''">ca-app-pub-3940256099942544~3347511713</AdMobAppIdAndroid>
-		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/5224354917</AdMobRewardedId>
-		<AdMobBannerId Condition="'$(AdMobBannerId)' == ''">ca-app-pub-3940256099942544/9214589741</AdMobBannerId>
-		<AdMobInterstitialId Condition="'$(AdMobInterstitialId)' == ''">ca-app-pub-3940256099942544/1033173712</AdMobInterstitialId>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(BtPlatform)' == 'ios'">
-		<AdMobAppIdIos Condition="'$(AdMobAppIdIos)' == ''">ca-app-pub-3940256099942544~1458002511</AdMobAppIdIos>
-		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/1712485313</AdMobRewardedId>
-		<AdMobBannerId Condition="'$(AdMobBannerId)' == ''">ca-app-pub-3940256099942544/2435281174</AdMobBannerId>
-		<AdMobInterstitialId Condition="'$(AdMobInterstitialId)' == ''">ca-app-pub-3940256099942544/4411468910</AdMobInterstitialId>
-	</PropertyGroup>
-
-	<PropertyGroup>
-		<BtAdMobAppId Condition="'$(BtPlatform)' == 'android'">$(AdMobAppIdAndroid)</BtAdMobAppId>
-		<BtAdMobAppId Condition="'$(BtPlatform)' == 'ios'">$(AdMobAppIdIos)</BtAdMobAppId>
-		<!-- AdMob solo existe en Android e iOS (Mac Catalyst no tiene SDK de anuncios). -->
-		<BtAdMobEnabled>false</BtAdMobEnabled>
-		<BtAdMobEnabled Condition="'$(BtAdMobAppId)' != ''">true</BtAdMobEnabled>
-		<DefineConstants Condition="'$(BtAdMobEnabled)' == 'true'">$(DefineConstants);ADMOB</DefineConstants>
-
-		<UseStoreBilling Condition="'$(UseStoreBilling)' == ''">false</UseStoreBilling>
-		<DefineConstants Condition="'$(UseStoreBilling)' == 'true'">$(DefineConstants);STORE_BILLING</DefineConstants>
-
-		<WebStoreLink Condition="'$(WebStoreLink)' == ''">true</WebStoreLink>
-		<GameMoney Condition="'$(GameMoney)' == ''">false</GameMoney>
-		<BtGameMoney>true</BtGameMoney>
-		<BtGameMoney Condition="'$(GameMoney)' == 'false'">false</BtGameMoney>
-		<BtGameShop>false</BtGameShop>
-		<BtGameShop Condition="'$(GameMoney)' == 'true'">true</BtGameShop>
-
-		<!-- Android: el App ID entra al manifiesto por placeholder (ver Platforms/Android/AdMobManifest.xml). -->
-		<AndroidManifestPlaceholders Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">admobAppId=$(AdMobAppIdAndroid)</AndroidManifestPlaceholders>
-	</PropertyGroup>
-
-	<!--
-	  Push. Android: FCM solo si existe google-services.json (constante FCM). iOS: APNs nativo, sin Firebase
-	  (constante APNS). Mac Catalyst: sin push (sí tiene el recordatorio diario local).
-	-->
-	<PropertyGroup Condition="'$(BtPlatform)' == 'android'">
-		<GoogleServicesJsonPath Condition="'$(GoogleServicesJsonPath)' == ''">Platforms\Android\google-services.json</GoogleServicesJsonPath>
-		<BtFcmEnabled>false</BtFcmEnabled>
-		<BtFcmEnabled Condition="Exists('$(GoogleServicesJsonPath)')">true</BtFcmEnabled>
-		<DefineConstants Condition="'$(BtFcmEnabled)' == 'true'">$(DefineConstants);FCM</DefineConstants>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(BtPlatform)' == 'ios'">
-		<ApnsEnvironment Condition="'$(ApnsEnvironment)' == '' and '$(Configuration)' == 'Release'">production</ApnsEnvironment>
-		<ApnsEnvironment Condition="'$(ApnsEnvironment)' == ''">development</ApnsEnvironment>
-		<BtApnsEnabled>false</BtApnsEnabled>
-		<BtApnsEnabled Condition="'$(ApnsEnvironment)' == 'development' or '$(ApnsEnvironment)' == 'production'">true</BtApnsEnabled>
-		<DefineConstants Condition="'$(BtApnsEnabled)' == 'true'">$(DefineConstants);APNS</DefineConstants>
-	</PropertyGroup>
-
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#6C4DF4" />
@@ -176,33 +93,72 @@
 		<!-- Splash Screen: the color of the loading screen of the game (GamePage.BootColor), so that nothing flashes between them. -->
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#6C4DFF" BaseSize="128,128" />
 
-		<!-- Images -->
-		<MauiImage Include="Resources\Images\*" />
-
-		<!-- Custom Fonts -->
-		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets -->
-		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
-
-		<!-- The game: the same files that any web server can serve, without what only its development needs. -->
-		<MauiAsset Include="..\..\..\game\**" Exclude="..\..\..\game\dev\**;..\..\..\game\test\**;..\..\..\game\**\*.md;..\..\..\game\package.json" LogicalName="game/%(RecursiveDir)%(Filename)%(Extension)" />
+		<!-- The game: the same files that any web server can serve, without what only its development needs. Its page is the copy of BtCopyPage. -->
+		<MauiAsset Include="..\..\..\game\**" Exclude="..\..\..\game\dev\**;..\..\..\game\test\**;..\..\..\game\**\*.md;..\..\..\game\package.json;..\..\..\game\index.html" LogicalName="game/%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiAsset Include="$(IntermediateOutputPath)game\index.html" LogicalName="game/index.html" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-		<PackageReference Include="Plugin.Maui.Audio" Version="4.0.0" />
-		<!-- Compras: Google Play Billing 9 (Android) y StoreKit 2 (iOS / Mac Catalyst). -->
-		<PackageReference Include="Plugin.InAppBilling" Version="11.0.0" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\BrainTrain.App.Core\BrainTrain.App.Core.csproj" />
+	</ItemGroup>
+
+	<!-- ======================= The money of the game ======================= -->
+
+	<!-- Test IDs of Google: https://developers.google.com/admob/android/test-ads -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(GameMoney)' != 'false' and '$(BtPlatform)' == 'android'">
+		<AdMobAppIdAndroid Condition="'$(AdMobAppIdAndroid)' == ''">ca-app-pub-3940256099942544~3347511713</AdMobAppIdAndroid>
+		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/5224354917</AdMobRewardedId>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(GameMoney)' != 'false' and '$(BtPlatform)' == 'ios'">
+		<AdMobAppIdIos Condition="'$(AdMobAppIdIos)' == ''">ca-app-pub-3940256099942544~1458002511</AdMobAppIdIos>
+		<AdMobRewardedId Condition="'$(AdMobRewardedId)' == ''">ca-app-pub-3940256099942544/1712485313</AdMobRewardedId>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(GameMoney)' != 'false'">
+		<DefineConstants>$(DefineConstants);GAME_MONEY</DefineConstants>
+		<DefineConstants Condition="'$(GameMoney)' == 'true'">$(DefineConstants);GAME_SHOP</DefineConstants>
+		<DefineConstants Condition="'$(UseStoreBilling)' == 'true'">$(DefineConstants);STORE_BILLING</DefineConstants>
+		<!-- Mac Catalyst has no SDK of ads. -->
+		<BtAdMobAppId Condition="'$(BtPlatform)' == 'android'">$(AdMobAppIdAndroid)</BtAdMobAppId>
+		<BtAdMobAppId Condition="'$(BtPlatform)' == 'ios'">$(AdMobAppIdIos)</BtAdMobAppId>
+	</PropertyGroup>
+	<PropertyGroup>
+		<BtAds>false</BtAds>
+		<BtAds Condition="'$(BtAdMobAppId)' != ''">true</BtAds>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(BtAds)' == 'true'">
+		<DefineConstants>$(DefineConstants);ADMOB</DefineConstants>
+		<AndroidManifestPlaceholders Condition="'$(BtPlatform)' == 'android'">admobAppId=$(AdMobAppIdAndroid)</AndroidManifestPlaceholders>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Services\**\*.cs" Condition="'$(GameMoney)' == 'false'" />
+		<Compile Remove="Services\StorePurchaser.cs" Condition="'$(GameMoney)' != 'true'" />
+		<Compile Remove="Services\Ads.cs" Condition="'$(BtAds)' != 'true'" />
+	</ItemGroup>
+
+	<!-- Google Play Billing 9, with its permission, and StoreKit 2. -->
+	<ItemGroup Condition="'$(GameMoney)' == 'true'">
+		<PackageReference Include="Plugin.InAppBilling" Version="11.0.0" />
+	</ItemGroup>
 	<!--
-	  Play Billing 9 trae AndroidX más nuevos que los de .NET MAUI 10; sin alinear los paquetes "Ktx"
-	  NuGet avisa NU1608 (versión fuera de rango). Lista recomendada por Plugin.InAppBilling.
+	  Plugin.MauiMTAdmob 2.x carries the classic SDK of Google Mobile Ads on Android, the one with the longest record in apps
+	  for families. The line 3.x (the Next-Gen SDK) has the same public API.
 	-->
-	<ItemGroup Condition="'$(BtPlatform)' == 'android'">
+	<ItemGroup Condition="'$(BtAds)' == 'true'">
+		<PackageReference Include="Plugin.MauiMTAdmob" Version="2.6.0" />
+		<AndroidManifestOverlay Include="Platforms\Android\AdMobManifest.xml" Condition="'$(BtPlatform)' == 'android'" />
+	</ItemGroup>
+	<!--
+	  Both bring newer AndroidX than .NET MAUI 10, and without these NuGet warns that the packages of Kotlin (Ktx) are out of
+	  their range (NU1608). The first ten are the ones that Plugin.InAppBilling recommends.
+	-->
+	<ItemGroup Condition="'$(BtPlatform)' == 'android' and ('$(GameMoney)' == 'true' or '$(BtAds)' == 'true')">
 		<PackageReference Include="Xamarin.AndroidX.Activity.Ktx" Version="1.13.0.1" />
 		<PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.6.0.1" />
 		<PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
@@ -213,104 +169,39 @@
 		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx.Android" Version="2.11.0.1" />
 		<PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModel.Ktx" Version="2.11.0.1" />
 		<PackageReference Include="Xamarin.AndroidX.SavedState.SavedState.Ktx" Version="1.5.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Service" Version="2.11.0.1" Condition="'$(BtAds)' == 'true'" />
+		<PackageReference Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" Condition="'$(BtAds)' == 'true'" />
 	</ItemGroup>
 
-	<!--
-	  Anuncios: el SDK solo entra a la app cuando la plataforma tiene App ID de AdMob.
-	  Plugin.MauiMTAdmob 2.x = SDK clásico de Google Mobile Ads en Android (el de más trayectoria en
-	  apps para familias); la línea 3.x (SDK Next-Gen) tiene la misma API pública si se quiere migrar.
-	-->
-	<ItemGroup Condition="'$(BtAdMobEnabled)' == 'true'">
-		<PackageReference Include="Plugin.MauiMTAdmob" Version="2.6.0" />
-	</ItemGroup>
-	<!-- Las dependencias AndroidX del SDK de anuncios, alineadas con las de Play Billing 9 (evita NU1608). -->
-	<ItemGroup Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">
-		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Service" Version="2.11.0.1" />
-		<PackageReference Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" />
-	</ItemGroup>
+	<!-- ======================= Targets ======================= -->
 
-	<ItemGroup>
-		<ProjectReference Include="..\BrainTrain.App.Core\BrainTrain.App.Core.csproj" />
-	</ItemGroup>
-
-	<!-- Android with ads: the App ID, what the SDK may not do, and the AD_ID permission out, because children play too. -->
-	<ItemGroup Condition="'$(BtPlatform)' == 'android' and '$(BtAdMobEnabled)' == 'true'">
-		<AndroidManifestOverlay Include="Platforms\Android\AdMobManifest.xml" />
-	</ItemGroup>
-
-	<!--
-	  Push en Android: binding oficial de Firebase Messaging para net10.0-android. Solo entra con
-	  google-services.json, que el paquete convierte en recursos (google_app_id, gcm_defaultSenderId...)
-	  para que Firebase arranque solo. FcmManifest.xml: ícono, color y canal de las notificaciones.
-	-->
-	<ItemGroup Condition="'$(BtFcmEnabled)' == 'true'">
-		<PackageReference Include="Xamarin.Firebase.Messaging" Version="125.1.3" />
-		<GoogleServicesJson Include="$(GoogleServicesJsonPath)" />
-		<AndroidManifestOverlay Include="Platforms\Android\FcmManifest.xml" />
-	</ItemGroup>
-
-	<!-- Push en iOS (APNs): entitlement aps-environment; el App ID debe tener la capacidad Push Notifications. -->
-	<ItemGroup Condition="'$(BtApnsEnabled)' == 'true'">
-		<CustomEntitlements Include="aps-environment" Type="String" Value="$(ApnsEnvironment)" />
-	</ItemGroup>
-
-	<!--
-	  Genera BuildConfig.g.cs con los valores de arriba como constantes (sin reflexión: resiste el trimming
-	  de Release). Valida el formato para fallar al compilar y no en el teléfono del usuario.
-	-->
+	<!-- The values above as constants (BuildConfig.g.cs), checked here so that a wrong one stops the build and not the phone of a player. -->
 	<Target Name="BtGenerateBuildConfig" BeforeTargets="PrepareForBuild" Condition="'$(TargetFramework)' != ''">
-		<Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ApiBaseUrl)', '^https?://[^\s&quot;\\]+$'))"
-		       Text="ApiBaseUrl inválida: '$(ApiBaseUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:ApiBaseUrl=https://api.midominio.com/" />
-		<Error Condition="'$(BtAdMobAppId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(BtAdMobAppId)', '^ca-app-pub-[0-9]+~[0-9]+$'))"
-		       Text="App ID de AdMob inválido: '$(BtAdMobAppId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY" />
-		<Error Condition="'$(AdMobRewardedId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobRewardedId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
-		       Text="AdMobRewardedId inválido: '$(AdMobRewardedId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
-		<Error Condition="'$(AdMobBannerId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobBannerId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
-		       Text="AdMobBannerId inválido: '$(AdMobBannerId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
-		<Error Condition="'$(AdMobInterstitialId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobInterstitialId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
-		       Text="AdMobInterstitialId inválido: '$(AdMobInterstitialId)'. Formato esperado: ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ" />
-		<Error Condition="'$(AdMobLicense)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobLicense)', '^[A-Za-z0-9+/=]+$'))"
-		       Text="AdMobLicense inválida: debe ser la clave base64 que entrega Plugin.MauiMTAdmob." />
-		<Error Condition="'$(StoreUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(StoreUrl)', '^https?://[^\s&quot;\\]+$'))"
-		       Text="StoreUrl inválida: '$(StoreUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:StoreUrl=https://play.google.com/store/apps/details?id=$(ApplicationId)" />
-		<Error Condition="'$(PrivacyUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PrivacyUrl)', '^https?://[^\s&quot;\\]+$'))"
-		       Text="PrivacyUrl inválida: '$(PrivacyUrl)'. Debe ser una URL http(s) absoluta, por ejemplo -p:PrivacyUrl=https://midominio.com/privacidad" />
-		<Error Condition="'$(WebStoreLink)' != 'true' and '$(WebStoreLink)' != 'false'"
-		       Text="WebStoreLink inválido: '$(WebStoreLink)'. Valores: true o false." />
 		<Error Condition="'$(GameMoney)' != 'false' and '$(GameMoney)' != 'videos' and '$(GameMoney)' != 'true'"
-		       Text="GameMoney inválido: '$(GameMoney)'. Valores: false, videos o true." />
-		<Error Condition="'$(Configuration)' == 'Release' and '$(GameDemo)' != 'true' and $([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../game/index.html').Contains('name=&quot;demo&quot;'))"
-		       Text="game/index.html tiene la línea &lt;meta name=&quot;demo&quot;&gt;: con ella el juego enseña una tienda de mentira, el botón de adelantar días y las pantallas viejas. Quítala para publicar. Si esta compilación es solo para probar, pásale -p:GameDemo=true." />
-		<Error Condition="'$(BtPlatform)' == 'ios' and '$(ApnsEnvironment)' != 'development' and '$(ApnsEnvironment)' != 'production' and '$(ApnsEnvironment)' != 'disabled'"
-		       Text="ApnsEnvironment inválido: '$(ApnsEnvironment)'. Valores: development, production o disabled." />
-		<Warning Condition="'$(BtAdMobEnabled)' != 'true' and '$(BtPlatform)' != 'maccatalyst' and '$(AdMobRewardedId)$(AdMobBannerId)$(AdMobInterstitialId)' != ''"
-		         Text="Se pasaron unidades de AdMob sin el App ID de la plataforma ($(BtPlatform)): la app se compila sin anuncios." />
+		       Text="GameMoney can be false, videos or true, and it is '$(GameMoney)'." />
+		<Error Condition="'$(PrivacyUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PrivacyUrl)', '^https://[^\s&quot;\\]+$'))"
+		       Text="PrivacyUrl has to be an address with https, and it is '$(PrivacyUrl)'." />
+		<Error Condition="'$(BtAdMobAppId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(BtAdMobAppId)', '^ca-app-pub-[0-9]+~[0-9]+$'))"
+		       Text="The App ID of AdMob looks like ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY, and it is '$(BtAdMobAppId)'." />
+		<Error Condition="'$(AdMobRewardedId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobRewardedId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
+		       Text="AdMobRewardedId looks like ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ, and it is '$(AdMobRewardedId)'." />
+		<Error Condition="'$(AdMobLicense)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobLicense)', '^[A-Za-z0-9+/=]+$'))"
+		       Text="AdMobLicense has to be the base64 key that Plugin.MauiMTAdmob gives." />
+		<Warning Condition="'$(GameMoney)' == 'videos' and '$(BtPlatform)' != 'maccatalyst' and ('$(BtAds)' != 'true' or '$(AdMobRewardedId)' == '')"
+		         Text="GameMoney=videos without the App ID and the rewarded unit of AdMob: this game will have no videos." />
 
 		<PropertyGroup>
 			<_BtBuildConfigFile>$(IntermediateOutputPath)BuildConfig.g.cs</_BtBuildConfigFile>
-			<_BtAdsUnitsActive Condition="'$(BtAdMobEnabled)' == 'true'">true</_BtAdsUnitsActive>
 		</PropertyGroup>
 		<ItemGroup>
-			<_BtBuildConfigLine Include="// &lt;auto-generated /&gt;" />
-			<_BtBuildConfigLine Include="// Generado por BrainTrain.App.csproj (target BtGenerateBuildConfig) a partir de propiedades MSBuild. No editar." />
+			<_BtBuildConfigLine Include="// &lt;auto-generated /&gt; by BrainTrain.App.csproj (BtGenerateBuildConfig)" />
 			<_BtBuildConfigLine Include="namespace BrainTrain.App%3B" />
-			<_BtBuildConfigLine Include="/// &lt;summary&gt;Configuración fijada al compilar (-p:ApiBaseUrl=..., -p:AdMob...=...).&lt;/summary&gt;" />
 			<_BtBuildConfigLine Include="internal static class BuildConfig" />
 			<_BtBuildConfigLine Include="{" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const string ApiBaseUrl = &quot;$([MSBuild]::Escape('$(ApiBaseUrl)'))&quot;%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const string AdMobAppId = &quot;$([MSBuild]::Escape('$(BtAdMobAppId)'))&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;$([MSBuild]::Escape('$(AdMobRewardedId)'))&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobBannerId = &quot;$([MSBuild]::Escape('$(AdMobBannerId)'))&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' == 'true'" Include="%20%20%20%20public const string AdMobInterstitialId = &quot;$([MSBuild]::Escape('$(AdMobInterstitialId)'))&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobBannerId = &quot;&quot;%3B" />
-			<_BtBuildConfigLine Condition="'$(_BtAdsUnitsActive)' != 'true'" Include="%20%20%20%20public const string AdMobInterstitialId = &quot;&quot;%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const string AdMobLicense = &quot;$([MSBuild]::Escape('$(AdMobLicense)'))&quot;%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const string StoreUrl = &quot;$([MSBuild]::Escape('$(StoreUrl)'))&quot;%3B" />
 			<_BtBuildConfigLine Include="%20%20%20%20public const string PrivacyUrl = &quot;$([MSBuild]::Escape('$(PrivacyUrl)'))&quot;%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const bool WebStoreLink = $(WebStoreLink.ToLowerInvariant())%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const bool GameMoney = $(BtGameMoney)%3B" />
-			<_BtBuildConfigLine Include="%20%20%20%20public const bool GameShop = $(BtGameShop)%3B" />
+			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobAppId = &quot;$([MSBuild]::Escape('$(BtAdMobAppId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;$([MSBuild]::Escape('$(AdMobRewardedId)'))&quot;%3B" />
+			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobLicense = &quot;$([MSBuild]::Escape('$(AdMobLicense)'))&quot;%3B" />
 			<_BtBuildConfigLine Include="}" />
 		</ItemGroup>
 		<MakeDir Directories="$(IntermediateOutputPath)" />
@@ -321,8 +212,61 @@
 		</ItemGroup>
 	</Target>
 
-	<!-- iOS con anuncios: GADApplicationIdentifier se agrega al Info.plist final como manifiesto parcial. -->
-	<Target Name="BtGenerateAdMobPlist" BeforeTargets="PrepareForBuild" Condition="'$(BtPlatform)' == 'ios' and '$(BtAdMobEnabled)' == 'true'">
+	<!--
+	  The page that is packed is a copy, in every build and not only in the ones with the demo: Android packs again only what
+	  is newer than the last time, and a version for the store made after a demo would go out with its page.
+	-->
+	<Target Name="BtCopyPage" BeforeTargets="PrepareForBuild" Condition="'$(TargetFramework)' != ''">
+		<PropertyGroup>
+			<_BtDemoLine>&lt;meta name="demo" content="yes"&gt;</_BtDemoLine>
+			<_BtPage>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../game/index.html'))</_BtPage>
+			<_BtPageHasDemo>$(_BtPage.Contains('name="demo"'))</_BtPageHasDemo>
+		</PropertyGroup>
+		<Error Condition="'$(Configuration)' == 'Release' and '$(_BtPageHasDemo)' == 'True'"
+		       Text="game/index.html has the line $(_BtDemoLine). With it the game has a made-up shop and a button that skips days, and it cannot go to a store. Take it out; a build to try it gets it from -p:GameDemo=true." />
+		<PropertyGroup Condition="'$(GameDemo)' == 'true' and '$(_BtPageHasDemo)' != 'True'">
+			<_BtPage>$(_BtPage.Replace('&lt;/title&gt;', '&lt;/title&gt;$(_BtDemoLine)'))</_BtPage>
+		</PropertyGroup>
+		<Error Condition="'$(GameDemo)' == 'true' and !$(_BtPage.Contains('name=&quot;demo&quot;'))"
+		       Text="game/index.html has no title to put the line of the demo after." />
+		<WriteLinesToFile File="$(IntermediateOutputPath)game\index.html" Lines="$(_BtPage)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<FileWrites Include="$(IntermediateOutputPath)game\index.html" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+	  Reads the manifest as it goes into the package. Two things in it can never change once somebody has the app: with
+	  another id it is another app, that does not update the one in the phone nor finds its progress, and with another name
+	  of the activity its icon leaves the home screen. The rest is what no library should bring in without anybody looking:
+	  a permission, that Google Play shows, or something exported, that any other app can open. The ones of GameMoney do.
+	-->
+	<Target Name="BtCheckManifest" AfterTargets="_ManifestMerger;SignAndroidPackage" Condition="'$(BtPlatform)' == 'android'">
+		<PropertyGroup>
+			<_BtManifest>$(IntermediateOutputPath)android\AndroidManifest.xml</_BtManifest>
+			<_BtAndroidNamespace>&lt;Namespace Prefix="a" Uri="http://schemas.android.com/apk/res/android" /&gt;</_BtAndroidNamespace>
+		</PropertyGroup>
+		<XmlPeek XmlInputPath="$(_BtManifest)" Query="/manifest/@package">
+			<Output TaskParameter="Result" PropertyName="_BtId" />
+		</XmlPeek>
+		<XmlPeek XmlInputPath="$(_BtManifest)" Namespaces="$(_BtAndroidNamespace)" Query="/manifest/application/*[intent-filter/category/@a:name = 'android.intent.category.LAUNCHER']/@a:name">
+			<Output TaskParameter="Result" PropertyName="_BtLauncher" />
+		</XmlPeek>
+		<XmlPeek XmlInputPath="$(_BtManifest)" Namespaces="$(_BtAndroidNamespace)" Query="/manifest/*[starts-with(name(), 'uses-permission')]/@a:name | /manifest/application/*[@a:exported = 'true']/@a:name">
+			<Output TaskParameter="Result" ItemName="_BtStranger" />
+		</XmlPeek>
+		<ItemGroup>
+			<!-- The last one is of AndroidX and only of this app: with it nobody else can speak to what it listens to while it is open. -->
+			<_BtStranger Remove="com.sgrysoft.chispasmentales.MainActivity;android.permission.INTERNET;android.permission.VIBRATE;com.sgrysoft.chispasmentales.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+		</ItemGroup>
+		<Error Condition="'$(_BtId)' != 'com.sgrysoft.chispasmentales' or '$(_BtLauncher)' != 'com.sgrysoft.chispasmentales.MainActivity'"
+		       Text="The app has to be com.sgrysoft.chispasmentales and open with com.sgrysoft.chispasmentales.MainActivity for ever, and this one is $(_BtId) and opens with $(_BtLauncher). Whoever has the app could not update it." />
+		<Error Condition="'$(GameMoney)' == 'false' and '@(_BtStranger)' != ''"
+		       Text="The manifest has something new: @(_BtStranger, ', '). If the game needs it, add it to BtCheckManifest; if not, take it out in Platforms/Android/AndroidManifest.xml with tools:node=&quot;remove&quot;." />
+	</Target>
+
+	<!-- iOS with ads: its App ID goes into the final Info.plist. -->
+	<Target Name="BtGenerateAdMobPlist" BeforeTargets="PrepareForBuild" Condition="'$(BtPlatform)' == 'ios' and '$(BtAds)' == 'true'">
 		<PropertyGroup>
 			<_BtAdMobPlist>$(IntermediateOutputPath)admob.partial.plist</_BtAdMobPlist>
 		</PropertyGroup>

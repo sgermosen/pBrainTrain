@@ -3,9 +3,21 @@ namespace BrainTrain.App.Host;
 /// <summary>What the player sees when the page of the game cannot be shown. Native, because the web view is what fails.</summary>
 public sealed class NoticeView : ScrollView
 {
-    public NoticeView(string title, string text, string button, Action action)
+    /// <summary>The web view of the phone is missing, or too old.</summary>
+    public static NoticeView OldEngine(Action update) => new(
+        "Tu teléfono necesita una actualización",
+        "El juego se dibuja con una pieza de Android («Android System WebView» o Chrome), y la de este teléfono es muy vieja o está apagada.\n\nActualízala en la tienda y vuelve: tu progreso te espera.",
+        "Actualizar en la tienda", update);
+
+    /// <summary>The system has killed the page several times in a row.</summary>
+    public static NoticeView Stopped(Action again) => new(
+        "El juego se detuvo",
+        "Tu progreso está guardado. Si vuelve a pasar, cierra otras apps: al teléfono le falta memoria.",
+        "Volver a abrirlo", again);
+
+    private NoticeView(string title, string text, string button, Action action)
     {
-        var heading = new Label { Text = title, TextColor = Colors.White, FontFamily = "OpenSansSemibold", FontSize = 28, HorizontalTextAlignment = TextAlignment.Center };
+        var heading = new Label { Text = title, TextColor = Colors.White, FontAttributes = FontAttributes.Bold, FontSize = 28, HorizontalTextAlignment = TextAlignment.Center };
         SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level1);
         Content = new VerticalStackLayout
         {
@@ -15,10 +27,10 @@ public sealed class NoticeView : ScrollView
             Children =
             {
                 heading,
-                new Label { Text = text, TextColor = Colors.White, FontFamily = "OpenSansRegular", FontSize = 18, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = text, TextColor = Colors.White, FontSize = 18, HorizontalTextAlignment = TextAlignment.Center },
                 new Button
                 {
-                    Text = button, Command = new Command(action), FontFamily = "OpenSansSemibold", FontSize = 18, CornerRadius = 18, MinimumHeightRequest = 56,
+                    Text = button, Command = new Command(action), FontAttributes = FontAttributes.Bold, FontSize = 18, CornerRadius = 18, MinimumHeightRequest = 56,
                     BackgroundColor = Color.FromArgb("#FFC531"), TextColor = Color.FromArgb("#4B2400"),
                 },
             },

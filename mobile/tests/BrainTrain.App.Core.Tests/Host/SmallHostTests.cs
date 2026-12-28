@@ -53,9 +53,9 @@ public class PageOriginTests
     [InlineData("https://0.0.0.1.example.com/")]
     [InlineData("https://0.0.0.1@example.com/")]
     [InlineData("https://user@0.0.0.1/")]
-    [InlineData("file:///data/data/com.sgrysoft.braintrain/files/progress/progress.json")]
-    [InlineData("content://com.sgrysoft.braintrain/x")]
-    [InlineData("intent://duel/#Intent;scheme=braintrain;end")]
+    [InlineData("file:///data/data/com.sgrysoft.chispasmentales/files/progress/progress.json")]
+    [InlineData("content://com.sgrysoft.chispasmentales/x")]
+    [InlineData("intent://game/#Intent;scheme=chispas;end")]
     [InlineData("market://details?id=x")]
     [InlineData("javascript:alert(1)")]
     [InlineData("about:blank")]
@@ -98,18 +98,4 @@ public class RestartGuardTests
             clock.Now += RestartGuard.Within / 2;
         }
     }
-}
-
-public class ClassicRoutesTests
-{
-    [Theory]
-    [InlineData("//home", ClassicRoutes.Home)]
-    [InlineData("//onboarding", ClassicRoutes.Welcome)]
-    [InlineData("//home/duels", "//game/home/duels")]
-    [InlineData("//game", "//game")]
-    [InlineData("//game/home", "//game/home")]
-    [InlineData("quiz", "quiz")]
-    [InlineData("auth?mode=upgrade", "auth?mode=upgrade")]
-    [InlineData("..", "..")]
-    public void The_old_roots_go_over_the_game(string asked, string route) => Assert.Equal(route, ClassicRoutes.OverTheGame(asked));
 }

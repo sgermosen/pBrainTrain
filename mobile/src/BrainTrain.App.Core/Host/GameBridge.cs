@@ -17,9 +17,6 @@ public interface IGameShell
     void Vibrate(Buzz kind);
     void Share(string text);
 
-    /// <summary>The pages of the first version of the app: account, duels and the other games.</summary>
-    void OpenClassic();
-
     /// <summary>The privacy policy, in the browser of the phone.</summary>
     void OpenPolicy();
 
@@ -39,11 +36,8 @@ public sealed class GameBridge(
     // The UI thread owns all of this.
     private bool _listening;
     private bool _drawn;
-    private bool _paused;
-    private bool _covered;
     private bool _asleep;
     private Edges _told;
-    private string? _link;
     private Action<PageMessage>? _tellBooth;
 
     /// <summary>A message from the page, on any thread. Returns at once and never throws: on Android either would take the app down.</summary>
@@ -79,15 +73,11 @@ public sealed class GameBridge(
     /// <summary>The app went to the background, or came back.</summary>
     public void Pause(bool on)
     {
-        _paused = on;
-        Sleep();
-    }
-
-    /// <summary>Another page of the app covers the game, or uncovers it.</summary>
-    public void Cover(bool on)
-    {
-        _covered = on;
-        Sleep();
+        if (_asleep == on)
+            return;
+        _asleep = on;
+        if (_listening)
+            shell.Post(HostMessage.Sleep(on));
     }
 
     /// <summary>The clock or the navigation bar may cover something else now: a rotation, another way of navigating.</summary>
@@ -96,16 +86,6 @@ public sealed class GameBridge(
         if (_listening && shell.Edges != _told)
             TellHost(null);
     }
-
-    /// <summary>A link opened the app. The page gets its tail when it has a screen to put it on; the last link wins.</summary>
-    public void Follow(string hash)
-    {
-        _link = hash;
-        PassLink();
-    }
-
-    /// <summary>The link that this page never got, for the one that takes its place.</summary>
-    public string? PendingLink => _link;
 
     private void Greet(string? save)
     {
@@ -129,16 +109,12 @@ public sealed class GameBridge(
             case PageMessage.Drawn:
                 _drawn = true;
                 shell.Shown();
-                PassLink();
                 break;
             case PageMessage.Haptic haptic:
                 shell.Vibrate(haptic.Kind);
                 break;
             case PageMessage.Share share:
                 shell.Share(share.Text);
-                break;
-            case PageMessage.Open { What: "classic" }:
-                shell.OpenClassic();
                 break;
             case PageMessage.Open { What: "privacy" }:
                 shell.OpenPolicy();
@@ -150,22 +126,5 @@ public sealed class GameBridge(
                 _tellBooth?.Invoke(message);
                 break;
         }
-    }
-
-    private void Sleep()
-    {
-        if (_asleep == (_paused || _covered))
-            return;
-        _asleep = !_asleep;
-        if (_listening)
-            shell.Post(HostMessage.Sleep(_asleep));
-    }
-
-    private void PassLink()
-    {
-        if (!_drawn || _link is null)
-            return;
-        shell.Post(HostMessage.Link(_link));
-        _link = null;
     }
 }

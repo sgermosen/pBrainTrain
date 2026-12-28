@@ -13,11 +13,7 @@ public class GameVideoTests
         public TaskCompletionSource<RewardedAdResult> Screen { get; private set; } = new();
         public Action Earned { get; private set; } = () => { };
 
-        public override bool BannerEnabled => false;
         public override bool RewardedEnabled => rewarded;
-        protected override bool InterstitialEnabled => false;
-        protected override Task<RewardedAdResult> PresentRewardedAsync(string ssvUserId, CancellationToken ct) => throw new NotImplementedException();
-        protected override Task<bool> PresentInterstitialAsync(CancellationToken ct) => throw new NotImplementedException();
         protected override void OnAdError(Exception error) => Errors.Add(error);
 
         protected override void LoadVideo(AdAudience audience)
@@ -98,13 +94,5 @@ public class GameVideoTests
         var none = new NoAdsService();
         none.PrepareVideo(AdAudience.Adult);
         Assert.Equal(RewardedAdResult.Unavailable, await none.ShowVideoAsync(AdAudience.Adult, () => throw new InvalidOperationException(), () => { }, default));
-    }
-
-    [Fact]
-    public void Each_request_says_who_will_see_it()
-    {
-        Assert.Equal(new AdTreatment(ChildDirected: true, UnderAgeOfConsent: true), AdTreatment.For(AdAudience.Child));
-        Assert.Equal(new AdTreatment(ChildDirected: false, UnderAgeOfConsent: true), AdTreatment.For(AdAudience.Teen));
-        Assert.Equal(new AdTreatment(ChildDirected: false, UnderAgeOfConsent: false), AdTreatment.For(AdAudience.Adult));
     }
 }

@@ -16,7 +16,6 @@ internal sealed class Phone : IGameShell
     public void Shown() => Done.Add("shown");
     public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
     public void Share(string text) => Done.Add($"share {text}");
-    public void OpenClassic() => Done.Add("classic");
     public void OpenPolicy() => Done.Add("policy");
     public void Leave() => Done.Add("leave");
 
@@ -39,6 +38,20 @@ internal sealed class Phone : IGameShell
                 if (!Ui.TryDequeue(out action)) return;
             action();
         }
+    }
+}
+
+/// <summary>The preferences of a phone that nobody switches off.</summary>
+internal sealed class InMemoryPreferences : IAppPreferences
+{
+    private readonly Dictionary<string, string> _values = [];
+
+    public string? Get(string key) => _values.GetValueOrDefault(key);
+
+    public void Set(string key, string? value)
+    {
+        if (value is null) _values.Remove(key);
+        else _values[key] = value;
     }
 }
 

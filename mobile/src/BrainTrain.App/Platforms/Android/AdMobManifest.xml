@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Fragmento de manifiesto que solo se fusiona cuando la app se compila con AdMob
-  (AndroidManifestOverlay condicionado en BrainTrain.App.csproj). Sin App ID de AdMob
-  este archivo no entra y el SDK de anuncios tampoco: la app arranca sin anuncios.
--->
+<!-- What goes into the manifest only in an app with ads (AndroidManifestOverlay, in BrainTrain.App.csproj). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
 
@@ -17,11 +13,11 @@
 	<uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove" />
 
 	<application>
-		<!-- ${admobAppId} lo reemplaza AndroidManifestPlaceholders con -p:AdMobAppIdAndroid. -->
+		<!-- AndroidManifestPlaceholders puts here the one of -p:AdMobAppIdAndroid. -->
 		<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
-		<!-- Sin medición de Google Analytics desde el SDK de anuncios hasta que se inicialice. -->
+		<!-- The SDK measures nothing until it is started. -->
 		<meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true" />
-		<!-- Inicialización y carga de anuncios fuera del hilo principal (recomendado por Google). -->
+		<!-- It starts and loads out of the main thread, as Google recommends. -->
 		<meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" android:value="true" />
 		<meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" android:value="true" />
 	</application>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/brand/icons.mjs. The one of MAUI, for older phones, has no drawing of its own in one color. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@mipmap/appicon_background" />
+  <foreground android:drawable="@mipmap/appicon_foreground" />
+  <monochrome android:drawable="@drawable/appicon_lines" />
+</adaptive-icon>
