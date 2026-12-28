@@ -1,5 +1,7 @@
 # La ciencia detrás de la sección "Enfoque"
 
+> La sección salió de la app con la primera versión (README.md). El estudio se queda por si vuelve.
+>
 > Este documento respalda cada técnica y audio de la sección Enfoque de
 > BrainTrain. Regla de la casa: **sin humo** — cada afirmación lleva su nivel de
 > evidencia y su cita. Lo que no está probado se dice tal cual ("evidencia
@@ -60,7 +62,7 @@
 
 ## Los audios de la app
 
-Generados proceduralmente (`tools/generate_focus_audio.py`, cero copyright),
+Generados proceduralmente (`tools/generate_focus_audio.py`, en la historia de git; cero copyright),
 loops perfectos de 11-12 s a 22.05 kHz: ruido marrón (1/f²), ruido rosa (1/f),
 lluvia sintética (cama rosa + gotas aleatorias), binaural 200/240 Hz (beat
 40 Hz) y 200/206 Hz (beat 6 Hz) en estéreo real, y campana de fin de sesión.

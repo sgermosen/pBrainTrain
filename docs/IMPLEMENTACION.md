@@ -1,45 +1,38 @@
-# BrainTrain — Documento de Implementación
+# Cómo está hecho
 
-> App de juegos mentales, acertijos capciosos y curiosidades. Backend en **.NET 10 (LTS)**
-> y app móvil en **.NET MAUI**. Objetivo: ingenio y aprendizaje con refuerzo positivo,
-> soportando ~1M de usuarios registrados en un VPS de 2 cores / 4 GB RAM.
+> **Chispas Mentales** es un juego HTML5 (`game/`) dentro de una app .NET MAUI (`mobile/`). Se juega sin conexión y no habla
+> con ningún servidor.
+> La API de la primera versión (`backend/`, .NET 10) sigue en el repositorio con sus pruebas, pero la app no la usa. La
+> sección 3 es suya.
 
 ---
 
-## 1. Resumen ejecutivo
+## 1. Las piezas
 
-| Componente | Tecnología | Ubicación |
+| Pieza | Tecnología | Dónde |
 |---|---|---|
-| API del juego | ASP.NET Core 10 Minimal APIs | `backend/src/BrainTrain.Api` |
-| Dominio | .NET 10 (entidades puras) | `backend/src/BrainTrain.Domain` |
-| Acceso a datos | EF Core 10 (SQLite dev / PostgreSQL prod) | `backend/src/BrainTrain.Infrastructure` |
-| App móvil | .NET MAUI (Android; iOS listo para compilar en Mac) | `mobile/src/BrainTrain.App` |
-| Lógica móvil compartida | net10.0 + CommunityToolkit.Mvvm | `mobile/src/BrainTrain.App.Core` |
-| Pruebas backend | xUnit (unitarias + integración HTTP) | `backend/tests/BrainTrain.Tests` |
-| Pruebas móviles | xUnit (motores + ViewModels E2E contra la API real) | `mobile/tests/BrainTrain.App.Core.Tests` |
+| El juego | HTML, CSS y JavaScript, sin dependencias | `game/` |
+| Las preguntas | JSON, con sus comprobaciones | `content/` |
+| La app | .NET MAUI (Android; iOS se compila en una Mac) | `mobile/src/BrainTrain.App` |
+| Lo de la app que se prueba sin teléfono | net10.0 | `mobile/src/BrainTrain.App.Core` |
+| Hacer y ensayar una versión | Node 22 y JDK 17 | `tools/release` |
+| El icono y las imágenes de las tiendas | Node 22 y un navegador | `tools/brand` |
+| La API de la primera versión | ASP.NET Core 10 y EF Core 10 (SQLite o PostgreSQL) | `backend/` |
 
-Los proyectos antiguos (`Jmo.*`, Xamarin/XF, netcoreapp3.1) quedan como referencia
-histórica y están **reemplazados** por `backend/` y `mobile/`.
+«BrainTrain» es el nombre del repositorio y de los proyectos de C#. También está en las claves con las que la página guarda el
+progreso, y ahí **no se cambia**: quien ya juega lo perdería. El jugador no lo ve en ninguna parte.
+
+Los proyectos antiguos (`Jmo.*`, Xamarin y netcoreapp3.1) quedan como referencia histórica.
 
 ---
 
-## 2. Arquitectura
+## 2. Quién hace qué
 
-```
-┌─────────────────────────────┐        HTTPS/JSON        ┌──────────────────────────────┐
-│  BrainTrain.App (MAUI)      │ ───────────────────────► │  BrainTrain.Api (.NET 10)    │
-│  Pages (XAML)               │                          │  Minimal APIs + JWT          │
-│  └─ BrainTrain.App.Core     │  ◄─ ProblemDetails ───   │  Servicios de juego          │
-│     ViewModels / ApiClient  │                          │  ├─ Catálogo en RAM (cache)  │
-│     QuizEngine (puro)       │                          │  ├─ OutputCache / RateLimit  │
-└─────────────────────────────┘                          │  └─ EF Core (pooled)         │
-                                                         └────────────┬─────────────────┘
-                                                                      │
-                                                     SQLite (dev) / PostgreSQL (prod)
-```
-
-**Principio rector:** el servidor es la única autoridad del juego (respuestas
-correctas, XP, vidas, compras). El cliente solo presenta y recolecta.
+- **El juego** tiene las reglas, las preguntas y todo lo que se ve. Funciona igual en un navegador.
+- **La app** le da lo que una página sola no tiene: guarda el progreso en el teléfono, vibra, comparte, atiende el botón de
+  atrás y, cuando se enciendan, trae los anuncios y las compras.
+- **La API** es de la primera versión: ahí el servidor decide las respuestas, los puntos, las vidas y las compras, y quien la
+  llama solo presenta.
 
 ---
 
@@ -177,18 +170,10 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   la racha en riesgo. Deshabilitado salvo configuración explícita.
 - **Práctica offline**: `GET /practice/pack` entrega preguntas CON respuesta y
   explicación de las últimas 50 partidas terminadas del jugador (no otorga XP, así que
-  exponerlas es seguro); la app las cachea en local y ofrece feedback instantáneo
-  por pregunta — funciona sin internet.
+  exponerlas es seguro), para poder practicar sin internet.
 - **Preguntas con imagen**: `Question.ImagePath` + imágenes de percepción
   generadas por código (`tools/generate_image_questions.py`: conteo de formas y
-  "tono distinto", con la respuesta conocida por construcción) servidas desde
-  wwwroot y renderizadas en el quiz y la práctica.
-- **Sonidos y haptics**: efectos procedurales (`tools/generate_sfx.py`) —
-  celebración proporcional (perfecto/normal/suave), moneda al abrir cofres —
-  y vibración sutil al responder. El fallo suena amable: refuerzo, no castigo.
-- **Idiomas (ES/EN/PT)**: diccionarios en `L.cs` aplicados a las pantallas
-  principales con selector en Ajustes (el contenido del juego sigue en español;
-  el patrón permite completar el resto de pantallas incrementalmente).
+  "tono distinto", con la respuesta conocida por construcción) servidas desde wwwroot.
 
 ### 3.4 Seguridad
 
@@ -267,187 +252,111 @@ una no borre lo que guardó la otra:
 
 ---
 
-## 4. App móvil (.NET MAUI)
+## 4. La app (.NET MAUI)
 
-### 4.1 Estructura
+La app abre directo en el juego y no tiene otra pantalla. La carpeta `game/` entra en el paquete tal cual, sin `dev/` ni
+`test/` (`MauiAsset` en `BrainTrain.App.csproj`): no se copia nada a mano.
 
-- **BrainTrain.App.Core** (net10.0, sin dependencia de MAUI): modelos, `ApiClient`
-  (Bearer + auto-refresh en 401), `QuizEngine` (estado puro de partida), y todos
-  los ViewModels. Esto hace la lógica **testeable en CI sin emulador**.
-- **BrainTrain.App** (MAUI): XAML + servicios de plataforma:
-  - `SecureStorageTokenStore` — tokens en Keystore/Keychain.
-  - `AndroidReminderScheduler` — recordatorio diario nativo (AlarmManager +
-    BroadcastReceiver + reprogramación tras reinicio). Sin dependencias externas.
-  - `StorePurchaser` — compras con Google Play Billing / StoreKit. En Debug,
-    `SandboxPurchaser` (el backend acepta "TEST-OK" solo en desarrollo).
+### 4.1 El juego dentro de la app
 
-### 4.2 El juego dentro de la app
-
-La app abre directo en el juego de `game/` (HTML5). La carpeta entra en el paquete tal cual,
-sin `dev/` ni `test/` (`MauiAsset` en `BrainTrain.App.csproj`): no se copia nada a mano.
-
-- **Una sola página, siempre viva.** `Host/GamePage` es la única raíz del Shell. Las pantallas
-  de la primera versión (4.3) se apilan encima cuando la página las pide, y al volver el juego
-  sigue donde estaba. Si Android mata el proceso que la dibuja, la app la vuelve a construir.
-- **La conversación** es JSON en los dos sentidos; el contrato está arriba de `game/js/host.js`.
-  Del lado de la app vive en `BrainTrain.App.Core/Host`, sin MAUI y con pruebas: `PageMessage`,
-  `HostMessage` y `GameBridge`.
-- **El progreso** es del teléfono: `files/progress/progress.json` y su copia anterior
-  (`ProgressFiles`, `ProgressKeeper`). La página cuenta sus guardados (`saves`), y la app nunca
-  pone una copia con menos encima de una con más. Una página que borre el progreso tiene que
-  seguir la cuenta, no volver a cero.
-- **La página no sale de sus archivos**: la política de contenido de `game/index.html` y, en
-  Android, `GameWebViewHandler`.
-- **Motor web mínimo**: `WebEngine.Oldest`. Con uno más viejo, un aviso lleva a la tienda a
-  actualizar el que usa ese teléfono: Android System WebView o, de Android 7 a 9, Chrome.
+- **Una sola página, siempre viva** (`Host/GamePage`). Si Android mata el proceso que la dibuja, la app la vuelve a construir.
+  Si muere varias veces seguidas, un aviso le deja al jugador el botón de volver a abrirla.
+- **La conversación** es JSON en los dos sentidos; el contrato está arriba de `game/js/host.js`. Del lado de la app vive en
+  `BrainTrain.App.Core/Host`, sin MAUI y con pruebas: `PageMessage`, `HostMessage` y `GameBridge`.
+- **El progreso** es del teléfono: `files/progress/progress.json` y su copia anterior (`ProgressFiles`, `ProgressKeeper`). La
+  página cuenta sus guardados (`saves`), y la app nunca pone una copia con menos encima de una con más. Una página que borre el
+  progreso tiene que seguir la cuenta, no volver a cero.
+- **La copia de seguridad de Android** se lleva solo esa carpeta. Con ella, un teléfono nuevo recupera el progreso.
+- **La página no sale de sus archivos**: la política de contenido de `game/index.html` y, en Android, `GameWebViewHandler`.
+- **Motor web mínimo**: `WebEngine.Oldest`. Con uno más viejo, un aviso lleva a la tienda a actualizar el que usa ese teléfono:
+  Android System WebView o, de Android 7 a 9, Chrome.
 - En Debug, la página se inspecciona desde Chrome (`chrome://inspect`).
 
-Un APK de prueba que se copia y se instala solo (Debug, con todo adentro) sale así, desde la raíz:
+### 4.2 Lo que no puede cambiar
+
+Una actualización tiene que encontrar lo que dejó la versión de antes. Por eso son para siempre:
+
+| Qué | Si cambia | Quién lo vigila |
+|---|---|---|
+| El identificador, `com.sgrysoft.chispasmentales` | Es otra app: no actualiza a la que está puesta ni encuentra su progreso | `BtCheckManifest`, en el csproj |
+| La llave de la firma | Android rechaza la actualización | `tools/release` |
+| El nombre de la actividad, `com.sgrysoft.chispasmentales.MainActivity` | El icono desaparece de la pantalla de inicio | `BtCheckManifest` |
+| `files/progress/` y sus nombres | El jugador empieza de cero | `ForeverTests` |
+| La dirección de la página (`https://0.0.0.1`) | Se pierde la copia que guarda la vista web | `ForeverTests` |
+
+### 4.3 Un APK para probar
+
+Las versiones que se le dan a alguien salen de `tools/release` (PUBLICACION.md §2.3). Para mirar un cambio en el teléfono, este
+se copia y se instala solo (Debug, con todo adentro). Desde la raíz:
 
 ```bash
 dotnet build mobile/src/BrainTrain.App/BrainTrain.App.csproj -f net10.0-android -c Debug \
   -p:EmbedAssembliesIntoApk=true \
   -p:AndroidIncludeDebugSymbols=false \
   -p:AndroidEnableMarshalMethods=false
-# Resultado: mobile/src/BrainTrain.App/bin/Debug/net10.0-android/com.sgrysoft.braintrain-Signed.apk
+# Resultado: mobile/src/BrainTrain.App/bin/Debug/net10.0-android/com.sgrysoft.chispasmentales-Signed.apk
 ```
 
-- `EmbedAssembliesIntoApk` mete .NET y la app en el paquete. Sin él, Debug los copia aparte al
-  teléfono que está conectado y el APK solo no abre.
-- `AndroidIncludeDebugSymbols=false` hace que las librerías entren comprimidas en un solo
-  archivo. Con símbolos va cada una por su lado y empaquetar tarda mucho más.
-- **Nunca `AndroidUseAssemblyStore=true` con los símbolos de depuración.** Las librerías quedan
-  sin comprimir y fuera de sitio en la memoria; .NET 10.0.2 no encuentra entonces ningún
-  `catch` ni `finally`, ningún `lock` se suelta y la app se queda para siempre en la pantalla
-  morada, sin un error.
+Lo firma la llave de prueba de esta computadora: no se instala encima de la app de verdad ni la app de verdad encima de él. Hay
+que desinstalar una para poner la otra, y al desinstalar se pierde lo jugado.
 
-### 4.3 Pantallas de la primera versión
-
-| Pantalla | Ruta | Qué hace |
-|---|---|---|
-| Entrenamiento | `training` | Catálogo de 7 minijuegos |
-| Parejas de Memoria | `memorypairs` | 16 cartas, 8 parejas de emojis (memoria de trabajo) |
-| Secuencia de colores | `simon` | Secuencia de 4 colores que crece por ronda |
-| Encuentra las Diferencias | `spotdiff` | 3 escenas SVG generadas por código, 5 diferencias c/u, toque validado por regiones normalizadas |
-| Guía del cubo mágico | `rubikguide` | Método por capas en 9 pasos (patrones 3×3 + algoritmos) y timer con mejor tiempo y Ao5 |
-| Enfoque | `focus` | Hub: bloque de foco, calma/respiración y "la ciencia" |
-| Bloque de foco | `focustimer` | Meta única + 15/25/50/90 min + sonido de fondo (loops locales) |
-| Respiración | `breathe` | Suspiro fisiológico, caja, exhalación larga y NSDR con pacer animado |
-| La ciencia | `focusscience` | Evidencia honesta por técnica (qué está probado y qué no) |
-| 2048 | `game2048` | Motor clásico 4×4 con swipe; "cobrar XP" en cualquier momento |
-| Cálculo Rápido | `mathsprint` | 60 s de operaciones con dificultad progresiva (sin negativos) |
-| Sopa de Letras | `wordsearch` | Cuadrícula 10×10, selección por 2 toques, 8 direcciones |
-| Onboarding | `//game/onboarding` | Nombre + avatar y **jugar en <10 segundos** como invitado |
-| Auth | `auth` | Login / registro / ascenso de invitado |
-| Home | `//game/home` | Vidas, racha, monedas, nivel con barra, **reto del día** destacado, partida rápida, categorías |
-| Quiz | `quiz` | 1 pregunta a la vez, temporizador de 25 s, lock-in de respuesta |
-| Resultados | `results` | Celebración proporcional, XP/monedas, logros desbloqueados y **repaso didáctico con la lógica de cada respuesta** |
-| Perfil | `profile` | Estadísticas, precisión, avatar |
-| Logros | `achievements` | 26 logros con barra de progreso, ordenados por cercanía |
-| Liga | `leaderboard` | Top 50 semanal + tu posición |
-| Tienda | `store` | Recarga con monedas + paquetes IAP |
-| Ajustes | `settings` | Recordatorio diario (hora configurable), cuenta, sesión |
-
-### 4.4 Decisión de diseño: feedback al final, no por pregunta
-
-El cliente **no conoce** las respuestas correctas durante la partida (anti-trampas
-y menor payload). El refuerzo llega al final: puntaje, celebración y el repaso
-pregunta-a-pregunta con explicaciones — que es donde ocurre el aprendizaje real.
-
-### 4.5 Psicología de gamificación aplicada (y dónde vive)
-
-| Mecánica | Implementación |
-|---|---|
-| Entrada sin fricción | Cuenta invitada por deviceId (onboarding) |
-| Hábito / racha | `StreakDays` + reto diario gratis + recordatorio local configurable |
-| Aversión a la pérdida (suave) | Racha visible; el reto diario nunca depende de vidas |
-| Economía dual | Vidas (escasez temporal) + monedas (recompensa por jugar) |
-| Recompensa variable | Preguntas aleatorias ponderadas, funFacts sorpresa |
-| Metas escalonadas | Logros bronze→diamond, ordenados por "casi lo tengo" |
-| Progreso visible | Barra de nivel, XP por partida, contador de logros |
-| Competencia sana | Liga semanal que se reinicia (siempre hay nueva oportunidad) |
-| Celebración proporcional | Titulares según desempeño ("¡PERFECTO!" vs "¡Cada error enseña!") |
-| Refuerzo positivo, no castigo | Sin puntos negativos; fallar muestra la lógica y un dato curioso |
-| Dificultad adaptativa | Flujo (Csikszentmihalyi): reto ≈ habilidad, ni aburre ni frustra |
-| Upgrade en el momento justo | "Guarda tu progreso" cuando ya hay progreso que perder |
+- `EmbedAssembliesIntoApk` mete .NET y la app en el paquete. Sin él, Debug los copia aparte al teléfono que está conectado y el
+  APK solo no abre.
+- `AndroidIncludeDebugSymbols=false` hace que las librerías entren comprimidas en un solo archivo. Con símbolos va cada una por
+  su lado y empaquetar tarda mucho más.
+- **Nunca `AndroidUseAssemblyStore=true` con los símbolos de depuración.** Las librerías quedan sin comprimir y fuera de sitio
+  en la memoria; .NET 10.0.2 no encuentra entonces ningún `catch` ni `finally`, ningún `lock` se suelta y la app se queda para
+  siempre en la pantalla morada, sin un error.
 
 ---
-
-## 4.6 Inspiración y qué tomamos de cada app
-
-| Referencia | Qué adoptamos |
-|---|---|
-| Preguntados / Trivia Crack | Quiz por categorías con emojis y colores, vidas |
-| Lumosity / Peak / NeuroNation | Sección "Entrenamiento" con minijuegos cortos y XP |
-| 2048 / Twenty | Minijuego 2048 completo (motor propio) |
-| Math Master / Logimathics | Cálculo Rápido con dificultad progresiva |
-| Sopa de Letras / apps de palabras | Sopa de Letras 10×10 en español |
-| Brain Test / acertijos capciosos | Categoría "Preguntas Capciosas" con trampa + explicación |
-| Duolingo | Rachas, recordatorios, celebración proporcional, cuenta invitada |
-| Brain Wars / Brainia | Liga semanal competitiva con reinicio |
-| Apps de "flow"/"la zona" (Focus, Impulse, MentalUP) | Sección **Enfoque**: bloques de foco, respiración guiada, NSDR y audios — todo con nivel de evidencia visible (ver docs/CIENCIA-ENFOQUE.md) |
-
-Ya implementados sobre ese modelo: **Parejas de Memoria**, **Secuencia de colores**,
-**Encuentra las Diferencias** (escenas SVG→PNG generadas por
-`tools/generate_spotdiff.py` con regiones de acierto normalizadas emitidas a
-`SpotDiffScenes.g.cs`) y la **Guía del cubo mágico** (método por capas, 9
-pasos con patrón de cara objetivo y timer de speedcubing con Ao5).
-
-Ideas restantes para una v2: "Solve in 30s", ilusiones ópticas con explicación
-perceptual, más escenas de diferencias (solo re-ejecutar el script con escenas
-nuevas), packs por temporada.
 
 ## 5. Pruebas (cómo ejecutarlas)
 
 ```bash
-# Backend: progresión, selección de preguntas y flujo HTTP completo (auth, partidas,
-# vidas, tienda, reto diario, liga, duelos, premium, rewarded ads, minijuegos con topes),
-# con PayPal, Google Play, el App Store y AdMob simulados
-cd backend && dotnet test
-
-# Móvil: motores de los 7 minijuegos, respiración/enfoque y E2E de los
-# ViewModels reales contra el backend real en memoria (partida completa,
-# sin vidas → tienda, compra sandbox, premium, vida por anuncio, reto diario,
-# recordatorios, upgrade de cuenta, auto-refresh de token)
-cd mobile/tests/BrainTrain.App.Core.Tests && dotnet test
-
-# Juego nuevo y página de pagos del portal (Node 22, sin instalar nada)
+# El juego y la página de pagos del portal (Node 22, sin instalar nada)
 cd game && npm test
 node --test backend/tests/portal/order.test.js
+
+# La app: la conversación con la página, el progreso, el dinero y lo que no puede cambiar
+dotnet test mobile/tests/BrainTrain.App.Core.Tests
+
+# Las herramientas de publicación
+(cd tools/release && node --test)
+
+# La API: progresión, selección de preguntas y flujo HTTP completo (auth, partidas, vidas, tienda, reto diario, liga,
+# duelos, premium, minijuegos con topes), con PayPal, Google Play, el App Store y AdMob simulados
+dotnet test backend
 ```
 
-Las dos suites de .NET usan SQLite temporal con el seed completo: cada corrida
-ejercita también la carga de contenido real. La del backend usa PostgreSQL, y prueba
-las migraciones, si existe la variable `BT_TEST_POSTGRES`: CI corre las dos.
+Las pruebas de la API usan SQLite temporal con el seed completo, así que cada corrida ejercita también la carga del contenido.
+Con la variable `BT_TEST_POSTGRES` usan PostgreSQL y prueban las migraciones: CI corre las dos.
 
 ## 6. Correr todo en local
 
 ```bash
-# API (puerto 5116, entorno Development: SQLite + seed automático)
-cd backend/src/BrainTrain.Api && dotnet run
+# El juego: http://localhost:5180
+node game/dev/serve.mjs
 
-# Probar a mano
+# La app, en el emulador o en un teléfono conectado
+cd mobile/src/BrainTrain.App
+dotnet build -f net10.0-android -t:Run
+
+# La API (puerto 5116, entorno Development: SQLite + seed automático)
+cd backend/src/BrainTrain.Api && dotnet run
 curl http://localhost:5116/health
 curl -X POST http://localhost:5116/api/v1/auth/guest \
   -H 'Content-Type: application/json' -d '{"deviceId":"mi-dispositivo-12345"}'
-
-# App Android (emulador; la app apunta a 10.0.2.2:5116 en DEBUG)
-cd mobile/src/BrainTrain.App
-dotnet build -f net10.0-android -t:Run
 ```
 
-Las migraciones son de PostgreSQL. La base local (SQLite) nace con el esquema del modelo y no
-se actualiza: tras un cambio de esquema se borra `braintrain-dev.db` y se vuelve a arrancar.
+Las migraciones son de PostgreSQL. La base local (SQLite) nace con el esquema del modelo y no se actualiza: tras un cambio de
+esquema se borra `braintrain-dev.db` y se vuelve a arrancar.
 
-## 7. Limitaciones conocidas y siguientes pasos
+## 7. Lo que falta y lo que sigue
 
-1. **Compras en las tiendas**: la app, la verificación de recibos y los reembolsos están
-   hechos; faltan los productos y las credenciales de cada tienda — PUBLICACION.md §2.5, §3.4 y §4.
-2. **Anuncios y compras del juego**: hechos y apagados, y no pasan por este servidor —
-   PUBLICACION.md §6.
-3. **PayPal**: hecho (Orders v2, portal y avisos); faltan las credenciales y el webhook
-   (`PayPal__ClientId`, `PayPal__Secret`, `PayPal__WebhookId`) — PUBLICACION.md §7.3.
-4. **Push**: hecho (FCM y APNs); faltan sus credenciales — PUBLICACION.md §8.1. El
-   recordatorio diario de la app es local y no las necesita.
-5. **iOS**: el código es multiplataforma pero el binario iOS debe compilarse en Mac.
-6. Ideas de v2: más minijuegos (ver §4.6), packs por temporada.
+1. **Los anuncios y las compras del juego** están hechos y apagados: PUBLICACION.md §6.
+2. **iOS**: el código está, pero hay que compilarlo y probarlo en una Mac.
+3. **Desafíos nuevos.** Los juegos de la primera versión (memoria, secuencias, diferencias, 2048, cálculo, sopa de letras y la
+   guía del cubo) y su sección Enfoque salieron de la app. Con sus motores, sus pruebas y los guiones que hacían sus sonidos y
+   sus escenas, están en la historia de git hasta el commit `9813387`, por si alguno vuelve como estación del tren.
+4. **La API**, si algún día hace falta: las credenciales de las tiendas (PUBLICACION.md §4), las de PayPal (§7.3) y las de los
+   avisos (§8.1).

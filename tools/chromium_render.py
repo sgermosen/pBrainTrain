@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Localiza un Chromium y lo usa sin ventana (headless) para convertir HTML/SVG en PNG.
 
-Lo usan generate_image_questions.py y generate_spotdiff.py. Orden de búsqueda:
+Lo usa generate_image_questions.py. Orden de búsqueda:
   1. Variable de entorno CHROMIUM_PATH con la ruta al ejecutable. Si está definida y no sirve,
      se informa el error en vez de buscar otro navegador.
   2. El Chromium que instala Playwright (python -m playwright install chromium, o con npx):

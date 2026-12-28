@@ -1,27 +1,25 @@
 # Guía de publicación paso a paso
 
-> Cómo llevar el juego a Google Play y al App Store, y cómo montar el servidor el día que haga falta. Cada paso trae sus
-> comandos exactos.
+> Cómo llevar **Chispas Mentales** a Google Play y al App Store, y cómo montar el servidor el día que haga falta. Cada
+> paso trae sus comandos exactos.
 >
-> **Lo primero que se publica es el juego, y no necesita servidor**: se juega, se guarda y vuelve a preguntar dentro del
-> teléfono. Las secciones 1, 4, 7, 8.1 y 8.2 son de las pantallas de la primera versión (cuenta, duelos, tienda y
-> PayPal), que salen de la app antes de publicar. Se quedan aquí porque el servidor vuelve más adelante.
+> **El juego no necesita servidor**: se juega, se guarda y vuelve a preguntar dentro del teléfono. Las secciones 1, 4, 7,
+> 8.1 y 8.2 son del servidor de la primera versión (cuentas, duelos, tienda y PayPal), que la app de hoy no usa. Se quedan
+> aquí para cuando vuelva.
 
 ---
 
 ## 0. Checklist rápido
 
-### Para publicar el juego
+### Para publicar el juego en Google Play
 
-- [ ] **El nombre definitivo**, revisado por un abogado antes de crear las fichas: el identificador del paquete no se puede cambiar después
-- [ ] Fuera de la app las pantallas de la primera versión, y fuera `<meta name="demo">` de `game/index.html`
-- [ ] Política de privacidad publicada en una página con dirección propia (el borrador es `docs/PRIVACIDAD.md`)
-- [ ] Keystore de Android creado y respaldado (sección 2.2)
-- [ ] Cuenta de Google Play ($25 una vez) o de Apple ($99 al año)
-- [ ] App compilada con `-p:PrivacyUrl=https://…` y `-p:WebStoreLink=false` (secciones 2.3 y 3.3)
-- [ ] Icono, gráfico destacado y capturas del juego nuevo (sección 5)
-- [ ] Ficha llena (sección 2.4 o 3.4), con «Contiene anuncios»: **No**
-- [ ] Prueba cerrada: 12 personas durante 14 días seguidos, si tu cuenta de Google es personal y se creó después del 13 de noviembre de 2023 (sección 2.7)
+- [x] Nombre e identificador: «Chispas Mentales», `com.sgrysoft.chispasmentales`. El identificador ya no se puede cambiar
+- [ ] La llave de firma creada y **respaldada en dos sitios** (sección 2.2)
+- [ ] La versión hecha con `tools/release`, y su actualización ensayada (sección 2.3)
+- [ ] La política de privacidad publicada en su dirección (sección 2.4)
+- [ ] La ficha llena, con «Contiene anuncios»: **No** (sección 2.5)
+- [ ] **La llave entregada a Google antes del primer lanzamiento** (sección 2.6)
+- [ ] La actualización probada en un teléfono que tenga el APK enviado a mano (sección 2.7)
 
 ### Para encender los anuncios y las compras del juego
 
@@ -35,7 +33,6 @@
 - [ ] API publicada con systemd, nginx y HTTPS (secciones 1.4 a 1.6)
 - [ ] `Store:AllowTestReceipts=false` en producción (es el valor por defecto)
 - [ ] `Store__TestPlayerIds` solo con los jugadores de prueba, y sin ellos al terminar (sección 4.1)
-- [ ] App compilada con `-p:ApiBaseUrl` y la dirección de producción (secciones 2.3 y 3.3)
 - [ ] Credenciales de Google Play y del App Store en el servidor, con sus avisos de reembolso (sección 4)
 - [ ] PayPal: app creada en developer.paypal.com con su webhook, y `PayPal__ClientId`, `PayPal__Secret` y `PayPal__WebhookId` en el servidor (sección 7)
 - [ ] Portal de pagos accesible en `https://api.tudominio.com/portal`
@@ -233,67 +230,80 @@ ssh braintrain@SERVIDOR 'sudo systemctl restart braintrain'
 
 ## 2. Google Play (Android)
 
-### 2.1 Cuenta
+### 2.1 Por qué hay una sola llave
 
-1. https://play.google.com/console → registro de desarrollador (**$25 una sola vez**).
-2. Verifica identidad (1–3 días la primera vez).
+Android instala una versión encima de otra, y conserva el avance, solo si se cumplen tres cosas:
 
-### 2.2 Keystore de firma (¡respáldalo!)
+1. El mismo identificador: `com.sgrysoft.chispasmentales`.
+2. La misma firma.
+3. Un número de versión mayor.
 
-```bash
-keytool -genkeypair -v -keystore braintrain-release.keystore \
-  -alias braintrain -keyalg RSA -keysize 4096 -validity 10000
-```
+La segunda es la que se rompe sin que nadie lo note. Si Google firma con una llave suya, quien instaló el APK que le
+mandaste tendría que desinstalar para pasar a la versión de la tienda, y al desinstalar pierde su avance. Por eso **una
+sola llave** firma el APK, firma el `.aab` y se le entrega a Google (sección 2.6).
 
-> **Si pierdes este archivo o su contraseña no podrás actualizar la app.**
-> Guarda copia cifrada fuera del servidor y NUNCA lo subas a git.
+En los comandos, `<llaves>` es la carpeta de la llave y `<versiones>` la de las versiones hechas. Las dos están fuera del
+repositorio.
 
-### 2.3 Configurar la app para Release
-
-Todo lo que cambia entre compilaciones se pasa por línea de comandos (la lista completa está en los
-comentarios de `BrainTrain.App.csproj`): así ni los secretos ni los IDs quedan en el repositorio.
-`WebStoreLink=false` quita de la app el enlace al portal de PayPal, que las tiendas no permiten. `PrivacyUrl` pone la
-política de privacidad dentro del juego, que las tiendas exigen. `ApiBaseUrl` solo hace falta mientras la app lleve las
-pantallas de la primera versión: el juego no habla con ningún servidor.
+### 2.2 La llave (una vez en la vida de la app)
 
 ```bash
-cd mobile/src/BrainTrain.App
-dotnet publish -f net10.0-android -c Release \
-  -p:AndroidKeyStore=true \
-  -p:AndroidSigningKeyStore=/ruta/braintrain-release.keystore \
-  -p:AndroidSigningKeyAlias=braintrain \
-  -p:AndroidSigningKeyPass=env:KEY_PASS \
-  -p:AndroidSigningStorePass=env:STORE_PASS \
-  -p:PrivacyUrl=https://tudominio.com/privacidad \
-  -p:WebStoreLink=false
-# Resultado: bin/Release/net10.0-android/publish/com.sgrysoft.braintrain-Signed.aab
+node tools/release/new-key.mjs --keys <llaves> \
+  --name "CN=Chispas Mentales, OU=Desarrollo, O=SgrySoft, L=Santo Domingo, C=DO"
 ```
 
-El paquete lleva tres procesadores: ARM de 64 bits, ARM de 32 bits (el Android de muchos teléfonos
-baratos) y x64 (emuladores y Chromebooks). Google Play le manda a cada teléfono solo el suyo.
+Deja en esa carpeta el almacén, un `.env` con lo que lo abre y un `LEEME.txt`. La clave no se enseña en ningún momento.
 
-Si `game/index.html` todavía tiene la línea `<meta name="demo"`, la compilación se detiene: con ella el juego enseña una
-tienda de mentira, el botón de adelantar días y las pantallas viejas. Para un paquete de prueba, `-p:GameDemo=true`.
+> **Copia la carpeta entera en dos sitios fuera de esta computadora antes de seguir.** Sin ella no se puede actualizar la
+> app. Nunca va a git.
 
-Antes de subirlo, instala el `-Signed.apk` que sale al lado en un emulador sin Play Store (los que la traen no aceptan
-`adb root`), ábrelo y hazle la pregunta que Android le hace a una app que tarda en responder. Tiene que seguir abierta
-y con el mismo número: con un motor de .NET anterior al 10.0.4 se cerraba sola, sobre todo en Xiaomi y Redmi.
+### 2.3 Hacer una versión
+
+Con todo en un commit:
 
 ```bash
-adb root
-adb shell 'P=$(pidof com.sgrysoft.braintrain); for i in 1 2 3 4 5 6 7 8 9 10; do kill -3 $P; sleep 3; done; echo $P, $(pidof com.sgrysoft.braintrain)'
+node tools/release/build.mjs --keys <llaves> --out <versiones>
 ```
 
-El `.aab` también lo compila y lo firma GitHub, cuando se lo pidas (sección 8.3).
+Corre las pruebas, compila, firma y revisa. Tarda unos 20 minutos y deja una carpeta con el nombre y el número de la
+versión (`1.0.0-2`), con dos archivos hechos de la misma compilación:
 
-### 2.4 Crear la ficha en Play Console
+- El **`.apk`**, para mandarlo a mano.
+- El **`.aab`**, para Google Play.
 
-1. **Crear app** → nombre: el que escojas (30 letras como máximo); idioma: español (Latinoamérica); gratis; es un juego.
-   El nombre se puede cambiar después; el identificador `com.sgrysoft.braintrain`, no.
-2. **Ficha de la tienda.** Textos sugeridos:
-   - *Categoría:* Juegos → Preguntas y respuestas.
-   - *Descripción corta (80):* «Preguntas con tren: acierta, engancha vagones y llega a la estación.»
-   - *Descripción larga:*
+El número lo pone solo, uno más que el último, y lo anota en `tools/release/versions.json`: esa línea va en un commit. Todo
+lo que mira, lo que la detiene y cómo se ensaya la actualización antes de entregarla está en `tools/release/README.md`.
+
+> **Un APK enviado a mano nunca puede llevar un número mayor que el de Google Play**: quien lo tenga no volvería a recibir
+> nada de la tienda hasta que ella lo alcance.
+
+### 2.4 La política de privacidad
+
+Google la pide en la ficha y dentro del juego, y tiene que estar en su dirección antes de mandar la versión a revisión:
+`https://sgermosen.com/chispas-mentales/privacidad/`. Qué dice, y cuándo hay que cambiarla, está en `PRIVACIDAD.md`.
+
+### 2.5 Crear la app y su ficha
+
+1. **Crear app** → nombre: Chispas Mentales; idioma predeterminado: español (Latinoamérica); juego; gratis. Marca las dos
+   declaraciones.
+2. **Configura tu app.** Se contesta lo que la app trae ese día, no lo que traerá:
+
+   | Tarea | Respuesta de la primera versión |
+   |---|---|
+   | Política de privacidad | `https://sgermosen.com/chispas-mentales/privacidad/` |
+   | Acceso a la app | Todas las funciones están disponibles sin restricciones de acceso |
+   | Creación de cuentas | Mi app no permite que los usuarios creen una cuenta |
+   | Eliminación de datos | `https://sgermosen.com/chispas-mentales/privacidad/#borrar` |
+   | Anuncios | **No** |
+   | Clasificación de contenido | Cuestionario de juego, y a todo **No**: sin violencia, sin sustos, sin apuestas, sin chat. En Europa puede salir 7 en vez de 3, porque el juego premia volver cada día |
+   | Público objetivo | 9 a 12, 13 a 15, 16 a 17 y 18 o más. Al incluir niños se aplica la política de familias |
+   | Seguridad de los datos | No recopila ni comparte ningún dato |
+   | ID de publicidad | **No** |
+   | Apps de salud, funciones financieras y programa gubernamental | **No** |
+
+3. **Ficha de la tienda.** Categoría: Juegos → Preguntas y respuestas. Correo: el de la política de privacidad.
+   - *Descripción breve (80):* «Preguntas con tren: acierta, engancha vagones y llega a la estación.»
+   - *Descripción completa:*
 
      > Tu tren se mueve con lo que sabes.
      >
@@ -310,24 +320,53 @@ El `.aab` también lo compila y lo firma GitHub, cuando se lo pidas (sección 8.
      > Para toda la familia. Hoy no tiene anuncios ni compras. Más adelante se financiará con anuncios que tú decides ver y con compras opcionales; los niños jugarán sin unos ni otras.
 
      No se promete memoria, inteligencia ni atención: no está probado, y en Estados Unidos multaron a otro juego por decirlo.
-   - *Icono, gráfico destacado y capturas:* sección 5.
-3. **Contenido de la app.** Se contesta lo que la app trae ese día, no lo que traerá:
+   - *Imágenes*, todas en `docs/store-assets/`: `icon-512.png`, `feature-1024x500.png` y las ocho de `phone/`, en orden
+     (sección 5).
+4. **Países:** República Dominicana y América Latina en español. Si alguien que ya tiene el APK usa una cuenta de Google de
+   otro país, añade también ese: Play solo actualiza lo que está disponible en el país de la cuenta.
+5. **Comerciante:** se contesta para toda la cuenta, antes del 1 de febrero de 2027.
 
-   | Pregunta | Respuesta de la primera versión |
-   |---|---|
-   | Política de privacidad | La dirección de tu página. También va dentro del juego |
-   | Anuncios | **No** |
-   | Acceso a la app | Todo se puede usar sin entrar con una cuenta |
-   | Clasificación del contenido | Cuestionario de juego: sin violencia, sin sustos, sin apuestas, sin chat. En Europa puede salir 7 en vez de 3, porque el juego premia volver cada día |
-   | Público objetivo | 9 a 12, 13 a 15, 16 a 17 y 18 o más. Al incluir niños se aplica la política de familias |
-   | Seguridad de los datos | «No se recoge ningún dato», siempre que las pantallas de la primera versión ya no estén: esas recogen correo e identificador del teléfono |
-   | ¿Comerciante? | Se contesta para toda la cuenta, antes del 1 de febrero de 2027 |
+### 2.6 Entregarle la llave a Google, antes del primer lanzamiento
 
-4. **Países:** República Dominicana y América Latina en español. Los demás, más adelante.
+Se hace una vez, al subir la primera versión. Después de lanzarla en producción ya no se puede.
 
-### 2.5 Productos dentro de la app
+1. Play Console → **Probar y publicar → Prueba interna → Crear nueva versión**.
+2. En **Preferencias de firma de apps** escoge **«Exportar y subir una clave desde un almacén de claves Java»**. Las otras
+   tres opciones firman con otra llave.
+3. Esa pantalla da dos archivos: `pepk.jar` y `encryption_public_key.pem`. Con ellos:
 
-**Los del juego.** Se crean solo cuando se vaya a encender `GameMoney` (sección 6), en Play Console → Monetizar →
+   ```bash
+   node tools/release/play-key.mjs --keys <llaves> \
+     --pepk <descargas>/pepk.jar --pem <descargas>/encryption_public_key.pem
+   ```
+
+4. Sube el archivo que sale. La clave de carga nueva es opcional: sáltala.
+5. **Compara.** En **Firma de apps**, la huella SHA-256 del certificado de la clave de firma tiene que ser la que imprimió la
+   herramienta. Si es otra, no lances nada: a quien tenga el APK no le serviría la versión de la tienda.
+
+### 2.7 Probar la actualización, y publicar
+
+1. En esa misma versión de la prueba interna, sube el `.aab`. Deja apagada la **Protección automática**: el juego también se
+   reparte a mano.
+2. Añade tu correo en **Verificadores**, abre el enlace de participación en un teléfono **que tenga el APK enviado a mano** y
+   algo jugado, y toca **Actualizar**. Tiene que seguir el mismo avance. No necesita revisión de Google: sale en minutos.
+3. **Producción → Crear nueva versión → Añadir de la biblioteca**, la misma. Escoge los países, revisa y lanza. La revisión
+   puede tardar unos días, y con niños en el público, algo más.
+4. Si Google pide antes una prueba cerrada (12 personas durante 14 días), es porque la cuenta es personal y se creó después
+   del 13 de noviembre de 2023.
+
+Quien tiene el APK pasa a la versión de la tienda la primera vez **a mano**: abre la ficha en Google Play y toca
+**Actualizar**. Desde ahí se actualiza sola. Las condiciones de Google: https://developer.android.com/google/play/app-updates
+
+### 2.8 Cada versión nueva
+
+Sube `ApplicationDisplayVersion` en `BrainTrain.App.csproj` (por ejemplo, `1.1.0`), haz la versión (2.3), ensáyala, súbela a
+la prueba interna y de ahí a producción. Lo ya jugado no se pierde: `tools/release` abre con el juego nuevo el avance de una
+versión anterior.
+
+### 2.9 Los productos del juego
+
+Se crean solo cuando se vaya a encender `GameMoney` (sección 6), en Play Console → Monetizar →
 Productos → Productos únicos, con estos identificadores exactos. No van en `appsettings.json`: los entrega el propio
 juego, sin servidor.
 
@@ -341,30 +380,11 @@ En Google Play cada uno lleva **una sola opción de compra**, de tipo «Comprar�
 compatible con versiones anteriores, y así se queda: sin esa marca el producto llega sin precio, y el juego no enseña un
 producto sin precio. La compra de varias unidades se deja apagada: el juego entrega una por compra.
 
-**Los de la primera versión.** Seis productos que empiezan por `braintrain.` y coinciden con `Store:Products` de
-`appsettings.json`. No se crean: sus pantallas salen de la app. Uno nuevo del juego no puede empezar así, porque la app
-lo tomaría por uno de esos.
+### 2.10 La compra en la app (ya implementada)
 
-### 2.6 La compra en la app (ya implementada)
-
-La app separa los productos por su identificador:
-
-- **Los del juego** los cobra la tienda, los entrega el juego y nunca se mandan al servidor. La compra se cierra en la
-  tienda cuando el juego la entregó y su progreso ya está guardado en el teléfono. Si algo falla en medio, sigue abierta
-  y el juego la recibe otra vez la próxima vez que abre.
-- **Los que empiezan por `braintrain.`** son de las pantallas de la primera versión: el recibo va al servidor, y la compra
-  se cierra cuando el servidor la acredita. En Debug compran en el sandbox del backend, salvo con
-  `-p:UseStoreBilling=true`.
-
-### 2.7 Lanzamiento
-
-1. **Prueba interna** → sube el `.aab` → agrega tu correo como probador e instálala desde el enlace.
-2. **Prueba cerrada.** Si tu cuenta es personal y se creó después del 13 de noviembre de 2023, Google la exige antes de
-   dejarte publicar: 12 probadores apuntados durante 14 días seguidos. El que se sale deja de contar, y si vuelve
-   empieza de cero. Invita a 15 o 20.
-3. **Solicita la producción.** Google pregunta qué usaron los probadores, qué te dijeron y qué cambiaste: ve anotándolo.
-   Suele contestar en siete días o menos.
-4. Cada versión nueva sube `ApplicationVersion` en `BrainTrain.App.csproj`.
+La cobra la tienda, la entrega el juego y no pasa por ningún servidor. Se cierra en la tienda cuando el juego la entregó y
+su progreso ya está guardado en el teléfono. Si algo falla en medio, sigue abierta y el juego la recibe otra vez la próxima
+vez que abre. En Debug las compras son de mentira, salvo con `-p:UseStoreBilling=true`.
 
 ---
 
@@ -378,7 +398,7 @@ La app separa los productos por su identificador:
 
 ### 3.2 Identidad y perfiles
 
-1. developer.apple.com → Identifiers → App ID `com.sgrysoft.braintrain`
+1. developer.apple.com → Identifiers → App ID `com.sgrysoft.chispasmentales`
    (capability: In-App Purchase).
 2. Xcode → Settings → Accounts → tu Apple ID → "Manage Certificates" →
    crea el certificado de distribución (o usa firma automática).
@@ -390,24 +410,22 @@ cd mobile/src/BrainTrain.App
 dotnet publish -f net10.0-ios -c Release \
   -p:ArchiveOnBuild=true \
   -p:CodesignKey="Apple Distribution: TU NOMBRE (TEAMID)" \
-  -p:CodesignProvision="BrainTrain AppStore" \
-  -p:PrivacyUrl=https://tudominio.com/privacidad \
-  -p:WebStoreLink=false
+  -p:CodesignProvision="Chispas Mentales AppStore"
 # Sube el .ipa con Transporter (App Store Connect → apps de macOS)
 ```
 
 ### 3.4 App Store Connect
 
-1. Crear app → bundle `com.sgrysoft.braintrain`, el nombre que escojas, español (México).
-2. Textos: los de la sección 2.4. Capturas: sección 5.
+1. Crear app → bundle `com.sgrysoft.chispasmentales`, «Chispas Mentales», español (México).
+2. Textos: los de la sección 2.5. Capturas: sección 5.
 3. **Clasificación por edad:** se contesta el cuestionario completo. La pregunta de los concursos nombra los juegos de
    preguntas y puede subir la edad a 13: lee su definición. El juego de hoy no tiene ligas ni clasificaciones entre
    personas.
 4. **No la pongas en la categoría Niños:** ahí no se permiten anuncios de terceros, y el juego los traerá para mayores de 13.
-5. **Privacidad:** «No se recogen datos», con la misma condición que en la sección 2.4. La dirección de la política es
+5. **Privacidad:** «No se recogen datos», mientras el juego no tenga anuncios ni compras. La dirección de la política es
    obligatoria.
 6. **Compras:** ninguna en la primera versión. Cuando se vaya a encender `GameMoney`, los tres productos de la sección
-   2.5: las monedas como *Consumable* y el boleto dorado como *Non-Consumable*. Apple exige que lo comprado para siempre
+   2.9: las monedas como *Consumable* y el boleto dorado como *Non-Consumable*. Apple exige que lo comprado para siempre
    se pueda recuperar, y el juego trae ese botón.
 
 ---
@@ -422,7 +440,7 @@ credenciales, las compras de esa tienda responden 503 y quedan sin acreditar. Va
 ```ini
 # JSON de la service account, en una sola línea
 Store__GooglePlay__ServiceAccountJson='{"type":"service_account", ... }'
-Store__GooglePlay__PackageName=com.sgrysoft.braintrain
+Store__GooglePlay__PackageName=com.sgrysoft.chispasmentales
 # Lo que imprima: openssl rand -hex 32
 Store__GooglePlay__RtdnToken=PEGA-AQUI
 
@@ -430,7 +448,7 @@ Store__AppStore__IssuerId=TU-ISSUER-ID
 Store__AppStore__KeyId=TU-KEY-ID
 # Contenido del .p8, con \n en cada salto de línea
 Store__AppStore__PrivateKeyP8='-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----'
-Store__AppStore__BundleId=com.sgrysoft.braintrain
+Store__AppStore__BundleId=com.sgrysoft.chispasmentales
 ```
 
 - **Google, compras:** crea una *service account* en Google Cloud con la *Google Play
@@ -466,23 +484,25 @@ ventas. Quita las líneas al terminar la prueba: lo que compren ahí es Premium 
 
 ---
 
-## 5. Iconos, splash y capturas
+## 5. Icono, pantalla de arranque y capturas
 
-- Los dibujos de la app salen de `mobile/src/BrainTrain.App/Resources/AppIcon/appicon.svg`, `appiconfg.svg` y
-  `Resources/Splash/splash.svg`. MAUI genera todos los tamaños al compilar.
-- Las tiendas piden aparte un icono de 512×512 (Google) y de 1024×1024 (Apple), y Google un gráfico destacado de
-  1024×500. Los de `docs/store-assets/` son de la primera versión, con el cerebro y el nombre viejo: **se rehacen cuando
-  haya nombre**, con el tren.
-- Las capturas tienen que enseñar lo que la app hace. Los renders de `docs/renders/` son de la primera versión y no
-  sirven. Las del juego se hacen solas:
+Todo sale de los dibujos del juego. Si cambian el logo, Chispa o las pantallas, se hace otra vez, con el juego servido
+(`node game/dev/serve.mjs`):
 
 ```bash
-# Google (1080×2160; no acepta más del doble de alto que de ancho)
-SCALE=3 node game/dev/tour.mjs capturas 360x720 first 3 5:miss daily
-# Apple, 6.9 pulgadas (1320×2868) y 6.5 (1284×2778)
+# El icono, el de un solo color de Android 13, la pantalla de arranque y los iconos de las tiendas (512 y 1024)
+node tools/brand/icons.mjs
+# El gráfico destacado de Google Play (1024×500)
+node tools/brand/feature.mjs
+# Las ocho capturas de Google Play, con su título (1080×1920)
+SCALE=3 node game/dev/tour.mjs capturas 360x640 first 5:miss week
+node tools/brand/screens.mjs capturas
+# Las pantallas para Apple, sin título: 6.9 pulgadas (1320×2868) y 6.5 (1284×2778)
 SCALE=3 node game/dev/tour.mjs capturas 440x956 first 3 5:miss daily
 SCALE=3 node game/dev/tour.mjs capturas 428x926 first 3 5:miss daily
 ```
+
+Las de las tiendas quedan en `docs/store-assets/`. Los renders de `docs/renders/` son de la primera versión y no sirven.
 
 ## 6. Anuncios y compras del juego
 
@@ -507,7 +527,7 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
 
 ### 6.2 Encenderlo, en orden
 
-1. Los tres productos de la sección 2.5.
+1. Los tres productos de la sección 2.9.
 2. Los videos, cuando la app ya esté publicada:
    1. En https://admob.google.com registra la app, enlázala con su ficha y copia el **App ID** (`ca-app-pub-XXXX~YYYY`).
       **No** la marques entera como dirigida a niños: cada petición ya dice si quien va a ver el anuncio es adolescente o
@@ -526,8 +546,8 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
    -p:GameMoney=true -p:AdMobAppIdAndroid=ca-app-pub-XXXX~YYYY -p:AdMobRewardedId=ca-app-pub-XXXX/ZZZZ
    ```
 
-   No pases `AdMobBannerId` ni `AdMobInterstitialId`: son los carteles y los anuncios que saltan solos de la primera
-   versión.
+   Van en `properties` de `tools/release/release.json`, que es de donde `build.mjs` toma las opciones de una versión. Ese
+   archivo también lista los permisos que la app puede llevar: las compras añaden uno, y los anuncios, varios.
 4. Prueba las compras con una cuenta de prueba de la tienda: comprar; cerrar la app a mitad de una compra y abrirla otra
    vez; un pago pendiente; recuperar el boleto dorado en otro teléfono. Prueba los videos en Debug y **sin** pasar
    identificadores, que así salen los de prueba de Google: ver uno entero y dejar otro a la mitad. Con los tuyos son
@@ -549,12 +569,6 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
   el dinero. En Europa y el Reino Unido, los anuncios a adultos necesitan un formulario de consentimiento, que el
   complemento de anuncios solo trae con licencia (`-p:AdMobLicense`).
 
-### 6.4 Los anuncios de la primera versión
-
-Las pantallas viejas tienen los suyos: un cartel, uno que salta cada varias partidas y un video que da una vida, con tope
-de cinco al día. Los piden como para niños, y el servidor solo da la vida cuando AdMob firma el aviso
-(`https://api.tudominio.com/api/v1/ads/ssv`, `Ads:RequireSsv`). Salen de la app con esas pantallas.
-
 ---
 
 ## 7. Pagos: Google Pay / Play Billing, suscripciones y PayPal
@@ -563,7 +577,7 @@ de cinco al día. Los piden como para niños, y el servidor solo da la vida cuan
 
 Para **bienes digitales dentro de la app** (monedas, el boleto dorado, Premium) Google **obliga** a usar **Google Play
 Billing**, no la API de Google Pay, que es para bienes físicos y servicios. «Pagar con Google» le sale solo al usuario
-dentro de Play Billing, con sus tarjetas guardadas. La app ya compra así (secciones 2.5 y 2.6).
+dentro de Play Billing, con sus tarjetas guardadas. El juego ya compra así (secciones 2.9 y 2.10).
 
 Lo que sigue es de la primera versión: Premium y el portal de PayPal.
 
@@ -629,10 +643,8 @@ PayPal__WebhookId=TU-WEBHOOK-ID
    desde PayPal: se tiene que acreditar y después retirarse.
 6. Los precios PayPal salen de `Store:Products[].PriceUsd` en `appsettings.json`.
 
-> Nota de políticas: vender bienes digitales por web (portal) es válido; lo que
-> las tiendas prohíben es ofrecer *dentro de la app* enlaces para pagar por
-> fuera. La app trae ese enlace («Comprar en la web») y solo se quita al compilar
-> con `-p:WebStoreLink=false`: hazlo en todo lo que subas a Play o al App Store.
+> Nota de políticas: vender bienes digitales por web (portal) es válido; lo que las tiendas prohíben es ofrecer *dentro de
+> la app* enlaces para pagar por fuera. La app de hoy no trae ninguno.
 
 ## 8. Notificaciones push (FCM), panel admin y CI
 
@@ -644,7 +656,7 @@ no; el día cambia a medianoche de Santo Domingo). La hora del aviso va en UTC:
 23 son las 7 p.m. en Santo Domingo. Para activarlo:
 
 1. https://console.firebase.google.com → crea el proyecto y agrega la app
-   Android (`com.sgrysoft.braintrain`); descarga `google-services.json` para la app.
+   Android (`com.sgrysoft.chispasmentales`).
 2. Configuración del proyecto → Cuentas de servicio → **Generar clave privada**
    (JSON de service account).
 3. En `/etc/braintrain/braintrain.env` (sección 1.5), con el JSON completo en una sola línea:
@@ -655,8 +667,8 @@ Push__StreakReminderEnabled=true
 Push__StreakReminderHourUtc=23
 ```
 
-4. Compila la app con `-p:GoogleServicesJsonPath=/ruta/google-services.json`: sin ese
-   archivo arranca igual, pero no registra el dispositivo.
+
+La app de hoy no recibe avisos: esa parte salió con las pantallas de la primera versión.
 
 En iOS el push sale directo por APNs, sin Firebase: `Push__Apns__KeyId`, `Push__Apns__TeamId`,
 `Push__Apns__PrivateKeyP8` y `Push__Apns__BundleId`.
@@ -682,20 +694,19 @@ por #N» y ya no se edita ni se reactiva: solo la usan las partidas que ya la te
 
 ### 8.3 CI con GitHub Actions (ya incluido)
 
-`.github/workflows/ci.yml` corre en cada PR y en cada push a `master`: pruebas del
-backend con SQLite y con PostgreSQL (ahí se prueban las migraciones), pruebas
-móviles, pruebas del juego nuevo y de la página de pagos (Node) y build Android.
+`.github/workflows/ci.yml` corre en cada PR y en cada push a `master`: pruebas del backend con SQLite y con PostgreSQL (ahí
+se prueban las migraciones), de la app, del juego, de las herramientas de publicación y de la página de pagos, y la app de
+Android compilada como la de la tienda.
 
-A mano (Actions → CI → *Run workflow*) hace además tres cosas:
+A mano (Actions → CI → *Run workflow*) hace además dos cosas:
 
-- Guarda el APK 3 días, para probarlo en un teléfono. Si solo quieres eso, desmarca «aab».
-- Compila para iOS (simulador), si marcas la casilla «ios». Con el repositorio privado,
-  un minuto de Mac cuesta como diez de Linux y los gratuitos son pocos: márcala antes
-  de publicar en el App Store y después de tocar `mobile/` o las versiones de .NET.
-- Genera el `.aab` firmado para Google Play (job «Release Android»), que se guarda 7
-  días. Necesita los secretos del keystore (§2.3) y la variable `API_BASE_URL`, que se
-  listan al principio de `ci.yml`, y falla mientras `game/index.html` tenga la línea
-  `<meta name="demo"`, que enciende el modo de demostración.
+- Guarda el APK 3 días. Lo firma una llave de prueba: no actualiza a la app de la tienda ni ella lo actualiza a él.
+- Compila para iOS (simulador), si marcas la casilla «ios». Con el repositorio privado, un minuto de Mac cuesta como diez de
+  Linux y los gratuitos son pocos: márcala antes de publicar en el App Store y después de tocar `mobile/` o las versiones de
+  .NET.
+
+De ahí no sale ninguna versión para las tiendas: se hacen en la computadora del dueño (sección 2.3), y la llave no va a
+GitHub.
 
 ## 9. Costos y capacidad (referencia)
 
