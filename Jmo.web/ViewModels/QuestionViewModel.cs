@@ -4,7 +4,7 @@ namespace Jmo.Web.ViewModels
 {
     public class QuestionViewModel
     {
-        //Necesario para cuando yo desida trabajar el edit
+        //Needed for when I decide to work on the edit
         public int Id { get; set; }
 
         public string Questionant { get; set; }

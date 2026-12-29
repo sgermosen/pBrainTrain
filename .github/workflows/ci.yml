@@ -28,11 +28,11 @@ on:
         type: boolean
         default: false
 
-# El GITHUB_TOKEN solo puede leer el repo: ningún job escribe en GitHub (los artefactos no lo necesitan).
+# The GITHUB_TOKEN can only read the repository: no job writes on GitHub (the artifacts do not need it).
 permissions:
   contents: read
 
-# En un PR, un push nuevo cancela la corrida anterior; en master se espera.
+# On a PR, a new push cancels the run before it; on master it waits.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -47,7 +47,7 @@ env:
 
 jobs:
   tests:
-    name: Pruebas backend (SQLite) + móvil (Core)
+    name: Test the backend (SQLite) and the app (Core)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -55,12 +55,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Instalar .NET 10
+      - name: Install .NET 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - name: Pruebas del backend (SQLite)
+      - name: Test the backend (SQLite)
         run: dotnet test backend --nologo
 
       - name: Test what carries the game in the app
@@ -92,7 +92,7 @@ jobs:
         working-directory: tools/release
 
   backend-postgres:
-    name: Pruebas backend (PostgreSQL)
+    name: Test the backend (PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -108,47 +108,47 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      # Con esta variable, ApiFactory crea una base única por fábrica en este servidor (con
-      # MigrateAsync, así se prueban las migraciones) y la borra al final. Sin ella usa SQLite.
+      # With this variable, ApiFactory makes a database for each factory on this server (with MigrateAsync,
+      # so the migrations are tested) and deletes it at the end. Without it, it uses SQLite.
       BT_TEST_POSTGRES: "Host=localhost;Port=5432;Username=postgres;Password=postgres"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Instalar .NET 10
+      - name: Install .NET 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - name: Registrar las sentencias DDL en el log de PostgreSQL
-        # Permite contar al final las bases que crearon y borraron las pruebas.
+      - name: Write the DDL statements in the log of PostgreSQL
+        # At the end they tell how many databases the tests made and deleted.
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           docker exec "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 \
             -c "ALTER SYSTEM SET log_statement = 'ddl'" -c "SELECT pg_reload_conf()"
 
-      - name: Pruebas del backend (PostgreSQL)
+      - name: Test the backend (PostgreSQL)
         run: dotnet test backend --nologo
 
-      - name: Comprobar que las pruebas usaron PostgreSQL y borraron sus bases
+      - name: Check that the tests used PostgreSQL and deleted their databases
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           log=$(docker logs "$PG_CONTAINER" 2>&1)
-          # Npgsql usa el protocolo extendido ("execute <unnamed>:"); psql, el simple ("statement:").
-          creadas=$(grep -ciE '(statement|execute [^:]*): +create database' <<< "$log" || true)
-          borradas=$(grep -ciE '(statement|execute [^:]*): +drop database' <<< "$log" || true)
-          echo "Bases creadas por las pruebas: $creadas; borradas: $borradas"
-          if [ "$creadas" -eq 0 ]; then
-            echo "::error title=PostgreSQL sin usar::Las pruebas no crearon ninguna base en PostgreSQL. ApiFactory debe usar BT_TEST_POSTGRES; si no, este job solo repite las pruebas con SQLite."
+          # Npgsql uses the extended protocol ("execute <unnamed>:"); psql, the simple one ("statement:").
+          made=$(grep -ciE '(statement|execute [^:]*): +create database' <<< "$log" || true)
+          deleted=$(grep -ciE '(statement|execute [^:]*): +drop database' <<< "$log" || true)
+          echo "Databases made by the tests: $made; deleted: $deleted"
+          if [ "$made" -eq 0 ]; then
+            echo "::error title=PostgreSQL not used::The tests made no database in PostgreSQL. ApiFactory has to use BT_TEST_POSTGRES; otherwise this job only repeats the tests with SQLite."
             exit 1
           fi
-          restantes=$(docker exec "$PG_CONTAINER" psql -U postgres -Atc \
+          left=$(docker exec "$PG_CONTAINER" psql -U postgres -Atc \
             "SELECT string_agg(datname, ', ' ORDER BY datname) FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'")
-          if [ -n "$restantes" ]; then
-            echo "::warning title=Bases de prueba sin borrar::Quedaron en PostgreSQL: $restantes. ApiFactory debe borrar su base al terminar."
+          if [ -n "$left" ]; then
+            echo "::warning title=Test databases not deleted::Left in PostgreSQL: $left. ApiFactory has to delete its database at the end."
           fi
 
   android:
@@ -187,16 +187,16 @@ jobs:
         run: dotnet build mobile/src/BrainTrain.App -f net10.0-android -c Debug -t:Compile -p:GameMoney=true -p:UseStoreBilling=true -p:AndroidSdkDirectory="$ANDROID_HOME"
 
   ios:
-    name: Build iOS (simulador, sin firma)
+    name: Build iOS (simulator, not signed)
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      # .NET 10 + iOS 26. El workload set 10.0.401 (iOS 26.5.10318, MAUI 10.0.20) es el último de
-      # .NET 10 que compila con Xcode 26: exige SDK 10.0.401 y Xcode 26.6 (incluido en macos-26).
-      # Desde el 10.0.401.1 el workload de iOS es 27.x y exige Xcode 27 (hoy solo en la imagen
-      # preliminar "xcode-27"); además, una app compilada con Xcode 27 debe adoptar el ciclo de vida
-      # UIScene o se cierra al abrir en iOS 27. Para subir, cambia los tres valores a la vez según
+      # .NET 10 + iOS 26. The workload set 10.0.401 (iOS 26.5.10318, MAUI 10.0.20) is the last one of
+      # .NET 10 that builds with Xcode 26: it asks for SDK 10.0.401 and Xcode 26.6 (macos-26 has it).
+      # From 10.0.401.1 on, the iOS workload is 27.x and asks for Xcode 27 (today only in the preview
+      # image "xcode-27"). Besides, an app built with Xcode 27 has to adopt the UIScene life cycle, or it
+      # closes as it opens on iOS 27. To go up, change the three values at once, following
       # https://github.com/dotnet/macios/releases
       IOS_DOTNET_SDK: "10.0.401"
       IOS_WORKLOAD_SET: "10.0.401"
@@ -206,34 +206,34 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fijar SDK y workload set de .NET (global.json temporal)
+      - name: Pin the SDK and the workload set of .NET (temporary global.json)
         run: |
           if [ -e global.json ]; then
-            echo "::error title=global.json existente::El repo ya trae un global.json; ajusta este job para que fije SDK $IOS_DOTNET_SDK y workloadVersion $IOS_WORKLOAD_SET."
+            echo "::error title=There is a global.json::The repository has a global.json already; change this job so that it pins SDK $IOS_DOTNET_SDK and workloadVersion $IOS_WORKLOAD_SET."
             exit 1
           fi
           printf '{ "sdk": { "version": "%s", "rollForward": "disable", "workloadVersion": "%s" } }\n' \
             "$IOS_DOTNET_SDK" "$IOS_WORKLOAD_SET" > global.json
           cat global.json
 
-      - name: Instalar .NET ${{ env.IOS_DOTNET_SDK }}
+      - name: Install .NET ${{ env.IOS_DOTNET_SDK }}
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
-      - name: Seleccionar Xcode ${{ env.IOS_XCODE }}
+      - name: Select Xcode ${{ env.IOS_XCODE }}
         run: |
           xcode="/Applications/Xcode_${IOS_XCODE}.app"
           if [ ! -d "$xcode" ]; then
-            echo "::error title=Xcode no disponible::La imagen no trae $xcode. Hay: $(ls -d /Applications/Xcode_*.app | xargs -n1 basename | tr '\n' ' ')"
+            echo "::error title=Xcode is not there::The image does not have $xcode. It has: $(ls -d /Applications/Xcode_*.app | xargs -n1 basename | tr '\n' ' ')"
             exit 1
           fi
           sudo xcode-select --switch "$xcode/Contents/Developer"
           xcodebuild -version
 
-      - name: Instalar workloads MAUI
-        # Fuera de Linux el csproj declara android, ios y maccatalyst, y el restore evalúa todos los
-        # TFM aunque solo se compile net10.0-ios: sin el workload de alguno falla con NETSDK1147.
+      - name: Install the MAUI workloads
+        # Outside Linux the csproj declares android, ios and maccatalyst, and the restore looks at every
+        # TFM even if only net10.0-ios is built: without the workload of one, it fails with NETSDK1147.
         run: |
           dotnet workload install maui-ios maui-maccatalyst maui-android
           echo "SDK $(dotnet --version), workloads $(dotnet workload --version)"
@@ -247,17 +247,17 @@ jobs:
             -p:EnableCodeSigning=false \
             -bl:"$RUNNER_TEMP/ios-build.binlog"
 
-      - name: Verificar el .app del simulador
+      - name: Check the .app for the simulator
         run: |
           shopt -s nullglob
           apps=(mobile/src/BrainTrain.App/bin/Release/net10.0-ios/iossimulator-*/*.app)
           if [ ${#apps[@]} -eq 0 ]; then
-            echo "::error title=Sin .app de simulador::La compilación no dejó un .app en bin/Release/net10.0-ios/iossimulator-*/."
+            echo "::error title=No .app for the simulator::The build left no .app in bin/Release/net10.0-ios/iossimulator-*/."
             exit 1
           fi
-          echo "App del simulador: ${apps[0]} ($(du -sh "${apps[0]}" | cut -f1))"
+          echo "App for the simulator: ${apps[0]} ($(du -sh "${apps[0]}" | cut -f1))"
 
-      - name: Subir el binlog si la compilación falla
+      - name: Upload the binlog if the build fails
         if: failure()
         uses: actions/upload-artifact@v7
         with:
