@@ -80,6 +80,7 @@ export async function openBrowser() {
       await Promise.all([call('Page.enable'), call('Runtime.enable'), call('Log.enable')]);
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: touch });
       if (touch) await call('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await call('Page.addScriptToEvaluateOnNewDocument', { source: 'addEventListener("pointercancel", () => { window.givenUp = (window.givenUp ?? 0) + 1; }, { capture: true });' });
       const evaluate = async (expression) => {
         const { result, exceptionDetails } = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
@@ -100,19 +101,25 @@ export async function openBrowser() {
             await pause(60);
           }
         },
-        /** A finger on a point of the screen, whatever is there. */
+        /** A finger on a point of the screen, whatever is there. When the page is late the browser gives the touch up, and a person touches again. */
         touch: async ({ x, y }) => {
-          await rest();
-          // No pause between both events: on a busy machine any wait turns the tap into a long press.
-          const start = call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-          await Promise.all([start, call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
-          touched = Date.now();
+          for (let turn = 0; turn < 3; turn += 1) {
+            await rest();
+            const lost = await evaluate('window.givenUp ?? 0');
+            // No pause between both events: on a busy machine any wait turns the tap into a long press.
+            const start = call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            await Promise.all([start, call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+            touched = Date.now();
+            // A tap may take the page away, and then there is nobody to ask.
+            if (await evaluate('window.givenUp ?? 0').catch(() => lost) === lost) return;
+          }
         },
         /** Real input at the centre of the element, so overlays and hidden buttons fail like they would for a person.
-         *  What is out of sight is scrolled to, as a person would, and noted in `scrolled`. */
+         *  What is out of sight is scrolled to, as a person would, and noted in `scrolled`. What is moving is waited for: by the
+         *  time that the finger comes down it is not there any more. */
         tap: async (selector) => {
           await rest();
-          const spot = await page.until(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || el.disabled) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y); if (el.contains(top)) return { x, y }; const box = (() => { for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p.getBoundingClientRect(); return { top: 0, bottom: innerHeight }; })(); if (x < 0 || x > innerWidth || y < Math.max(0, box.top) || y > Math.min(innerHeight, box.bottom)) { el.scrollIntoView({ block: 'nearest', behavior: 'instant' }); (window.scrolledTo ??= new Set()).add(${JSON.stringify(selector)}); } return null; })()`);
+          const spot = await page.until(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || el.disabled) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y); if (el.contains(top)) { const now = performance.now(), was = window.spotted?.el === el ? window.spotted : { x, y, since: now, first: now }; const same = Math.hypot(was.x - x, was.y - y) < 2; window.spotted = { el, x, y, since: same ? was.since : now, first: was.first }; return now - window.spotted.since > 40 || now - was.first > 1500 ? { x, y } : null; } const box = (() => { for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p.getBoundingClientRect(); return { top: 0, bottom: innerHeight }; })(); if (x < 0 || x > innerWidth || y < Math.max(0, box.top) || y > Math.min(innerHeight, box.bottom)) { el.scrollIntoView({ block: 'nearest', behavior: 'instant' }); (window.scrolledTo ??= new Set()).add(${JSON.stringify(selector)}); } return null; })()`);
           await page.touch(spot);
         },
         shot: async (file) => { const { data } = await call('Page.captureScreenshot', { format: 'png' }); await writeFile(file, Buffer.from(data, 'base64')); },
