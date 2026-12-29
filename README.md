@@ -19,7 +19,7 @@ node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node
 | `docs/store-assets/` | Las imágenes para Google Play. |
 | `docs/renders/` | Imágenes de la primera versión. |
 | `legacy/` | El servidor de la primera versión, en **.NET 10**, con sus pruebas (`legacy/backend/`) y los guiones que hacían sus imágenes. El juego no lo usa. |
-| `legacy/yes-or-no/` | **¿Sí o no?**, el juego de 2019 que se burla de ti si fallas: su código, una maqueta nueva que se abre con doble clic y dos ideas guardadas. |
+| `legacy/yes-or-no/` | **Dos juegos que se burlan de ti si fallas**, guardados para después: sus maquetas, que se abren con doble clic, las ideas escritas y el código de 2019. |
 | `legacy/jmo/` | Los proyectos de 2019 y 2020 (Xamarin.Forms y .NET Core 3.1). Solo de referencia. |
 
 «BrainTrain» fue el primer nombre del juego: queda en el repositorio y en el código, no en lo que ve el jugador.
@@ -53,4 +53,4 @@ Tenía partidas por categoría, reto del día, siete minijuegos, bloques de enfo
 
 ## Ideas guardadas
 
-Para después de **mayo de 2027**, dos juegos con burla: «¿Sí o no?», la competencia propia, y otro de lógica y sentido común. Están escritas y maquetadas en [`legacy/yes-or-no/README.md`](legacy/yes-or-no/README.md).
+Para después de **mayo de 2027**, dos juegos que se burlan de ti si fallas: «¿Sí o no?», de datos, y «Piénsalo bien», de lógica y sentido común. Los dos tienen una maqueta que ya se puede jugar. Qué está decidido, qué falta y por dónde empezar: [`legacy/yes-or-no/README.md`](legacy/yes-or-no/README.md).
