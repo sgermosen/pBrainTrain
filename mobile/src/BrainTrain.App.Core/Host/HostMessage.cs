@@ -31,6 +31,13 @@ public static class HostMessage
 
     public static string Sleep(bool on) => Write("sleep", json => json.WriteBoolean("on", on));
 
+    /// <summary>What became of the copy that the player wanted.</summary>
+    public static string Kept(CopyEnd end) => Write("kept", json => json.WriteString("why", end.ToString().ToLowerInvariant()));
+
+    /// <summary>The file that the player chose.</summary>
+    /// <param name="text">null if they chose none, empty if it could not be read.</param>
+    public static string Picked(string? text) => Write("picked", json => json.WriteString("text", text));
+
     /// <summary>What this app can show and sell. An app with neither never says it.</summary>
     /// <param name="products">Each with the price as the store writes it.</param>
     public static string Booth(bool videos, IEnumerable<(string Id, string Price)> products) => Write("booth", json =>

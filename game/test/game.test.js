@@ -1323,6 +1323,46 @@ test('what cannot be opened at all stays aside, and the game starts again', asyn
   }
 });
 
+test('a copy brings back everything on another phone, and what is no copy brings nothing', async () => {
+  const { api: old } = game({ seed: 9 });
+  reach(old, 5);
+  await pass(old, 5);
+  old.player.coins = 340;
+  old.set({ music: false });
+  const text = old.copy();
+  const sums = { stations: 5, stars: old.sums().stars, coins: 340, day: old.day() };
+  assert.ok(sums.stars > 5);
+
+  let kept = null;
+  const { api } = game({ seed: 2, store: { load: () => kept, save: (all) => { kept = all; } } });
+  await pass(api, 1);
+  api.player.saves = 5000;
+  assert.deepEqual(api.readCopy(text), sums);
+  assert.equal(api.sums().stations, 1, 'reading it changes nothing');
+  const { profile } = await api.bringCopy(text);
+  assert.deepEqual([profile.coins, api.sums(), api.settings().music], [340, sums, false]);
+  assert.ok(JSON.parse(kept).saves > 5000, 'the app keeps the copy with more saves');
+  assert.deepEqual({ ...JSON.parse(kept), saves: 0 }, { ...JSON.parse(text), saves: 0, today: JSON.parse(kept).today });
+  assert.equal((await game({ store: { load: () => kept, save() {} } }).api.journey()).current, 6);
+
+  for (const wrong of ['', 'hello', '7', '[]', 'null', '{}', '{"saves":4}', '{"saves":4,"levels":[]}', '{"name":"another game","levels":{}}', text.slice(0, -40)]) {
+    assert.equal(api.readCopy(wrong), null, wrong.slice(0, 40));
+    await assert.rejects(api.bringCopy(wrong), { code: 'bad_copy' });
+  }
+  assert.deepEqual(api.sums(), sums);
+});
+
+test('the age said on a phone stays there, whatever copy comes', async () => {
+  const { api: grown } = game({ seed: 9 });
+  await pass(grown, 1);
+  await grown.tellAge({ year: 1980, month: 3 });
+  const { api: child } = game({ seed: 2 });
+  await child.tellAge({ year: 2020, month: 5 });
+  assert.equal((await child.bringCopy(grown.copy())).profile.age, 'child');
+  const { api: fresh } = game({ seed: 3 });
+  assert.equal((await fresh.bringCopy(grown.copy())).profile.age, 'adult', 'on a new phone it comes with the rest');
+});
+
 test('a save of another version opens: what was missed may be gone, and a station may be something else', async () => {
   let copy = null;
   const store = { load: () => copy, save: (text) => { copy = text; } };

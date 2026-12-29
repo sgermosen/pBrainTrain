@@ -1,5 +1,8 @@
 namespace BrainTrain.App.Core.Host;
 
+/// <summary>How the saving of a copy ended.</summary>
+public enum CopyEnd { Done, Cancelled, Failed }
+
 /// <summary>The phone, as the game needs it. Everything here is called on the UI thread.</summary>
 public interface IGameShell
 {
@@ -19,6 +22,13 @@ public interface IGameShell
 
     /// <summary>The privacy policy, in the browser of the phone.</summary>
     void OpenPolicy();
+
+    /// <summary>Writes a copy of the progress wherever the player says. It never throws.</summary>
+    Task<CopyEnd> KeepCopyAsync(string progress);
+
+    /// <summary>Reads the file that the player chooses. It never throws.</summary>
+    /// <returns>null if they choose none, empty if it cannot be read.</returns>
+    Task<string?> PickCopyAsync();
 
     /// <summary>Leaves the game without closing it.</summary>
     void Leave();
@@ -102,6 +112,13 @@ public sealed class GameBridge(
         shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy));
     }
 
+    /// <summary>The player takes their time in another screen: the answer goes to the page whenever it comes.</summary>
+    private async void Tell<T>(Task<T> answer, Func<T, string> say)
+    {
+        var said = say(await answer.ConfigureAwait(false));
+        onUi(() => shell.Post(said));
+    }
+
     private void Do(PageMessage message)
     {
         switch (message)
@@ -118,6 +135,12 @@ public sealed class GameBridge(
                 break;
             case PageMessage.Open { What: "privacy" }:
                 shell.OpenPolicy();
+                break;
+            case PageMessage.Keep copy:
+                Tell(shell.KeepCopyAsync(copy.Data), HostMessage.Kept);
+                break;
+            case PageMessage.Pick:
+                Tell(shell.PickCopyAsync(), HostMessage.Picked);
                 break;
             case PageMessage.Exit:
                 shell.Leave();

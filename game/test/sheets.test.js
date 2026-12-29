@@ -93,8 +93,19 @@ test('the day, the week, the train and the goodbyes', async () => {
   const journey = await api.journey();
   assert.ok(journey.profile.steel > 0);
   api.player.coins = 500;
-  const train = open('trainSheet', { journey: await api.journey(), steel: (await api.train()).steel, diary: diaryText(await api.diary()), deps, onPaint: async (paint) => (await api.buy({ item: 'paint', paint })).profile, onSkip() {} });
+  const train = open('trainSheet', { journey: await api.journey(), steel: (await api.train()).steel, diary: diaryText(await api.diary()), deps, onPaint: async (paint) => (await api.buy({ item: 'paint', paint })).profile, onSkip() {}, onKeep: async () => 'Copia guardada.', onBring: async () => null });
+  const [keep, bring] = train.sheet.querySelector('.copies').children;
+  await bring.click();
+  assert.doesNotMatch(wordsOf(train.sheet).join('\n'), /Copia guardada/, 'whoever chose no file is told nothing');
+  await keep.click();
+  assert.match(wordsOf(train.sheet).join('\n'), /Tu progreso\nCopia guardada\./);
+  const copy = (theirs, mine) => open('copySheet', { copy: theirs, mine, onYes() {} }).text;
+  const none = { stations: 0, stars: 0, coins: 0, day: null };
+  assert.match(copy({ stations: 12, stars: 30, coins: 1240, day: api.day() }, { ...none, stations: 1, coins: 1 }), /Es del \d+ de \p{L}+\. Tiene 12 estaciones, 30 estrellas y 1,240 monedas\. Borra lo que hay aquí: 1 estación y 1 moneda\./u);
+  assert.match(copy({ ...none, coins: 5 }, none), /¿Traer esta copia\?\nTiene 5 monedas\.\n/);
+  assert.match(copy(none, none), /Está vacía\.\n/);
   assert.match(train.text, /Vagones de acero/);
+  assert.match(train.text, /Tu progreso\nSe guarda en este teléfono/);
   const paid = [];
   for (const [i, { key, name, price }] of journey.shop.paints.entries()) {
     const { coins, paint } = api.player;

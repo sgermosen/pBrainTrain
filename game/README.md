@@ -90,6 +90,8 @@ Help (whistle, brake) saves the station and never counts for the memory: one for
 
 **The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
 
+**The copy.** «Mi tren» has «Guardar una copia» and «Traer una copia»: the whole progress in a file that the player keeps wherever they like. It is what changes of phone when the backup of Android does not. Bringing one says before what it has and what it erases. Of what was on the phone only the age stays, and what had been bought is in the copy: selling something will need an answer to whoever hands the file to a friend.
+
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. Where the app sells something, also from a help of the day and from the store. They buy paint, tools and the coal of a lost ride, never the way on.
 
 **Money.** All of it is built and switched off: a build without it answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version what the game lives on, by what the app told when it greeted: with a word of its own for ads and for purchases, and the same for everybody. There is also the door to the privacy policy, in an app that knows where it is.
@@ -126,6 +128,7 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `later()`, `rest()` | «Ahora no» to the rematch; «Hasta mañana» |
 | `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option and the reason (`told`: a miss keeps them back from whoever prefers to think), what it did to the memory, the new state and, at the end, the result |
 | `settings()`, `set({ music, effects, answers })` | How the player likes it. It is part of the progress |
+| `copy()`, `sums()`, `readCopy(text)`, `bringCopy(text)` | The whole progress as text, and what it adds up to. The third says that of a copy and changes nothing: `null` if it is not one. The last one puts the copy in the place of the progress, and the page has to start again |
 | `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove two options; forgive one; send the front wagon to the back |
 | `inspect(runId, choice)` | The answer to Don Soleno |
 | `judge(runId, step, choice)` | True or false to Don Embuste |
@@ -137,7 +140,7 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `grant({ product, receipt })` | What the store has charged. The same receipt counts once |
 | `tellAge({ year, month })`, `askedAge()` | Keeps the first answer: `profile.age` is `unknown`, `child`, `teen` or `adult`. Writes down that the question has already come by itself |
 
-Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothing_due`, `not_found`, `step_mismatch`, `not_allowed`, `no_tool`, `no_coins`, `no_helps`, `bad_date`. `test/game.test.js` and `test/money.test.js` fix how all this behaves.
+Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothing_due`, `not_found`, `step_mismatch`, `not_allowed`, `no_tool`, `no_coins`, `no_helps`, `bad_date`, `bad_copy`. `test/game.test.js` and `test/money.test.js` fix how all this behaves.
 
 ## Content
 

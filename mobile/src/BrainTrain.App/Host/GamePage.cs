@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using BrainTrain.App.Core.Host;
 
 namespace BrainTrain.App.Host;
@@ -140,6 +142,20 @@ public sealed partial class GamePage : ContentPage, IGameShell
         {
             System.Diagnostics.Debug.WriteLine($"[Game] Could not open the privacy policy: {e.Message}");
         }
+    }
+
+    /// <summary>No progress comes near this size: whatever is longer is another file.</summary>
+    private const int LongestCopy = 4_000_000;
+
+    private static string CopyName => $"{AppInfo.Current.Name} {DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.json";
+
+    /// <returns>Empty for what is too long to be a copy.</returns>
+    private static async Task<string> ReadCopyAsync(Stream file)
+    {
+        using var reader = new StreamReader(file, Encoding.UTF8);
+        var text = new char[LongestCopy + 1];
+        var length = await reader.ReadBlockAsync(text).ConfigureAwait(false);
+        return length > LongestCopy ? "" : new string(text, 0, length);
     }
 
     /// <summary>The system measures from the tap on the icon to here.</summary>

@@ -17,6 +17,10 @@ internal sealed class Phone : IGameShell
     public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
     public void Share(string text) => Done.Add($"share {text}");
     public void OpenPolicy() => Done.Add("policy");
+    public TaskCompletionSource<CopyEnd> Kept { get; } = new();
+    public TaskCompletionSource<string?> Picked { get; } = new();
+    public Task<CopyEnd> KeepCopyAsync(string progress) { Done.Add($"keep {progress}"); return Kept.Task; }
+    public Task<string?> PickCopyAsync() { Done.Add("pick"); return Picked.Task; }
     public void Leave() => Done.Add("leave");
 
     public void OnUi(Action action) { lock (Ui) Ui.Enqueue(action); }

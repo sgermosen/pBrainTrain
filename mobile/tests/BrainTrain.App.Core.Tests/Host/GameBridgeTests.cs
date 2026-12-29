@@ -19,6 +19,11 @@ public class GameBridgeTests : ProgressFolder
     private void SayHello()
     {
         _bridge.Receive("""{"t":"hello"}""");
+        RunUiWhenAsked();
+    }
+
+    private void RunUiWhenAsked()
+    {
         Assert.True(SpinWait.SpinUntil(() => { lock (_phone.Ui) return _phone.Ui.Count > 0; }, Patience));
         _phone.RunUi();
     }
@@ -91,6 +96,40 @@ public class GameBridgeTests : ProgressFolder
         Assert.Empty(_phone.Done);
         _phone.RunUi();
         Assert.Equal(["vibrate Light", "vibrate Error", "share ¡Mañana!", "policy", "leave"], _phone.Done);
+    }
+
+    /// <summary>The player takes their time in the screen of files, and the game goes on hearing the rest meanwhile.</summary>
+    [Theory]
+    [InlineData(CopyEnd.Done, "done")]
+    [InlineData(CopyEnd.Cancelled, "cancelled")]
+    [InlineData(CopyEnd.Failed, "failed")]
+    public void Keeps_a_copy_wherever_the_player_says_and_tells_how_it_ended(CopyEnd end, string why)
+    {
+        Start();
+        Say($$"""{"t":"keep","data":{{JsonSerializer.Serialize(Progress(7))}}}""");
+        Say("""{"t":"haptic","kind":"light"}""");
+        Assert.Equal([$"keep {Progress(7)}", "vibrate Light"], _phone.Done);
+        Assert.Empty(_phone.Told);
+        _phone.Kept.SetResult(end);
+        RunUiWhenAsked();
+        Assert.Equal([$$"""{"t":"kept","why":"{{why}}"}"""], _phone.Told);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("a file of \"another\" thing")]
+    public void Hands_over_the_file_that_the_player_chooses(string? text)
+    {
+        Start();
+        Say("""{"t":"pick"}""");
+        Assert.Equal(["pick"], _phone.Done);
+        _phone.Picked.SetResult(text);
+        RunUiWhenAsked();
+        Assert.Equal("picked", Last.GetProperty("t").GetString());
+        Assert.Equal(text, Last.GetProperty("text").GetString());
+        Assert.True(_progress.Flush(Patience));
+        Assert.False(File.Exists(Current), "the page decides whether it is a copy");
     }
 
     /// <summary>"classic" is what the first pages of the game asked for: the app that had those screens is gone.</summary>

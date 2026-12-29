@@ -598,6 +598,7 @@ button.today .ring { width: 38px; height: 38px; }
 .steel li > :first-child, .keepers li > :first-child { flex: none; width: 56px; height: 50px; }
 .steel b, .keepers b { display: block; font: 1.0625rem/1.15 var(--display); } .steel small, .keepers small { font-size: .8125rem; color: var(--ink-2); }
 .steel li.cloudy > :first-child { filter: grayscale(.8) opacity(.65); }
+.copies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; width: 100%; } .copies .btn { font-size: min(1.0625rem, 5.4vw); padding-inline: 10px; }
 .paints { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: 8px; width: 100%; }
 .paint { display: grid; justify-items: center; gap: 1px; padding: 8px 4px 7px; border-radius: 16px; background: #fff; border: 2px solid var(--line); line-height: 1.15; }
 .paint > span { width: 62px; height: 45px; }

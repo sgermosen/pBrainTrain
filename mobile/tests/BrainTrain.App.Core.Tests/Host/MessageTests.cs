@@ -15,6 +15,8 @@ public class PageMessageTests
         Assert.Equal(new PageMessage.Share("¡Mira!\nMañana"), PageMessage.Parse("""{"t":"share","text":"¡Mira!\nMañana"}"""));
         Assert.Equal(new PageMessage.Open("a_newer_place"), PageMessage.Parse("""{"t":"open","what":"a_newer_place"}"""));
         Assert.Equal(new PageMessage.Open("privacy"), PageMessage.Parse("""{"t":"open","what":"privacy"}"""));
+        Assert.Equal(new PageMessage.Keep("""{"saves":3}"""), PageMessage.Parse("""{"t":"keep","data":"{\"saves\":3}"}"""));
+        Assert.IsType<PageMessage.Pick>(PageMessage.Parse("""{"t":"pick"}"""));
     }
 
     [Fact]
@@ -104,6 +106,9 @@ public class PageMessageTests
     [InlineData("""{"t":"haptic","kind":"earthquake"}""")]
     [InlineData("""{"t":"share","text":["a"]}""")]
     [InlineData("""{"t":"open","what":""}""")]
+    [InlineData("""{"t":"keep"}""")]
+    [InlineData("""{"t":"keep","data":""}""")]
+    [InlineData("""{"t":"keep","data":{"saves":3}}""")]
     [InlineData("""{"t":"share","text":"\ud83d"}""")]         // half an emoji
     public void Ignores_what_it_does_not_understand(string? json) => Assert.Null(PageMessage.Parse(json));
 

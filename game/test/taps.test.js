@@ -1,7 +1,9 @@
 // Nothing on the screen is dead: whatever is touched answers beside the finger, never with the same «no» twice, and what was
 // one tap away still is. In a browser, because only there something covers something else, moves or goes away by itself.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { serve } from '../dev/serve.mjs';
 import { hasBrowser, openBrowser } from './browser.mjs';
@@ -480,6 +482,57 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     await pause();
     assert.equal(await seen(), 'true,false,false');
     assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
+  });
+
+  test('the copy that a phone keeps in a file brings everything to another one, and nothing is erased without asking', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'bt-copy-'));
+    try {
+      const open = async (level, coins) => {
+        const page = await browser.page({ width: 360, height: 740, scale: 1 });
+        await page.call('Page.addScriptToEvaluateOnNewDocument', { source: 'HTMLInputElement.prototype.click = function () { window.chooser = this; };' });
+        await page.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder, browserContextId: page.browserContextId });
+        await page.goto(`${plain.url}?mute&map`);
+        await page.until('document.querySelector(".node.now")', SLOW);
+        await page.evaluate(`(async () => { const p = game.api.player; p.coins = ${coins}; for (let n = 1; n < ${level}; n++) p.levels[n] = { stars: 2 }; await game.openMap(); })()`);
+        await page.tap('.me');
+        return page;
+      };
+      const says = (page) => read(page, '.sheet.train [role="status"]');
+      const [old, fresh] = await Promise.all([open(5, 1340), open(2, 25)]);
+
+      await old.tap('.copies .btn');
+      await old.until('document.querySelector(".sheet.train [role=status]").textContent.startsWith("Copia guardada")', SLOW);
+      const kept = () => readdirSync(folder).filter((name) => name.endsWith('.json'));
+      for (let turn = 0; turn < 100 && !kept().length; turn += 1) await old.pause(50);
+      assert.match(kept().join(), /^Chispas Mentales \d{4}-\d\d-\d\d\.json$/);
+      const copy = join(folder, kept()[0]);
+      assert.equal(readFileSync(copy, 'utf8'), await old.evaluate('game.api.copy()'));
+
+      const bring = async (file) => {
+        await fresh.evaluate('delete window.chooser');
+        await fresh.tap('.copies .btn:nth-child(2)');
+        await fresh.until('window.chooser', SLOW);
+        const { result } = await fresh.call('Runtime.evaluate', { expression: 'window.chooser' });
+        await fresh.call('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
+      };
+      const other = join(folder, 'shopping.txt');
+      writeFileSync(other, 'milk, bread');
+      await bring(other);
+      await fresh.until('document.querySelector(".sheet.train [role=status]").textContent.includes("no es una copia")', SLOW);
+      await bring(copy);
+      assert.match(await read(fresh, '.sheet.ask-sheet'), /Tiene 4 estaciones, 8 estrellas y 1,340 monedas\. Borra lo que hay aquí: 1 estación, 2 estrellas y 25 monedas\./);
+      await fresh.tap('.sheet.ask-sheet .quiet');
+      await fresh.until('!document.querySelector(".sheet.ask-sheet")', SLOW);
+      assert.equal(await fresh.evaluate('game.api.player.coins'), 25);
+      assert.match(await says(fresh), /no es una copia/);
+      await bring(copy);
+      await fresh.tap('.sheet.ask-sheet .sun');
+      await fresh.until('game.api.player.coins === 1340 && document.querySelector(".node.now") && !document.querySelector(".sheet")', SLOW);
+      assert.deepEqual(await fresh.evaluate('game.api.sums()'), await old.evaluate('game.api.sums()'));
+      for (const page of [old, fresh]) assert.deepEqual(page.errors, []);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

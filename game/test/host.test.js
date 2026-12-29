@@ -78,6 +78,22 @@ test('a link right behind an answer that came late goes on to the page that star
   assert.equal(kept.get(KEY), save(90, 40), 'the page that leaves writes nothing over the good copy');
 });
 
+test('a copy of the progress goes to the app and comes back from it, and nobody waits for the answer to an older question', async () => {
+  const { host } = await tab();
+  const sent = [];
+  Object.assign(host, { ready: true, send: (t, rest) => sent.push([t, rest]) });
+  const kept = host.keepCopy('{"saves":3}', 'Chispas Mentales.json');
+  host.hear({ t: 'kept', why: 'done' });
+  assert.equal(await kept, 'done');
+  const [first, second] = [host.pickCopy(), host.pickCopy()];
+  host.hear({ t: 'picked', text: '{"saves":3}' });
+  assert.deepEqual([await first, await second], [null, '{"saves":3}']);
+  const none = host.pickCopy();
+  host.hear({ t: 'picked', text: null });
+  assert.equal(await none, null);
+  assert.deepEqual(sent, [['keep', { data: '{"saves":3}' }], ['pick', undefined], ['pick', undefined], ['pick', undefined]]);
+});
+
 test('the app says once what it lives on, and a browser lives on nothing', async () => {
   const { host } = await tab();
   const said = () => [host.funding, host.policy];

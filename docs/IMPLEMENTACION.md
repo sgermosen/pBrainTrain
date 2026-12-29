@@ -267,6 +267,9 @@ La app abre directo en el juego y no tiene otra pantalla. La carpeta `game/` ent
   página cuenta sus guardados (`saves`), y la app nunca pone una copia con menos encima de una con más. Una página que borre el
   progreso tiene que seguir la cuenta, no volver a cero.
 - **La copia de seguridad de Android** se lleva solo esa carpeta. Con ella, un teléfono nuevo recupera el progreso.
+- **La copia del jugador** (en «Mi tren») es un archivo que guarda y trae él, con las pantallas de archivos de Android
+  (`ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT`): la app solo ve ese archivo y no pide ningún permiso. La app no mira lo que
+  trae; la página decide si es una copia, y le pone una cuenta de guardados más alta que la que había.
 - **La página no sale de sus archivos**: la política de contenido de `game/index.html` y, en Android, `GameWebViewHandler`.
 - **Motor web mínimo**: `WebEngine.Oldest`. Con uno más viejo, un aviso lleva a la tienda a actualizar el que usa ese teléfono:
   Android System WebView o, de Android 7 a 9, Chrome.

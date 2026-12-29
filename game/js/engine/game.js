@@ -114,6 +114,39 @@ export class Game {
 
   set(changes) { this.player.settings = { ...this.settings(), ...changes }; this.save(); }
 
+  /** All of it, to keep somewhere else. */
+  copy() { return JSON.stringify(this.player); }
+
+  /** What there is to lose or to win back. */
+  sums() {
+    const { levels, coins, days } = this.player;
+    return { stations: this.current() - 1, stars: Object.values(levels).reduce((sum, { stars }) => sum + (stars || 0), 0), coins, day: days.at(-1) ?? null };
+  }
+
+  /** Opens a copy as if it were the progress of this phone. @returns null for what is not one */
+  opened(text) {
+    let saved = null;
+    try { saved = JSON.parse(text); } catch { return null; }
+    if (shape(saved) !== 'object' || shape(saved.saves) !== 'number' || shape(saved.levels) !== 'object') return null;
+    let isWhole = true;
+    const other = new Game({ store: { load: () => text, save() {}, aside: () => { isWhole = false; } }, now: this.clock, questions: this.bank });
+    return isWhole ? other : null;
+  }
+
+  readCopy(text) { return this.opened(text)?.sums() ?? null; }
+
+  /**
+   * A copy takes the place of the progress. It has to count more saves than both, or the app would keep the other one.
+   * The age is of whoever has this phone: once it has been said here, it stays.
+   */
+  async bringCopy(text) {
+    const other = this.opened(text);
+    if (!other) throw new GameError('bad_copy', 'Ese archivo no es una copia de este juego.');
+    const { saves, born, ageAsked } = this.player;
+    this.player = Object.assign(other.player, { saves: Math.max(saves, other.player.saves) }, born && { born, ageAsked });
+    return this.net({ profile: this.profile() });
+  }
+
   /** Every reply leaves the progress saved, and is a copy: the screens cannot touch the state of the game. */
   net(value) {
     this.save();

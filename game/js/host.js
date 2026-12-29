@@ -2,8 +2,10 @@
 // app the shell keeps the progress, vibrates, shares and sends the back button.
 //
 // Messages are JSON in both directions.
-//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'privacy' }, exit
-//   shell to page: host { save, top, bottom, platform, version, ads, shop, policy }, back, sleep { on }, link { hash }
+//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'privacy' }, exit,
+//                  keep { data } (a copy of the progress in a file, wherever the player says), pick (the text of one)
+//   shell to page: host { save, top, bottom, platform, version, ads, shop, policy }, back, sleep { on }, link { hash },
+//                  kept { why: 'done', 'cancelled' or 'failed' }, picked { text: null if they choose none }
 //                  ads, shop: what this app lives on, have it something to show now or not; policy: it can open its
 //                  privacy policy
 // About money (js/booth.js), and only in a build that has it switched on:
@@ -16,6 +18,7 @@ const ASIDE = `${KEY}.broken`;
 const ANSWER_MS = 2500;
 const SAVE_MS = 400;
 const LINK_MS = 120;
+const COPY_MS = 60_000;
 const MONEY = ['booth', 'video', 'bought', 'sold', 'restored'];
 const BUZZ = { light: 10, success: [14, 40, 22], error: [34, 50, 34] };
 
@@ -91,6 +94,8 @@ export class Host {
     if (message.t === 'back') this.onBack();
     if (message.t === 'sleep') { this.asleep = message.on; if (message.on) this.flush(); this.onSleep(message.on); }
     if (message.t === 'link') this.onLink(message.hash);
+    if (message.t === 'kept') this.answer?.(message.why);
+    if (message.t === 'picked') this.answer?.(message.text);
     if (MONEY.includes(message.t)) this.onMoney(message);
   }
 
@@ -139,6 +144,33 @@ export class Host {
     this.timer = null;
     if (this.waiting) this.send('save', { data: this.waiting });
     this.waiting = null;
+  }
+
+  /** A screen of the phone covers the game until it answers. Whoever asks again does not wait for the first one. */
+  ask(t, rest) {
+    this.answer?.(null);
+    return new Promise((done) => { this.answer = done; this.send(t, rest); });
+  }
+
+  /** A copy of the progress in a file, wherever the player says. @returns 'done', 'failed' or, if they think better of it, something else */
+  async keepCopy(text, name) {
+    if (this.ready) return this.ask('keep', { data: text });
+    const href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(href), COPY_MS);
+    return 'done';
+  }
+
+  /** @returns the text of the file that the player chooses, or null if they choose none */
+  async pickCopy() {
+    if (this.ready) return this.ask('pick');
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+    const [file] = await new Promise((done) => {
+      input.addEventListener('cancel', () => done([]));
+      input.addEventListener('change', () => done(input.files));
+      input.click();
+    });
+    return file ? file.text() : null;
   }
 
   buzz(kind) {

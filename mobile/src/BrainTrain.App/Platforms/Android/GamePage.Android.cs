@@ -1,3 +1,4 @@
+using System.Text;
 using Android.Content;
 using Android.Webkit;
 using AndroidX.Core.View;
@@ -63,6 +64,51 @@ public sealed partial class GamePage
             return default;
         var density = view.Resources?.DisplayMetrics?.Density ?? 1;
         return new(covered.Top / density, covered.Bottom / density);
+    }
+
+    async Task<CopyEnd> IGameShell.KeepCopyAsync(string progress)
+    {
+        var where = new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable).SetType("application/json").PutExtra(Intent.ExtraTitle, CopyName);
+        try
+        {
+            if (Activity is not { ContentResolver: { } files } activity)
+                return CopyEnd.Failed;
+            if (await activity.ChooseFileAsync(where) is not { } place)
+                return CopyEnd.Cancelled;
+            await Task.Run(() =>
+            {
+                // The t empties a file that was already there: without it the end of a longer one would stay behind.
+                using var file = files.OpenOutputStream(place, "wt") ?? throw new IOException("Nobody writes there.");
+                file.Write(Encoding.UTF8.GetBytes(progress));
+            });
+            return CopyEnd.Done;
+        }
+        catch (Exception e) // each cloud fails in its own way
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not keep the copy: {e.Message}");
+            return CopyEnd.Failed;
+        }
+    }
+
+    async Task<string?> IGameShell.PickCopyAsync()
+    {
+        // Some clouds do not know what a JSON is and would show it in grey. The page says whether it is a copy.
+        var which = new Intent(Intent.ActionOpenDocument).AddCategory(Intent.CategoryOpenable).SetType("*/*");
+        try
+        {
+            if (Activity is not { ContentResolver: { } files } activity || await activity.ChooseFileAsync(which) is not { } place)
+                return null;
+            return await Task.Run(async () =>
+            {
+                using var file = files.OpenInputStream(place) ?? throw new IOException("Nobody reads there.");
+                return await ReadCopyAsync(file);
+            });
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not read the copy: {e.Message}");
+            return "";
+        }
     }
 
     private partial void LeaveApp() => Activity?.MoveTaskToBack(true);

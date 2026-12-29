@@ -1,3 +1,4 @@
+import { NAME } from './art/logo.js';
 import { Sound } from './audio/sound.js';
 import { Booth } from './booth.js';
 import { Game } from './engine/game.js';
@@ -13,7 +14,7 @@ import { cardsSheet, gamesSheet } from './ui/games-sheets.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
-import { closingSheet, confirmSheet, dailySheet, dareSheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
+import { closingSheet, confirmSheet, copySheet, dailySheet, dareSheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
 import { squash } from './ui/squash.js';
 import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
@@ -179,6 +180,20 @@ const openBooth = guard(async () => {
   });
   tellNews();
 }, SHOP);
+/** The page starts again from what has just been saved. */
+const startAgain = () => { host.flush(); location.reload(); };
+
+const KEPT = { done: 'Copia guardada. En el otro teléfono, toca «Traer una copia».', failed: 'Ahí no se pudo guardar. Prueba en otra carpeta.' };
+const keepCopy = guard(async () => KEPT[await host.keepCopy(api.copy(), `${NAME} ${new Date().toLocaleDateString('sv')}.json`)]);
+const bringCopy = guard(async () => {
+  const text = await host.pickCopy();
+  if (!text) return text === null ? null : 'Ese archivo no se pudo leer.';
+  const copy = api.readCopy(text);
+  if (!copy) return 'Ese archivo no es una copia de este juego.';
+  copySheet(root, { copy, mine: api.sums(), onYes: guard(async () => { await api.bringCopy(text); startAgain(); }) });
+  return null;
+});
+
 const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: host.policy ? () => host.send('open', { what: 'privacy' }) : null }); });
 
 const arrived = () => api.profile().unsaid.length > 0;
@@ -239,7 +254,7 @@ async function openMap(focus) {
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
-        journey: map.journey, steel, deps, diary: demo ? diaryText(await api.diary()) : null, onFunding: openFunding,
+        journey: map.journey, steel, deps, diary: demo ? diaryText(await api.diary()) : null, onFunding: openFunding, onKeep: keepCopy, onBring: bringCopy,
         onPaint: guard(async (paint) => {
           const { coins } = api.profile();
           const { profile } = await api.buy({ item: 'paint', paint });
@@ -251,8 +266,7 @@ async function openMap(focus) {
         pretending: pretends(), onPretend: demo ? guard(() => {
           if (pretends()) giveBack(api);
           localStorage.setItem(PRETEND, pretends() ? 'off' : 'on');
-          host.flush();
-          location.reload();
+          startAgain();
         }) : null,
       });
     }),

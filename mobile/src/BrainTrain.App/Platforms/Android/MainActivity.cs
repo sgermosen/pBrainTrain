@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.Graphics.Drawables;
@@ -20,8 +21,10 @@ public class MainActivity : MauiAppCompatActivity
 {
     /// <summary>From this width on (in dp) Android itself speaks of a tablet.</summary>
     private const int Tablet = 600;
+    private const int FileRequest = 0x4B31;
 
     private readonly BackButton _back = new();
+    private TaskCompletionSource<Android.Net.Uri?>? _file;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -31,6 +34,26 @@ public class MainActivity : MauiAppCompatActivity
         Window?.SetBackgroundDrawable(new ColorDrawable(Color.ParseColor(GamePage.BootColor)));
         // After base: the last one to come is the first one asked, and MAUI's would close the app.
         OnBackPressedDispatcher.AddCallback(this, _back);
+    }
+
+    /// <summary>
+    /// The player chooses a file, or where to leave one, in the screen that Android has for it. The app sees that file and
+    /// no other, so it needs no permission.
+    /// </summary>
+    /// <returns>null if they choose none.</returns>
+    internal Task<Android.Net.Uri?> ChooseFileAsync(Intent how)
+    {
+        _file?.TrySetResult(null);
+        var file = _file = new();
+        StartActivityForResult(how, FileRequest);
+        return file.Task;
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode == FileRequest)
+            _file?.TrySetResult(resultCode == Result.Ok ? data?.Data : null);
     }
 
     public override void OnConfigurationChanged(Configuration newConfig)

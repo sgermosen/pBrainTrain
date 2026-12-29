@@ -18,6 +18,39 @@ public sealed partial class GamePage
     /// <summary>Here the page reads them by itself, from env(safe-area-inset-*).</summary>
     private static partial Edges ReadEdges(GameWebView web) => default;
 
+    /// <summary>The share sheet also keeps files, on the phone and in iCloud. It does not say how it ended.</summary>
+    async Task<CopyEnd> IGameShell.KeepCopyAsync(string progress)
+    {
+        try
+        {
+            var file = Path.Combine(FileSystem.CacheDirectory, CopyName);
+            await File.WriteAllTextAsync(file, progress);
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new ShareFileRequest(CopyName, new ShareFile(file)));
+            return CopyEnd.Cancelled;
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not keep the copy: {e.Message}");
+            return CopyEnd.Failed;
+        }
+    }
+
+    async Task<string?> IGameShell.PickCopyAsync()
+    {
+        try
+        {
+            if (await FilePicker.Default.PickAsync() is not { } picked)
+                return null;
+            using var file = await picked.OpenReadAsync();
+            return await ReadCopyAsync(file);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not read the copy: {e.Message}");
+            return "";
+        }
+    }
+
     /// <summary>There is no back button, and an app does not send itself to the background.</summary>
     private partial void LeaveApp() { }
 }

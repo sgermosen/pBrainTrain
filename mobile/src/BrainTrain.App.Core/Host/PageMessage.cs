@@ -29,6 +29,12 @@ public abstract record PageMessage
     public sealed record Share(string Text) : PageMessage;
     public sealed record Open(string What) : PageMessage;
 
+    /// <summary>The player wants a copy of their progress in a file.</summary>
+    public sealed record Keep(string Data) : PageMessage;
+
+    /// <summary>The player wants to bring one.</summary>
+    public sealed record Pick : PageMessage;
+
     /// <summary>The player pressed back where there is nothing left to go back to.</summary>
     public sealed record Exit : PageMessage;
 
@@ -76,6 +82,8 @@ public abstract record PageMessage
                 "save" when Field(root, "data") is { Length: > 0 } data => new Save(data),
                 "share" when Field(root, "text") is { Length: > 0 and <= LongestShare } text => new Share(text),
                 "open" when Field(root, "what") is { Length: > 0 } what => new Open(what),
+                "keep" when Field(root, "data") is { Length: > 0 } copy => new Keep(copy),
+                "pick" => new Pick(),
                 "haptic" => Field(root, "kind") switch
                 {
                     "light" => new Haptic(Buzz.Light),

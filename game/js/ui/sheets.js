@@ -199,7 +199,30 @@ export function closingSheet(root, { profile, teaser, onDone, onStay }) {
  * The train belongs to the player: its colour, what is theirs for good and who is keeping the rest.
  * @param diary, onSkip, onPretend only while the game is being tried out. pretending: the shop of that trial is open
  */
-export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onSkip, onPretend }) {
+/** The progress lives in the phone: this is how it leaves with its owner. @param onKeep, onBring do it, and return what there is to say */
+function luggage({ onKeep, onBring }) {
+  const line = h('p', { class: 'small', role: 'status' }, 'Se guarda en este teléfono, sin que hagas nada. Si te cambias a otro, llévate una copia.');
+  const button = (text, action) => h('button', { class: 'btn soft', onclick: async () => {
+    const said = await action();
+    if (!said) return;
+    line.textContent = said;
+    pulse(line, 'lit');
+  } }, text);
+  return [h('h3', {}, 'Tu progreso'), line, h('div', { class: 'copies' }, button('Guardar una copia', onKeep), button('Traer una copia', onBring))];
+}
+
+const holds = ({ stations, stars, coins }) => {
+  const all = [stations && plural(stations, 'estación', 'estaciones'), stars && plural(stars, 'estrella', 'estrellas'), coins && `${number(coins)} ${coins === 1 ? 'moneda' : 'monedas'}`].filter(Boolean);
+  return all.length ? new Intl.ListFormat('es').format(all) : null;
+};
+/** Bringing a copy erases what there is: both are told before. @param copy, mine what `readCopy()` and `sums()` say */
+export function copySheet(root, { copy, mine, onYes }) {
+  const [theirs, ours] = [holds(copy), holds(mine)];
+  const text = `${copy.day ? `Es del ${dayName(copy.day)}. ` : ''}${theirs ? `Tiene ${theirs}.` : 'Está vacía.'}${ours ? ` Borra lo que hay aquí: ${ours}.` : ''}`;
+  return confirmSheet(root, { title: '¿Traer esta copia?', text, face: 'think', yes: 'Traerla', no: 'Ahora no', onYes });
+}
+
+export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onKeep, onBring, onSkip, onPretend }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
   const shelf = journey.shop.paints;
   let { profile } = journey;
@@ -264,6 +287,7 @@ export function trainSheet(root, { journey, steel, diary, deps, pretending, onPa
     h('h3', {}, 'Vagones de acero'),
     steel.length ? h('ul', { class: 'steel' }, steel.slice(0, 12).map((f) => h('li', { class: f.cloudy ? 'cloudy' : '' }, h('span', { svg: svg(steelWagon(f.topic), { x: -2, y: -56, w: 60, h: 58 }) }), h('span', {}, h('b', {}, f.right), h('small', {}, f.cloudy ? 'Nublado: se te escapó. Gánalo en días distintos y vuelve a brillar.' : f.text)))))
       : h('p', { class: 'small' }, 'Un vagón de acero es algo que fallaste y después acertaste en días distintos, con una semana de por medio.'),
+    luggage({ onKeep, onBring }),
     quiet(FUNDING, () => done(onFunding)),
     onSkip ? quiet('Adelantar un día (solo en esta prueba)', () => done(onSkip)) : null,
     onPretend ? quiet(pretending ? 'Quitar los anuncios y las compras de mentira' : 'Probar anuncios y compras (de mentira)', () => done(onPretend)) : null);
