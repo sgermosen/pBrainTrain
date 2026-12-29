@@ -142,6 +142,14 @@ export class Device {
 
   /** The files of an app are for nobody else but root. */
   root(command) { return this.shell(`su 0 sh -c '${command}'`); }
+  /** Waits for a file of an app: a slow phone takes its time to write the first one. */
+  async appears(path) {
+    for (let times = 0; times < 30; times++) {
+      if (await this.root(`ls ${path} 2>/dev/null || true`)) return true;
+      await pause(this.rest);
+    }
+    return false;
+  }
   /** Writes inside a file that is there, so that it goes on being of the app. */
   async write(from, to) {
     await must(this.adb, ['-s', this.serial, 'push', from, `${TEMP}.txt`]);

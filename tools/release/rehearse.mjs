@@ -93,6 +93,9 @@ async function rehearse({ phone, id, there, root, key, hand, next, tools }, fold
   await phone.open(id);
   let isWhole;
   if (root) {
+    // The game writes its first progress when it goes to the back.
+    await phone.shell('input keyevent HOME');
+    must('it writes its first progress', await phone.appears(`${files}/progress.json`), 'progress.json');
     await phone.close(id);
     const known = asIfToday(player(), await phone.shell('date +%F'));
     const text = join(folder, 'progress.json');

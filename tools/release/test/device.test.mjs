@@ -47,6 +47,14 @@ test('it believes the screen when it says the same twice', async () => {
   assert.deepEqual(await phone.labels('com.example.train', (labels) => labels.includes('12 coins')), ['12 coins'], 'the one that was asked for');
 });
 
+test('it waits for a file that the app has not written yet, and not for ever', async () => {
+  const phone = new Device('adb', 'emulator-0', 0);
+  const answers = ['', '', '/data/progress.json'];
+  phone.root = async () => answers.shift() ?? '';
+  assert.equal(await phone.appears('/data/progress.json'), true);
+  assert.equal(await phone.appears('/data/progress.json'), false);
+});
+
 test('it gives a slow phone its time, and tells what keeps an app from opening', async () => {
   /** @param front what each look at the phone finds, the last one for ever @param drawn the look after which the game is drawn */
   const phone = (front, { drawn = Infinity, pid = '100' } = {}) => {
