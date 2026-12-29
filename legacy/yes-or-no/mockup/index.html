@@ -39,7 +39,7 @@ h1 b { color: #0c7f72; }
 .bubble::before, .bubble::after { content: ""; position: absolute; left: 50%; border: solid transparent; border-bottom: 0; }
 .bubble::before { bottom: -20px; margin-left: -15px; border-width: 19px 15px; border-top-color: var(--ink); }
 .bubble::after { bottom: -12px; margin-left: -10px; border-width: 13px 10px; border-top-color: var(--paper); }
-.stage { position: relative; flex: 1 1 200px; min-height: 120px; margin-top: 14px; }
+.stage { position: relative; flex: 1 1 120px; min-height: 120px; margin-top: 14px; }
 .stage .chick { position: absolute; inset: 0; margin: auto; max-height: 320px; }
 
 .btn { display: block; width: 100%; min-height: 58px; padding: 12px 20px; border: var(--edge); border-radius: 18px; background: var(--yolk); box-shadow: var(--drop); font-size: 20px; text-align: center; }
@@ -138,7 +138,7 @@ h1 b { color: #0c7f72; }
 @keyframes zoom { 0%, 22%, 100% { transform: none; } 50%, 94% { transform: scale(2.1); } }
 @keyframes peek { 0%, 46%, 100% { transform: none; } 58%, 90% { transform: rotate(58deg); } }
 @keyframes put-on { from { transform: translateY(-190px) rotate(-40deg); } }
-@media (max-height: 700px) { #app { gap: 8px; padding-bottom: 12px; } .bubble { padding: 9px 14px; } .stage { min-height: 76px; } .folders { gap: 8px 12px; } .folder .front { height: 52px; } .folder .prize { width: 50px; height: 36px; } .again { padding: 3px 14px; } .question { font-size: 20px; } .choice { height: 150px; } .choice span { padding-top: 7px; } .choice b { font-size: 28px; line-height: 38px; } .cheer h1 { font-size: 34px; } .cheer p { font-size: 17px; } .answer { padding: 10px 14px 11px; } .answer p { font-size: 15px; } }
+@media (max-height: 700px) { #app { gap: 8px; padding-bottom: 12px; } .bubble { padding: 9px 14px; } .stage { flex-basis: 76px; min-height: 76px; } .folders { gap: 8px 12px; } .folder .front { height: 52px; } .folder .prize { width: 50px; height: 36px; } .again { padding: 3px 14px; } .question { font-size: 20px; } .choice { height: 150px; } .choice span { padding-top: 7px; } .choice b { font-size: 28px; line-height: 38px; } .cheer h1 { font-size: 34px; } .cheer p { font-size: 17px; } .answer { padding: 10px 14px 11px; } .answer p { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } .corn { display: none; } }
 </style>
 </head>
