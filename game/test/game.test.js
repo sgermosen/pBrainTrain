@@ -437,26 +437,23 @@ test('nobody is left at a station for good: from the second loss on, each kind g
   assert.ok((await api.finish(runId, { right: 12, wrong: 3 })).result.won, 'the extra pick counts');
 });
 
-test('each tool arrives as a gift at the station that needs it, and only two can be used in one ride', async () => {
+test('each tool arrives as a gift at the station that needs it, and only three can be used in one ride', async () => {
   const { api } = game();
   assert.deepEqual((await api.start({ kind: 'level', level: 1 })).level.tools, []);
-  reach(api, 5);
-  const [fifth] = (await api.journey()).levels.slice(4);
-  assert.deepEqual([fifth.tools, fifth.news], [['whistle'], { tool: 'whistle', gift: 3 }]);
-  const run = await api.start({ kind: 'level', level: 5 });
+  reach(api, 2);
+  const [, second] = (await api.journey()).levels;
+  assert.deepEqual([second.tools, second.news], [['whistle'], { tool: 'whistle', gift: 3 }]);
+  const run = await api.start({ kind: 'level', level: 2 });
   assert.equal(run.profile.tools.whistle, 3);
   await api.abandon(run.runId);
-  assert.equal((await api.start({ kind: 'level', level: 5 })).profile.tools.whistle, 3, 'once');
+  assert.equal((await api.start({ kind: 'level', level: 2 })).profile.tools.whistle, 3, 'once');
 
   reach(api, 10);
   let { state, runId } = await api.start({ kind: 'level', level: 10 });
   const shown = { runId };
-  assert.equal(state.toolsLeft, 2);
+  assert.equal(state.toolsLeft, 3);
   const front = state.lanes[0][0];
-  const { hidden } = await api.whistle(runId, 0, 0);
-  assert.equal(hidden.length, 2);
-  assert.ok(!hidden.includes(answerOf(api, runId, 0)));
-  await assert.rejects(api.whistle(runId, 0, 0), { code: 'not_allowed' }, 'one for each question');
+  for (let n = 1; n <= 2; n++) await api.whistle(runId, 0, 0);
   ({ state } = await reply(api, shown, state, 0, true));
   assert.equal(api.player.facts[front.question.id].known, false, 'with help nobody knows whether it was known');
   const moved = await api.shunt(runId, 1, 1);
@@ -464,7 +461,51 @@ test('each tool arrives as a gift at the station that needs it, and only two can
   assert.equal(moved.state.lanes[1][0].id, state.lanes[1][1].id);
   assert.ok(moved.state.lanes[1][0].question);
   assert.equal(moved.state.toolsLeft, 0);
+  assert.equal(moved.profile.tools.whistle, 1);
   await assert.rejects(api.whistle(runId, 1, 0), { code: 'not_allowed' });
+});
+
+test('a joker removes one wrong option, and another one can follow it while there is something to choose from', async () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const { api } = game({ seed });
+    reach(api, 10);
+    Object.assign(api.player, { given: ['whistle', 'brake', 'shunt'], tools: { whistle: 3, brake: 1, shunt: 0 } });
+    const { runId } = await api.start({ kind: 'level', level: 10 });
+    const { hidden: first } = await api.whistle(runId, 0, 0);
+    await assert.rejects(api.brake(runId, 0, 0), { code: 'not_allowed' }, 'one kind of help for each question');
+    const { hidden, profile } = await api.whistle(runId, 0, 0);
+    assert.deepEqual([first.length, new Set(hidden).size, hidden[0], profile.tools.whistle], [1, 2, first[0], 1]);
+    assert.ok(!hidden.includes(answerOf(api, runId, 0)), `seed ${seed}`);
+    await assert.rejects(api.whistle(runId, 0, 0), { code: 'not_allowed' });
+    assert.equal(api.player.tools.whistle, 1, 'what is refused is not spent');
+
+    // What was tried before does not come back.
+    const { seats, yard } = api.find(runId);
+    const good = answerOf(api, runId, 2);
+    const tried = (good + 1) % 4;
+    seats[yard.lanes[2][0].id].hidden = [tried];
+    const { hidden: more } = await api.whistle(runId, 0, 2);
+    assert.deepEqual([more.length, more[0], more.includes(good)], [2, tried, false]);
+  }
+});
+
+test('whoever was already past the station of the joker finds it at the next yard, and a ride of the first versions goes on', async () => {
+  const { api } = game();
+  reach(api, 4);
+  assert.deepEqual((await api.journey()).levels.slice(0, 5).map(({ news }) => news?.tool ?? null), [null, 'whistle', 'whistle', null, 'whistle']);
+  await api.start({ kind: 'level', level: 4 });
+  assert.equal(api.player.tools.whistle, 0, 'a landslide has no questions to help with');
+  reach(api, 5);
+  const { runId } = await api.start({ kind: 'level', level: 5 });
+  assert.equal(api.player.tools.whistle, 3);
+  assert.ok((await api.journey()).levels.every(({ number, news }) => number >= 8 || !news), 'once');
+  // Their whistle removed two options, and their brake left one less. Neither said what it was.
+  const seat = api.find(runId).seats[api.find(runId).yard.lanes[0][0].id];
+  const [a, b] = [0, 1, 2, 3].filter((i) => seat.order[i] !== 0);
+  for (const hidden of [[a, b], [a]]) {
+    Object.assign(seat, { helped: true, hidden });
+    await assert.rejects(api.whistle(runId, 0, 0), { code: 'not_allowed' });
+  }
 });
 
 test('the brake forgives one miss', async () => {
@@ -490,7 +531,7 @@ test('help belongs to its question: it stays there if the ride is left, and a wa
     const [first, second] = run.state.lanes.map(([w]) => w.question.id);
     await api.whistle(run.runId, 0, 0);
     let { state } = await api.start({ kind: 'level', level: 8 });
-    assert.deepEqual(state.lanes.map(([w]) => [w.question.helped, w.question.hidden.length]), [[true, 2], [false, 0], [false, 0]]);
+    assert.deepEqual(state.lanes.map(([w]) => [w.question.helped, w.question.hidden.length]), [['whistle', 1], [false, 0], [false, 0]]);
     ({ state } = await reply(api, run, state, 1, true));
     assert.equal(api.player.facts[second].known, true, 'nobody helped with this one');
 
@@ -719,7 +760,7 @@ test('a run left halfway is still there', async () => {
   assert.deepEqual(again.state, state);
 });
 
-test('the first ride makes the day, won or lost, the third a great one, and from the fifth on the line ends', async () => {
+test('the first ride makes the day, won or lost, the third a great one, and the fifth offers once to leave it here', async () => {
   const { api, later } = game();
   const lose = async () => (await api.finish((await api.start({ kind: 'level', level: 4 })).runId, { right: 0, wrong: 9 })).result;
   reach(api, 4);
@@ -728,12 +769,12 @@ test('the first ride makes the day, won or lost, the third a great one, and from
     for (let n = 1; n <= rides; n++) { const result = await lose(); for (const key of Object.keys(said)) if (result[key]) said[key].push(n); }
     return said;
   };
-  assert.deepEqual(await told(13), { dayMet: [1], greatDay: [3], closing: [10, 12] }, 'the first day has more to discover');
+  assert.deepEqual(await told(13), { dayMet: [1], greatDay: [3], closing: [10] }, 'the first day has more to discover');
   let { profile } = await api.journey();
   assert.deepEqual([profile.today.rides, profile.days, profile.week.filter(Boolean).length, profile.week[profile.weekday]], [13, 1, 1, true]);
   later(1);
   assert.equal((await api.journey()).profile.today.rides, 0);
-  assert.deepEqual(await told(9), { dayMet: [1], greatDay: [3], closing: [5, 7, 9] });
+  assert.deepEqual(await told(9), { dayMet: [1], greatDay: [3], closing: [5] });
   ({ profile } = await api.journey());
   assert.equal(profile.days, 2);
 });
@@ -823,7 +864,7 @@ test('help that was paid for stays with its question, also when another ride ask
   await api.whistle(runId, 0, lane);
   const front = async () => (await station()).state.lanes[lane][0];
   const before = await front();
-  assert.deepEqual([before.promised, before.question.hidden.length], [true, 2]);
+  assert.deepEqual([before.promised, before.question.hidden.length], [true, 1]);
   await playYard(api, await api.start({ kind: 'promise' }), () => ({ lane: 0, right: true }));
   assert.deepEqual(await front(), before);
 });

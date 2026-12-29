@@ -9,7 +9,7 @@ node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node
 | Carpeta | Qué es |
 |---|---|
 | `game/` | **El juego**, en HTML, CSS y JavaScript sin dependencias. Sus reglas están en `game/README.md`. |
-| `content/` | Las 717 preguntas y sus comprobaciones. |
+| `content/` | Las 783 preguntas y sus comprobaciones. |
 | `mobile/` | La app **.NET MAUI** que lleva el juego al teléfono, con sus pruebas. |
 | `tools/release/` | Hacer una versión firmada, revisarla y ensayar su actualización. |
 | `tools/brand/` | El icono, la pantalla de arranque y las imágenes de las tiendas. |
@@ -44,7 +44,7 @@ node --test backend/tests/portal/order.test.js   # página de pagos
 
 ## Con qué se paga
 
-Hoy, con nada: no muestra anuncios ni vende. Más adelante se financiará con anuncios que el jugador decide ver y con compras opcionales. Los menores de 13 años jugarán sin unos ni otras.
+Con fondos personales de su creador: no muestra anuncios ni vende nada.
 
 ## La primera versión
 

@@ -11,7 +11,7 @@ import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './da
 import { freeStation } from './free.js';
 import { afterBreak, planVisit, questionOf } from './inspector.js';
 import { OPENING } from './opening.js';
-import { AGES, COINS, DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HELP_COINS, HELPS_PER_DAY, HINTS_UNTIL, LONG_AWAY, MISSED_BACK, NAMES, PAINTS, PRICES, PRODUCTS, RESCUE, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
+import { AGES, COINS, DAILY, DAY_LIMIT, EXTRA_SECONDS, FIRST_DAY_LIMIT, GREAT_DAY, HELP_COINS, HELPS_PER_DAY, HINTS_UNTIL, LONG_AWAY, MISSED_BACK, NAMES, OPTIONS_LEFT, PAINTS, PRICES, PRODUCTS, RESCUE, STATIONS, TOOLS_FROM, TOOLS_PER_RUN } from './world.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
@@ -253,10 +253,13 @@ export class Game {
   /** The tools that the player already owns, few or many. */
   unlocked() { return Object.keys(TOOLS_FROM).filter((key) => TOOLS_FROM[key].station <= this.current()); }
 
+  /** What a yard has to give. Whoever was already past the station of a tool when it was put there finds it at the next one. */
+  gifts({ number, type }) { return type === 'yard' ? Object.entries(TOOLS_FROM).filter(([key, { station }]) => station <= number && !this.player.given.includes(key)) : []; }
+
   /** What anybody may know about a station: never what is inside its wagons. @param gift the one of today, or that of the day when a ride began */
   describe(station, gift) {
     const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds, slips, rule, world, stage } = this.eased(station, gift);
-    const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
+    const [news] = this.gifts(station);
     return {
       number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, slips, rule, world, stage, record: this.player.best[type] ?? 0,
       tools: type === 'yard' ? this.unlocked() : [], news: news ? { tool: news[0], gift: news[1].gift } : null,
@@ -440,7 +443,7 @@ export class Game {
     const base = { type: station.type, number, title: station.title, gift };
     if (station.type !== 'yard') return this.arcade(station, base);
 
-    this.arm(number);
+    this.arm(station);
     const { stars } = this.player.levels[number] ?? {};
     const run = this.yardRun({ ...base, ask: station.ask, bag: (station.bag ?? station.lanes.join(' ').replace(/[^A-Z ]/g, '')).split(' '), yard: openYard(station, gift), replay: Boolean(stars) });
     if (!this.player.levels[number]) OPENING[number]?.forEach((key) => { const wagon = this.byKey.has(key) && this.spot(run, key); if (wagon) this.seat(run, wagon, key); });
@@ -479,10 +482,9 @@ export class Game {
   missed(number) { return (this.player.levels[number]?.missed ?? []).filter(({ key }) => this.player.facts[key]?.rival); }
 
   /** The first time at a station, the tool that was made for it. */
-  arm(number) {
+  arm(station) {
     const p = this.player;
-    for (const [key, { station, gift }] of Object.entries(TOOLS_FROM)) {
-      if (station !== number || p.given.includes(key)) continue;
+    for (const [key, { gift }] of this.gifts(station)) {
       p.given = [...p.given, key];
       p.tools = { ...p.tools, [key]: p.tools[key] + gift };
     }
@@ -750,22 +752,28 @@ export class Game {
     return wagon;
   }
 
-  /** @param seat the question it helps with, which takes no more help than that */
+  /**
+   * @param seat the question it helps with. It takes one kind of help only, and `helped` says which: `true` in the
+   * rides that the first versions left halfway.
+   */
   spend(run, tool, seat = null) {
     const { tools } = this.player;
     if (tools[tool] < 1) throw new GameError('no_tool', 'No te quedan.');
-    if (seat?.helped || run.lastStop || run.kind !== 'level' || run.toolsUsed >= TOOLS_PER_RUN) throw new GameError('not_allowed', 'Aquí no se puede usar.');
+    const isJoker = tool === 'whistle';
+    const isTaken = seat?.helped && !(isJoker && seat.helped === tool);
+    const isShort = isJoker && seat.order.length - seat.hidden.length <= OPTIONS_LEFT;
+    if (isTaken || isShort || run.lastStop || run.kind !== 'level' || run.toolsUsed >= TOOLS_PER_RUN) throw new GameError('not_allowed', 'Aquí no se puede usar.');
     run.toolsUsed += 1;
     this.player.tools = { ...tools, [tool]: tools[tool] - 1 };
-    if (seat) seat.helped = true;
+    if (seat) seat.helped = tool;
   }
 
-  /** Removes two wrong options. */
+  /** The joker: it removes one wrong option, and another one can follow it on the same question. */
   async whistle(runId, step, lane) {
     const run = this.find(runId);
     const seat = run.seats[this.front(run, step, lane).id];
     this.spend(run, 'whistle', seat);
-    seat.hidden = shuffled([0, 1, 2, 3].filter((i) => seat.order[i] !== 0), this.random).slice(0, 2);
+    seat.hidden = [...seat.hidden, pick([0, 1, 2, 3].filter((i) => seat.order[i] !== 0 && !seat.hidden.includes(i)), this.random)];
     return this.net({ hidden: seat.hidden, profile: this.profile() });
   }
 
@@ -1045,13 +1053,13 @@ export class Game {
       if (!p.days.includes(this.day())) { p.days = [...p.days, this.day()].slice(-DAYS_KEPT); p.travelled += 1; }
       p.teaser ??= this.promise();
     }
-    const over = today.rides - (p.travelled > 1 ? DAY_LIMIT : FIRST_DAY_LIMIT);
+    const enough = p.travelled > 1 ? DAY_LIMIT : FIRST_DAY_LIMIT;
 
     run.result = {
       kind: run.kind, type: run.type, won, stars, saved: Boolean(run.yard?.saved), fuel: run.fuel ?? null, coins: coins + (run.coins ?? 0), firstWin, gold: run.gold ?? 0, coal: run.yard?.coal ?? 0,
       short: run.yard && !won ? missing(run.yard) : 0, open: run.yard && !won ? [...new Set(run.yard.order.filter((slot) => !slot.full).map((slot) => slot.kind))] : [], right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
       marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, record, gift: won || run.kind !== 'level' ? 0 : this.gift(run.number),
-      dayMet: ride && today.rides === 1, greatDay: ride && today.rides === GREAT_DAY, closing: ride && over >= 0 && over % 2 === 0, teaser: this.teaser(),
+      dayMet: ride && today.rides === 1, greatDay: ride && today.rides === GREAT_DAY, closing: ride && today.rides === enough, teaser: this.teaser(),
       next: !won ? null : run.kind === 'level' ? run.number + 1 : run.what?.world ? nextLevel(p.cards, run.what.world, run.what.level) : null, newcomer: this.current() === 1, rescue: this.rescueOf(run), profile: this.profile(),
     };
     this.note(run, run.result);

@@ -7,6 +7,7 @@ import { chispaHead, FLAVORS, icon, soleno, star, svg } from '../art/sprites.js'
 import { cargo, cargoBox, goldWagon, lump, slotArt, TOOLS, wagonArt } from '../art/yard.js';
 import { chain, isFree } from '../core/yard.js';
 import { BALLOONS } from '../engine/inspector.js';
+import { OPTIONS_LEFT } from '../engine/world.js';
 import { announce, fly, h, hop, plural, pulse, reducedMotion, shrug, wait } from './dom.js';
 import { asks, lack } from './order.js';
 import { Card, QuestionCard } from './question-card.js';
@@ -26,7 +27,8 @@ const LESSONS = {
   8: ['Los vagones dobles valen por dos, pero traen preguntas más difíciles.'],
   10: ['Los cofres vienen detrás: hay que sacar lo de delante.'],
 };
-const JOKER = 'Un comodín vale por cualquier tema que te falte.';
+/** A wagon of another day. It is no joker: that is the help that removes an option. */
+const WILD = 'Los vagones de otro día valen por cualquier tema que te falte.';
 const SKY = 'Mira el cielo: Don Soleno pregunta después.';
 /** How many misses offer not to be told the answer. After that, the switch of the pause is enough. */
 const OFFERS = 3;
@@ -38,6 +40,8 @@ const end = (wagon) => (wagon.double ? EDGE.double : EDGE.single);
 /** A wagon that is behind another is explained this many times in a ride; the front one stays ready for this long. */
 const CALLS = 2;
 const CALLED_MS = 4000;
+/** A second joker this soon is a finger that hurries, not somebody who wants another one. */
+const AGAIN_MS = 600;
 /** A star that is lost, with something to read beside it and without. */
 const FALL_MS = { told: 3200, plain: 1100 };
 
@@ -226,9 +230,9 @@ export class YardScreen extends Stage {
   /** What is true about the front wagon. The first stations also say what it is good for; later, that is the game. */
   reason([front, ...behind], lane) {
     const { good, lanes, order } = this.state;
-    if (front.wild) return [front.promised ? 'la que te prometí: es comodín' : 'comodín: gratis si aciertas', 'hot'];
+    if (front.wild) return [front.promised ? 'la que te prometí: vale por cualquiera' : 'gratis y vale por cualquiera', 'hot'];
     if (front.again) return [isFree(this.state, front) ? 'gratis si aciertas' : 'todavía hace falta', 'hot'];
-    // Where there is no order, there are no jokers either.
+    // Where there is no order, there is nothing that it could stand for.
     if (front.promised) return ['la que te prometí', 'hot'];
     if (front.rival) return [`la trae ${RIVALS[front.rival].name}`, 'hot'];
     const advice = this.run.level.hints && (good?.includes(lane) ? this.advice(front, behind) : lanes.length > 1 && asks(order, front.topic) && ['está en el pedido']);
@@ -264,7 +268,7 @@ export class YardScreen extends Stage {
     const { step, order, coal, best, over, lanes } = this.state;
     const { text, one } = lack(order);
     const need = `${one ? 'Falta' : 'Faltan'} ${text}`;
-    const lesson = LESSONS[this.run.level.number]?.[step] ?? (this.run.shows?.some((s) => s.step === step) ? SKY : null) ?? (step < 2 && lanes.some(([w]) => w?.wild) && order.some(({ kind, full }) => !full && FLAVORS[kind]) ? JOKER : null);
+    const lesson = LESSONS[this.run.level.number]?.[step] ?? (this.run.shows?.some((s) => s.step === step) ? SKY : null) ?? (step < 2 && lanes.some(([w]) => w?.wild) && order.some(({ kind, full }) => !full && FLAVORS[kind]) ? WILD : null);
     if (lesson) return lesson;
     if (over) return 'El carbón ya no da. Lo que aprendas sí cuenta.';
     if (best === null) return `${need}, y con lo que se ve no alcanza. ¡A buscar!`;
@@ -280,10 +284,13 @@ export class YardScreen extends Stage {
     return el;
   }
 
-  /** Why a tool rests, if it does. Two in one ride at most, and none is sold here: help is not a shop. */
+  /** Why a tool rests, if it does. Three in one ride at most, and none is sold here: help is not a shop. */
   rests(key) {
-    if (key !== 'shunt' && this.question?.helped) return 'Esta pregunta ya tiene ayuda';
-    if (!this.state.toolsLeft) return 'Ya usaste dos en este viaje';
+    const { helped, options = [], hidden = [] } = this.question ?? {};
+    const isJoker = key === 'whistle';
+    if (isJoker && options.length - hidden.length <= OPTIONS_LEFT) return 'Ya solo quedan dos';
+    if (key !== 'shunt' && helped && !(isJoker && helped === key)) return 'Esta pregunta ya tiene ayuda';
+    if (!this.state.toolsLeft) return 'Ya usaste tres en este viaje';
     return this.run.profile.tools[key] ? null : 'Se te acabaron: hay más antes de subir';
   }
 
@@ -350,11 +357,15 @@ export class YardScreen extends Stage {
   async useWhistle() {
     const { question } = this;
     if (!this.card.open) return;
+    if (performance.now() - this.jokedAt < AGAIN_MS) { hop(this.ready()); return; }
     if (this.rests('whistle')) { this.refuse(this.whistle, this.ready()); return; }
-    question.helped = true;
-    this.deps.sound.whistle(false);
+    const { helped } = question;
+    this.jokedAt = performance.now();
+    question.helped = 'whistle';
+    this.deps.sound.flip();
     const reply = await this.spend((api) => api.whistle(this.run.runId, this.state.step, this.lane));
-    if (!reply) { question.helped = false; return; }
+    if (!reply) { question.helped = helped; return; }
+    question.hidden = reply.hidden;
     reply.hidden.forEach((i) => this.card.hide(i));
     this.drawTools();
   }
@@ -363,7 +374,7 @@ export class YardScreen extends Stage {
     const { question } = this;
     if (!this.card.open) return;
     if (this.rests('brake')) { this.refuse(this.brake, this.ready()); return; }
-    question.helped = true;
+    question.helped = 'brake';
     this.deps.sound.tick();
     if (!await this.spend((api) => api.brake(this.run.runId, this.state.step, this.lane))) { question.helped = false; return; }
     question.brake = true;

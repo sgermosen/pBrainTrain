@@ -115,6 +115,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     Edges IGameShell.Edges => _web is null ? default : ReadEdges(_web);
     bool IGameShell.HasPolicy => BuildConfig.PrivacyUrl.Length > 0;
+    bool IGameShell.CanContribute => BuildConfig.ContributeUrl.Length > 0;
     void IGameShell.Post(string message) => _web?.SendRawMessage(message);
     void IGameShell.Shown() => ReportDrawn();
     void IGameShell.Vibrate(Buzz kind) => GameHaptics.Play(kind);
@@ -132,15 +133,18 @@ public sealed partial class GamePage : ContentPage, IGameShell
         }
     }
 
-    async void IGameShell.OpenPolicy()
+    void IGameShell.OpenPolicy() => OpenPage(BuildConfig.PrivacyUrl);
+    void IGameShell.OpenContribute() => OpenPage(BuildConfig.ContributeUrl);
+
+    private static async void OpenPage(string address)
     {
         try
         {
-            await Browser.Default.OpenAsync(BuildConfig.PrivacyUrl, BrowserLaunchMode.SystemPreferred);
+            await Browser.Default.OpenAsync(address, BrowserLaunchMode.SystemPreferred);
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"[Game] Could not open the privacy policy: {e.Message}");
+            System.Diagnostics.Debug.WriteLine($"[Game] Could not open {address}: {e.Message}");
         }
     }
 

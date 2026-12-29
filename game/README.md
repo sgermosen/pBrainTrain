@@ -41,7 +41,7 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
 - A missed wagon leaves with a rival and returns to the front of its siding after two other questions, with the other side of its question. Getting it right fills its place if the order still needs it and, if not, burns no coal. So it always counts, and missing on purpose never pays; when a right answer fills nothing, the cheer says why.
-- The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
+- The wagons of other days fill whatever piece is missing: what a rival brings back, yesterday's promise and the one to warm up. All but the promise burn no coal when the answer is right.
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. A star that is lost falls from the bar, and when the siding cost it, and not a mistake, two words fall with it: «camino largo».
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
 - After a lost ride, the next one at that station brings the last three questions that were missed: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come, and what another ride asks meanwhile leaves the sidings of the one that waits: that wagon asks something else, unless help was already spent on it.
@@ -50,7 +50,7 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 - The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
 
-**One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened. The balloons that he will ask about cross in front of everything, are heard, and the foot of the yard says to look at the sky.
+**One new thing for each station.** The joker (2), order (3), rocks (4), scarce coal (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened. The balloons that he will ask about cross in front of everything, are heard, and the foot of the yard says to look at the sky.
 
 **The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out. Every fourth stretch is something else, by turns: the cards against the clock, rocks, the till, comparing, and Don Embuste every twelve.
 
@@ -77,24 +77,24 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 | Two wins on different days, the last one a week or more after the miss (three for myths) | A steel wagon. It is never lost: a later miss only covers it with a cloud |
 | One steel wagon in three, 21 days later | It comes back once, by surprise |
 
-Help (whistle, brake) saves the station and never counts for the memory: one for each question, two for each ride, bought only before getting on. It stays with its question when the ride is left halfway, and goes with the miss.
+Help (joker, brake) saves the station and never counts for the memory: three for each ride, one kind for each question, bought only before getting on. A joker removes one wrong option, and another one can follow it until two are left. The code and the saved progress call it `whistle`, after the tool that was there before. Help stays with its question when the ride is left halfway, and goes with the miss.
 
 **The day.** One ride, won or lost, and the day is done: the week counts days and never what is missing. Three rides make it a great one.
 
 - **The promise.** Every day leaves one question for tomorrow, without its answer. The next day it comes first, alone, and leads to the next station; whoever goes straight to a station finds it there.
-- **The goodbye.** After the fifth ride (the tenth on the very first day), and then after every two, the game itself says that it is enough. «Hasta mañana» puts the map to sleep until the next ride.
+- **The goodbye.** After the fifth ride (the tenth on the very first day), once, the game says what was new today and that the player can go on as long as they like. Its main button leads to the next station; «Hasta mañana» puts the map to sleep until the next ride, and closes nothing.
 - **The rematch.** With five or more wagons waiting, the main button offers it once a day, after the first ride. «Ahora no» puts it away until tomorrow.
 - **Coming back.** After three days away nobody hears what was lost. For that day the sidings give advice and every station gives way a little.
 
 **The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
 
-**The link.** A page with `<meta name="share-link" content="https://…">` adds to what is shared a link to itself whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line only the text travels. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
+**The link.** What is shared ends with a link, so that whoever gets it finds the game. A page with `<meta name="share-link" content="https://…">` puts one to itself, whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line it is the page of the game in Google Play. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
 
 **The copy.** «Mi tren» has «Guardar una copia» and «Traer una copia»: the whole progress in a file that the player keeps wherever they like. It is what changes of phone when the backup of Android does not. Bringing one says before what it has and what it erases. Of what was on the phone only the age stays, and what had been bought is in the copy: selling something will need an answer to whoever hands the file to a friend.
 
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. Where the app sells something, also from a help of the day and from the store. They buy paint, tools and the coal of a lost ride, never the way on.
 
-**Money.** All of it is built and switched off: a build without it answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version what the game lives on, by what the app told when it greeted: with a word of its own for ads and for purchases, and the same for everybody. There is also the door to the privacy policy, in an app that knows where it is.
+**Money.** All of it is built and switched off: a build without it answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version what the game lives on that day, by what the app told when it greeted, and nothing of what may come: the money of its creator, or else ads, purchases or both, the same for everybody. There are also the doors to the privacy policy and to the page that says how to help the game, each one in an app that knows where it is. No version for Google Play has the second one: that page leads to a payment that is not of the store.
 
 - **The helps of a day**, three of them. The player asks for one and watches a video: 25 coins, the coins of an arrival again, or coal for a lost ride. No video ever starts by itself, and none cuts a ride: the one for the coal comes when that ride has already ended.
 - **The store** sells 300 and 1,000 coins, and the golden ticket: paid once, it gives the helps without the videos, and the golden paint.
@@ -127,9 +127,9 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `games()`, `start({ kind: 'game', game, world, level })` | What the car of games shows: the worlds of the cards with their stars, and the records. Starts one: `cards` (with `world` and `level`, or against the clock without them), `rocks`, `till`, `pairs` or `boss` |
 | `later()`, `rest()` | «Ahora no» to the rematch; «Hasta mañana» |
 | `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option and the reason (`told`: a miss keeps them back from whoever prefers to think), what it did to the memory, the new state and, at the end, the result |
-| `settings()`, `set({ music, effects, answers })` | How the player likes it. It is part of the progress |
+| `settings()`, `set({ music, effects, answers })` | How the player likes it: the switches of the pause and of «Ajustes», on the map. It is part of the progress |
 | `copy()`, `sums()`, `readCopy(text)`, `bringCopy(text)` | The whole progress as text, and what it adds up to. The third says that of a copy and changes nothing: `null` if it is not one. The last one puts the copy in the place of the progress, and the page has to start again |
-| `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove two options; forgive one; send the front wagon to the back |
+| `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove one wrong option (the joker); forgive one; send the front wagon to the back |
 | `inspect(runId, choice)` | The answer to Don Soleno |
 | `judge(runId, step, choice)` | True or false to Don Embuste |
 | `finish(runId, { right, wrong })` | Ends a station against the clock or a landslide |

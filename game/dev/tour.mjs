@@ -257,7 +257,7 @@ async function tour(spec) {
       await page.until('document.querySelector(".closing-day")');
       await page.pause(700);
       await shot('8-closing');
-      await page.tap('.sheet .btn.sun');
+      await page.tap('.sheet .btn.quiet');
       await page.pause(1600);
       await shot('8-night');
       await page.evaluate('(async () => { game.api.skipDays(); await game.openMap(); })()');
@@ -355,6 +355,7 @@ async function tour(spec) {
       await reach(page, 6, `p.coins = 90; p.teaser = { key: 'mundo-cholula-cerro', day: game.api.day() }; ${debts(9)}; p.days = [day - 3, day - 1, day]; p.travelled = 3; Object.assign(game.api.today(), { rides: 5, learned: 14, recovered: 2 })`);
       const open = {
         pause: `s.pauseSheet(root, { sound: { music: true, effects: false, tap() {} }, keeps: true, onRestart() {}, onExit() {}, onSettings() {} })`,
+        settings: `s.settingsSheet(root, { sound: { music: true, effects: false, tap() {} }, answers: true, onSettings() {} })`,
         closing: `s.closingSheet(root, { profile: j.profile, teaser: j.teaser, onDone() {}, onStay() {} })`,
         broken: `s.confirmSheet(root, { title: 'Ese viaje se perdió', text: 'Algo se trabó en la vía. Inténtalo otra vez.', yes: 'Entendido' })`,
         halfway: `s.confirmSheet(root, { title: 'Tu viaje te espera', text: 'Tu tren sigue en el Expreso del día.', face: 'happy', yes: 'Seguir el viaje', no: 'Ahora no' })`,

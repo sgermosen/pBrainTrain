@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { diaryText } from '../js/ui/diary.js';
-import { oneText, shareText, strip } from '../js/ui/share.js';
+import { oneText, shareText, STORE, strip } from '../js/ui/share.js';
 
 const line = { day: 20810, marks: [true, true, false, true, true], doubleAt: 1, points: 5, best: 6, versus: null, dare: 'reto-x' };
 
@@ -9,7 +9,7 @@ test('the shared train shows every wagon, and the double one takes two places', 
   assert.equal(strip(line), '🚂🟩🟨🟨⬛🟩🟩');
   assert.equal(strip({ marks: [false, true], doubleAt: 0 }), '🚂⬛⬛🟩');
   assert.deepEqual(shareText(line, 'https://example.org/jugar').split('\n'), ['Chispas Mentales', 'Expreso del 23 de diciembre', '🚂🟩🟨🟨⬛🟩🟩 5/6', '¿Cuántos vagones traes tú?', 'https://example.org/jugar#reto-x']);
-  assert.ok(!shareText(line, null).includes('http'), 'without a page there is no link');
+  assert.equal(shareText(line, null).split('\n').at(-1), STORE, 'without a page of its own, the game in the store');
 });
 
 test('the answer to a challenge says who won', () => {
@@ -22,6 +22,7 @@ test('the answer to a challenge says who won', () => {
 test('one question travels without its answer', () => {
   const text = oneText({ text: '¿En qué país está?', right: 'México', dare: 'esta-ab12', missed: true }, 'https://example.org/jugar');
   assert.equal(text, 'Chispas Mentales\nEsta me ganó:\n«¿En qué país está?»\n¿Tú la sabes?\nhttps://example.org/jugar#esta-ab12');
+  assert.equal(oneText({ text: '¿En qué país está?', dare: 'esta-ab12', missed: true }, null).split('\n').at(-1), STORE);
 });
 
 test('the diary of a test tells each day in one line', () => {

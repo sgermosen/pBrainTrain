@@ -319,9 +319,14 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      > • Se juega sin conexión y sin crear una cuenta.
      > • Sin esperar vidas: si pierdes, sales otra vez cuando quieras.
      >
-     > Para toda la familia. Hoy no tiene anuncios ni compras. Más adelante se financiará con anuncios que tú decides ver y con compras opcionales; los niños jugarán sin unos ni otras.
+     > Para toda la familia. No tiene anuncios ni compras: se financia con fondos personales de su creador.
 
      No se promete memoria, inteligencia ni atención: no está probado, y en Estados Unidos multaron a otro juego por decirlo.
+     Tampoco se habla de donar, ni aquí ni en la página de privacidad: la [norma de pagos](https://support.google.com/googleplay/android-developer/answer/9858738)
+     de Google no deja que un juego lleve a nadie a pagar fuera de su tienda, tampoco a través de una página que termine en otra
+     forma de pago. En 2026 le rechazó una actualización a [AnkiDroid](https://gigazine.net/gsc_news/en/20260902-ankidroid-google-play-policy-violation/)
+     por un enlace de donación. El botón «Ver cómo contribuir» está hecho y apagado: solo lo trae una versión compilada con
+     `-p:ContributeUrl=https://…`, que no se sube a Google Play.
    - *Imágenes*, todas en `docs/store-assets/`: `icon-512.png`, `feature-1024x500.png` y las ocho de `phone/`, en orden
      (sección 5).
 4. **Países:** República Dominicana y América Latina en español. Si alguien que ya tiene el APK usa una cuenta de Google de

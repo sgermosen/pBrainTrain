@@ -17,7 +17,8 @@ public static class HostMessage
 
     /// <summary>The answer to hello. With no progress it only says how the screen is now, and the page keeps its own.</summary>
     /// <param name="policy">The app can open its privacy policy.</param>
-    public static string Host(string? save, Edges edges, string platform, string version, Funding funding, bool policy) => Write("host", json =>
+    /// <param name="contribute">The app can open the page that says how to help the game.</param>
+    public static string Host(string? save, Edges edges, string platform, string version, Funding funding, bool policy, bool contribute) => Write("host", json =>
     {
         json.WriteString("save", save);
         json.WriteNumber("top", Math.Round(edges.Top, 2));
@@ -27,6 +28,7 @@ public static class HostMessage
         json.WriteBoolean("ads", funding.Ads);
         json.WriteBoolean("shop", funding.Shop);
         json.WriteBoolean("policy", policy);
+        json.WriteBoolean("contribute", contribute);
     });
 
     public static string Sleep(bool on) => Write("sleep", json => json.WriteBoolean("on", on));

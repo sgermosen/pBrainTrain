@@ -56,7 +56,7 @@ export const EXTRA_SECONDS = 15;
 
 /** The first ride that reaches its end makes the day, won or lost. This many make a great one. */
 export const GREAT_DAY = 3;
-/** After this many the game itself says that it is enough for today, and says it again every two. The first day has more to discover. */
+/** After this many the game itself offers to leave it here for today, once. The first day has more to discover. */
 export const DAY_LIMIT = 5;
 export const FIRST_DAY_LIMIT = 10;
 /** Days without playing after which the train goes easy on whoever comes back. */
@@ -65,10 +65,15 @@ export const LONG_AWAY = 3;
 /** Coins come only from first times and from steel: repeating an easy station pays nothing. */
 export const COINS = { arrive: 10, boss: 50, star: 5, steel: 10, inspector: 5 };
 
-/** Each tool arrives as a gift with the problem that it solves. */
-export const TOOLS_FROM = { whistle: { station: 5, gift: 3 }, brake: { station: 8, gift: 2 }, shunt: { station: 10, gift: 2 } };
-export const TOOLS_PER_RUN = 2;
-export const PRICES = { whistle: 60, brake: 80, shunt: 50 };
+/**
+ * Each tool arrives as a gift with the problem that it solves. The joker is `whistle` in the code because that is its
+ * name in the progress of every player: in the first versions it was one, and removed two options.
+ */
+export const TOOLS_FROM = { whistle: { station: 2, gift: 3 }, brake: { station: 8, gift: 2 }, shunt: { station: 10, gift: 2 } };
+export const TOOLS_PER_RUN = 3;
+/** A joker leaves this many options at least. */
+export const OPTIONS_LEFT = 2;
+export const PRICES = { whistle: 30, brake: 80, shunt: 50 };
 export const PAINTS = [
   { key: 'uva', name: 'Uva', price: 0 }, { key: 'fresa', name: 'Fresa', price: 150 }, { key: 'menta', name: 'Menta', price: 250 },
   { key: 'mango', name: 'Mango', price: 400 }, { key: 'cielo', name: 'Cielo', price: 600 }, { key: 'noche', name: 'Medianoche', price: 900 },

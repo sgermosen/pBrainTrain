@@ -56,6 +56,8 @@
 	    AdMobLicense         Optional: licence of Plugin.MauiMTAdmob. It turns on the consent form (UMP).
 	    UseStoreBilling      Debug: true to buy in the real store (Play, StoreKit) and not in the made-up one.
 	    PrivacyUrl           The privacy policy (https). Given empty, the game has no link to it.
+	    ContributeUrl        The page that says how to help the game (https). Empty, and the game says nothing about it: Google
+	                         Play does not let an app link to a page that ends in a payment that is not of the store.
 	-->
 	<PropertyGroup>
 		<BtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</BtPlatform>
@@ -181,6 +183,8 @@
 		       Text="GameMoney can be false, videos or true, and it is '$(GameMoney)'." />
 		<Error Condition="'$(PrivacyUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PrivacyUrl)', '^https://[^\s&quot;\\]+$'))"
 		       Text="PrivacyUrl has to be an address with https, and it is '$(PrivacyUrl)'." />
+		<Error Condition="'$(ContributeUrl)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(ContributeUrl)', '^https://[^\s&quot;\\]+$'))"
+		       Text="ContributeUrl has to be an address with https, and it is '$(ContributeUrl)'." />
 		<Error Condition="'$(BtAdMobAppId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(BtAdMobAppId)', '^ca-app-pub-[0-9]+~[0-9]+$'))"
 		       Text="The App ID of AdMob looks like ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY, and it is '$(BtAdMobAppId)'." />
 		<Error Condition="'$(AdMobRewardedId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AdMobRewardedId)', '^ca-app-pub-[0-9]+/[0-9]+$'))"
@@ -199,6 +203,7 @@
 			<_BtBuildConfigLine Include="internal static class BuildConfig" />
 			<_BtBuildConfigLine Include="{" />
 			<_BtBuildConfigLine Include="%20%20%20%20public const string PrivacyUrl = &quot;$([MSBuild]::Escape('$(PrivacyUrl)'))&quot;%3B" />
+			<_BtBuildConfigLine Include="%20%20%20%20public const string ContributeUrl = &quot;$([MSBuild]::Escape('$(ContributeUrl)'))&quot;%3B" />
 			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobAppId = &quot;$([MSBuild]::Escape('$(BtAdMobAppId)'))&quot;%3B" />
 			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobRewardedId = &quot;$([MSBuild]::Escape('$(AdMobRewardedId)'))&quot;%3B" />
 			<_BtBuildConfigLine Condition="'$(BtAds)' == 'true'" Include="%20%20%20%20public const string AdMobLicense = &quot;$([MSBuild]::Escape('$(AdMobLicense)'))&quot;%3B" />

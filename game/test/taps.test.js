@@ -255,9 +255,14 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     const rests = (tool) => page.evaluate(`(() => { const el = document.querySelector('.tool-${tool}'); return [el.disabled, el.getAttribute('aria-disabled'), el.querySelector('small').textContent]; })()`);
     assert.deepEqual(await rests('brake'), [false, 'true', 'Se te acabaron: hay más antes de subir']);
     assert.equal((await rests('whistle'))[1], 'false');
+    // Two taps in a row spend one joker: whoever wants another one sees first what this one has done.
+    await page.evaluate('for (let n = 0; n < 2; n++) document.querySelector(".tool-whistle").click()');
+    await page.pause(650);
+    assert.deepEqual([await count(page, '.option.gone'), await page.evaluate('game.api.player.tools.whistle')], [1, 1]);
+    assert.deepEqual([await rests('whistle'), await rests('brake')], [[false, 'false', 'Quita una opción mala'], [false, 'true', 'Esta pregunta ya tiene ayuda']]);
     await page.tap('.tool-whistle');
-    await page.until('document.querySelector(".tool-whistle.rest")');
-    for (const tool of ['whistle', 'brake']) assert.deepEqual(await rests(tool), [false, 'true', 'Esta pregunta ya tiene ayuda']);
+    await page.until('document.querySelectorAll(".option.gone").length === 2');
+    assert.deepEqual(await rests('whistle'), [false, 'true', 'Ya solo quedan dos']);
     await moved(page);
     await page.tap('.tool-brake');
     await page.until('document.querySelector(".tool-brake small.lit")');
@@ -270,10 +275,10 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     await page.tap('.tool-shunt');
     await page.tap('.siding:nth-child(1) .plate b');
     await page.until('!game.screen.state.toolsLeft && !game.screen.busy', SLOW);
-    assert.deepEqual(await rests('shunt'), [false, 'true', 'Ya usaste dos en este viaje']);
+    assert.deepEqual(await rests('shunt'), [false, 'true', 'Ya usaste tres en este viaje']);
     await page.tap('.tool-shunt');
     assert.equal(await page.until('(() => { const el = document.querySelector(".tool-shunt small.lit"); return el && getComputedStyle(el).display; })()'), 'block', 'it is only read when it is asked for');
-    assert.equal(await last(page), 'Ya usaste dos en este viaje');
+    assert.equal(await last(page), 'Ya usaste tres en este viaje');
     assert.deepEqual(page.errors, []);
   });
 
@@ -400,6 +405,20 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
   });
 
+  test('the goodbye of a long day closes nothing: its main button leads to the next station', async () => {
+    const page = await phone({ level: 4, more: 'p.days = [game.api.day() - 1]; p.travelled = 1; game.api.today().rides = 4' });
+    await board(page, 4);
+    await page.evaluate('(async () => { const { result } = await game.api.finish(game.screen.run.runId, { right: 99, wrong: 0 }); game.screen.finish(result); })()');
+    await page.until('document.querySelector(".cta .btn.sun")', SLOW);
+    await still(page, '.desk');
+    await page.tap('.cta .btn.sun');
+    await page.until('document.querySelector(".sheet.closing-day")', SLOW);
+    await still(page, '.sheet.closing-day');
+    await page.tap('.sheet .btn.sun');
+    assert.equal(await read(page, '.sheet.ticket h2'), 'Puerto Refrán');
+    assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
+  });
+
   test('a tool that the coins do not reach says how many are missing, and asked again points to the ride', async () => {
     const page = await phone({ level: 10, more: 'p.coins = 55; p.tools = { whistle: 0, brake: 0, shunt: 0 }; p.given = ["whistle", "brake", "shunt"]' });
     await page.tap('.dock .btn');
@@ -509,6 +528,16 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     assert.deepEqual(await page.evaluate('game.api.settings()'), { music: true, effects: false, answers: false });
     await pause();
     assert.equal(await seen(), 'true,false,false');
+    // From the map, without getting on a ride.
+    await open();
+    await page.tap('.cog');
+    await still(page, '.sheet.settings');
+    assert.equal(await seen(), 'true,false,false');
+    await page.tap('.switch.is-music');
+    await page.tap('.sheet .btn.sun');
+    await page.until('!document.querySelector(".sheet")');
+    await open();
+    assert.deepEqual(await page.evaluate('game.api.settings()'), { music: false, effects: false, answers: false });
     assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
   });
 

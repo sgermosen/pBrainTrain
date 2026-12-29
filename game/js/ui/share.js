@@ -1,5 +1,6 @@
-// What a player sends to a chat: the daily express as a little train of emoji, or the question that beat them. With a
-// link, whoever opens it plays the same questions; without one the text is enough to play in the chat itself.
+// What a player sends to a chat: the daily express as a little train of emoji, or the question that beat them. The text
+// is enough to play in the chat itself. The link goes to a page where the same questions are played or, where there is
+// none, to the game in the store.
 import { NAME } from '../art/logo.js';
 import { FLAVORS, icon, svg } from '../art/sprites.js';
 import { h } from './dom.js';
@@ -10,7 +11,8 @@ export const dayName = (day) => new Intl.DateTimeFormat('es-DO', { day: 'numeric
 export const strip = ({ marks, doubleAt = null }) => `🚂${marks.map((ok, i) => (i === doubleAt ? (ok ? '🟨🟨' : '⬛⬛') : ok ? '🟩' : '⬛')).join('')}`;
 
 const lines = (...parts) => parts.filter(Boolean).join('\n');
-const linkTo = (base, dare) => (base && dare ? `${base}#${dare}` : null);
+export const STORE = 'https://play.google.com/store/apps/details?id=com.sgrysoft.chispasmentales';
+const linkTo = (base, dare) => (base && dare ? `${base}#${dare}` : STORE);
 
 function taunt({ points, versus }) {
   if (!versus) return '¿Cuántos vagones traes tú?';
@@ -19,7 +21,8 @@ function taunt({ points, versus }) {
 }
 
 // The name goes alone: with anything next to it the line does not fit in the bubble of a chat.
-export const shareText = (result, base) => lines(NAME, `Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result), linkTo(base, result.dare));
+const lineText = (result) => lines(NAME, `Expreso del ${dayName(result.day)}`, `${strip(result)} ${result.points}/${result.best}`, taunt(result));
+export const shareText = (result, base) => lines(lineText(result), linkTo(base, result.dare));
 export const oneText = ({ text, dare, missed }, base) => lines(NAME, missed ? 'Esta me ganó:' : 'Esta la supe. ¿Y tú?', `«${text}»`, missed ? '¿Tú la sabes?' : null, linkTo(base, dare));
 
 /**
@@ -41,7 +44,7 @@ function shareButton(cls, label, text, { sound, share, framed }) {
 }
 
 export function shareStrip(result, deps, cls = 'btn sun big') {
-  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, shareText(result)), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', shareText(result, deps.link), deps));
+  return h('div', { class: 'share' }, h('p', { class: 'share-text' }, lineText(result)), shareButton(cls, result.versus ? 'Devolver el reto' : 'Retar a mi gente', shareText(result, deps.link), deps));
 }
 
 export const shareDiary = (text, deps) => shareButton('btn soft', 'Enviar mi prueba', text, deps);

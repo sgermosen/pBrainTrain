@@ -48,11 +48,11 @@ public class GameBridgeTests : ProgressFolder
 
     /// <summary>An app that was built without any of it, as every one is unless somebody says so.</summary>
     [Fact]
-    public void Lives_on_nothing_and_has_no_policy()
+    public void Lives_on_nothing_and_opens_no_page()
     {
         SayHello();
         Assert.EndsWith("""
-            "ads":false,"shop":false,"policy":false}
+            "ads":false,"shop":false,"policy":false,"contribute":false}
             """, _phone.Told[^1]);
     }
 
@@ -64,6 +64,16 @@ public class GameBridgeTests : ProgressFolder
         Assert.True(Last.GetProperty("policy").GetBoolean());
         Say("""{"t":"open","what":"privacy"}""");
         Assert.Equal(["policy"], _phone.Done);
+    }
+
+    [Fact]
+    public void Opens_the_page_about_helping_and_says_that_it_can()
+    {
+        _phone.CanContribute = true;
+        SayHello();
+        Assert.True(Last.GetProperty("contribute").GetBoolean());
+        Say("""{"t":"open","what":"contribute"}""");
+        Assert.Equal(["contribute"], _phone.Done);
     }
 
     [Fact]

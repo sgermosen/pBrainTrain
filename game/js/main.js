@@ -14,7 +14,7 @@ import { cardsSheet, gamesSheet } from './ui/games-sheets.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
-import { closingSheet, confirmSheet, copySheet, dailySheet, dareSheet, pauseSheet, rematchSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
+import { closingSheet, confirmSheet, copySheet, dailySheet, dareSheet, pauseSheet, rematchSheet, settingsSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
 import { squash } from './ui/squash.js';
 import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
@@ -194,7 +194,9 @@ const bringCopy = guard(async () => {
   return null;
 });
 
-const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: host.policy ? () => host.send('open', { what: 'privacy' }) : null }); });
+/** The doors to a page of the phone's browser, in an app that knows where they lead. */
+const door = (what, isThere) => (isThere ? () => host.send('open', { what }) : null);
+const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: door('privacy', host.policy), onContribute: door('contribute', host.contribute) }); });
 
 const arrived = () => api.profile().unsaid.length > 0;
 async function whatArrived() {
@@ -251,6 +253,7 @@ async function openMap(focus) {
     onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }), onLater: guard(async () => { map.refresh(await api.later()); }) }); }),
     onWeek: guard(() => { weekSheet(root, map.journey); }),
     onGames: () => openGames(),
+    onSettings: guard(() => { settingsSheet(root, { sound, answers: api.settings().answers, onSettings: keep }); }),
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
@@ -287,7 +290,7 @@ const openGames = guard(async (last) => {
   if (last?.game === 'cards') cards(); else all();
 });
 
-/** A long day says so, whatever comes next. Whoever says goodbye finds the map asleep, with tomorrow's question in it. */
+/** A long day says so once, and goes on unless the player says goodbye. Then the map sleeps, with tomorrow's question in it. */
 function closing({ profile, teaser }, onStay) {
   closingSheet(root, { profile, teaser, onStay, onDone: guard(async () => {
     const journey = await api.rest();
@@ -336,7 +339,7 @@ async function goOn(run, result) {
     await meet();
     const { rides, great } = result.profile.today;
     const goesOn = run.kind === 'promise' || (run.level.free && rides < great && map.journey.suggest === 'level');
-    if (isFree(map)) { if (result.closing) closing(result); else if (goesOn) map.deps.onPick(map.next); }
+    if (isFree(map)) { if (result.closing) closing(result, () => map.play.click()); else if (goesOn) map.deps.onPick(map.next); }
   }
   tellNews();
 }

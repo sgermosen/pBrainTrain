@@ -2,12 +2,14 @@
 // app the shell keeps the progress, vibrates, shares and sends the back button.
 //
 // Messages are JSON in both directions.
-//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'privacy' }, exit,
-//                  keep { data } (a copy of the progress in a file, wherever the player says), pick (the text of one)
-//   shell to page: host { save, top, bottom, platform, version, ads, shop, policy }, back, sleep { on }, link { hash },
-//                  kept { why: 'done', 'cancelled' or 'failed' }, picked { text: null if they choose none }
-//                  ads, shop: what this app lives on, have it something to show now or not; policy: it can open its
-//                  privacy policy
+//   page to shell: hello, drawn, save { data }, haptic { kind }, share { text }, open { what: 'privacy' or
+//                  'contribute' }, exit, keep { data } (a copy of the progress in a file, wherever the player says),
+//                  pick (the text of one)
+//   shell to page: host { save, top, bottom, platform, version, ads, shop, policy, contribute }, back,
+//                  sleep { on }, link { hash }, kept { why: 'done', 'cancelled' or 'failed' }, picked { text: null if
+//                  they choose none }
+//                  ads, shop: what this app lives on, have it something to show now or not; policy, contribute: it
+//                  can open its privacy policy and the page that says how to help the game
 // About money (js/booth.js), and only in a build that has it switched on:
 //   page to shell: stock { once, many }, age { band }, video, drop (nobody waits for that video any more: it must not
 //                  open), buy { product }, restore, granted { receipt }
@@ -58,6 +60,7 @@ export class Host {
     /** What this app lives on. */
     this.funding = { ads: false, shop: false };
     this.policy = false;
+    this.contribute = false;
     this.saved = null;
     /** One of the app's own pages covers the game, or the app is not in front. The page of a web view is not hidden then. */
     this.asleep = false;
@@ -100,10 +103,10 @@ export class Host {
   }
 
   /** It comes again when the edges of the screen change, and then it may leave out what has not. */
-  greet({ save, top = 0, bottom = 0, platform, version, ads = this.funding.ads, shop = this.funding.shop, policy = this.policy }) {
+  greet({ save, top = 0, bottom = 0, platform, version, ads = this.funding.ads, shop = this.funding.shop, policy = this.policy, contribute = this.contribute }) {
     const own = local.get();
     this.saved = newest(own, save ?? null);
-    Object.assign(this, { platform, version, policy, funding: { ads, shop } });
+    Object.assign(this, { platform, version, policy, contribute, funding: { ads, shop } });
     // The answer came late and the game already runs on an older copy: start again, from the good one. The link that
     // opened the app comes right behind.
     if (this.late && this.saved !== own) { this.leaving = true; local.set(this.saved); setTimeout(() => location.reload(), LINK_MS); return; }

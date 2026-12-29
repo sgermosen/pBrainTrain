@@ -160,8 +160,8 @@ export function confirmSheet(root, { title, text, yes, no, face = 'oops', onYes,
     chispaFace(face), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done()) : null]));
 }
 
-/** Leaving costs nothing: the run waits where it was. @param answers whether a miss tells the answer; undefined where nothing hides it */
-export function pauseSheet(root, { sound, answers, keeps, onClose, onRestart, onExit, onSettings }) {
+/** How the player likes it. @param answers whether a miss tells the answer; undefined where nothing hides it */
+function switches({ sound, answers, onSettings }) {
   const now = { music: sound.music, effects: sound.effects, answers };
   const toggle = (key, name) => {
     const el = h('button', { class: `switch is-${key}`, role: 'switch', onclick: () => {
@@ -175,8 +175,18 @@ export function pauseSheet(root, { sound, answers, keeps, onClose, onRestart, on
     draw();
     return el;
   };
+  return h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos'), answers === undefined ? null : toggle('answers', 'Decir la respuesta al fallar'));
+}
+
+/** From the map: nobody has to get on a ride to turn the music off. */
+export function settingsSheet(root, likes) {
+  return dialog(root, { cls: 'ask-sheet settings', title: 'Ajustes' }, (done, title) => askShape(chispaFace('happy'), [title, switches(likes)], go(done, null, 'Listo')));
+}
+
+/** Leaving costs nothing: the run waits where it was. */
+export function pauseSheet(root, { keeps, onClose, onRestart, onExit, ...likes }) {
   return dialog(root, { cls: 'ask-sheet pause', title: 'En pausa', onClose }, (done, title) => askShape(
-    chispaFace('think'), [title, h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos'), answers === undefined ? null : toggle('answers', 'Decir la respuesta al fallar'))],
+    chispaFace('think'), [title, switches(likes)],
     [go(done, null, 'Seguir'), onRestart ? h('button', { class: 'btn soft', onclick: () => done(onRestart) }, 'Empezar de nuevo') : null,
       quiet(keeps ? 'Salir al mapa (el viaje te espera)' : 'Salir al mapa', () => done(onExit))]));
 }
@@ -186,13 +196,13 @@ export function weekSheet(root, { profile, teaser }) {
     chispaFace(profile.today.rides ? 'joy' : 'happy'), [title, dayStrip(profile), h('p', {}, weekText(profile)), teaserCard(teaser)], go(done, null, 'Volver al mapa')));
 }
 
-/** The game itself says that it is enough for today, and leaves something for tomorrow. */
+/** A long day has a place to stop, with something for tomorrow. It closes nothing: the main button goes on. */
 export function closingSheet(root, { profile, teaser, onDone, onStay }) {
-  return dialog(root, { cls: 'ask-sheet closing-day', title: 'Fin de la línea por hoy' }, (done, title) => askShape(
+  return dialog(root, { cls: 'ask-sheet closing-day', title: '¡Qué buen día!' }, (done, title) => askShape(
     who(soleno('happy'), { x: -52, y: -100, w: 118, h: 106 }, 'wide'),
-    [title, h('p', {}, `${profile.today.learned ? `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. ` : ''}El tren también descansa: mañana hay más.`),
+    [title, h('p', {}, `${profile.today.learned ? `Hoy viste ${plural(profile.today.learned, 'cosa nueva', 'cosas nuevas')}. ` : ''}Puedes seguir todo lo que quieras.`),
     teaserCard(teaser, 'Te dejo una para pensar. Mañana la contestas:')],
-    [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
+    [go(done, onStay, 'Seguir jugando'), quiet('Hasta mañana', () => done(onDone))]));
 }
 
 /** The progress lives in the phone: this is how it leaves with its owner. @param onKeep, onBring do it, and return what there is to say */

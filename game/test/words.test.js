@@ -114,26 +114,28 @@ test('a tool rests just when the rules would refuse it, and it says the true rea
     const view = Object.assign(Object.create(YardScreen.prototype), { run, state: run.state });
     for (let step = 0; step < 3; step++) {
       view.question = view.state.lanes[0][0].question;
-      for (const tool of ['brake', 'whistle', 'shunt', 'brake'].slice(step % 2)) {
+      for (const tool of ['brake', 'whistle', 'whistle', 'whistle', 'shunt', 'brake'].slice(step % 2)) {
         const why = view.rests(tool);
+        const { question } = view;
         const { tools } = api.player;
         let refused = null;
         try {
           const reply = await api[tool](run.runId, view.state.step, 0);
           run.profile = reply.profile;
           view.state = reply.state ?? { ...view.state, toolsLeft: view.state.toolsLeft - 1 };
-          view.question = tool === 'shunt' ? view.state.lanes[0][0].question : { ...view.question, helped: true };
+          view.question = tool === 'shunt' ? view.state.lanes[0][0].question : { ...question, helped: tool, hidden: reply.hidden ?? question.hidden };
         } catch ({ code }) { refused = code; }
         assert.equal(Boolean(why), Boolean(refused), `${tool}: ${why} and ${refused}`);
         if (/acabaron/.test(why)) assert.deepEqual([refused, tools[tool]], ['no_tool', 0]);
-        if (/ dos /.test(why)) assert.equal(api.find(run.runId).toolsUsed, 2);
+        if (/ tres /.test(why)) assert.equal(api.find(run.runId).toolsUsed, 3);
+        if (/ dos$/.test(why)) assert.equal(question.options.length - question.hidden.length, 2);
         reasons[why ?? 'works'] = (reasons[why ?? 'works'] ?? 0) + 1;
       }
       view.state = (await api.answer(run.runId, { step: view.state.step, lane: 0, option: 0, elapsedMs: 9000 })).state;
       if (view.state.status !== 'active') break;
     }
   }
-  assert.ok(Object.keys(reasons).length === 4 && Object.values(reasons).every((n) => n > 10), JSON.stringify(reasons));
+  assert.ok(Object.keys(reasons).length === 5 && Object.values(reasons).every((n) => n > 10), JSON.stringify(reasons));
 });
 
 test('a wagon of another day that is missed again comes back as one more, whatever it was before', async () => {
@@ -159,7 +161,7 @@ test('a wagon of another day that is missed again comes back as one more, whatev
   };
   for (let seed = 1; seed <= 5; seed++) {
     const [promised, back] = await said(seed, (api, key, day) => { api.player.teaser = { key, day: day - 1 }; });
-    assert.deepEqual([...promised.slice(0, 2), back], ['la que te prometí: es comodín', 'La pregunta que te prometí', true]);
+    assert.deepEqual([...promised.slice(0, 2), back], ['la que te prometí: vale por cualquiera', 'La pregunta que te prometí', true]);
     const [[, debt], again] = await said(seed, (api, key, day) => { api.player.facts[key] = { ...lose(day - 9, 'laguna'), wins: 1, dueDay: day - 2 }; });
     assert.match(debt, /La Laguna se la llevó hace 9 días\. Con esta es tuya\./);
     assert.ok(again);
@@ -169,7 +171,7 @@ test('a wagon of another day that is missed again comes back as one more, whatev
   }
 });
 
-test('a ride of one siding calls nothing a joker: there is no order to fill', async () => {
+test('a ride of one siding says of no wagon that it stands for another: there is no order to fill', async () => {
   const view = Object.create(YardScreen.prototype);
   const plates = async (api, what) => {
     const heard = [];

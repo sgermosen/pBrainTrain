@@ -20,6 +20,8 @@ const TYPE_ICON = {
 /** Every stretch of the open line is played from the same stop, the last one of the map. */
 const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 
+const COG = `<g fill="#35197A">${[0, 45, 90, 135].map((turn) => `<rect x="-3.2" y="-12.6" width="6.4" height="25.2" rx="2.2" transform="rotate(${turn})"/>`).join('')}<circle r="9"/></g><circle r="3.9" fill="#fff"/>`;
+
 /** The sign of a closed station stays this long, and leaves with a map that moves this much. */
 const POST_MS = 7000;
 const POST_PX = 8;
@@ -29,7 +31,7 @@ const READ_MS = 600;
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
 export class MapScreen {
-  /** @param deps { sound, haptics, booth, onPick, onPromise, onDaily, onSent, onRematch, onGames, onTrain, onBooth, onWeek } */
+  /** @param deps { sound, haptics, booth, onPick, onPromise, onDaily, onSent, onRematch, onGames, onTrain, onBooth, onWeek, onSettings } */
   constructor(journey, deps) {
     this.journey = journey;
     this.deps = deps;
@@ -46,12 +48,13 @@ export class MapScreen {
     this.scroller = h('div', { class: 'scroller', tabindex: '0', 'aria-label': `Mapa de ${journey.world.name}` }, h('div', { class: 'sizer' }, this.world));
     this.bar = h('header', { class: 'bar' });
     this.side = h('nav', { class: 'side', 'aria-label': 'Más viajes' });
-    this.play = h('button', { onclick: () => ({ promise: () => this.deps.onPromise(), rematch: () => this.deps.onRematch(), level: () => this.deps.onPick(this.next) })[this.journey.suggest]() });
+    this.cog = h('button', { class: 'extra cog', onclick: () => this.deps.onSettings() }, h('span', { svg: svg(COG, { x: -14, y: -14, w: 28, h: 28 }) }), h('b', {}, 'Ajustes'));
+    this.play = h('button', { class: 'btn sun big', onclick: () => ({ promise: () => this.deps.onPromise(), rematch: () => this.deps.onRematch(), level: () => this.deps.onPick(this.next) })[this.journey.suggest]() });
     // The door of the games is always beside the way on: whoever has seen only questions finds out that there is more.
     this.games = h('button', { class: 'extra games', onclick: () => this.deps.onGames() }, h('span', { svg: PAIR }), h('b', {}, 'Juegos'));
     this.way = h('div', { class: 'way' }, this.games, this.play);
     this.dock = h('footer', { class: 'dock' });
-    this.element = h('section', { class: 'screen map' }, this.scroller, h('div', { class: 'dark', 'aria-hidden': true }), this.bar, this.side, this.dock);
+    this.element = h('section', { class: 'screen map' }, this.scroller, h('div', { class: 'dark', 'aria-hidden': true }), this.bar, this.cog, this.side, this.dock);
     this.element.addEventListener('click', ({ target }) => { if (!target.closest('button, .post')) hop([this.token, this.play]); });
     this.scroller.addEventListener('scroll', () => { if (this.post && Math.abs(this.scroller.scrollTop - this.post.from) > POST_PX) this.unpost(); });
     this.element.addEventListener('pointerdown', ({ target }) => { if (this.post && !this.post.el.contains(target) && !this.nodes[this.post.stop - 1].contains(target)) this.unpost(); });
@@ -166,15 +169,15 @@ export class MapScreen {
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
     this.element.classList.toggle('night', resting);
+    this.play.classList.toggle('big', !resting);
     redraw(this.dock, [resting ? teaserCard(journey.teaser) ?? '' : '', this.way]);
     this.games.classList.toggle('news', !profile.toured);
     this.games.setAttribute('aria-label', `Vagón de juegos${profile.toured ? '' : ': sin estrenar'}`);
-    this.play.className = resting ? 'btn soft' : 'btn sun big';
     const now = this.next;
     const place = now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`;
     this.play.replaceChildren(...{
       promise: [h('span', {}, 'La que te prometí'), h('b', {}, 'Ver la pregunta')], rematch: [h('span', {}, `${profile.due} vagones te esperan`), h('b', {}, 'La revancha')],
-      level: [h('span', {}, place), h('b', {}, resting ? 'Un viaje más' : journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')],
+      level: [h('span', {}, place), h('b', {}, resting ? 'Seguir jugando' : journey.active?.level === now.number ? 'Seguir' : '¡Súbete!')],
     }[journey.suggest]);
   }
 

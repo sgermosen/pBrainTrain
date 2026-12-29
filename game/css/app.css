@@ -491,12 +491,13 @@ button.today .ring { width: 38px; height: 38px; }
 .extra.down span { transform: translateY(4px); }
 .extra b { margin-top: -6px; padding: 4px 8px; border-radius: 9px; background: #fff; font-size: min(0.7812rem, 5.2vw); font-weight: 900; line-height: 1; box-shadow: 0 3px 0 rgba(43, 22, 80, .16); position: relative; }
 .extra i { position: absolute; right: -1px; top: -7px; display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .375rem; border-radius: .75rem; background: var(--bad-d); border: 2px solid #fff; color: #fff; font: 0.875rem/1 var(--display); }
+.extra.cog { position: absolute; left: 7px; top: calc(80px + var(--top)); } .cog span { width: 46px; height: 46px; padding: 8px; border-radius: 50%; background: #fff; }
 .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 20px calc(24px + var(--bottom)); background: linear-gradient(transparent, rgba(43, 22, 80, .34)); pointer-events: none; }
 .way { display: flex; align-items: flex-end; gap: 12px; } .way .btn { flex: 1; } .way .games { flex: none; }
 .dock > * { pointer-events: auto; } .dock .btn { flex-wrap: wrap; justify-content: space-between; padding-inline: 24px; } .dock .teaser { margin-bottom: 12px; text-align: center; }
 /* «Hasta mañana»: the map sleeps until the next ride. */
 .dark { position: absolute; inset: 0; background: linear-gradient(rgba(30, 12, 78, .74), rgba(30, 12, 78, .5)); opacity: 0; transition: opacity .8s; pointer-events: none; }
-.night .dark { opacity: 1; }
+.night .dark { opacity: 1; } .night .dock .btn { justify-content: center; }
 .dock .btn span { font-size: 1.125rem; opacity: .85; }
 .dock .btn b { font-weight: 400; }
 

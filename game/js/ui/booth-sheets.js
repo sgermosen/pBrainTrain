@@ -19,16 +19,16 @@ const golden = () => ticket('#FFC531', '#E08A00');
  * @param ads whether there are videos in this app @param shop whether something is sold
  * @param onPolicy opens the privacy policy, in an app that has one
  */
-export function fundingSheet(root, { ads, shop, onPolicy }) {
+export function fundingSheet(root, { ads, shop, onPolicy, onContribute }) {
   const say = (lead, text) => h('p', {}, h('b', {}, lead), ` ${text}`);
-  const on = ads || shop;
-  const how = [ads || !on ? 'anuncios' : null, shop || !on ? 'compras' : null].filter(Boolean).join(' y ');
+  const how = [ads ? 'anuncios' : null, shop ? 'compras' : null].filter(Boolean).join(' y ');
   return dialog(root, { cls: 'ask-sheet funding', title: FUNDING }, (done, title) => askShape(chispaFace('happy'), [title,
     say('Jugar es gratis.', 'Todas las estaciones, el Expreso del día y la revancha.'),
-    say(`Se ${on ? 'financia' : 'financiará'} con ${how}.`, !on ? 'Hoy no hay ninguno de los dos. Los anuncios serán videos que solo salen si los pides: nunca cortarán una pregunta.'
-      : ads ? 'Los anuncios son videos que solo salen si los pides: nunca cortan una pregunta.' : 'No hay ninguna que haga falta para avanzar.'),
-    ads && !shop ? null : on ? say('Comprar es opcional.', 'Lo que se vende da monedas, carbón o pintura. Las estaciones se ganan respondiendo.')
-      : say('Comprar será opcional.', 'Lo que se venda dará monedas, carbón o pintura. Las estaciones se seguirán ganando con respuestas.')], [go(done, null, 'Entendido'), onPolicy ? quiet('Política de privacidad', onPolicy) : null]));
+    how ? say(`Se financia con ${how}.`, ads ? 'Los anuncios son videos que solo salen si los pides: nunca cortan una pregunta.' : 'No hay ninguna que haga falta para avanzar.')
+      : say('Hoy no hay anuncios ni compras.', 'Se financia con fondos personales de su creador.'),
+    shop ? say('Comprar es opcional.', 'Lo que se vende da monedas, carbón o pintura. Las estaciones se ganan respondiendo.') : null,
+    onContribute ? say('¿Te gusta el juego?', 'Hay varias formas de ayudarlo a crecer, con dinero o sin él.') : null],
+    [go(done, null, 'Entendido'), onContribute ? h('button', { class: 'btn soft', onclick: onContribute }, 'Ver cómo contribuir') : null, onPolicy ? quiet('Política de privacidad', onPolicy) : null]));
 }
 
 /* ---------- The age ---------- */

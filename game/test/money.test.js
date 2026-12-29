@@ -482,13 +482,15 @@ const look = (sheet, where) => { const words = wordsOf(sheet); words.forEach((te
 const button = (el, text) => el.querySelectorAll('button').find((one) => wordsOf(one).join(' ').includes(text));
 
 test('the game says how it is paid for, today and the day it has each thing', () => {
-  for (const [ads, shop, words] of [[false, false, /Se financiará con anuncios y compras\.[^]*Hoy no hay ninguno[^]*Comprar será opcional\.[^]*Lo que se venda dará/], [true, true, /Se financia con anuncios y compras\.[^]*Lo que se vende da /],
+  for (const [ads, shop, words] of [[false, false, /Hoy no hay anuncios ni compras\.\s+Se financia con fondos personales de su creador\./], [true, true, /Se financia con anuncios y compras\.[^]*Lo que se vende da /],
     [true, false, /Se financia con anuncios\./], [false, true, /Se financia con compras\.[^]*Lo que se vende da /]]) {
     const root = emptyRoot();
     fundingSheet(root, { ads, shop });
     const text = look(root.querySelector('.sheet'), 'funding');
     assert.match(text, /Jugar es gratis/);
     assert.match(text, words);
+    assert.doesNotMatch(text, /\p{L}+(rá|rán)(?!\p{L})/u, 'nothing of what may come one day');
+    assert.doesNotMatch(text, /[Dd]ona|PayPal|contribui|ayud/, 'only an app that can open the page about helping speaks of it');
     if (!ads && shop) assert.doesNotMatch(text, /anuncio/);
     if (ads && !shop) assert.doesNotMatch(text, /[Cc]ompra|vende/);
     assert.doesNotMatch(text, /niñ|menor|años|privacidad/i, 'what a child does not get is not told before the question');
@@ -498,6 +500,11 @@ test('the game says how it is paid for, today and the day it has each thing', ()
   fundingSheet(root, { ads: false, shop: false, onPolicy: () => { opened += 1; } });
   button(root, 'Política de privacidad').click();
   assert.equal(opened, 1);
+  const asks = emptyRoot();
+  fundingSheet(asks, { ads: false, shop: false, onContribute: () => { opened += 1; } });
+  assert.match(look(asks.querySelector('.sheet'), 'funding'), /¿Te gusta el juego\?[^]*con dinero o sin él/);
+  button(asks, 'Ver cómo contribuir').click();
+  assert.equal(opened, 2);
   assert.ok(root.querySelector('.shade'), 'whoever comes back from reading it finds the game as it was');
 });
 

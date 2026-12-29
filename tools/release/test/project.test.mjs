@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { STORE } from '../../../game/js/ui/share.js';
 import { Refusal } from '../lib/cli.mjs';
 import { isDemo, isInside, PAGE, project, readProject, repositoryOf, ROOT } from '../lib/project.mjs';
 
@@ -15,6 +16,10 @@ test('the csproj says once what the app is', () => {
   assert.deepEqual(readProject(csproj()), { id: 'com.example.train', title: 'Tren de Prueba', name: '1.2.0', code: 7 });
   const real = project();
   assert.ok(real.id && real.title && real.name && real.code > 0);
+});
+
+test('whoever gets a question from a friend is sent to this very app', () => {
+  assert.equal(STORE, `https://play.google.com/store/apps/details?id=${project().id}`);
 });
 
 test('one that leaves something out, repeats it or works it out is refused', () => {

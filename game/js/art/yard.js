@@ -52,8 +52,14 @@ export const wagonArt = (topic, options) => svg(wagon(topic, options), { x: -2, 
 export { wagonBody };
 
 const tool = (inner) => svg(inner, { x: -16, y: -14, w: 32, h: 28 });
+/** One of the pictures of the memory cards. It was a tool before the joker. */
+export const WHISTLE = tool(`<path d="M-3,-5 H13 Q15,-5 15,-3 V0 Q15,2 13,2 H5 A8,8 0 1 1 -3,-5 Z" fill="${BRAND.sun}"/><path d="M5,2 A8,8 0 0 1 -11,4 A9,9 0 0 0 4,-1 Z" fill="${BRAND.sunDark}"/><circle cx="-3" cy="3" r="3.4" fill="${INK}"/><path d="M3,-9 V-12 M8,-9 L10,-12 M-2,-9 L-4,-12" stroke="${BRAND.sun}" stroke-width="2.4" stroke-linecap="round"/>`);
+/** The joker of a pack of cards, with the cap of a jester. */
+const JOKER = `<g transform="rotate(-8)"><rect x="-10" y="-12.4" width="20" height="25" rx="4.4" fill="#fff" stroke="${BRAND.grape}" stroke-width="2"/>
+  <path d="M0,5 H-6 C-5.8,1.4 -6.2,-1.4 -7.4,-3 C-4.8,-3.6 -3,-2.4 -2.2,-.2 C-1.9,-3.4 -1.1,-6 0,-7.8 Z" fill="${BRAND.mint}"/><path d="M0,5 H6 C5.8,1.4 6.2,-1.4 7.4,-3 C4.8,-3.6 3,-2.4 2.2,-.2 C1.9,-3.4 1.1,-6 0,-7.8 Z" fill="${BRAND.grape}"/>
+  <rect x="-6.6" y="4.4" width="13.2" height="3.4" rx="1.7" fill="${BRAND.sunDark}"/>${[[-7.2, -3.2], [0, -8], [7.2, -3.2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="${BRAND.sun}" stroke="${BRAND.sunDark}" stroke-width=".7"/>`).join('')}</g>`;
 export const TOOLS = {
-  whistle: { name: 'Silbato', hint: 'Quita dos opciones', art: tool(`<path d="M-3,-5 H13 Q15,-5 15,-3 V0 Q15,2 13,2 H5 A8,8 0 1 1 -3,-5 Z" fill="${BRAND.sun}"/><path d="M5,2 A8,8 0 0 1 -11,4 A9,9 0 0 0 4,-1 Z" fill="${BRAND.sunDark}"/><circle cx="-3" cy="3" r="3.4" fill="${INK}"/><path d="M3,-9 V-12 M8,-9 L10,-12 M-2,-9 L-4,-12" stroke="${BRAND.sun}" stroke-width="2.4" stroke-linecap="round"/>`) },
+  whistle: { name: 'Comodín', hint: 'Quita una opción mala', art: tool(JOKER) },
   brake: { name: 'Freno', hint: 'Perdona un fallo', art: tool(`<path d="M-5,-12 H5 L12,-5 V5 L5,12 H-5 L-12,5 V-5 Z" fill="${BRAND.mint}"/><path d="M12,-1 V5 L5,12 H-5 L-12,5 V3 C-4,10 8,8 12,-1 Z" fill="#C91F43"/><rect x="-7" y="-3" width="14" height="6" rx="3" fill="#fff"/>`) },
   shunt: { name: 'Desvío', hint: 'Manda un vagón atrás', art: tool(`<path d="M-13,8 H-3 C5,8 2,-7 10,-7 M-13,-7 H-7" fill="none" stroke="${BRAND.grape}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6,-12.5 L12.5,-7 L6,-1.5" fill="none" stroke="${BRAND.grape}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`) },
 };

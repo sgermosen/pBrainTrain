@@ -11,6 +11,9 @@ public interface IGameShell
     /// <summary>The app was built with the address of its privacy policy (PrivacyUrl).</summary>
     bool HasPolicy { get; }
 
+    /// <summary>The app was built with the page that says how to help the game (ContributeUrl).</summary>
+    bool CanContribute { get; }
+
     /// <summary>Hands a message to the page.</summary>
     void Post(string message);
 
@@ -22,6 +25,9 @@ public interface IGameShell
 
     /// <summary>The privacy policy, in the browser of the phone.</summary>
     void OpenPolicy();
+
+    /// <summary>The page that says how to help the game, in the browser of the phone.</summary>
+    void OpenContribute();
 
     /// <summary>Writes a copy of the progress wherever the player says. It never throws.</summary>
     Task<CopyEnd> KeepCopyAsync(string progress);
@@ -109,7 +115,7 @@ public sealed class GameBridge(
     private void TellHost(string? save)
     {
         _told = shell.Edges;
-        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy));
+        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy, shell.CanContribute));
     }
 
     /// <summary>The player takes their time in another screen: the answer goes to the page whenever it comes.</summary>
@@ -135,6 +141,9 @@ public sealed class GameBridge(
                 break;
             case PageMessage.Open { What: "privacy" }:
                 shell.OpenPolicy();
+                break;
+            case PageMessage.Open { What: "contribute" }:
+                shell.OpenContribute();
                 break;
             case PageMessage.Keep copy:
                 Tell(shell.KeepCopyAsync(copy.Data), HostMessage.Kept);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seeded } from '../js/core/random.js';
 import { packLine, packOne } from '../js/engine/dare.js';
-import { STATIONS } from '../js/engine/world.js';
+import { STATIONS, TOOLS_FROM } from '../js/engine/world.js';
 import { diaryText } from '../js/ui/diary.js';
 import * as gameSheets from '../js/ui/games-sheets.js';
 import * as sheets from '../js/ui/sheets.js';
@@ -53,6 +53,7 @@ test('the ticket of every station tells what it asks for, also with a ride left 
   for (let number = 1; number <= STATIONS.length + 8; number++) {
     const { api } = player(number, Math.max(number - 1, 4));
     api.player.coins = 140;
+    api.player.given = Object.keys(TOOLS_FROM).filter((key) => TOOLS_FROM[key].station < number);
     const left = await api.start({ kind: 'level', level: 2 });
     await api.answer(left.runId, { step: 0, lane: 0, option: 0, elapsedMs: 9000 });
     const journey = await api.journey();
@@ -61,9 +62,9 @@ test('the ticket of every station tells what it asks for, also with a ride left 
     const { text, sheet, press } = open('ticketSheet', { ...journey, level, deps, onRide: () => { rides += 1; }, onBuy: async (item) => { bought += 1; return (await api.buy({ item })).profile; } });
     assert.ok(text.includes(level.title) && (number === 2) !== /Dejaste un viaje a medias/.test(text), text);
     if (sheet.querySelector('.kit')) {
-      // The coins are enough for two whistles. Asked for one more, it says what is missing and buys nothing.
-      for (let n = 0; n < 4; n++) await press('.kit');
-      assert.deepEqual([bought, api.player.coins, sheet.querySelector('.kit').querySelector('small').textContent], [2, 20, 'Faltan40']);
+      // The coins are enough for four jokers. Asked for one more, it says what is missing and buys nothing.
+      for (let n = 0; n < 6; n++) await press('.kit');
+      assert.deepEqual([bought, api.player.coins, sheet.querySelector('.kit').querySelector('small').textContent], [4, 20, 'Faltan10']);
       shops += 1;
     }
     await press('.sun');
@@ -129,7 +130,12 @@ test('the day, the week, the train and the goodbyes', async () => {
   assert.equal(train.sheet.querySelectorAll('.paint.on').length, 1);
   for (const teaser of [journey.teaser, null, '¿Qué capital de América está más alta?']) {
     open('weekSheet', { profile: journey.profile, teaser });
-    open('closingSheet', { profile: journey.profile, teaser, onDone() {}, onStay() {} });
+    const chosen = [];
+    const goodbye = () => open('closingSheet', { profile: journey.profile, teaser, onDone: () => chosen.push('done'), onStay: () => chosen.push('stay') });
+    assert.match(goodbye().text, /Puedes seguir todo lo que quieras/);
+    await goodbye().press('.sun');
+    await goodbye().press('.quiet');
+    assert.deepEqual(chosen, ['stay', 'done'], 'the main button goes on');
   }
 });
 
@@ -164,6 +170,16 @@ test('the car of games names every kind of challenge, and the worlds of the card
   await (await see('cardsSheet')).press('.quiet');
   assert.deepEqual(asked, ['back']);
   assert.match((await see('gamesSheet')).text, /7 de 72 estrellas/);
+});
+
+test('the music, the effects and the answers have their switches also on the map', async () => {
+  const told = [];
+  const sound = { music: true, effects: true, tap() {} };
+  const { sheet, press } = open('settingsSheet', { sound, answers: true, onSettings: (change) => told.push(change) });
+  for (const one of sheet.querySelectorAll('.switch')) await one.click();
+  assert.deepEqual([told, sound.music, sound.effects], [[{ music: false }, { effects: false }, { answers: false }], false, false]);
+  await press('.is-music');
+  assert.deepEqual([told.at(-1), sound.music], [{ music: true }, true]);
 });
 
 test('the pause closes once and does what it was asked', async () => {

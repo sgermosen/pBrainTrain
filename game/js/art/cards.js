@@ -3,7 +3,7 @@ import { figure, nameOf } from './cast.js';
 import { spark } from './logo.js';
 import { RIVAL_BOX, rival } from './rivals.js';
 import { balloon, boat, BRAND, coin, FLAVORS, flame, gumdrop, house, lighthouse, loco, lollipop, palm, star, starfish, svg, ticket, umbrella } from './sprites.js';
-import { chest, TOOLS, wagonArt } from './yard.js';
+import { chest, wagonArt, WHISTLE } from './yard.js';
 
 const THINGS = {
   palm: ['Palmera', () => palm(), [-44, -116, 116, 122]],
@@ -34,7 +34,7 @@ export function face(key) {
   const isTurned = key.endsWith('<');
   const draw = {
     wagon: () => [`Vagón de ${FLAVORS[which].name}`, wagonArt(which)],
-    whistle: () => ['Silbato', TOOLS.whistle.art],
+    whistle: () => ['Silbato', WHISTLE],
   }[what] ?? (() => {
     if (!THINGS[what]) return [which ? `${nameOf(what)}, ${MOODS[which]}` : nameOf(what), figure(what, which)];
     const [name, sprite, [x, y, w, h]] = THINGS[what];

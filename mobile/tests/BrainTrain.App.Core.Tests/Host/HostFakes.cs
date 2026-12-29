@@ -7,6 +7,7 @@ internal sealed class Phone : IGameShell
 {
     public Edges Edges { get; set; } = new(30, 24);
     public bool HasPolicy { get; set; }
+    public bool CanContribute { get; set; }
     public List<string> Told { get; } = [];
     public List<string> Done { get; } = [];
     public Queue<Action> Ui { get; } = new();
@@ -17,6 +18,7 @@ internal sealed class Phone : IGameShell
     public void Vibrate(Buzz kind) => Done.Add($"vibrate {kind}");
     public void Share(string text) => Done.Add($"share {text}");
     public void OpenPolicy() => Done.Add("policy");
+    public void OpenContribute() => Done.Add("contribute");
     public TaskCompletionSource<CopyEnd> Kept { get; } = new();
     public TaskCompletionSource<string?> Picked { get; } = new();
     public Task<CopyEnd> KeepCopyAsync(string progress) { Done.Add($"keep {progress}"); return Kept.Task; }
