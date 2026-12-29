@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ffimageloading="clr-namespace:FFImageLoading.Forms;assembly=FFImageLoading.Forms"
+             xmlns:local="clr-namespace:QestionaryApp.CustomControls"
+             x:Class="QestionaryApp.Views.MainPage"
+             NavigationPage.HasBackButton="False" Title="Main Screen">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary" Text="Buy More Points?" Priority="0" Command="{Binding MorePointsCommand}"/>
+        <ToolbarItem Order="Primary" Text="{Binding CurrentPoints,Mode=TwoWay}" Priority="1" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Content>
+        <CollectionView x:Name="mainView" ItemsSource="{Binding CategoryList}" SelectionMode="Single">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                    <StackLayout>
+                        <Grid x:Name="Item" Padding="10,5">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer BindingContext="{Binding Source={x:Reference mainView}, Path=BindingContext}"  
+                                                  Command="{Binding CategoryTapCommand}" 
+                                                  CommandParameter="{Binding Source={x:Reference Item}, Path=BindingContext}"/>
+                            </Grid.GestureRecognizers>
+                            <ffimageloading:CachedImage Source="{Binding CategoryImage,Mode=TwoWay}" HeightRequest="150"
+                                                        DownsampleToViewSize="true" LoadingPlaceholder="loading.png" Aspect="AspectFill"
+                                                        ErrorPlaceholder="noimageavailable.jpg"/>
+                            <Label LineBreakMode="NoWrap" Text="{Binding CategoryTitle}" TextColor="White" FontSize="Small"
+                                   HorizontalTextAlignment="End" VerticalTextAlignment="End"/>
+                        </Grid>
+                        <local:AdBanner Size="Standardbanner" VerticalOptions="EndAndExpand"/>
+                    </StackLayout>
+                </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+    </ContentPage.Content>
+</ContentPage>

@@ -1,0 +1,150 @@
+{
+  "Data": [
+    {
+      "imageToDisplayOnMainPageOpen": "Questionary1.png",
+      "imageToDisplayOnMainPageClosed": "Questionary1.png",
+      "imageToDisplayOnMainPagePassed": "Questionary1.png",
+      "nameLabel": "History Cuestionary",
+      "questionsCount": 3,
+      "requiredcorrectAnswerToPass": 2,
+      "Questions": [
+        {
+          "questionTitle": "The earth is plane?",
+          "centerImage": "EarthIsPlane.gif",
+          "displaySound": "FireBurning.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "The people know talk when they born?",
+          "centerImage": "KidIceCream.gif",
+          "displaySound": "Kid.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "Napoleonlose?",
+          "centerImage": "Napoleon.gif",
+          "displaySound": "BombExploding.wav",
+          "yesOption": "YesOptionAnimation.gif",
+          "noOption": "NoOptionAnimation2.gif",
+          "correctAnswer": true
+        }
+      ]
+    },
+    {
+      "imageToDisplayOnMainPageOpen": "Questionary2.png",
+      "imageToDisplayOnMainPageClosed": "Questionary2b.png",
+      "imageToDisplayOnMainPagePassed": "Questionary2c.png",
+      "nameLabel": "Animation Cuestionary",
+      "questionsCount": 3,
+      "requiredcorrectAnswerToPass": 3,
+      "Questions": [
+        {
+          "questionTitle": "The earth is plane?",
+          "centerImage": "EarthIsPlane.gif",
+          "displaySound": "FireBurning.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "The people know talk when they born?",
+          "centerImage": "KidIceCream.gif",
+          "displaySound": "Kid.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "Napoleonlose?",
+          "centerImage": "Napoleon.gif",
+          "displaySound": "BombExploding.wav",
+          "yesOption": "YesOptionAnimation.gif",
+          "noOption": "NoOptionAnimation2.gif",
+          "correctAnswer": true
+        }
+      ]
+    },
+    {
+      "imageToDisplayOnMainPageOpen": "Questionary3.png",
+      "imageToDisplayOnMainPageClosed": "Questionary3b.png",
+      "imageToDisplayOnMainPagePassed": "Questionary3c.png",
+      "nameLabel": "History Cuestionary",
+      "questionsCount": 2,
+      "requiredcorrectAnswerToPass": 2,
+      "Questions": [
+        {
+          "questionTitle": "The earth is plane?",
+          "centerImage": "EarthIsPlane.gif",
+          "displaySound": "FireBurning.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "Napoleon lose?",
+          "centerImage": "Napoleon.gif",
+          "displaySound": "BombExploding.wav",
+          "yesOption": "YesOptionAnimation.gif",
+          "noOption": "NoOptionAnimation2.gif",
+          "correctAnswer": true
+        }
+      ]
+    },
+    {
+      "imageToDisplayOnMainPageOpen": "Questionary4.png",
+      "imageToDisplayOnMainPageClosed": "Questionary4b.png",
+      "imageToDisplayOnMainPagePassed": "Questionary4c.png",
+      "nameLabel": "History Cuestionary",
+      "questionsCount": 2,
+      "requiredcorrectAnswerToPass": 2,
+      "Questions": [
+        {
+          "questionTitle": "The earth is plane?",
+          "centerImage": "EarthIsPlane.gif",
+          "displaySound": "FireBurning.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "Napoleon lose?",
+          "centerImage": "Napoleon.gif",
+          "displaySound": "BombExploding.wav",
+          "yesOption": "YesOptionAnimation.gif",
+          "noOption": "NoOptionAnimation2.gif",
+          "correctAnswer": true
+        }
+      ]
+    },
+    {
+      "imageToDisplayOnMainPageOpen": "Questionary5.png",
+      "imageToDisplayOnMainPageClosed": "Questionary5b.png",
+      "imageToDisplayOnMainPagePassed": "Questionary5c.png",
+      "nameLabel": "History Cuestionary",
+      "questionsCount": 2,
+      "requiredcorrectAnswerToPass": 2,
+      "Questions": [
+        {
+          "questionTitle": "The earth is plane?",
+          "centerImage": "EarthIsPlane.gif",
+          "displaySound": "FireBurning.wav",
+          "yesOption": "YesOptionAnimation3.gif",
+          "noOption": "NoOptionAnimation.gif",
+          "correctAnswer": false
+        },
+        {
+          "questionTitle": "Napoleon lose?",
+          "centerImage": "Napoleon.gif",
+          "displaySound": "BombExploding.wav",
+          "yesOption": "YesOptionAnimation.gif",
+          "noOption": "NoOptionAnimation2.gif",
+          "correctAnswer": true
+        }
+      ]
+    }
+  ]
+}
