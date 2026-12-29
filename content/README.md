@@ -74,4 +74,5 @@ node content/blind.mjs grade musica answers.txt   # compares "key: B" lines with
 11. **One fact, one question.** No question gives another one away.
 12. **Own words.** Nothing is copied from another trivia game, and songs or films are never quoted beyond their title.
 13. **Claims stand alone.** Nobody sees the question next to them. `lie` is `truth` with the mistake that people really make, in the same words and length, so that the form gives nothing away; it is false beyond argument, also for a pedant. No lies about health, safety or the private life of a person: somebody may remember only the lie.
-14. **It lasts.** Prefer facts that will not change. If it can, say the year in the text ("Hasta 2025…") and set `validUntil`.
+14. **Told sideways.** The line that the players like most: something that everybody knows, looked at from the side that nobody looks at («¿Qué refrán habla de un marisco con sueño?»). Whoever reads it smiles before answering, and nobody needs to have studied. In doubt, write one of these before another date or another record.
+15. **It lasts.** Prefer facts that will not change. If it can, say the year in the text ("Hasta 2025…") and set `validUntil`.

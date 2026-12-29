@@ -107,7 +107,7 @@
     "difficulty": 3,
     "text": "Los chapulines son verdes. ¿Por qué El Chapulín es colorado?",
     "options": [
-      "El verde dañaba los efectos",
+      "De verde no se iba a ver",
       "Por su equipo de fútbol",
       "Por la bandera de México",
       "Para asustar a los malos"
@@ -2612,21 +2612,21 @@
   {
     "key": "pantalla-frase-de-darth-vader",
     "difficulty": 4,
-    "text": "Darth Vader le confiesa al héroe que es su papá. En esa frase, ¿qué palabra NO dice?",
+    "text": "Darth Vader le confiesa al héroe que es su papá. ¿Con qué palabra empieza esa frase?",
     "options": [
-      "Luke",
       "No",
-      "Padre",
-      "Soy"
+      "Luke",
+      "Hijo",
+      "Escucha"
     ],
     "why": "Luke acaba de acusarlo de otra cosa, y él lo corrige con un «No». Medio planeta imita la frase con un «Luke» que no está.",
     "back": {
-      "text": "¿Con qué palabra empieza la frase en que Darth Vader confiesa que es el papá del héroe?",
+      "text": "Todos imitan la confesión de Darth Vader con una palabra que él no dice ahí. ¿Cuál?",
       "options": [
-        "No",
         "Luke",
-        "Hijo",
-        "Escucha"
+        "Padre",
+        "Soy",
+        "Yo"
       ]
     },
     "trap": "myth",
@@ -2706,6 +2706,230 @@
       "https://en.wikipedia.org/wiki/El_Ap%C3%B3stol",
       "https://www.guinnessworldrecords.com/world-records/first-full-length-cartoon",
       "https://www.sensacine.com.mx/noticias/noticia-1000135333/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-mudanza-con-globos",
+    "difficulty": 1,
+    "text": "Lo quieren sacar de su casa, así que se la lleva volando. ¿Qué película es?",
+    "options": [
+      "«Up»",
+      "«Mary Poppins»",
+      "«Dumbo»",
+      "«Peter Pan»"
+    ],
+    "why": "En Pixar calcularon los globos que harían falta para una casa de verdad: más de 20 millones.",
+    "back": {
+      "text": "Según un cálculo de Pixar, ¿cuántos globos harían falta para levantar la casa de «Up»?",
+      "options": [
+        "Más de 20 millones",
+        "Unos 500 globos",
+        "Unos 10,000 globos",
+        "Unos 100,000 globos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Para volar la casa de «Up» harían falta millones de globos.",
+      "lie": "Para volar la casa de «Up» bastarían unos quinientos globos."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Up_(2009_film)",
+      "https://www.mentalfloss.com/entertainment/movies/how-many-balloons-to-lift-pixar-up-house"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-rata-en-la-cocina",
+    "difficulty": 1,
+    "text": "Una rata se mete a cocinar en un restaurante y los clientes, felices. ¿Qué película es?",
+    "options": [
+      "«Ratatouille»",
+      "«Stuart Little»",
+      "«Los Aristogatos»",
+      "«Un ratoncito duro de cazar»"
+    ],
+    "why": "Para dibujar bien la basura, los de Pixar dejaron pudrir quince clases de frutas y verduras y les tomaron fotos.",
+    "back": {
+      "text": "¿Para qué dejaron pudrir frutas y verduras los que hicieron «Ratatouille»?",
+      "options": [
+        "Para dibujar la basura",
+        "Para atraer ratas",
+        "Para grabar moscas",
+        "Para espantar a los curiosos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Para «Ratatouille» dejaron pudrir frutas y les tomaron fotos.",
+      "lie": "Para «Ratatouille» soltaron ratas en un restaurante de París."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ratatouille_(film)",
+      "https://www.slashfilm.com/496446/ratatouille-fun-facts/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-familia-olvidadiza",
+    "difficulty": 1,
+    "text": "Una familia sale corriendo al aeropuerto y se le queda un niño. ¿Qué película es?",
+    "options": [
+      "«Mi pobre angelito»",
+      "«Querida, encogí a los niños»",
+      "«Jumanji»",
+      "«Los Goonies»"
+    ],
+    "why": "La tarántula que le ponen en la cara al ladrón era de verdad. El actor preguntó si su grito la asustaría, y resulta que no: no tiene orejas.",
+    "back": {
+      "text": "En «Mi pobre angelito» le ponen una tarántula en la cara a un ladrón. ¿De qué era?",
+      "options": [
+        "Era una de verdad",
+        "De goma",
+        "De peluche",
+        "Un dibujo animado"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La tarántula de «Mi pobre angelito» era de verdad.",
+      "lie": "La tarántula de «Mi pobre angelito» era de goma."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Home_Alone",
+      "https://www.hollywoodreporter.com/news/daniel-stern-home-alone-has-914455"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-casa-en-una-fruta",
+    "difficulty": 1,
+    "text": "¿Quién vive dentro de una fruta, en el fondo del mar, y va feliz al trabajo?",
+    "options": [
+      "Bob Esponja",
+      "La Sirenita",
+      "Nemo",
+      "Aquaman"
+    ],
+    "why": "Lo creó un maestro de biología marina. Por eso su mejor amigo es una estrella de mar y su jefe, un cangrejo.",
+    "back": {
+      "text": "¿Qué enseñaba el creador de Bob Esponja antes de hacer dibujos animados?",
+      "options": [
+        "La vida del mar",
+        "Cocina",
+        "Natación",
+        "Manejo de barcos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El creador de Bob Esponja daba clases sobre el mar.",
+      "lie": "El creador de Bob Esponja daba clases de cocina."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Stephen_Hillenburg",
+      "https://www.npr.org/2018/11/27/671247547/stephen-hillenburg-creator-of-spongebob-squarepants-has-died-at-57"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-adios-a-una-pelota",
+    "difficulty": 2,
+    "text": "¿En qué película la despedida más triste es la de una pelota?",
+    "options": [
+      "«Náufrago»",
+      "«El campo de los sueños»",
+      "«Titanic»",
+      "«E. T.»"
+    ],
+    "why": "Se llama Wilson, como la marca. Una de las que usaron en la película se vendió en 2021 por más de 300,000 dólares.",
+    "back": {
+      "text": "¿Cómo se llama la pelota que acompaña a Tom Hanks en «Náufrago»?",
+      "options": [
+        "Wilson",
+        "Viernes",
+        "Robinson",
+        "Forrest"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El mejor amigo de Tom Hanks en «Náufrago» es una pelota.",
+      "lie": "El mejor amigo de Tom Hanks en «Náufrago» es un mono."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.npr.org/2021/11/11/1054615049/volleyball-from-cast-away-sells-for-over-300-000-at-auction",
+      "https://www.snopes.com/news/2021/11/14/cast-away-volleyball-auction/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-invierno-en-la-fiesta",
+    "difficulty": 1,
+    "text": "Se enojó en su propia fiesta y dejó a todo el reino en invierno. ¿Quién es?",
+    "options": [
+      "Elsa",
+      "Maléfica",
+      "Úrsula",
+      "Cenicienta"
+    ],
+    "why": "Iba a ser la villana. Pero escucharon su canción, «Libre soy», y reescribieron la película.",
+    "back": {
+      "text": "¿Qué iba a ser Elsa en «Frozen» antes de que le escribieran su canción?",
+      "options": [
+        "La villana",
+        "La mamá de Anna",
+        "Una sirena",
+        "Una maestra"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Elsa, la de «Frozen», iba a ser la villana.",
+      "lie": "Olaf, el de «Frozen», iba a ser el villano."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Let_It_Go",
+      "https://cinemablend.com/movies/frozen-how-elsa-was-almost-the-movies-villain-before-disney-let-it-go"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "pantalla-pantano-lleno",
+    "difficulty": 1,
+    "text": "Solo quería paz en su pantano y se le llenó de personajes de cuento. ¿Quién es?",
+    "options": [
+      "Shrek",
+      "El Grinch",
+      "Hulk",
+      "Gru"
+    ],
+    "why": "En inglés ya tenían su voz grabada cuando el actor pidió repetirla completa, con acento escocés. Le dijeron que sí.",
+    "back": {
+      "text": "En inglés, el actor de Shrek pidió grabar su voz otra vez. ¿Qué quería cambiarle?",
+      "options": [
+        "El acento",
+        "La risa",
+        "El volumen",
+        "Los chistes"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, Shrek habla con acento escocés.",
+      "lie": "En inglés, Shrek habla con acento francés."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Shrek",
+      "https://www.mentalfloss.com/entertainment/movies/15-giant-facts-about-shrek"
     ],
     "validUntil": null
   }

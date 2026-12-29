@@ -2033,12 +2033,12 @@
   {
     "key": "ciencia-trex-tiempo",
     "difficulty": 4,
-    "text": "En el tiempo, ¿de quién está más cerca el T. rex?",
+    "text": "¿Quién vivió más cerca de la época del T. rex?",
     "options": [
-      "De nosotros",
-      "Del estegosaurio",
-      "Del diplodocus",
-      "Del primer dinosaurio"
+      "Nosotros",
+      "El estegosaurio",
+      "El diplodocus",
+      "El primer dinosaurio"
     ],
     "why": "Entre el estegosaurio y el T. rex pasaron unos 80 millones de años; entre el T. rex y tú, 66. Casi vecinos.",
     "back": {
@@ -2611,6 +2611,260 @@
     "sources": [
       "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-microgravity-grades-5-8/",
       "https://en.wikipedia.org/wiki/Micro-g_environment"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-anillos-y-soltero",
+    "difficulty": 1,
+    "text": "¿Qué planeta anda lleno de anillos y sigue soltero?",
+    "options": [
+      "Saturno",
+      "Marte",
+      "Venus",
+      "Mercurio"
+    ],
+    "why": "Júpiter, Urano y Neptuno también tienen, pero tan finos que casi no se les notan.",
+    "back": {
+      "text": "¿Cuántos planetas del sistema solar tienen anillos?",
+      "options": [
+        "Cuatro",
+        "Uno",
+        "Dos",
+        "Siete"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Júpiter también tiene anillos.",
+      "lie": "Marte también tiene anillos."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ring_system",
+      "https://science.nasa.gov/jupiter/facts/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-siesta-con-alas",
+    "difficulty": 1,
+    "text": "Se encierra siendo gusano y sale con alas. ¿Quién es?",
+    "options": [
+      "La mariposa",
+      "El murciélago",
+      "El caracol",
+      "La lagartija"
+    ],
+    "why": "Y no es que le salgan las alas y ya: allá adentro la oruga se deshace casi entera y se arma de nuevo.",
+    "back": {
+      "text": "¿Qué hace la oruga allá adentro, antes de ser mariposa?",
+      "options": [
+        "Se deshace casi entera",
+        "Se teje unas alas",
+        "Se come el capullo",
+        "Duerme hasta la primavera"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La oruga se deshace casi entera antes de ser mariposa.",
+      "lie": "La oruga se teje las alas antes de ser mariposa."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Butterfly",
+      "https://www.scientificamerican.com/article/caterpillar-butterfly-metamorphosis-explainer/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-tres-corazones",
+    "difficulty": 1,
+    "text": "Tiene tres corazones, ocho brazos y ni un hueso. ¿Quién es?",
+    "options": [
+      "El pulpo",
+      "La medusa",
+      "La araña",
+      "La estrella de mar"
+    ],
+    "why": "Y es de sangre azul de verdad: donde la tuya lleva hierro, la suya lleva cobre.",
+    "back": {
+      "text": "¿Qué animal tiene la sangre azul de verdad?",
+      "options": [
+        "El pulpo",
+        "El caballo",
+        "El delfín",
+        "El flamenco"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El pulpo tiene tres corazones.",
+      "lie": "El pulpo tiene ocho corazones."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Octopus",
+      "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-de-cabeza-sin-marearse",
+    "difficulty": 1,
+    "text": "¿Quién duerme toda la vida de cabeza y no se marea?",
+    "options": [
+      "El murciélago",
+      "El búho",
+      "El gato",
+      "La tortuga"
+    ],
+    "why": "Ni siquiera se cansa: con su propio peso se le cierran las patas solas, como un gancho.",
+    "back": {
+      "text": "¿Por qué el murciélago no se cansa de estar colgado?",
+      "options": [
+        "Se le cierran las patas solas",
+        "Se agarra también con la cola",
+        "Cambia de pata a cada rato",
+        "Duerme muy poquito"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Al murciélago se le cierran las patas solas al colgarse.",
+      "lie": "El murciélago se agarra con la cola para colgarse."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Bat",
+      "https://gulbenkian.pt/en/read-watch-listen/why-do-bats-roost-upside-down"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-sin-vacaciones",
+    "difficulty": 1,
+    "text": "Trabaja desde antes de que nacieras y nunca ha pedido vacaciones. ¿Qué parte de ti es?",
+    "options": [
+      "El corazón",
+      "Los pulmones",
+      "Las muelas",
+      "El pelo"
+    ],
+    "why": "Da unos 100,000 latidos al día. Los pulmones empezaron más tarde: antes de nacer no hay aire que respirar.",
+    "back": {
+      "text": "Más o menos, ¿cuántas veces late tu corazón en un día?",
+      "options": [
+        "100,000",
+        "1000",
+        "10,000",
+        "5 millones"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tu corazón late unas 100,000 veces al día.",
+      "lie": "Tu corazón late unas 1000 veces al día."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.bhf.org.uk/informationsupport/how-a-healthy-heart-works",
+      "https://www.pbs.org/wgbh/nova/heart/heartfacts.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-cien-al-dia",
+    "difficulty": 2,
+    "text": "Pierdes hasta cien al día y nunca has salido a buscarlos. ¿Qué son?",
+    "options": [
+      "Los pelos",
+      "Los dientes",
+      "Las uñas",
+      "Los huesos"
+    ],
+    "why": "Tranquilidad: en la cabeza hay unos 100,000, y casi todos vuelven a salir.",
+    "back": {
+      "text": "En un día normal, ¿cuántos pelos se te caen?",
+      "options": [
+        "Entre 50 y 100",
+        "Dos o tres",
+        "Unos 1000",
+        "Más de 5000"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [],
+    "sources": [
+      "https://www.aad.org/public/diseases/hair-loss/insider/shedding",
+      "https://www.nhs.uk/conditions/hair-loss/",
+      "https://en.wikipedia.org/wiki/Human_hair"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-cuello-de-jirafa",
+    "difficulty": 4,
+    "text": "La jirafa tiene siete huesos en el cuello. ¿Cuántos tienes tú?",
+    "options": [
+      "Siete",
+      "Tres",
+      "Cinco",
+      "Catorce"
+    ],
+    "why": "Los mismos, pero cada uno de los suyos mide más de 25 centímetros. El ratón también tiene siete.",
+    "back": {
+      "text": "Un ratón, una jirafa y tú. ¿Quién tiene más huesos en el cuello?",
+      "options": [
+        "Los tres igual",
+        "La jirafa, claro",
+        "Tú, por poco",
+        "El ratoncito"
+      ]
+    },
+    "trap": "myth",
+    "claim": {
+      "truth": "La jirafa tiene en el cuello los mismos huesos que tú.",
+      "lie": "La jirafa tiene en el cuello el doble de huesos que tú."
+    },
+    "countries": [],
+    "sources": [
+      "https://animals.sandiegozoo.org/animals/giraffe",
+      "https://en.wikipedia.org/wiki/Cervical_vertebrae"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "ciencia-casa-sin-renta",
+    "difficulty": 1,
+    "text": "Nació con casa propia y nunca ha pagado renta. ¿Quién es?",
+    "options": [
+      "El caracol",
+      "El cangrejo ermitaño",
+      "La hormiga",
+      "El pájaro"
+    ],
+    "why": "El ermitaño, en cambio, vive buscando casa usada: cada vez que crece se tiene que mudar.",
+    "back": {
+      "text": "¿Cuál de estos animales sale del huevo ya con su casa puesta?",
+      "options": [
+        "El caracol",
+        "El cangrejo ermitaño",
+        "La abeja",
+        "La araña"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "El caracol nace con la casa puesta.",
+      "lie": "El cangrejo ermitaño nace con la casa puesta."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.discoverwildlife.com/wildlife/insects-invertebrates/are-snails-born-with-shells",
+      "https://en.wikipedia.org/wiki/Hermit_crab"
     ],
     "validUntil": null
   }

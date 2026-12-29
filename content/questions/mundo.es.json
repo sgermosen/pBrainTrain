@@ -2471,5 +2471,231 @@
       "https://www.scientificamerican.com/article/is-chinas-great-wall-visible-from-space/"
     ],
     "validUntil": null
+  },
+  {
+    "key": "mundo-patada-a-una-isla",
+    "difficulty": 1,
+    "text": "Mira bien el mapa: ¿qué país le está dando una patada a una isla?",
+    "options": [
+      "Italia",
+      "Grecia",
+      "Portugal",
+      "Noruega"
+    ],
+    "why": "La isla es Sicilia, y casi le llega: entre la bota y ella quedan unos 3 kilómetros de mar.",
+    "back": {
+      "text": "En el mapa, ¿a qué isla parece que patea la bota de Italia?",
+      "options": [
+        "Sicilia",
+        "Cerdeña",
+        "Malta",
+        "Creta"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el mapa, la bota de Italia patea a Sicilia.",
+      "lie": "En el mapa, la bota de Italia patea a Cerdeña."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Strait_of_Messina",
+      "https://science.nasa.gov/earth/earth-observatory/messina-strait-italy-7630"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-ave-almorzando",
+    "difficulty": 1,
+    "text": "¿En qué bandera hay un ave almorzando?",
+    "options": [
+      "La de México",
+      "La de Ecuador",
+      "La de Guatemala",
+      "La de Dominica"
+    ],
+    "why": "Se come una serpiente encima de un nopal. Según la leyenda, un águila en un nopal era la señal para fundar la ciudad de los aztecas.",
+    "back": {
+      "text": "Según la leyenda, ¿qué vieron los aztecas donde tenían que hacer su ciudad?",
+      "options": [
+        "Un águila en un nopal",
+        "Un jaguar en una cueva",
+        "Un cóndor en un volcán",
+        "Un puma en una cascada"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En la bandera de México, un águila se come una serpiente.",
+      "lie": "En la bandera de Ecuador, un cóndor se come una serpiente."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Flag_of_Mexico",
+      "https://unamglobal.unam.mx/global_revista/animales-simbolos-mexico-mesoamerica/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-hoja-en-la-bandera",
+    "difficulty": 1,
+    "text": "¿En qué bandera parece que cayó la hoja de un árbol?",
+    "options": [
+      "La de Canadá",
+      "La de Suiza",
+      "La de Japón",
+      "La de Austria"
+    ],
+    "why": "Es una hoja de arce, el árbol del jarabe de los panqueques. Y es una bandera joven: los Beatles son más viejos que ella.",
+    "back": {
+      "text": "En 1964 ya existían tres de estas cosas. ¿Cuál no?",
+      "options": [
+        "La actual bandera de Canadá",
+        "La banda inglesa Los Beatles",
+        "El parque de Disneylandia",
+        "La muñeca Barbie"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los Beatles son más viejos que la actual bandera de Canadá.",
+      "lie": "Los Beatles son más jóvenes que la actual bandera de Canadá."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Flag_of_Canada",
+      "https://www.canada.ca/en/canadian-heritage/services/flag-canada-history.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-santa-con-abrigo",
+    "difficulty": 1,
+    "text": "Santa Claus llega a Buenos Aires con su abrigo de siempre. ¿Qué le pasa?",
+    "options": [
+      "Se asa de calor",
+      "Se congela",
+      "Lo cubre la nieve",
+      "Lo moja la llovizna"
+    ],
+    "why": "Allá la Navidad cae en pleno verano: a medianoche la gente sale a ver los fuegos artificiales, y sin abrigo.",
+    "back": {
+      "text": "¿En qué estación del año cae la Navidad en Argentina?",
+      "options": [
+        "En verano",
+        "En invierno",
+        "En otoño",
+        "En primavera"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Argentina, la Navidad cae en verano.",
+      "lie": "En Argentina, la Navidad cae en invierno."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.whychristmas.com/cultures/argentina",
+      "https://en.wikipedia.org/wiki/Climate_of_Argentina"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-desayuno-y-almuerzo",
+    "difficulty": 2,
+    "text": "¿En qué ciudad desayunas en Europa y almuerzas en Asia sin salir de ella?",
+    "options": [
+      "Estambul",
+      "Atenas",
+      "Moscú",
+      "El Cairo"
+    ],
+    "why": "La parte en dos un brazo de mar, el Bósforo. Mucha gente cambia de continente todos los días para ir a trabajar.",
+    "back": {
+      "text": "Estambul tiene un pie en Europa. ¿Dónde tiene el otro?",
+      "options": [
+        "En Asia",
+        "En África",
+        "En Oceanía",
+        "En América"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Estambul queda en Europa y en Asia a la vez.",
+      "lie": "Atenas queda en Europa y en Asia a la vez."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Istanbul",
+      "https://geographyworlds.com/blog/what-is-istanbul-on-two-continents/",
+      "https://www.amusingplanet.com/2014/10/istanbul-city-that-lies-in-two.html"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-yema-de-huevo",
+    "difficulty": 4,
+    "text": "¿Qué país queda entero dentro de otro, como la yema en un huevo frito?",
+    "options": [
+      "Lesoto",
+      "Suiza",
+      "Bolivia",
+      "Nepal"
+    ],
+    "why": "Lo rodea Sudáfrica por todas partes. Y es el único país del mundo que está entero a más de 1000 metros de altura.",
+    "back": {
+      "text": "¿Qué país rodea a Lesoto por todas partes?",
+      "options": [
+        "Sudáfrica",
+        "Etiopía",
+        "Kenia",
+        "Marruecos"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Lesoto queda entero dentro de Sudáfrica.",
+      "lie": "Lesoto queda entero dentro de Etiopía."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lesotho",
+      "https://www.worldatlas.com/maps/lesotho"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "mundo-mar-sin-hundirse",
+    "difficulty": 1,
+    "text": "¿En qué mar lo difícil es hundirse?",
+    "options": [
+      "En el mar Muerto",
+      "En el mar Rojo",
+      "En el mar Negro",
+      "En el mar Caribe"
+    ],
+    "why": "Tiene casi diez veces más sal que el océano: la gente se acuesta en el agua a leer el periódico.",
+    "back": {
+      "text": "¿Por qué se flota tan fácil en el mar Muerto?",
+      "options": [
+        "Por la sal",
+        "Por el frío",
+        "Por las olas",
+        "Por el barro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el mar Muerto flotas por tanta sal.",
+      "lie": "En el mar Muerto flotas por tanto barro."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dead_Sea",
+      "https://www.livescience.com/56047-why-is-dead-sea-so-salty.html",
+      "https://manoa.hawaii.edu/exploringourfluidearth/physical/density-effects/measuring-salinity/weird-science-salty-lakes"
+    ],
+    "validUntil": null
   }
 ]

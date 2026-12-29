@@ -2628,5 +2628,296 @@
       "https://www.libertaddigital.com/cultura/2025-06-11/las-mayusculas-llevan-tilde-la-rae-responde-la-duda-7263961/"
     ],
     "validUntil": null
+  },
+  {
+    "key": "palabras-pez-callado",
+    "difficulty": 1,
+    "text": "¿Qué refrán habla de un pez que debió quedarse callado?",
+    "options": [
+      "Por la boca muere el pez",
+      "El pez grande se come…",
+      "Camarón que se duerme…",
+      "Perro que ladra no muerde"
+    ],
+    "why": "Pobre: ni siquiera dijo nada. Solo abrió la boca para comerse un gusano, y el gusano venía con anzuelo.",
+    "back": {
+      "text": "Según el refrán, ¿por dónde muere el pez?",
+      "options": [
+        "Por la boca",
+        "Por la cola",
+        "Por el ojo",
+        "Por la aleta"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dice el refrán que el pez muere por la boca.",
+      "lie": "Dice el refrán que el pez muere por la cola."
+    },
+    "countries": [],
+    "sources": [
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_14.htm",
+      "https://psicologiaymente.com/reflexiones/refranes-cortos"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-rey-de-un-ojo",
+    "difficulty": 1,
+    "text": "¿En qué refrán te alcanza un solo ojo para ser rey?",
+    "options": [
+      "En tierra de ciegos…",
+      "Cuando el gato no está…",
+      "Ojos que no ven…",
+      "Ojo por ojo…"
+    ],
+    "why": "H. G. Wells lo puso a prueba en un cuento: en un valle perdido de Ecuador, al único que veía lo creyeron loco.",
+    "back": {
+      "text": "En un cuento de H. G. Wells, un montañista llega a un país de ciegos. ¿Lo hacen rey?",
+      "options": [
+        "No: lo creen loco",
+        "Sí, esa misma noche",
+        "Sí, y se aburre",
+        "No: ya tenían rey"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En tierra de ciegos, el tuerto es rey, dice el refrán.",
+      "lie": "En tierra de ciegos, el sordo es rey, dice el refrán."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/The_Country_of_the_Blind",
+      "https://psicologiaymente.com/reflexiones/refranes-cortos",
+      "https://www.gutenberg.org/files/11870/11870-h/11870-h.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-mona-elegante",
+    "difficulty": 1,
+    "text": "¿Qué refrán critica a una mona por andar tan elegante?",
+    "options": [
+      "Aunque se vista de seda…",
+      "El hábito no hace al monje",
+      "En casa del herrero…",
+      "A otro perro con ese hueso"
+    ],
+    "why": "En inglés no gastan en seda: le pintan los labios a un cerdo, y sigue siendo un cerdo.",
+    "back": {
+      "text": "En español se viste de seda a la mona. ¿A qué animal le pintan los labios en inglés?",
+      "options": [
+        "Al cerdo",
+        "A la vaca",
+        "A la gallina",
+        "Al caballo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, el dicho le pinta los labios a un cerdo.",
+      "lie": "En inglés, el dicho le pinta los labios a una vaca."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Lipstick_on_a_pig",
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_01.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-peor-gps",
+    "difficulty": 1,
+    "text": "Hay un refrán que sería el peor GPS: siempre te manda a la misma ciudad. ¿A cuál?",
+    "options": [
+      "A Roma",
+      "A París",
+      "A Madrid",
+      "A Jerusalén"
+    ],
+    "why": "Todos los caminos van a Roma. Los romanos se lo creían: pusieron una columna dorada en el centro y desde ahí medían los caminos.",
+    "back": {
+      "text": "¿Desde dónde medían los romanos los caminos de su imperio?",
+      "options": [
+        "Desde una columna dorada",
+        "Desde un pozo sagrado",
+        "Desde un puente de piedra",
+        "Desde la casa del césar"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los romanos medían los caminos desde una columna dorada.",
+      "lie": "Los romanos medían los caminos desde un pozo sagrado."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Milliarium_Aureum",
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_18.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-silencio-por-higiene",
+    "difficulty": 1,
+    "text": "¿Qué refrán recomienda callarse por higiene?",
+    "options": [
+      "En boca cerrada…",
+      "Por la boca muere el pez",
+      "El que calla, otorga",
+      "A palabras necias…"
+    ],
+    "why": "…no entran moscas. Y menos mal: la mosca prueba la comida con las patas, y nunca se sabe dónde las puso antes.",
+    "back": {
+      "text": "¿Con qué prueba la mosca si la comida está buena?",
+      "options": [
+        "Con las patas",
+        "Con las alas",
+        "Con los ojos",
+        "Con las antenas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "La mosca prueba la comida con las patas.",
+      "lie": "La mosca prueba la comida con las alas."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Housefly",
+      "https://huskiecommons.lib.niu.edu/allgraduate-thesesdissertations/8059",
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_05.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-mascota-malagradecida",
+    "difficulty": 2,
+    "text": "¿Qué refrán habla de la mascota más malagradecida?",
+    "options": [
+      "Cría cuervos…",
+      "Perro que ladra no muerde",
+      "A caballo regalado…",
+      "El pez grande se come…"
+    ],
+    "why": "…y te sacarán los ojos. Los de verdad quedan mejor: a una niña de Seattle que les daba maní le llevaban regalitos.",
+    "back": {
+      "text": "Una niña de Seattle les daba maní a los cuervos. ¿Qué le llevaban ellos a cambio?",
+      "options": [
+        "Botones y cuentas",
+        "Gusanos y ratones",
+        "Migas de pan",
+        "Ramitas secas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Unos cuervos le llevaban regalos a una niña de Seattle.",
+      "lie": "Unos búhos le llevaban regalos a una niña de Seattle."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.bbc.com/news/magazine-31604026",
+      "https://www.audubon.org/news/seattle-girl-befriends-neighborhood-crows-making-bird-lovers-everywhere-jealous",
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_03.htm"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-almuerzo-y-felicidad",
+    "difficulty": 1,
+    "text": "¿Qué refrán confirma que el almuerzo da la felicidad?",
+    "options": [
+      "Barriga llena…",
+      "Más vale tarde que nunca",
+      "A falta de pan…",
+      "Del dicho al hecho…"
+    ],
+    "why": "Y al revés también: en inglés hay palabra para el que se enoja por hambre. Es «hangry», mitad «hungry» y mitad «angry».",
+    "back": {
+      "text": "En inglés le dicen «hangry» al que está de mal humor. ¿Qué le falta?",
+      "options": [
+        "Comer",
+        "Dormir",
+        "Tomar café",
+        "Salir de vacaciones"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En inglés, «hangry» es estar de mal humor por hambre.",
+      "lie": "En inglés, «hangry» es estar de mal humor por sueño."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hangry",
+      "https://psicologiaymente.com/reflexiones/refranes-cortos"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-leon-mal-dibujado",
+    "difficulty": 2,
+    "text": "¿En qué refrán el problema no es el animal, sino el que lo pintó?",
+    "options": [
+      "No es tan fiero el león…",
+      "El pez grande se come…",
+      "Perro que ladra no muerde",
+      "Aunque se vista de seda…"
+    ],
+    "why": "…como lo pintan. Úsalo antes de ir al dentista, a un examen o a conocer a la suegra.",
+    "back": {
+      "text": "«No es tan fiero el león…». ¿Cómo termina?",
+      "options": [
+        "…como lo pintan",
+        "…cuando ha comido",
+        "…si no lo miras",
+        "…detrás de la reja"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Dice el refrán: no es tan fiero el león como lo pintan.",
+      "lie": "Dice el refrán: no es tan fiero el león cuando ha comido."
+    },
+    "countries": [],
+    "sources": [
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_12.htm",
+      "https://psicologiaymente.com/reflexiones/refranes-cortos"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "palabras-zapatero-critico",
+    "difficulty": 3,
+    "text": "¿Qué refrán le pide a un artesano que no opine de todo?",
+    "options": [
+      "Zapatero, a tus zapatos",
+      "En casa del herrero…",
+      "El que calla, otorga",
+      "El hábito no hace al monje"
+    ],
+    "why": "Cuentan que un zapatero le corrigió a un pintor griego una sandalia. Al día siguiente quiso corregirle la pierna, y ahí nació el dicho.",
+    "back": {
+      "text": "Según la historia, ¿qué le corrigió bien el zapatero al pintor Apeles?",
+      "options": [
+        "Una sandalia",
+        "Una pierna",
+        "Una nariz",
+        "Un caballo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "«Zapatero, a tus zapatos» sale de la historia de un pintor.",
+      "lie": "«Zapatero, a tus zapatos» sale de la historia de un rey."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sutor,_ne_ultra_crepidam",
+      "https://cvc.cervantes.es/lengua/biblioteca_fraseologica/m2_sevilla/minimo_21.htm"
+    ],
+    "validUntil": null
   }
 ]

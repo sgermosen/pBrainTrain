@@ -1999,7 +1999,7 @@
   {
     "key": "sabor-manhattan-nuez",
     "difficulty": 5,
-    "text": "En 1667, Holanda cedió Manhattan y se quedó con una islita famosa por una especia. ¿Cuál?",
+    "text": "En 1667, Holanda cedió Manhattan y se quedó con una islita por su especia. ¿Qué especia era?",
     "options": [
       "La nuez moscada",
       "La canela",
@@ -2388,6 +2388,205 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Searing",
       "https://www.directoalpaladar.com/cultura-gastronomica/la-carne-no-se-sella-para-que-queden-los-liquidos-dentro/amp"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-burro-de-almuerzo",
+    "difficulty": 1,
+    "text": "En México pides un burro pequeño para almorzar y nadie se asusta. ¿Qué te traen?",
+    "options": [
+      "Un burrito",
+      "Un taco",
+      "Un elote",
+      "Un pozole"
+    ],
+    "why": "Cuentan que un vendedor de Ciudad Juárez los repartía en su burro, envueltos para que no se enfriaran.",
+    "back": {
+      "text": "Según la leyenda, ¿en qué repartía sus burritos el que los inventó?",
+      "options": [
+        "En un burro",
+        "En bicicleta",
+        "En un tren",
+        "En una canoa"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Cuentan que los primeros burritos se repartían en un burro.",
+      "lie": "Cuentan que los primeros burritos se repartían en un tren."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://www.excelsior.com.mx/recetas/historia-burrito-origen-clasico-mexico-americano",
+      "https://www.elfinanciero.com.mx/food-and-drink/2022/02/11/el-origen-de-los-burritos-sabor-norteno-que-traspaso-fronteras-hasta-el-super-bowl/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-oreja-y-dos-besos",
+    "difficulty": 2,
+    "text": "En una tienda de México pides una oreja, un cuerno y dos besos. ¿Qué te dan?",
+    "options": [
+      "Pan dulce",
+      "Carne de res",
+      "Artesanías",
+      "Disfraces"
+    ],
+    "why": "Cada pan tiene su nombre: también puedes pedir bigotes, corbatas, puerquitos y hasta un ojo de buey.",
+    "back": {
+      "text": "En México, ¿qué son la oreja, el cuerno y el beso?",
+      "options": [
+        "Panes dulces",
+        "Cortes de carne",
+        "Pasos de baile",
+        "Juegos de feria"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En México hay un pan dulce que se llama oreja.",
+      "lie": "En México hay un pan dulce que se llama pulmón."
+    },
+    "countries": [
+      "MX"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pan_dulce",
+      "https://www.mamalatinatips.com/mexican-pan-dulce-guide-names",
+      "https://www.eluniversal.com.mx/english/essential-guide-mexican-pan-dulce"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-camisa-al-reves",
+    "difficulty": 1,
+    "text": "¿Qué fruta anda con las semillas por fuera, como una camisa al revés?",
+    "options": [
+      "La fresa",
+      "La guayaba",
+      "El kiwi",
+      "La papaya"
+    ],
+    "why": "Cada puntito es un fruto completo, con su semilla. Lo rojo y dulce es solo lo que los sostiene.",
+    "back": {
+      "text": "En una fresa, ¿cuáles son los verdaderos frutos, según los botánicos?",
+      "options": [
+        "Los puntitos",
+        "La parte roja",
+        "Las hojitas",
+        "El palito"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Los puntitos de la fresa son los verdaderos frutos.",
+      "lie": "Las hojitas de la fresa son los verdaderos frutos."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Strawberry",
+      "https://www.livescience.com/planet-earth/plants/why-do-strawberries-have-seeds-on-the-outside"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-invento-del-dentista",
+    "difficulty": 1,
+    "text": "El algodón de azúcar lo inventó alguien que vivía de las caries. ¿Quién?",
+    "options": [
+      "Un dentista",
+      "Un payaso",
+      "Un panadero",
+      "Un farmacéutico"
+    ],
+    "why": "Lo hizo con un amigo confitero. En la feria de San Luis, en 1904, vendieron más de 68,000 cajas.",
+    "back": {
+      "text": "¿Qué dulce inventó un dentista de Tennessee con un amigo confitero?",
+      "options": [
+        "El algodón de azúcar",
+        "El caramelo de menta",
+        "La goma de mascar",
+        "El malvavisco"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El algodón de azúcar lo inventó un dentista.",
+      "lie": "El algodón de azúcar lo inventó un payaso."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Cotton_candy",
+      "https://www.guinnessworldrecords.com/world-records/630461-first-cotton-candy-candy-floss"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-postre-enamorado",
+    "difficulty": 3,
+    "text": "¿Qué postre de Perú suena a que está enamorado?",
+    "options": [
+      "El suspiro a la limeña",
+      "La mazamorra morada",
+      "El arroz con leche",
+      "Los picarones"
+    ],
+    "why": "Dicen que un poeta lo probó y lo bautizó así: suave y dulce, como el suspiro de una mujer.",
+    "back": {
+      "text": "Según la historia, ¿quién le puso nombre al suspiro a la limeña?",
+      "options": [
+        "Un poeta",
+        "Un cura",
+        "Un presidente",
+        "Un marinero"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Cuentan que un poeta le puso nombre al suspiro limeño.",
+      "lie": "Cuentan que un cura le puso nombre al suspiro limeño."
+    },
+    "countries": [
+      "PE"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Suspiro_a_la_lime%C3%B1a",
+      "https://elpopular.pe/virales/tendencias/2023/02/19/historia-suspiro-limena-origen-postre-bautizado-escritor-peruano-jose-galvez-barrenechea-622250"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "sabor-sopa-que-nadie-devuelve",
+    "difficulty": 2,
+    "text": "¿Qué sopa llega fría a la mesa y nadie la devuelve?",
+    "options": [
+      "El gazpacho",
+      "El pozole",
+      "El sancocho",
+      "El ajiaco"
+    ],
+    "why": "El primero ni siquiera era rojo: llevaba pan, ajo, aceite y vinagre. El tomate llegó después, desde América.",
+    "back": {
+      "text": "Antes del viaje de Colón, ¿qué NO podía llevar el gazpacho?",
+      "options": [
+        "Tomate",
+        "Pan",
+        "Ajo",
+        "Vinagre"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El primer gazpacho no llevaba tomate.",
+      "lie": "El primer gazpacho no llevaba pan."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Gazpacho",
+      "https://www.eldebate.com/espana/andalucia/20260720/donde-nacio-realmente-gazpacho-origen-incierto-plato-universal-andalucia_440706.html"
     ],
     "validUntil": null
   }

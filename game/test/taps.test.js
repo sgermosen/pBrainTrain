@@ -494,6 +494,8 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
         await page.goto(`${plain.url}?mute&map`);
         await page.until('document.querySelector(".node.now")', SLOW);
         await page.evaluate(`(async () => { const p = game.api.player; p.coins = ${coins}; for (let n = 1; n < ${level}; n++) p.levels[n] = { stars: 2 }; await game.openMap(); })()`);
+        // On a busy machine the browser gives up a touch that comes while the map is still arriving.
+        await page.until('!document.querySelector(".come")', SLOW);
         await page.tap('.me');
         return page;
       };

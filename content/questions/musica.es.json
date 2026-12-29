@@ -2516,5 +2516,230 @@
       "https://www.mexicodesconocido.com.mx/por-que-mexico-y-varios-paises-dicen-tener-el-segundo-mejor-himno-del-mundo.html"
     ],
     "validUntil": null
+  },
+  {
+    "key": "musica-insecto-cojo",
+    "difficulty": 1,
+    "text": "¿Qué canción habla de un insecto que ya no puede caminar?",
+    "options": [
+      "«La cucaracha»",
+      "«El vuelo del abejorro»",
+      "«Mi burrito sabanero»",
+      "«Los pollitos dicen»"
+    ],
+    "why": "En la Revolución mexicana, los de un bando y los del otro le cambiaban la letra para burlarse del enemigo.",
+    "back": {
+      "text": "¿Qué hacían con «La cucaracha» los dos bandos de la Revolución mexicana?",
+      "options": [
+        "Cambiarle la letra",
+        "Prohibirla",
+        "Silbarla al revés",
+        "Cobrar por cantarla"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En la Revolución mexicana le cambiaban letra a «La cucaracha».",
+      "lie": "En la Revolución mexicana estaba prohibida «La cucaracha»."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/La_cucaracha",
+      "https://www.spanishdict.com/guide/la-cucaracha-lyrics-and-history"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-peso-en-la-telarana",
+    "difficulty": 1,
+    "text": "¿Qué canción infantil prueba cuánto peso aguanta una telaraña?",
+    "options": [
+      "«Un elefante se balanceaba»",
+      "«Mambrú se fue a la guerra»",
+      "«Los pollitos dicen»",
+      "«El patio de mi casa»"
+    ],
+    "why": "La telaraña nunca se rompe. Lo que se rompe es la paciencia de los papás, más o menos por el elefante 30.",
+    "back": {
+      "text": "En la canción, un elefante se balancea en una telaraña. ¿Por qué llama a otro?",
+      "options": [
+        "Porque la tela resiste",
+        "Porque tiene miedo",
+        "Porque ya se cayó",
+        "Porque se está aburriendo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En la canción, la telaraña aguanta a un elefante.",
+      "lie": "En la canción, la telaraña se rompe con un elefante."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.mundoprimaria.com/canciones-infantiles/canciones-infantiles-populares/un-elefante-se-balanceaba",
+      "https://www.mamalisa.com/?p=317&t=es"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-villancico-con-sed",
+    "difficulty": 1,
+    "text": "¿En qué villancico viven en el agua y aun así no paran de beber?",
+    "options": [
+      "«Los peces en el río»",
+      "«Noche de paz»",
+      "«El tamborilero»",
+      "«Mi burrito sabanero»"
+    ],
+    "why": "Y es mentira: un pez de río casi no bebe. El agua le entra sola por las branquias y la piel.",
+    "back": {
+      "text": "¿Cuánta agua bebe un pez de río?",
+      "options": [
+        "Casi nada",
+        "Muchísima",
+        "Un vaso al día",
+        "Su peso cada hora"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Un pez de río casi no bebe agua.",
+      "lie": "Un pez de río bebe agua a cada rato."
+    },
+    "countries": [],
+    "sources": [
+      "https://askdruniverse.wsu.edu/2023/07/06/fish-sharks-drink-water/",
+      "https://www.livescience.com/animals/fish/do-fish-get-thirsty",
+      "https://es.wikipedia.org/wiki/Los_peces_en_el_r%C3%ADo"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-no-sabes-que-cara-poner",
+    "difficulty": 1,
+    "text": "Todos te la cantan una vez al año y tú nunca sabes qué cara poner. ¿Cuál es?",
+    "options": [
+      "«Cumpleaños feliz»",
+      "«Cielito lindo»",
+      "«Noche de paz»",
+      "«Bésame mucho»"
+    ],
+    "why": "Hasta hace poco, una empresa cobraba por la versión en inglés. Por eso en tantas películas la cambian por otra.",
+    "back": {
+      "text": "¿Por qué en tantas películas de antes no cantaban «Cumpleaños feliz» en inglés?",
+      "options": [
+        "Había que pagar",
+        "Traía mala suerte",
+        "Era muy larga",
+        "Estaba prohibida"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Antes cobraban por usar «Happy Birthday» en una película.",
+      "lie": "Antes prohibían usar «Happy Birthday» en una película."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Happy_Birthday_to_You",
+      "https://www.bbc.com/news/world-us-canada-34332853"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-mambru-duque",
+    "difficulty": 3,
+    "text": "¿Quién era en la vida real Mambrú, el que se fue a la guerra?",
+    "options": [
+      "Un duque inglés",
+      "Un rey francés",
+      "Un soldado español",
+      "Un pirata holandés"
+    ],
+    "why": "Se llamaba Marlborough. Los franceses lo dejaron en Malbrough, y los niños españoles, en Mambrú.",
+    "back": {
+      "text": "El duque de Marlborough era un general inglés. ¿Con qué nombre lo conoces de una canción?",
+      "options": [
+        "Mambrú",
+        "Pin Pon",
+        "Don Melitón",
+        "Pinocho"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El Mambrú de la canción era un duque inglés.",
+      "lie": "El Mambrú de la canción era un rey francés."
+    },
+    "countries": [],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Mambr%C3%BA_se_fue_a_la_guerra",
+      "https://billiken.lat/saber-mas/quien-era-mambru-y-por-que-se-fue-a-la-guerra/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-hay-que-abrazarlo",
+    "difficulty": 1,
+    "text": "Para que cante hay que abrazarlo, estirarlo y apretarlo. ¿Qué instrumento es?",
+    "options": [
+      "El acordeón",
+      "El piano",
+      "La marimba",
+      "La trompeta"
+    ],
+    "why": "Es pariente de la armónica: los dos suenan porque el aire hace temblar unas lengüetas de metal.",
+    "back": {
+      "text": "¿Qué instrumento de bolsillo es pariente del acordeón?",
+      "options": [
+        "La armónica",
+        "El silbato",
+        "La flauta",
+        "La pandereta"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El acordeón es pariente de la armónica.",
+      "lie": "El acordeón es pariente de la trompeta."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Free_reed_aerophone",
+      "https://physicstoday.aip.org/features/acoustics-of-free-reed-instruments"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "musica-pareja-con-semillas",
+    "difficulty": 1,
+    "text": "Andan en pareja, llenas de semillas, y solo hablan si las sacudes. ¿Quiénes son?",
+    "options": [
+      "Las maracas",
+      "Las castañuelas",
+      "Las congas",
+      "Las campanas"
+    ],
+    "why": "Las de antes eran una fruta entera: la higüera, vaciada, seca y con semillas o piedritas adentro.",
+    "back": {
+      "text": "Las maracas de toda la vida llevan semillas o piedritas adentro. ¿Y por fuera qué son?",
+      "options": [
+        "Una fruta seca",
+        "Un caracol",
+        "Un hueso",
+        "Una olla de barro"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Las maracas de antes eran frutas secas con semillas adentro.",
+      "lie": "Las maracas de antes eran caracoles con semillas adentro."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Maraca",
+      "https://latinomusiccafe.com/2014/12/04/latin-music-history-the-maracas-indigenous-origins/"
+    ],
+    "validUntil": null
   }
 ]

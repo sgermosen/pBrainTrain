@@ -133,7 +133,7 @@
   {
     "key": "historia-caminadora-castigo",
     "difficulty": 2,
-    "text": "¿Para qué inventaron en 1818 la abuela de la caminadora del gimnasio?",
+    "text": "La caminadora del gimnasio tiene una abuela de 1818. ¿Para qué la inventaron?",
     "options": [
       "Para castigar presos",
       "Para entrenar caballos",
@@ -1368,7 +1368,7 @@
   {
     "key": "historia-cleopatra-luna",
     "difficulty": 5,
-    "text": "¿Qué le queda más cerca en el tiempo a Cleopatra?",
+    "text": "¿Qué queda más cerca de la época de Cleopatra?",
     "options": [
       "El viaje a la Luna",
       "La gran pirámide",
@@ -2656,6 +2656,199 @@
     "sources": [
       "https://www.elfinanciero.com.mx/ciencia/2026/12/20/los-mayas-predijeron-el-fin-del-mundo-la-historia-de-la-profecia-que-provoco-miedo-en-diciembre-de-2012/",
       "https://rpp.pe/tecnologia/mas-tecnologia/cientificos-rechazan-los-mitos-creados-sobre-supuesto-cataclismo-maya-noticia-429274"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-conde-con-cartas",
+    "difficulty": 2,
+    "text": "¿Qué comida le debe su nombre a un conde que no quería soltar las cartas?",
+    "options": [
+      "El sándwich",
+      "La pizza",
+      "El croissant",
+      "La hamburguesa"
+    ],
+    "why": "Era el conde de Sandwich. Cuentan que pidió la carne entre dos panes para comer sin pararse de la mesa de juego.",
+    "back": {
+      "text": "Según la historia, ¿por qué pidió el conde de Sandwich su carne entre dos panes?",
+      "options": [
+        "Para seguir jugando",
+        "Por una apuesta",
+        "Para comer en el barco",
+        "Porque no tenía dientes"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El sándwich se llama así por un conde inglés.",
+      "lie": "El sándwich se llama así por un barco inglés."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sandwich",
+      "https://www.pbs.org/food/stories/history-sandwich"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-que-pidio-diogenes",
+    "difficulty": 4,
+    "text": "Alejandro Magno le ofreció al filósofo Diógenes lo que quisiera. ¿Qué le pidió él?",
+    "options": [
+      "Que no le tapara el sol",
+      "Que le diera una casa",
+      "Que lo hiciera rey",
+      "Que lo dejara viajar con él"
+    ],
+    "why": "Vivía en una tinaja, en plena calle. Alejandro dijo que, si no fuera Alejandro, le gustaría ser Diógenes.",
+    "back": {
+      "text": "¿Dónde cuentan que vivía el filósofo Diógenes?",
+      "options": [
+        "En una tinaja",
+        "En un barco",
+        "En un árbol",
+        "En un palacio"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Cuentan que el filósofo Diógenes vivía en una tinaja.",
+      "lie": "Cuentan que el filósofo Diógenes vivía en un árbol."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Diogenes",
+      "https://iep.utm.edu/diogenes-of-sinope/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-eureka-sin-ropa",
+    "difficulty": 2,
+    "text": "Según la leyenda, ¿de dónde salió corriendo Arquímedes gritando «¡Eureka!»?",
+    "options": [
+      "De la bañera",
+      "De la cocina",
+      "De un barco",
+      "De la escuela"
+    ],
+    "why": "Iba tan contento que se le olvidó vestirse. Acababa de ver cómo subía el agua cuando él se metía.",
+    "back": {
+      "text": "¿Qué se le olvidó a Arquímedes cuando salió a la calle gritando «¡Eureka!»?",
+      "options": [
+        "Vestirse",
+        "Cerrar la puerta",
+        "Pagar la cuenta",
+        "Apagar el fuego"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Cuentan que Arquímedes gritó «¡Eureka!» en la bañera.",
+      "lie": "Cuentan que Arquímedes gritó «¡Eureka!» en la cocina."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Archimedes",
+      "https://www.scientificamerican.com/article/fact-or-fiction-archimede/"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-pedacitos-de-recuerdo",
+    "difficulty": 2,
+    "text": "Lo tumbaron a martillazos en 1989 y la gente se llevó pedacitos de recuerdo. ¿Qué era?",
+    "options": [
+      "El Muro de Berlín",
+      "La Torre de Babel",
+      "El Coliseo de Roma",
+      "La Gran Muralla China"
+    ],
+    "why": "Lo abrieron esa noche por un enredo: en la tele, un vocero anunció antes de tiempo que ya se podía cruzar.",
+    "back": {
+      "text": "¿Por qué se abrió el Muro de Berlín justo aquella noche de 1989?",
+      "options": [
+        "Por un anuncio equivocado",
+        "Por la final de un Mundial",
+        "Por un terremoto",
+        "Por un apagón"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "El Muro de Berlín se abrió de golpe por un anuncio equivocado.",
+      "lie": "El Muro de Berlín se abrió de golpe por un partido de fútbol."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall",
+      "https://www.nationalgeographic.com/history/article/why-berlin-wall-built-fell"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-muro-de-los-romanos",
+    "difficulty": 2,
+    "text": "¿Cuál era el «muro de Facebook» de los antiguos romanos?",
+    "options": [
+      "Las paredes de la calle",
+      "Los platos de barro",
+      "Las monedas",
+      "Las velas de los barcos"
+    ],
+    "why": "En Pompeya quedaron miles de mensajes: saludos, anuncios, amores, insultos y hasta la queja de un huésped.",
+    "back": {
+      "text": "¿Qué escribían los vecinos de Pompeya en las paredes?",
+      "options": [
+        "Sus amores y sus insultos",
+        "Solo las leyes nuevas",
+        "Nada: estaba prohibido",
+        "El mapa de cada barrio"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En Pompeya la gente escribía sus amores en las paredes.",
+      "lie": "En Pompeya la gente escribía sus amores en los platos."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Roman_graffiti",
+      "https://www.openculture.com/2025/03/a-tour-of-ancient-romes-best-graffiti.html",
+      "https://www.mentalfloss.com/language/11-colorful-phrases-ancient-roman-graffiti"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "historia-faraon-de-nueve",
+    "difficulty": 2,
+    "text": "Fue rey con unos nueve años y se hizo famoso más de 3000 años después. ¿Quién es?",
+    "options": [
+      "Tutankamón",
+      "Ramsés II",
+      "Julio César",
+      "Moctezuma"
+    ],
+    "why": "Los escombros de otra tumba taparon la puerta de la suya, y por eso llegó casi entera hasta 1922.",
+    "back": {
+      "text": "Más o menos, ¿a qué edad llegó Tutankamón a ser faraón?",
+      "options": [
+        "A los 9",
+        "A los 20",
+        "A los 35",
+        "A los 50"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Tutankamón fue faraón siendo un niño.",
+      "lie": "Tutankamón fue faraón ya de anciano."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tutankhamun",
+      "https://www.nationalgeographic.com/history/article/151124-tut-biography-egypt-tomb-archaeology"
     ],
     "validUntil": null
   }

@@ -3083,5 +3083,195 @@
       "https://www.mentalfloss.com/article/72560/12-rapid-fire-facts-about-ping-pong"
     ],
     "validUntil": null
+  },
+  {
+    "key": "deporte-bata-y-cinturon",
+    "difficulty": 1,
+    "text": "Llegas en bata, te caen a golpes y, si ganas, te dan un cinturón. ¿Qué deporte es?",
+    "options": [
+      "El boxeo",
+      "La esgrima",
+      "El rugby",
+      "El tenis"
+    ],
+    "why": "El primero se lo dio un rey al inglés Tom Cribb, en 1810. Cuentan que era de piel de león.",
+    "back": {
+      "text": "¿De qué era el primer cinturón de campeón de boxeo, según cuentan?",
+      "options": [
+        "De piel de león",
+        "De oro macizo",
+        "De soga de barco",
+        "De piel de cocodrilo"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Cuentan que el primer cinturón de boxeo era de piel de león.",
+      "lie": "Cuentan que el primer cinturón de boxeo era de oro macizo."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Championship_belt",
+      "https://legendsboxing.com/blog/boxing-belts-history/",
+      "https://fightlibrary.substack.com/p/whats-with-the-wave-of-prize-belts"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-vuelta-y-abrazo",
+    "difficulty": 1,
+    "text": "Corres, das toda la vuelta, terminas donde empezaste y todos te abrazan. ¿Qué deporte es?",
+    "options": [
+      "El béisbol",
+      "El voleibol",
+      "El tenis",
+      "El boxeo"
+    ],
+    "why": "Por eso en inglés le dicen «home», la casa: sales de tu casa para volver a tu casa, y con aplausos.",
+    "back": {
+      "text": "En inglés, ¿cómo se llama el sitio donde empieza y termina la vuelta en el béisbol?",
+      "options": [
+        "«Home», la casa",
+        "«Door», la puerta",
+        "«Bed», la cama",
+        "«Yard», el patio"
+      ]
+    },
+    "trap": null,
+    "claim": null,
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Baseball_field",
+      "https://www.mlb.com/glossary/rules/field-dimensions"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-amor-en-cero",
+    "difficulty": 3,
+    "text": "En inglés, ¿en qué deporte el amor vale cero?",
+    "options": [
+      "El tenis",
+      "El golf",
+      "El fútbol",
+      "El béisbol"
+    ],
+    "why": "Al cero le dicen «love». Parece que viene de jugar «por amor», sin apostar nada: el que va en cero sigue ahí por puro cariño.",
+    "back": {
+      "text": "En el tenis, el juez dice «love». ¿Cuántos puntos tienes?",
+      "options": [
+        "Ninguno",
+        "Quince",
+        "Cuarenta",
+        "Uno"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el tenis, «love» quiere decir cero.",
+      "lie": "En el tenis, «love» quiere decir empate."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.dictionary.com/e/love-tennis/",
+      "https://en.wikipedia.org/wiki/Tennis_scoring_system"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-portero-tacano",
+    "difficulty": 1,
+    "text": "¿A qué portero lo aplauden por no dejar entrar ni una?",
+    "options": [
+      "Al de fútbol",
+      "Al del cine",
+      "Al del edificio",
+      "Al de la escuela"
+    ],
+    "why": "Antes de 1912 podía agarrar la pelota con las manos en toda su mitad de la cancha, no solo en el área.",
+    "back": {
+      "text": "Antes de 1912, ¿hasta dónde podía usar las manos el portero?",
+      "options": [
+        "En toda su mitad",
+        "Solo bajo el arco",
+        "Hasta el punto penal",
+        "No podía usarlas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "Antes, el portero usaba las manos hasta media cancha.",
+      "lie": "Antes, el portero usaba las manos hasta en la cancha rival."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Goalkeeper_(association_football)",
+      "https://www.fourfourtwo.com/features/leigh-roose-reckless-controversial-war-hero-who-kept-goal-arsenal"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-sin-tocar-fondo",
+    "difficulty": 2,
+    "text": "¿En qué deporte está prohibido pararse en el fondo?",
+    "options": [
+      "El waterpolo",
+      "El surf",
+      "El esquí acuático",
+      "El remo"
+    ],
+    "why": "Se pasan el partido entero flotando a pura pierna. Solo al portero se le permite apoyarse.",
+    "back": {
+      "text": "¿Qué tiene prohibido un jugador de waterpolo durante el partido?",
+      "options": [
+        "Pararse en el fondo",
+        "Mojarse la cara",
+        "Usar gorro",
+        "Nadar de espaldas"
+      ]
+    },
+    "trap": null,
+    "claim": {
+      "truth": "En el waterpolo está prohibido pararse en el fondo.",
+      "lie": "En el waterpolo está prohibido nadar de espaldas."
+    },
+    "countries": [],
+    "sources": [
+      "https://www.rulesofsport.com/sports/water-polo.html",
+      "https://www.activesgcircle.gov.sg/learn/aquatics/rules-in-water-polo"
+    ],
+    "validUntil": null
+  },
+  {
+    "key": "deporte-menos-golpes",
+    "difficulty": 1,
+    "text": "¿En qué deporte gana el que menos golpes da?",
+    "options": [
+      "El golf",
+      "El boxeo",
+      "El tenis",
+      "El béisbol"
+    ],
+    "why": "En el boxeo también lo han intentado, y esa táctica siempre sale muy mal.",
+    "back": {
+      "text": "¿Quién gana en el golf?",
+      "options": [
+        "El que da menos golpes",
+        "El que tira más lejos",
+        "El que termina antes",
+        "El que hace más puntos"
+      ]
+    },
+    "trap": "trick",
+    "claim": {
+      "truth": "En el golf gana el que da menos golpes.",
+      "lie": "En el golf gana el que tira más lejos."
+    },
+    "countries": [],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Golf",
+      "https://www.rulesofsport.com/sports/golf.html"
+    ],
+    "validUntil": null
   }
 ]
