@@ -309,11 +309,13 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      >
      > Cada pregunta gasta un carbón. Si aciertas, enganchas el vagón. Tú escoges de qué vía sale el próximo: música, deporte, historia, cocina, cine, ciencia, mundo, palabras o ingenio. Engancha tres seguidos del mismo tema y se funden en un vagón de oro. Completa el pedido antes de que se acabe el carbón y llegas a la estación.
      >
-     > • Más de 700 preguntas escritas en español, con cosas del Caribe y del mundo entero.
+     > • Más de 750 preguntas escritas en español, con cosas del Caribe y del mundo entero.
      > • Cada respuesta te dice el porqué.
-     > • Lo que fallas vuelve otro día, hasta que lo ganas.
+     > • Lo que fallas vuelve otro día, preguntado de otra manera, hasta que lo ganas.
+     > • Un vagón de juegos: voltea cartas y encuentra las parejas, en cuatro mundos cada vez más difíciles. Y además, cuentas rápidas, derrumbes y un mentiroso.
      > • Doce estaciones en la Costa de Coco. En la última te espera un loro que dice mentiras.
      > • Un viaje distinto cada día, para compararte con tu gente.
+     > • Tu progreso es tuyo: guarda una copia y llévala a otro teléfono.
      > • Se juega sin conexión y sin crear una cuenta.
      > • Sin esperar vidas: si pierdes, sales otra vez cuando quieras.
      >
@@ -495,7 +497,7 @@ node tools/brand/icons.mjs
 # El gráfico destacado de Google Play (1024×500)
 node tools/brand/feature.mjs
 # Las ocho capturas de Google Play, con su título (1080×1920)
-SCALE=3 node game/dev/tour.mjs capturas 360x640 first 5:miss week
+SCALE=3 node game/dev/tour.mjs capturas 360x640 first 5:miss week games
 node tools/brand/screens.mjs capturas
 # Las pantallas para Apple, sin título: 6.9 pulgadas (1320×2868) y 6.5 (1284×2778)
 SCALE=3 node game/dev/tour.mjs capturas 440x956 first 3 5:miss daily

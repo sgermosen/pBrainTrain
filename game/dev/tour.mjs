@@ -1,5 +1,5 @@
 // Plays the game like a person and saves what they see. The dev server must be running (node game/dev/serve.mjs).
-//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | week | sheets | taps | tabs | broken …
+//   node game/dev/tour.mjs <folder> <width>x<height> first | <level>[:lose|:miss|:last] | daily | rematch | night | dare | one | train | games | week | sheets | taps | tabs | broken …
 // TEXT=200% multiplies every font like the accessibility setting of a phone; CALM=1 asks for reduced motion; SCALE=3 gives
 // the pictures that the stores ask for; DEMO=1 opens the page of the tests.
 import { openBrowser } from '../test/browser.mjs';
@@ -368,6 +368,20 @@ async function tour(spec) {
         await page.evaluate("document.querySelector('.sheet:not(.closing)').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
         await page.until("!document.querySelector('.sheet')");
       }
+    } else if (name === 'games') {
+      // Somebody who is halfway through the first world of the cards.
+      await reach(page, 6, 'const { worlds: [world] } = await game.api.games(); p.cards[world.key] = [3, 2, 3, 1]');
+      await page.pause(900);
+      await page.tap('.extra.games');
+      await page.until('document.querySelector(".game-row.main")');
+      await page.pause(500);
+      await shot('1-games');
+      await page.tap('.game-row.main');
+      await page.until('document.querySelector(".levels")');
+      await page.pause(500);
+      await shot('1-worlds');
+      await page.tap('.level[data-focus="true"], .level[data-focus=""]');
+      await play(me, { miss: miss ?? ((turn) => turn === 2) });
     } else if (name === 'train') {
       await reach(page, 6, `p.coins = 460; p.gold = 4; ${debts(6)}; game.api.bank.filter((q, i) => i % 53 === 7).slice(0, 5).forEach((q, i) => { p.facts[q.key] = { known: true, day: day - i, rival: null, wins: 2, need: 2, missDay: day - 12, dueDay: null, steelDay: day - i }; })`);
       await page.pause(900);

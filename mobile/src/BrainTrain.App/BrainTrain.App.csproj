@@ -27,7 +27,7 @@
 		<!-- It can never change (see BtCheckManifest). -->
 		<ApplicationId>com.sgrysoft.chispasmentales</ApplicationId>
 
-		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
 		<!-- 15.4 is the first iOS whose web view has what the game needs (see WebEngine), and the oldest that the SDK of the ads takes. -->

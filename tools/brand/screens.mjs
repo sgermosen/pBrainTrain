@@ -1,6 +1,6 @@
 // Puts a title over screens of the game, at the size that Google Play asks for (1080x1920).
-//   SCALE=3 node game/dev/tour.mjs <folder> 360x640 first 5:miss week       takes the screens
-//   node tools/brand/screens.mjs <folder> [out]                             puts the titles on them
+//   SCALE=3 node game/dev/tour.mjs <folder> 360x640 first 5:miss week games       takes the screens
+//   node tools/brand/screens.mjs <folder> [out]                                   puts the titles on them
 // The dev server must be running: node game/dev/serve.mjs
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +11,12 @@ const { PORT = 5180 } = process.env;
 const SCREENS = [
   ['first-3-card-1', 'Acierta y engancha el vagón', '#6C4DFF', '#8F74FF'],
   ['5-miss-2-yard-1', 'Tú escoges por qué vía sale', '#0E9FC9', '#35BFE6'],
+  ['games-3-wrong', 'Voltea y encuentra las parejas', '#17893B', '#35BF5C'],
   ['first-5-gold-2', 'Tres iguales se funden en oro', '#F0901A', '#FFB02E'],
   ['5-miss-5-wrong', 'Si fallas, un rival se lo lleva', '#E23A6E', '#FF5F8D'],
-  ['5-miss-4-inspector', '¿Qué pasó por la ventana?', '#17893B', '#35BF5C'],
+  ['games-1-games', 'Un vagón lleno de juegos', '#0E9FC9', '#35BFE6'],
   ['week-1-map', 'Doce estaciones junto al mar', '#6C4DFF', '#8F74FF'],
-  ['5-miss-5-right', 'Cada respuesta trae su porqué', '#0E9FC9', '#35BFE6'],
-  ['5-miss-7-arrival-end', 'Llega con carbón y gana estrellas', '#F0901A', '#FFB02E'],
+  ['5-miss-5-right', 'Cada respuesta trae su porqué', '#F0901A', '#FFB02E'],
 ];
 
 await mkdir(out, { recursive: true });
