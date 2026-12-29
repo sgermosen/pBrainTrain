@@ -39,6 +39,15 @@ export function missing({ order, train }) {
   return Math.max(wagons, gold ? gold * GOLD - chain(train) : 0) + open((kind) => kind === 'chest');
 }
 
+/** Whether the order has a place for a wagon, or for the chest that it carries. */
+const isNeeded = ({ order }, { topic, wild, chest }) => order.some(({ kind, full }) => !full && (kind === topic || kind === 'any' || (kind === 'chest' ? chest : wild && kind !== 'gold')));
+
+/**
+ * Whether getting it right burns no coal: a wagon of another day (`free`), or one that comes back when the order does not
+ * need it any more. So what is won back always counts, for a place or for a coal, and missing it first is never better.
+ */
+export const isFree = (yard, wagon) => Boolean(wagon.free || (wagon.again && !isNeeded(yard, wagon)));
+
 /** The first slot that takes any of these kinds, filled. */
 function fill(order, ...kinds) {
   for (const kind of kinds) {
@@ -74,8 +83,8 @@ export function take(yard, lane, right, { refill = null, returns = true, rival =
   const next = { ...yard, step: yard.step + 1, coal: yard.coal - 1, combo: right ? yard.combo + 1 : 0, lanes: yard.lanes.map((l, i) => (i === lane ? l.slice(1) : [...l])) };
   const waiting = yard.away.map((a) => ({ ...a, turns: a.turns - 1 }));
   if (right) {
+    if (isFree(yard, wagon)) next.coal += 1;
     if (wagon.chest) next.order = fill(next.order, 'chest');
-    if (wagon.free) next.coal += 1;
     for (let i = 0; i < (wagon.double ? 2 : 1); i++) couple(next, wagon);
   } else {
     next.missed += 1;
@@ -100,13 +109,16 @@ export function standing(yard) {
   return !yard.saved && yard.missed > 0 && missing(yard) === 1 ? 'last' : 'lost';
 }
 
+/** Wagons in sight and on their way back that may burn no coal. */
+const mayBeFree = ({ lanes, away }) => [...lanes.flat(), ...away.map(({ wagon }) => wagon)].filter((w) => w.free || w.again).length;
+
 /**
  * Whether the best luck could still save the ride: every answer right, every wagon useful, gold whenever three fit
  * and the last chance at the end. A chest rides in the wagon of another piece, one in each question.
  * @param each wagons that one question can load: two where there are doubles
  */
 export function inReach(yard, each = 1) {
-  let coal = yard.coal + yard.lanes.flat().filter((w) => w.free).length;
+  let coal = yard.coal + mayBeFree(yard);
   let chests = yard.order.filter((slot) => slot.kind === 'chest' && !slot.full).length;
   let [links, pieces] = [chain(yard.train), missing(yard) - chests];
   while (coal > 0 && (pieces > 0 || chests > 0)) {
@@ -155,9 +167,9 @@ export function coalAtBest(yard, sight = 3) {
   const [chest, gold] = [placesOf(['chest']), placesOf(['gold'])];
   // A siding is a chain, so that taking its front wagon or putting one back copies nothing.
   let links = 0;
-  const link = (wagon, next) => ({ id: ++links, next, topic: ALL.indexOf(wagon.topic) + 1, times: wagon.double ? 2 : 1, chest: wagon.chest, free: wagon.free, wild: wagon.wild, places: placesOf([wagon.topic, 'any', ...(wagon.wild ? ALL : [])]) });
+  const link = (wagon, next) => ({ id: ++links, next, topic: ALL.indexOf(wagon.topic) + 1, times: wagon.double ? 2 : 1, chest: wagon.chest, free: wagon.free, again: wagon.again, wild: wagon.wild, places: placesOf([wagon.topic, 'any', ...(wagon.wild ? ALL : [])]) });
   const returning = yard.away.map(({ lane, turns, wagon }) => ({ lane, turns, wagon, made: new Map() }));
-  const frees = [...yard.lanes.flat(), ...yard.away.map((a) => a.wagon)].filter((w) => w.free).length;
+  const frees = mayBeFree(yard);
   const tail = chain(yard.train);
   let layer = [{
     rows: yard.lanes.map((lane) => lane.slice(0, sight).reduceRight((next, wagon) => link(wagon, next), null)), coal: yard.coal,
@@ -168,13 +180,14 @@ export function coalAtBest(yard, sight = 3) {
     const back = returning.filter((a) => a.turns === turn);
     const next = new Map();
     for (const from of layer) {
-      // A question never leaves more coal than there was, except when the wagon is free.
+      // A question never leaves more coal than there was, except when the wagon burns none.
       if (best !== null && from.coal + frees <= best) continue;
       for (let lane = 0; lane < from.rows.length; lane++) {
         const wagon = from.rows[lane];
         if (!wagon) continue;
         let { coal, topic, tail: joined, open } = from;
-        if (!wagon.free) coal -= 1;
+        const isIdle = wagon.again && fit(open, wagon.places) === open && !(wagon.chest && fit(open, chest) !== open);
+        if (!wagon.free && !isIdle) coal -= 1;
         if (wagon.chest) open = fit(open, chest);
         for (let i = 0; i < wagon.times; i++) {
           const as = wagon.wild && joined ? topic : wagon.topic;

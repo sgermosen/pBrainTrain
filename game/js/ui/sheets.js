@@ -159,16 +159,23 @@ export function confirmSheet(root, { title, text, yes, no, face = 'oops', onYes,
     chispaFace(face), [heading, h('p', {}, text)], [go(done, onYes, yes), no ? quiet(no, () => done()) : null]));
 }
 
-/** Leaving costs nothing: the run waits where it was. */
-export function pauseSheet(root, { sound, keeps, onClose, onRestart, onExit, onSettings }) {
+/** Leaving costs nothing: the run waits where it was. @param answers whether a miss tells the answer; undefined where nothing hides it */
+export function pauseSheet(root, { sound, answers, keeps, onClose, onRestart, onExit, onSettings }) {
+  const now = { music: sound.music, effects: sound.effects, answers };
   const toggle = (key, name) => {
-    const el = h('button', { class: 'switch', role: 'switch', onclick: () => { sound[key] = !sound[key]; draw(); sound.tap(); onSettings(); } }, name, h('i'));
-    const draw = () => el.setAttribute('aria-checked', String(sound[key]));
+    const el = h('button', { class: `switch is-${key}`, role: 'switch', onclick: () => {
+      now[key] = !now[key];
+      if (key in sound) sound[key] = now[key];
+      draw();
+      sound.tap();
+      onSettings({ [key]: now[key] });
+    } }, name, h('i'));
+    const draw = () => el.setAttribute('aria-checked', String(now[key]));
     draw();
     return el;
   };
   return dialog(root, { cls: 'ask-sheet pause', title: 'En pausa', onClose }, (done, title) => askShape(
-    chispaFace('think'), [title, h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos'))],
+    chispaFace('think'), [title, h('div', { class: 'switches' }, toggle('music', 'Música'), toggle('effects', 'Efectos'), answers === undefined ? null : toggle('answers', 'Decir la respuesta al fallar'))],
     [go(done, null, 'Seguir'), onRestart ? h('button', { class: 'btn soft', onclick: () => done(onRestart) }, 'Empezar de nuevo') : null,
       quiet(keeps ? 'Salir al mapa (el viaje te espera)' : 'Salir al mapa', () => done(onExit))]));
 }

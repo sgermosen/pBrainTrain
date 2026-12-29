@@ -219,6 +219,9 @@ export class Sound {
   /** Somebody falls off a wagon. */
   tumble() { this.play((t) => { this.voice(980, t, { gain: 0.15, decay: 0.42, to: 170, type: 'triangle' }); this.voice(120, t + 0.44, { gain: 0.3, decay: 0.16, to: 250 }); }); }
 
+  /** Something drifts across the sky. */
+  balloon() { this.play((t) => { this.voice(440, t, { gain: 0.16, decay: 0.55, to: 880 }); this.steel(LADDER[6], t + 0.34, { gain: 0.16, decay: 0.7 }); this.steel(LADDER[8], t + 0.5, { gain: 0.14, decay: 0.9 }); }); }
+
   /** A sweet rock breaks. */
   crack() { this.play((t) => { this.hiss(t, { freq: 3200, to: 900, gain: 0.34, decay: 0.12, q: 0.5 }); this.wood(260, t, 0.3); this.steel(LADDER[5], t + 0.05, { gain: 0.14, decay: 0.35 }); }); }
 

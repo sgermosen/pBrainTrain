@@ -3,7 +3,7 @@
 // before the player has committed to one, and a run can be left and taken up again at any point.
 import { isCheck, isDue, isNew, learn, rivalFor } from '../core/memory.js';
 import { hash, pick, seeded, shuffled } from '../core/random.js';
-import { coalAtBest, inReach, isComplete, missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
+import { coalAtBest, inReach, isComplete, isFree, missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
 import { EXPRESS, PAIRS, QUESTIONS, ROCKS } from './content.js';
 import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './dare.js';
@@ -38,8 +38,10 @@ const NEW_DAY = { rides: 0, learned: 0, recovered: 0, warmed: false, back: false
 const FRESH = {
   coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
   days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
-  ticket: false, receipts: [], unsaid: [], born: null, ageAsked: false, wanted: null,
+  ticket: false, receipts: [], unsaid: [], born: null, ageAsked: false, wanted: null, settings: null,
 };
+/** How the player likes it. answers: a miss tells the answer at once. */
+const SETTINGS = { music: true, effects: true, answers: true };
 
 const shape = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
 
@@ -85,7 +87,7 @@ export class Game {
     for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((one) => this.byKey.has(one?.key)) : [];
     if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;
     if (!/^\d{4}-\d{2}$/.test(p.born)) p.born = null;
-    if (shape(p.wanted) !== 'object') p.wanted = null;
+    for (const name of ['wanted', 'settings']) if (shape(p[name]) !== 'object') p[name] = null;
     if (p.today) p.today = { ...NEW_DAY, ...p.today };
     p.travelled = Math.max(p.travelled, p.days.length);
   }
@@ -98,6 +100,11 @@ export class Game {
 
   /** Only for trying the game out: tomorrow, now. Rivals come back on other days. */
   skipDays(days = 1) { this.player.offset += days * DAY_MS; this.save(); }
+
+  /** They go with the progress, which the app keeps in a file of its own: apart from it they were lost. */
+  settings() { return { ...SETTINGS, ...this.player.settings }; }
+
+  set(changes) { this.player.settings = { ...this.settings(), ...changes }; this.save(); }
 
   /** Every reply leaves the progress saved, and is a copy: the screens cannot touch the state of the game. */
   net(value) {
@@ -395,21 +402,21 @@ export class Game {
     if (station.inspector) { run.visit = planVisit(this.random, this.player.lastVisit); this.player.lastVisit = run.visit.kind; }
     const missed = this.missed(number).map((one) => ({ ...one, marks: { rival: this.player.facts[one.key].rival, again: true } }));
     // The loss announced them, so they go before a promise, which waits for the next ride if there is no room.
-    const more = missed.filter(({ key, back, marks }) => {
+    const more = missed.filter(({ key, marks }) => {
       const wagon = this.spot(run, key);
-      if (wagon) { Object.assign(wagon, marks); this.seat(run, wagon, key, back); }
+      if (wagon) { Object.assign(wagon, marks); this.seat(run, wagon, key); }
       return !wagon;
     });
     // What another day brought may be of a topic that nobody asks for here. It comes again the same way.
-    more.forEach(({ key, back, marks }) => this.insert(run, key, { ...marks, free: true }, back));
+    more.forEach(({ key, marks }) => this.insert(run, key, { ...marks, free: true }));
     this.promised(run);
     this.warmUp(run);
-    if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key), true));
+    if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key)));
     this.ready(run);
     return run;
   }
 
-  /** What was missed there in the last loss, in the form in which it was asked, and has not been won back since. */
+  /** What was missed there in the last loss and has not been won back since. */
   missed(number) { return (this.player.levels[number]?.missed ?? []).filter(({ key }) => this.player.facts[key]?.rival); }
 
   /** The first time at a station, the tool that was made for it. */
@@ -442,7 +449,8 @@ export class Game {
   /** A ride with a single siding: every question once, nothing comes back. */
   lineRun(base, keys, { points = keys.length, dress = () => ({}) } = {}) {
     const run = this.yardRun({ ...base, number: 0, ask: 1, bag: null, yard: openYard({ lanes: [keys.map((key) => LETTER[this.byKey.get(key).topic]).join(' ')], coal: keys.length, spare: 0, need: { any: points } }) });
-    run.yard.lanes[0].forEach((wagon, i) => { Object.assign(wagon, dress(keys[i])); this.seat(run, wagon, keys[i], Boolean(wagon.rival)); });
+    // What everybody gets, or somebody sent, is the same question for all.
+    run.yard.lanes[0].forEach((wagon, i) => { Object.assign(wagon, dress(keys[i])); this.seat(run, wagon, keys[i], wagon.rival ? undefined : false); });
     return run;
   }
 
@@ -538,7 +546,7 @@ export class Game {
    * last loss announced: that comes, also where there is a single one.
    * @returns whether there was room
    */
-  insert(run, key, marks, back = false) {
+  insert(run, key, marks) {
     const { yard, seats } = run;
     const room = marks.again ? MISSED_BACK : Math.min(EXTRA, Math.max(1, yard.lanes.length - 1));
     if (yard.lanes.flat().filter((w) => w.wild).length >= room) return false;
@@ -547,7 +555,7 @@ export class Game {
     const [lane] = [...yard.lanes].sort((a, b) => Number(Boolean(a[0].wild)) - Number(Boolean(b[0].wild)) || Number(a.some((w) => w.chest)) - Number(b.some((w) => w.chest)));
     const wagon = { id: yard.nextId++, topic: this.byKey.get(key).topic, double: false, chest: false, wild: true, ...marks };
     lane.unshift(wagon);
-    this.seat(run, wagon, key, back);
+    this.seat(run, wagon, key);
     return true;
   }
 
@@ -564,21 +572,28 @@ export class Game {
     this.today().warmed = true;
     const facts = Object.entries(this.player.facts).filter(([key, f]) => f.known && f.day <= today - WARM_AFTER && this.byKey.has(key));
     const [oldest] = facts.sort(([a, x], [b, y]) => Number(isCheck(b, y, today)) - Number(isCheck(a, x, today)) || x.day - y.day);
-    if (oldest) this.insert(run, oldest[0], { warm: true, free: true, since: today - oldest[1].day }, true);
+    if (oldest) this.insert(run, oldest[0], { warm: true, free: true, since: today - oldest[1].day });
   }
 
   /* ---------- Questions ---------- */
 
-  seat(run, wagon, key, back = false) {
-    run.seats[wagon.id] = { key, back: back && Boolean(this.byKey.get(key).back), order: shuffled([0, 1, 2, 3], this.random), hidden: [], helped: false, brake: false };
+  /** @param back in its second form. A question never comes twice in a row in the same words: read again, the answer would only be copied. */
+  seat(run, wagon, key, back = this.otherSide(key)) {
+    const fact = this.player.facts[key];
+    run.seats[wagon.id] = { key, back, turned: Boolean(fact) && back !== Boolean(fact.back), order: shuffled([0, 1, 2, 3], this.random), hidden: [], helped: false, brake: false };
+  }
+
+  /** Whether it is the turn of the second form. Some riddles have none. */
+  otherSide(key) {
+    const fact = this.player.facts[key];
+    return Boolean(fact && !fact.back && this.byKey.get(key).back);
   }
 
   /** Every wagon that can be taken has its question. */
   ready(run) {
     for (const [wagon] of run.yard.lanes) {
       if (!wagon || run.seats[wagon.id]) continue;
-      const key = this.draw(run, wagon);
-      this.seat(run, wagon, key, Boolean(this.player.facts[key]?.known && this.player.facts[key].day < this.day()));
+      this.seat(run, wagon, this.draw(run, wagon));
     }
   }
 
@@ -619,7 +634,7 @@ export class Game {
 
   openWagon(run, wagon, front) {
     const { id, topic, double, chest, rival = null, again = false, free = false, wild = false, since = null, wins = 0, need = 0, promised = false, warm = false, cloudy = false } = wagon;
-    const open = { id, topic, double, chest, rival, again, free, wild, since, wins, need, promised, warm, cloudy };
+    const open = { id, topic, double, chest, rival, again, free, wild, since, wins, need, promised, warm, cloudy, turned: Boolean(run.seats[id]?.turned), tried: Boolean(run.seats[id]?.tried) };
     if (!front || !run.seats[id]) return open;
     const { key, back, order, hidden, helped = false, brake = false } = run.seats[id];
     const form = back ? this.byKey.get(key).back : this.byKey.get(key);
@@ -730,12 +745,14 @@ export class Game {
     if (run.doubleAt === null && (double || run.yard.lanes[0].length === 1)) { run.doubleAt = step; wagon.double = true; }
     const question = this.byKey.get(seat.key);
     const correctOption = seat.order.indexOf(0);
+    const told = right || this.settings().answers;
     const learnt = this.remember(run, seat, right, elapsedMs);
     const golds = run.yard.train.filter((w) => w.gold).length;
+    const freed = right && !run.lastStop && isFree(run.yard, wagon);
     if (run.lastStop) this.settleLastStop(run, right);
     else {
       run.yard = take(run.yard, lane, right, { rival: learnt.rival, returns: run.kind === 'level', refill: run.bag ? (id) => wagonOf(pick(run.bag, this.random), id) : null });
-      if (!right) Object.assign(seat, { order: shuffled(seat.order, this.random), hidden: [], helped: false });
+      if (!right) this.comeBack(run, wagon, seat, option);
     }
     const gold = run.yard.train.filter((w) => w.gold).length - golds;
     run.gold += gold;
@@ -743,12 +760,20 @@ export class Game {
     this.moveOn(run);
 
     const feedback = {
-      step, lane, wasCorrect: right, resolved: true, correctOption, why: question.why, right: (seat.back ? question.back : question).options[0],
-      gold, freed: right && Boolean(wagon.free), repaired: right && Boolean(wagon.again), from: right ? wagon.rival ?? null : null, ...learnt, state: this.openState(run),
+      step, lane, wasCorrect: right, resolved: true, told, ...(told && { correctOption, why: question.why, right: (seat.back ? question.back : question).options[0] }),
+      gold, freed, repaired: right && Boolean(wagon.again), from: right ? wagon.rival ?? null : null, ...learnt, state: this.openState(run),
     };
     if (run.status !== 'active') feedback.result = this.settle(run);
     run.last = feedback;
     return this.net(feedback);
+  }
+
+  /** The missed wagon will bring the other side of its question. Whoever was not told the answer gets the same one, without what they have tried. */
+  comeBack(run, wagon, seat, tried) {
+    const { answers } = this.settings();
+    this.seat(run, wagon, seat.key, answers ? undefined : seat.back);
+    const next = run.seats[wagon.id];
+    if (!answers) Object.assign(next, { tried: true, hidden: [next.order.indexOf(seat.order[tried])] });
   }
 
   /** What this answer does to the player's memory of the fact. `recovered`: taken back on another day, without help. `since`: days it took to turn it into steel. */
@@ -762,7 +787,7 @@ export class Game {
     const rival = right ? null : rivalFor({ fact: before, trap, elapsedMs, words: `${text} ${options.join(' ')}`.split(/\s+/).length });
     const recovered = right && !helped && isDue(before, today);
     const now = learn(before, { right, helped, day: today, rival });
-    facts[key] = now;
+    facts[key] = { ...now, back: back || undefined };
     const steel = recovered && now.known;
     // Paid at once: whoever leaves the run halfway keeps what they took back.
     if (recovered) {
@@ -802,14 +827,14 @@ export class Game {
     if (run.status === 'active' && !run.lastStop) this.ready(run);
   }
 
-  /** The question the player has just learned, one more time. */
+  /** What the player has just missed, one more time. */
   lastChance(run) {
     const { away, lanes } = run.yard;
     // What the ride before left on a siding may still be there: that was not just missed.
     const held = away.at(-1)?.wagon ?? lanes.flat().find((w) => w.again && run.log.some((a) => !a.right && a.key === run.seats[w.id]?.key));
-    const { key, back } = held ? run.seats[held.id] : run.log.find((a) => !a.right);
+    const { key } = held ? run.seats[held.id] : run.log.find((a) => !a.right);
     run.lastStop = { id: 'last', topic: this.byKey.get(key).topic, double: false, chest: false, rival: held?.rival ?? null, again: true };
-    this.seat(run, run.lastStop, key, back);
+    if (held) run.seats.last = run.seats[held.id]; else this.seat(run, run.lastStop, key);
   }
 
   settleLastStop(run, right) {
@@ -929,7 +954,7 @@ export class Game {
         p.gold += run.gold ?? 0;
       } else {
         run.lost = { level: p.levels[run.number] ?? null };
-        p.levels[run.number] = { stars: before, tries: this.tries(run.number) + 1, missed: wrong.filter(({ key }, i) => wrong.findLastIndex((a) => a.key === key) === i).slice(-MISSED_BACK).map(({ key, back }) => ({ key, back })) };
+        p.levels[run.number] = { stars: before, tries: this.tries(run.number) + 1, missed: wrong.filter(({ key }, i) => wrong.findLastIndex((a) => a.key === key) === i).slice(-MISSED_BACK).map(({ key }) => ({ key })) };
       }
     }
     const five = run.kind === 'daily' || run.kind === 'duel';

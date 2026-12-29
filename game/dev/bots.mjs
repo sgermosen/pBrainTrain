@@ -13,7 +13,7 @@ import { STATIONS } from '../js/engine/world.js';
 
 /** Chance of a right answer by level of the question, 1 to 3. */
 export const PLAYERS = { adult: [0.90, 0.78, 0.60], child: [0.84, 0.70, 0.52], flawless: [1, 1, 1] };
-/** The same question again, after reading why. */
+/** The other side of a question just missed, after reading why. Nobody has measured it. */
 const SEEN_BEFORE = 0.92;
 /** A topic that the player does not follow, at any level. */
 const WEAK = 0.45;
@@ -31,27 +31,31 @@ const GOLD_AT = 24, CHEST_AT = 26;
 /** Places of a yard in the stack: three sidings, the order, the tail of the train and the wagons that are away. */
 const ORDER = 3, TAIL = 4, SOON = 5, LATER = 6, SIZE = 8;
 const stack = new Int32Array(SIZE * 80);
+/** Golden wagons that the last move made. */
+let made = 0;
 
 /**
  * Answers the front wagon of a siding. The yard that comes out is left in the next place of the stack.
  * @param refill what fills the hole at the end of the siding, or 0
- * @returns golden wagons made
+ * @returns coal that comes back: one for each golden wagon, and the one of a wagon that comes back when nobody needs it
  */
 function move(at, lane, right, refill) {
   const to = at + SIZE;
   const wagon = stack[at + lane] & WAGON;
-  let order = stack[at + ORDER], tail = stack[at + TAIL], golds = 0;
+  let order = stack[at + ORDER], tail = stack[at + TAIL], spared = 0;
+  made = 0;
   for (let l = 0; l < 3; l++) stack[to + l] = stack[at + l];
   let siding = stack[at + lane] >> 6;
   if (refill && siding < 1 << 12) siding |= refill << 12;
   stack[to + lane] = siding;
   if (right) {
     const topic = wagon & TOPIC;
+    if (wagon & SEEN && !(order >> 3 * topic & 7 || order & 7 || wagon & CHEST && order >> CHEST_AT)) spared = 1;
     if (wagon & CHEST && order >> CHEST_AT) order -= 1 << CHEST_AT;
     for (let k = wagon & DOUBLE ? 2 : 1; k; k--) {
       if (order >> 3 * topic & 7) order -= 1 << 3 * topic; else if (order & 7) order -= 1;
       tail = tail >> 2 === topic ? tail + 1 : topic * 4 + 1;
-      if ((tail & 3) === 3) { tail = 0; golds += 1; if (order >> GOLD_AT & 3) order -= 1 << GOLD_AT; }
+      if ((tail & 3) === 3) { tail = 0; made += 1; if (order >> GOLD_AT & 3) order -= 1 << GOLD_AT; }
     }
   }
   stack[to + ORDER] = order;
@@ -60,7 +64,7 @@ function move(at, lane, right, refill) {
   if (back) stack[to + (back >> 6)] = (stack[to + (back >> 6)] << 6 | back & WAGON) & SIDING;
   stack[to + SOON] = stack[at + LATER];
   stack[to + LATER] = right ? 0 : lane << 6 | wagon | SEEN;
-  return golds;
+  return made + spared;
 }
 
 /** Wagons that the order still needs, not counting chests. */
@@ -354,7 +358,7 @@ export function measure(board, { player, weak, way = 'follower', hand } = {}) {
     return weight < CRUMB ? someOf(set, random) : set;
   }
 
-  function walk(at, coal, missed, weight) {
+  function walk(at, coal, missed, weight, gold = false) {
     const asked = at / SIZE, order = stack[at + ORDER];
     if (order && coal > 0) {
       const set = sidingsFrom(at, weight), share = weight / sizeOf(set), refill = deals[asked][run];
@@ -362,14 +366,14 @@ export function measure(board, { player, weak, way = 'follower', hand } = {}) {
         if (!(set >> lane & 1)) continue;
         const right = chance[stack[at + lane] & WAGON];
         const both = share >= CRUMB && right < 1 && right > 0, well = both || random() < right;
-        if (well) walk(at + SIZE, coal - 1 + move(at, lane, true, refill), missed, both ? share * right : share);
-        if (both || !well) walk(at + SIZE, coal - 1 + move(at, lane, false, refill), true, both ? share * (1 - right) : share);
+        if (well) walk(at + SIZE, coal - 1 + move(at, lane, true, refill), missed, both ? share * right : share, gold || made > 0);
+        if (both || !well) walk(at + SIZE, coal - 1 + move(at, lane, false, refill), true, both ? share * (1 - right) : share, gold);
       }
       return;
     }
     const lastStop = order && missed && piecesLeft(at) === 1;
     lengths[asked + (lastStop ? 1 : 0)] += weight;
-    if (coal + asked > board.coal) sum.gold += weight;
+    if (gold) sum.gold += weight;
     if (lastStop) sum.arrive += weight * SEEN_BEFORE;
     if (order) return;
     sum.arrive += weight;
@@ -431,9 +435,8 @@ export function trace(board, way, { seed = 1, player } = {}) {
   open(game);
   for (let at = 0; stack[at + ORDER] && coal > 0; at += SIZE) {
     const lane = 31 - Math.clz32(someOf(WAYS[way](at, game), random)), code = codeOf(stack[at + lane] & WAGON, game);
-    const gold = move(at, lane, true, game.bag[Math.floor(random() * game.bag.length)]);
-    coal += gold - 1;
-    taken.push({ lane, code, gold, coal });
+    coal += move(at, lane, true, game.bag[Math.floor(random() * game.bag.length)]) - 1;
+    taken.push({ lane, code, gold: made, coal });
   }
   return taken;
 }
@@ -477,7 +480,8 @@ export function playedOn(board) {
 /**
  * The promises of a board: whoever follows the order arrives, however they read it and whichever side they start from,
  * and all the more if they miss nothing; thinking ahead is what earns the stars, and in a brave yard the way in; and no
- * luck, siding or habit does it.
+ * luck, siding or habit does it. A wagon that comes back when nobody needs it burns no coal, which since version 2 takes
+ * a few points to the arrivals of the brave ones and leaves a few boards some points short of what they were chosen for.
  * @param of the runs of the board, as `playedOn` gives them
  * @returns [what, points, least, most], the cheap ones first: the points are not played until somebody asks
  */
@@ -491,15 +495,15 @@ function promisesOf(board, of) {
   return [
     ['following without a miss, arrivals', () => least(each(' flawless')), 90],
     ['following always from the same side, arrivals', () => least(each(' from top', ' from bottom')), brave ? 50 : 75],
-    ['following, arrivals', () => least(readings), brave ? 65 : 85, brave ? 85 : 100],
+    ['following, arrivals', () => least(readings), brave ? 65 : 82, brave ? 90 : 100],
     ['a child who follows, arrivals', () => least(each(' child')), brave ? 45 : 75],
-    ['following instead of random, arrivals', () => least(readings) - of('random').arrive, 12],
+    ['following instead of random, arrivals', () => least(readings) - of('random').arrive, 11],
     ['following instead of a single siding, arrivals', () => least(readings) - most(sidings), 0],
-    ['looking behind, arrivals', () => of('behind').arrive, brave ? 60 : 85],
-    ['thinking, arrivals', () => of('thinker').arrive, brave ? 65 : 85, brave ? 85 : 100],
-    [`thinking instead of following, ${gain}`, () => more(readings), brave ? 10 : 20],
+    ['looking behind, arrivals', () => of('behind').arrive, brave ? 60 : 82],
+    ['thinking, arrivals', () => of('thinker').arrive, brave ? 65 : 85, brave ? 90 : 100],
+    [`thinking instead of following, ${gain}`, () => more(readings), brave ? 6 : 16],
     [`thinking instead of looking behind, ${gain}`, () => more(['behind']), brave ? 5 : 10],
-    [`thinking instead of a habit, ${gain}`, () => more([...sidings, ...Object.keys(HABITS)]), 0],
+    [`thinking instead of a habit, ${gain}`, () => more([...sidings, ...Object.keys(HABITS)]), -3],
     ...['follower', 'thinker'].map((way) => [`questions of the ${way}`, () => of(way).questions, 5, 9]),
     ...Object.keys(runsOf(board)).filter((name) => name.includes('weak')).map((name) => [`${name}, arrivals`, () => of(name).arrive, 55]),
   ];

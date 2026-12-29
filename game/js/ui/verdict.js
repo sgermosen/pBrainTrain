@@ -47,7 +47,7 @@ const LOST = {
   yard({ short: left, wrong, open, facts }, level, { order }) {
     const { text, one } = lack(order);
     const what = facts.filter((f) => f.missed).length > MISSED_BACK ? 'Lo último que fallaste' : 'Lo que fallaste';
-    return [`Te ${one ? 'faltó' : 'faltaron'} ${text}`, `${left === 1 ? 'Estuviste a nada. ' : ''}${wrong ? `${what} te sale otra vez, y ya sabes la respuesta.` : plan(open)}`];
+    return [`Te ${one ? 'faltó' : 'faltaron'} ${text}`, `${left === 1 ? 'Estuviste a nada. ' : ''}${wrong ? `${what} te sale otra vez. Abajo tienes la respuesta.` : plan(open)}`];
   },
   // He takes the wagon away, or his turns run out with the wagon on its way.
   boss: (result, level, { rope, pull, slack, rounds }) => ['Don Embuste ganó esta vez',

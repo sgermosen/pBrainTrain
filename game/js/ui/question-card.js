@@ -76,10 +76,11 @@ export class QuestionCard extends Card {
     this.options[i].disabled = true;
   }
 
+  /** @param correct nothing for whoever does not want to be told */
   resolve(chosen, correct) {
     this.element.classList.remove('locked');
     this.element.classList.add('answered');
-    this.mark(correct, 'right', CHECK);
+    if (correct !== undefined) this.mark(correct, 'right', CHECK);
     if (chosen !== correct) this.mark(chosen, 'wrong', CROSS);
   }
 

@@ -59,7 +59,7 @@ test('the platform says what is true of any ride, in good Spanish', async () => 
 
 test('the yard tells its state and gives advice that is true', async () => {
   const random = seeded(5);
-  let [advised, silent, plain] = [0, 0, 0];
+  let [advised, silent, plain, skies] = [0, 0, 0, 0];
   for (let number = 1; number <= 44; number++) {
     if ((STATIONS[number - 1]?.type ?? 'yard') !== 'yard') continue;
     for (let seed = 1; seed <= 3; seed++) {
@@ -70,6 +70,7 @@ test('the yard tells its state and gives advice that is true', async () => {
         Object.assign(view, { state, run });
         if (run.type !== 'yard' || state.lastStop) return;
         read(view.advise(), `foot of station ${Math.min(number, 13)}`);
+        if (state.step && run.shows.some((s) => s.step === state.step)) { assert.match(view.advise(), /^Mira el cielo/, 'nobody misses what will be asked'); skies += 1; }
         const words = state.lanes.map((lane, i) => (lane.length ? view.reason(lane, i)[0] : ''));
         words.forEach((text) => text && read(text, 'plate'));
         if (!state.good || state.lanes.length === 1) return;
@@ -90,6 +91,7 @@ test('the yard tells its state and gives advice that is true', async () => {
   }
   assert.ok(advised > 4 * silent, `the best siding says why ${advised} times and is silent ${silent}`);
   assert.ok(plain > 20, `${plain} sidings that are not needed`);
+  assert.ok(skies > 10, `${skies} balloons`);
 });
 
 test('a tool rests just when the rules would refuse it, and it says the true reason', async () => {
@@ -135,23 +137,26 @@ test('a wagon of another day that is missed again comes back as one more, whatev
     dress(api, key, day);
     const run = await api.start({ kind: 'level', level: 5 });
     let { state } = run;
-    const words = (lane) => { Object.assign(view, { state, run }); return [view.reason(state.lanes[lane], lane)[0], wordsOf(view.noteFor(state.lanes[lane][0])).join()]; };
+    const words = (lane) => { Object.assign(view, { state, run }); return [view.reason(state.lanes[lane], lane)[0], wordsOf(view.noteFor(state.lanes[lane][0])).join(), key]; };
+    const riddle = !api.byKey.get(key).back;
     const at = () => state.lanes.findIndex(([w]) => w?.question.id === key);
     const answer = async (lane, right) => { const good = api.find(run.runId).seats[state.lanes[lane][0].id].order.indexOf(0); ({ state } = await api.answer(run.runId, { step: state.step, lane, option: right ? good : (good + 1) % 4, elapsedMs: 9000 })); };
     const before = words(at());
     await answer(at(), false);
     while (at() < 0) await answer(state.lanes.findIndex((lane) => lane.length), true);
-    return [before, words(at())];
+    const [plate, note] = words(at());
+    assert.match(plate, /^(gratis si aciertas|todavía hace falta)$/);
+    return [before, note === (riddle ? 'Ya viste la respuesta: recupéralo.' : 'La de antes, con otra cara. ¡Recupérala!')];
   };
-  const back = ['ya viste la respuesta', 'Ya viste la respuesta: recupéralo.'];
   for (let seed = 1; seed <= 5; seed++) {
-    assert.deepEqual(await said(seed, (api, key, day) => { api.player.teaser = { key, day: day - 1 }; }), [['la que te prometí: es comodín', 'La pregunta que te prometí'], back]);
+    const [promised, back] = await said(seed, (api, key, day) => { api.player.teaser = { key, day: day - 1 }; });
+    assert.deepEqual([...promised.slice(0, 2), back], ['la que te prometí: es comodín', 'La pregunta que te prometí', true]);
     const [[, debt], again] = await said(seed, (api, key, day) => { api.player.facts[key] = { ...lose(day - 9, 'laguna'), wins: 1, dueDay: day - 2 }; });
     assert.match(debt, /La Laguna se la llevó hace 9 días\. Con esta es tuya\./);
-    assert.deepEqual(again, back);
+    assert.ok(again);
     const [[, warm], cold] = await said(seed, (api, key, day) => { api.player.facts[key] = meet(day - 6); api.today().warmed = false; });
     assert.match(warm, /La acertaste hace 6 días\. ¿Sigue ahí\?/);
-    assert.deepEqual(cold, back);
+    assert.ok(cold);
   }
 });
 
@@ -246,31 +251,52 @@ test('a question missed twice in a ride counts from the last time', async () => 
   assert.ok(moved > 2, `it made a difference in ${moved}`);
 });
 
-test('«ya sabes la respuesta» is true: what comes again is what was asked, in the same form', async () => {
+test('a question never comes twice in a row in the same words, but for the riddles that have no other side', async () => {
   const random = seeded(2);
-  const seen = { spot: 0, extra: 0, last: 0 };
-  for (let seed = 1; seed <= 40; seed++) {
-    const level = [5, 7, 8, 10, 11][seed % 5];
-    const { api, later } = player(seed, level - 1);
-    for (const old of [1, 2, 3]) await ride(api, { kind: 'level', level: old }, random, 0.4);
-    later(1);
-    const asked = new Map();
-    const { result } = await ride(api, { kind: 'level', level }, random, 0.55, ({ lanes, lastStop }) => {
-      for (const { question } of lanes.flat()) if (question) asked.set(question.id, question.text);
-      if (lastStop) { assert.equal(lastStop.question.text, asked.get(lastStop.question.id), `seed ${seed}: the last chance`); seen.last += 1; }
-    });
-    if (result.won || !result.wrong) continue;
-    later(seed % 2);
-    const { state } = await api.start({ kind: 'level', level });
-    const { seats } = api.find(`${api.player.runs.level.id}`);
-    for (const wagon of state.lanes.flat().filter((w) => w.again)) {
-      const { key, back } = seats[wagon.id];
-      const { text } = back ? api.byKey.get(key).back : api.byKey.get(key);
-      assert.equal(text, asked.get(key), `seed ${seed}, station ${level}`);
-      seen[wagon.wild ? 'extra' : 'spot'] += 1;
+  let again = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const { api, later } = player(seed, 11);
+    const words = new Map();
+    const { answer } = api;
+    api.answer = (runId, body) => {
+      const run = api.find(runId);
+      const { id, text, options } = api.openWagon(run, api.front(run, body.step, body.lane), true).question;
+      const form = JSON.stringify([text, [...options].sort()]);
+      if (words.has(id) && api.byKey.get(id).back) { assert.notEqual(form, words.get(id), `seed ${seed}: ${id}`); again += 1; }
+      words.set(id, form);
+      return answer.call(api, runId, body);
+    };
+    for (let day = 1; day <= 5; day++, later(day)) {
+      for (const level of [1, 2, 3, 5, 7, 8, 10, 11]) await ride(api, { kind: 'level', level }, random, 0.6);
+      if (api.dueKeys().length) await ride(api, { kind: 'rematch' }, random, 0.6);
     }
   }
-  assert.ok(seen.spot > 10 && seen.extra > 3 && seen.last > 3, JSON.stringify(seen));
+  assert.ok(again > 500, `only ${again} came again`);
+});
+
+test('every right answer is seen to count: it takes a place, it burns no coal or it is told why not', async () => {
+  const random = seeded(4);
+  const view = Object.assign(Object.create(YardScreen.prototype), { slots: [] });
+  const seen = { back: 0, idle: 0 };
+  for (let seed = 1; seed <= 20; seed++) {
+    const { api } = player(seed, 44);
+    for (const level of [2, 3, 5, 7, 8, 10, 11, 13, 14, 17]) {
+      let before = null;
+      await ride(api, { kind: 'level', level }, random, 0.6, (state, run, last) => {
+        if (last?.wasCorrect && !before.lastStop) {
+          const wagon = before.lanes[last.lane][0];
+          const took = state.order.some((slot, i) => slot.full && !before.order[i].full);
+          const extra = Object.assign(view, { state, run, lane: last.lane }).unneeded(before, last.freed);
+          assert.equal(Boolean(extra), !took, `seed ${seed}, station ${level}: ${extra}`);
+          if (extra) read(extra, 'not needed');
+          if (wagon.again) { seen.back += 1; assert.ok(took || last.freed, `seed ${seed}, station ${level}: what comes back counts`); }
+          if (!took) seen.idle += 1;
+        }
+        before = state;
+      });
+    }
+  }
+  assert.ok(seen.back > 60 && seen.idle > 100, JSON.stringify(seen));
 });
 
 test('what was missed and won back since does not come again at that station', async () => {

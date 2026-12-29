@@ -146,13 +146,14 @@ test('answering faster than anybody reads brings La Prisa', async () => {
   assert.equal((await reply(api, run, run.state, 0, false, 700)).rival, 'prisa');
 });
 
-test('tomorrow the rival brings the wagon back, in another form and without burning coal', async () => {
+test('tomorrow the rival brings the wagon back, on its other side and without burning coal', async () => {
   const { api, later } = game();
   await pass(api, 1);
   const run = await api.start({ kind: 'level', level: 2 });
   const { id } = run.state.lanes[0][0].question;
   await playYard(api, run, (state) => ({ lane: 0, right: state.step > 0 }));
   assert.equal((await api.journey()).profile.due, 0);
+  const { back: side = false } = api.player.facts[id];
   later(1);
   assert.equal((await api.journey()).profile.due, 1);
   const next = await api.start({ kind: 'level', level: 3 });
@@ -160,8 +161,8 @@ test('tomorrow the rival brings the wagon back, in another form and without burn
   assert.ok(lane >= 0, 'it waits in the front row');
   const wagon = next.state.lanes[lane][0];
   assert.deepEqual([wagon.question.id, wagon.since, wagon.wins, wagon.need], [id, 1, 0, 2]);
-  const { back } = api.byKey.get(id);
-  if (back) assert.equal(wagon.question.text, back.text);
+  const { text, back } = api.byKey.get(id);
+  assert.equal(wagon.question.text, back && !side ? back.text : text);
   const feedback = await reply(api, next, next.state, lane, true);
   assert.deepEqual([feedback.freed, feedback.recovered, feedback.repaired, feedback.wins], [true, true, false, 1]);
   assert.equal(feedback.state.coal, next.state.coal);
@@ -252,7 +253,7 @@ function nearlyOut(api, { runId }) {
   return run;
 }
 
-test('the last chance asks again in the words that the player has just read', async () => {
+test('the last chance asks for the other side of what the player has just read', async () => {
   const { api } = game();
   reach(api, 5);
   const debt = twofold(api, 'ciencia');
@@ -262,7 +263,37 @@ test('the last chance asks again in the words that the player has just read', as
   assert.equal(run.state.lanes[lane][0].question.text, debt.back.text);
   nearlyOut(api, run);
   const { state } = await reply(api, run, run.state, lane, false);
-  assert.equal(state.lastStop.question.text, debt.back.text);
+  assert.deepEqual([state.lastStop.question.text, state.lastStop.turned], [debt.text, true]);
+});
+
+test('whoever does not want to be told keeps thinking: the same question without what they tried, and the answer on the platform', async () => {
+  const { api } = game();
+  await pass(api, 1);
+  api.set({ answers: false });
+  const run = await api.start({ kind: 'level', level: 2 });
+  const { question: asked } = run.state.lanes[0][0];
+  const tried = asked.options[[1, 2, 3].map((i) => (answerOf(api, run.runId, 0) + i) % 4)[0]];
+  let feedback = await reply(api, run, run.state, 0, false);
+  const { options, why } = api.byKey.get(asked.id);
+  assert.equal(feedback.told, false);
+  assert.ok(!['correctOption', 'right', 'why'].some((name) => name in feedback) && !JSON.stringify(feedback).includes(why), 'nothing in the reply gives it away');
+  feedback = await reply(api, run, feedback.state, 1, true);
+  assert.equal(feedback.told, true, 'whoever gets it right is told why');
+  feedback = await reply(api, run, feedback.state, 1, true);
+  const wagon = feedback.state.lanes[0][0];
+  assert.deepEqual([wagon.question.id, wagon.question.text, wagon.tried, wagon.turned], [asked.id, asked.text, true, false]);
+  assert.deepEqual(wagon.question.hidden.map((i) => wagon.question.options[i]), [tried]);
+  const { result } = await playYard(api, { ...run, state: feedback.state }, () => ({ lane: 0, right: false }));
+  assert.equal(result.facts.find((fact) => fact.right === options[0])?.why, why, 'the platform tells it');
+});
+
+test('the switches go with the progress, and broken ones start again', () => {
+  let copy = null;
+  const store = { load: () => copy, save: (text) => { copy = text; } };
+  game({ store }).api.set({ music: false });
+  assert.deepEqual(game({ store }).api.settings(), { music: false, effects: true, answers: true });
+  copy = JSON.stringify({ ...JSON.parse(copy), settings: 'loud' });
+  assert.deepEqual(game({ store }).api.settings(), { music: true, effects: true, answers: true });
 });
 
 test('the last chance is about this ride, not about what the ride before left on a siding', async () => {

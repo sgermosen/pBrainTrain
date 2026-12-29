@@ -68,7 +68,7 @@ export const COSTA = {
   },
 };
 
-/** Things that cross the window. The inspector may ask about them later. */
+/** Things that cross the sky. The inspector asks about them later. */
 export const SIGHTS = {
   'balloon-red': { draw: () => balloon('#FF4668', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },
   'balloon-blue': { draw: () => balloon('#2C93FF', '#FFF3C9'), box: [-32, -88, 64, 90], scale: 0.9, y: 118 },

@@ -9,7 +9,7 @@ const BIG = 0.84;
 const SMALL = 0.6;
 const GAP = 4;
 const LOOSE = 16;
-/** Pixels between the bar and the rails under which a balloon has no sky of its own. */
+/** Pixels between the bar and the rails under which a balloon has to be smaller. */
 const LOW_SKY = 110;
 const RIVALS = ['laguna', 'prisa', 'despiste', 'embuste', 'olvido'];
 
@@ -342,17 +342,14 @@ export class RideScene {
     ctx.fillRect(-4, this.rail - 90, w + 8, 100);
     this.drawStrip('waves', performance.now() / 90);
     this.drawStrip('boats', performance.now() / 160);
-    // On a low screen there is no sky left under the bar: what flies comes closer, in front of the hills.
-    const low = this.rail - this.ceiling < LOW_SKY;
-    if (!low) this.drawSights();
     this.drawStrip('coast');
     this.drawStrip('dunes');
-    if (low) this.drawSights(0.62);
     this.drawStrip('track');
     if (this.dark > 0.02) this.drawDusk();
     if (this.tunnel) this.drawTunnel();
     this.drawTrain();
-    if (!this.tunnel) this.drawStrip('front');
+    // What flies by will be asked about: nothing hides it, and it is bigger than the sweets of the shore.
+    if (!this.tunnel) { this.drawStrip('front'); this.drawSights(this.rail - this.ceiling < LOW_SKY ? 0.8 : 1.3); }
     this.drawBits();
     if (this.flash > 0) {
       ctx.fillStyle = `rgba(255,252,232,${(this.flash * 0.7).toFixed(3)})`;
@@ -552,7 +549,7 @@ export class RideScene {
     }
   }
 
-  drawSights(size = 1) {
+  drawSights(size) {
     for (const s of this.sights) {
       const def = SIGHTS[s.key];
       const scale = def.scale * size;

@@ -27,7 +27,7 @@ export function player(seed, stations = STATIONS.length) {
   return { api, later: (days) => { clock.at += days * 24 * 60 * 60 * 1000; } };
 }
 
-/** Plays any kind of ride to its end, any siding and right as often as `chance`: 0 always loses, 1 never misses. `look` sees every state on the way. */
+/** Plays any kind of ride to its end, any siding and right as often as `chance`: 0 always loses, 1 never misses. `look` sees every state on the way, and the answer that led there. */
 export async function ride(api, what, random, chance, look = () => {}) {
   const run = await api.start(what);
   if (run.rounds) {
@@ -37,7 +37,7 @@ export async function ride(api, what, random, chance, look = () => {}) {
   let { state } = run;
   let last;
   while (state.status === 'active') {
-    look(state, run);
+    look(state, run, last);
     const { said: claims, big, seats, lastStop } = api.find(run.runId);
     const right = random() < chance;
     if (run.type === 'boss') {

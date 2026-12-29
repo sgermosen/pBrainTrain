@@ -16,6 +16,7 @@ import { squash } from './ui/squash.js';
 import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
 
+/** Where the first version kept the switches of the sound, apart from the progress. */
 const SETTINGS = 'braintrain.settings';
 const PRETEND = 'braintrain.pretend';
 const BROKEN = 'braintrain.broken';
@@ -28,12 +29,18 @@ const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content |
 /** The game is being tried out. The page that goes to the stores has no such line. */
 const demo = Boolean(meta('demo')) || query.has('demo');
 
-function remember(sound) {
-  try { localStorage.setItem(SETTINGS, JSON.stringify({ music: sound.music, effects: sound.effects })); } catch { /* private mode */ }
-}
 function settings() {
-  if (query.has('mute')) return { music: false, effects: false };
-  try { return JSON.parse(localStorage.getItem(SETTINGS)) ?? {}; } catch { return {}; }
+  if (!api.player.settings) {
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(SETTINGS)); } catch { /* private mode */ }
+    api.set({ music: old?.music ?? true, effects: old?.effects ?? true });
+  }
+  return query.has('mute') ? { music: false, effects: false } : api.settings();
+}
+/** Whoever turns the music off may close the app right after. */
+function keep(changes) {
+  api.set({ music: sound.music, effects: sound.effects, ...changes });
+  host.flush();
 }
 /** Whoever is trying the game out can also try what the app will sell. Nothing is charged there. */
 function pretends() {
@@ -42,9 +49,9 @@ function pretends() {
 }
 
 const host = await new Host().connect();
-const sound = new Sound(settings());
 const { haptics } = host;
 const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 } : { store: host.store });
+const sound = new Sound(settings());
 /** Nobody is looking: neither the music nor the clocks go on. */
 const away = () => document.hidden || host.asleep;
 const booth = new Booth(pretends() ? new PretendShell(root) : host, api, {
@@ -307,7 +314,7 @@ async function board(run, what) {
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), onSettings: () => remember(sound), onExit: guard(goHome),
+      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), answers: ['yard', 'line'].includes(run.type) ? api.settings().answers : undefined, onSettings: keep, onExit: guard(goHome),
       onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); tellNews(); },

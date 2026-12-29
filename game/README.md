@@ -40,21 +40,25 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 **The yard.** Up to three sidings with wagons; only the front one can be taken. Every question burns one coal, right or wrong. A right answer couples the wagon and fills a piece of the order. The station ends when the order is full.
 
 - Three wagons of one topic in a row melt into a golden one and give one coal back. A double wagon counts as two. A chest travels in the wagon that carries it.
-- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, now with its answer known and its four options.
+- A missed wagon leaves with a rival and returns to the front of its siding after two other questions, with the other side of its question. Getting it right fills its place if the order still needs it and, if not, burns no coal. So it always counts, and missing on purpose never pays; when a right answer fills nothing, the cheer says why.
 - The wagons of other days are jokers: what a rival brings back, yesterday's promise and the one to warm up fill whatever piece is missing. All but the promise burn no coal when the answer is right.
 - Stars are the coal left, and the bar of coal shows the ones that the ride is still heading for with the wagons in sight. A star that is lost falls from the bar, and when the siding cost it, and not a mistake, two words fall with it: «camino largo».
 - Without coal, exactly one piece short and with something missed, there is one last chance, free: a question just missed.
-- After a lost ride, the next one at that station brings the last three questions that were missed, in the same words: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come, and what another ride asks meanwhile leaves the sidings of the one that waits: that wagon asks something else, unless help was already spent on it.
+- After a lost ride, the next one at that station brings the last three questions that were missed: on a wagon of their topic or, if there is none, on one more wagon. They go before a promise. What has been won back since does not come, and what another ride asks meanwhile leaves the sidings of the one that waits: that wagon asks something else, unless help was already spent on it.
 - A yard that is lost four coals or fewer from its station can go on, once in a ride, with what the best way still needs and two more. Whoever missed nothing gets it for nothing; the rest pay coins or a help of the day (see «Money»). That ride is worth one star, counts once, and if it is left halfway it was lost. It is not offered at a station already won, nor where people are compared: the daily express, a challenge, the rematch.
 - No lives, no waiting, no clock. Losing costs the run and nothing else. After two losses at one station of any kind it gives way a little (coal, seconds, picks, or a shorter fight): nobody is left at one for good.
 - The sidings say what their wagon is good for up to station 4, after two losses and on the day of coming back. Later, choosing is the game: following the order is enough to arrive, thinking ahead is what earns the stars and, at a brave station, the way in. Bots check it (`test/world.test.js`).
 - The till and the station against the clock keep a record.
 
-**One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened.
+**One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened. The balloons that he will ask about cross in front of everything, are heard, and the foot of the yard says to look at the sky.
 
 **The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
 
 **Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch. He speaks ten times at most, and the screen counts them: a fight lost by the limit says so. He never gives away the question that waits for tomorrow.
+
+**A question never comes twice in a row in the same words.** Read again, its answer would only be copied. Nearly all have a second form (`back` in the bank), and it comes in turns: later in the ride, at the last chance, after a loss or on another day. The riddles that have none come as they are.
+
+**A miss tells the answer**, because that is what teaches: after a wrong answer, being told only that it was wrong helps no more than being told nothing ([Pashler and others, 2005](https://www.yorku.ca/ncepeda/publications/PCWR2005.html)). Trying again until finding it works as well ([Butler, Karpicke and Roediger, 2007](https://pcllab.github.io/downloads/2007/2007_Butler_Karpicke_Roediger_JEPA.pdf)), so whoever prefers to think has a switch in the pause, offered in the first three misses: the wagon then brings the same question without what they tried, and the platform tells what is left.
 
 **Memory.**
 
@@ -63,7 +67,7 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 | Right the first time | Known. It may return after 60 days, or as the warm-up of a day |
 | Missed | A rival takes it: La Laguna (did not know), La Prisa (did not read), El Despiste (a trick), Don Embuste (a myth), El Olvido (knew it before) |
 | Right again in the same run | «¡Arreglado!» It repairs the ride and nothing else |
-| Right on another day | «¡Recuperado!» The question comes in its other form |
+| Right on another day | «¡Recuperado!» |
 | Two wins on different days, the last one a week or more after the miss (three for myths) | A steel wagon. It is never lost: a later miss only covers it with a cloud |
 | One steel wagon in three, 21 days later | It comes back once, by surprise |
 
@@ -113,7 +117,8 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 | `journey()` | World, stations with stars, the next stretch of the open line (`free`, once the stations are done), profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`: the promise, the rematch or the next station) |
 | `start({ kind: 'level', level })`, `start({ kind: 'rematch' })`, `start({ kind: 'promise' })`, `start({ kind: 'daily' })` | Starts a ride or gives back the one left halfway |
 | `later()`, `rest()` | «Ahora no» to the rematch; «Hasta mañana» |
-| `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option, the reason, what it did to the memory, the new state and, at the end, the result |
+| `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option and the reason (`told`: a miss keeps them back from whoever prefers to think), what it did to the memory, the new state and, at the end, the result |
+| `settings()`, `set({ music, effects, answers })` | How the player likes it. It is part of the progress |
 | `whistle`, `brake`, `shunt` `(runId, step, lane)` | Remove two options; forgive one; send the front wagon to the back |
 | `inspect(runId, choice)` | The answer to Don Soleno |
 | `judge(runId, step, choice)` | True or false to Don Embuste |

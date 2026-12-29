@@ -388,6 +388,23 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     assert.equal(await count(store, '.purse.shop'), 0);
     for (const page of [store, asked, app]) assert.deepEqual(page.errors, []);
   });
+
+  test('what was switched off is still off when the game opens again, also what the first version had off', async () => {
+    const page = await browser.page({ width: 360, height: 740, scale: 1 });
+    await page.call('Page.addScriptToEvaluateOnNewDocument', { source: "if (!localStorage.getItem('braintrain.save')) localStorage.setItem('braintrain.settings', '{\"music\":false,\"effects\":true}')" });
+    const open = async () => { await page.goto(`${plain.url}?map`); await page.until('document.querySelector(".node.now")', SLOW); };
+    const seen = () => page.evaluate('[...document.querySelectorAll(".switch")].map((el) => el.getAttribute("aria-checked")).join()');
+    const pause = async () => { await board(page, 1); await page.tap('.hud .round'); await page.until('document.querySelector(".switch")'); };
+    await open();
+    await pause();
+    assert.equal(await seen(), 'false,true,true');
+    for (const one of ['music', 'effects', 'answers']) await page.tap(`.switch.is-${one}`);
+    await open();
+    assert.deepEqual(await page.evaluate('game.api.settings()'), { music: true, effects: false, answers: false });
+    await pause();
+    assert.equal(await seen(), 'true,false,false');
+    assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
+  });
 });
 
 test('the page that goes to the stores is not the one of the tests', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seeded } from '../js/core/random.js';
-import { chain, coalAtBest, inReach, isComplete, missing, openYard, perfectRun, shunt, standing, starsFor, take, wagonOf } from '../js/core/yard.js';
+import { chain, coalAtBest, inReach, isComplete, isFree, missing, openYard, perfectRun, shunt, standing, starsFor, take, wagonOf } from '../js/core/yard.js';
 
 const yard = (over = {}) => openYard({ lanes: ['M M M S', 'S D S', 'W M D'], coal: 7, spare: 2, need: { musica: 3, any: 2 }, ...over });
 const fronts = (state) => state.lanes.map((lane) => lane[0]?.topic);
@@ -65,6 +65,18 @@ test('a wagon taken back from a rival burns no coal and fits anywhere, only when
   const lost = take(debt, 1, false);
   assert.equal(lost.coal, 6);
   assert.deepEqual([lost.away[0].wagon.free, lost.away[0].wagon.wild], [false, false]);
+});
+
+test('a wagon that comes back takes its place, or burns no coal when nobody needs it any more: missing it first is never better', () => {
+  /** The first Música is missed, the second takes a place, and the missed one is back. */
+  const back = (need) => take(take(take(yard({ lanes: ['M S', 'M S', 'W W'], need }), 0, false), 1, true), 2, true);
+  const needed = back({ musica: 2, deporte: 1 });
+  assert.deepEqual([needed.lanes[0][0].again, isFree(needed, needed.lanes[0][0]), take(needed, 0, true).coal], [true, false, needed.coal - 1]);
+  const idle = back({ musica: 1, deporte: 1 });
+  assert.deepEqual([isFree(idle, idle.lanes[0][0]), take(idle, 0, true).coal, take(idle, 0, false).coal], [true, idle.coal, idle.coal - 1], 'only when it is right');
+  assert.deepEqual(take(idle, 0, true).order, idle.order);
+  const straight = take(take(yard({ lanes: ['M S', 'M S', 'W W'], need: { musica: 1, deporte: 1 } }), 0, true), 1, true);
+  assert.ok(straight.coal > take(idle, 0, true).coal && !isFree(straight, straight.lanes[2][0]), 'a wagon that was never missed burns its coal');
 });
 
 test('chests are dug out from behind', () => {
