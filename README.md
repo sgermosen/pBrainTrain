@@ -20,7 +20,7 @@ node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node
 | `docs/renders/` | Imágenes de la primera versión. |
 | `legacy/` | El servidor de la primera versión, en **.NET 10**, con sus pruebas (`legacy/backend/`) y los guiones que hacían sus imágenes. El juego no lo usa. |
 | `legacy/yes-or-no/` | **¿Sí o no?**, el juego de 2019 que se burla de ti si fallas: su código, una maqueta nueva que se abre con doble clic y dos ideas guardadas. |
-| `Jmo.*`, `jmo_flutapp/` | Los proyectos de 2018 a 2020 (Xamarin y .NET Core 3.1). Solo de referencia. |
+| `legacy/jmo/` | Los proyectos de 2019 y 2020 (Xamarin.Forms y .NET Core 3.1). Solo de referencia. |
 
 «BrainTrain» fue el primer nombre del juego: queda en el repositorio y en el código, no en lo que ve el jugador.
 

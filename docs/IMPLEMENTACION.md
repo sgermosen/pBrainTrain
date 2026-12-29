@@ -22,7 +22,7 @@
 «BrainTrain» es el nombre del repositorio y de los proyectos de C#. También está en las claves con las que la página guarda el
 progreso, y ahí **no se cambia**: quien ya juega lo perdería. El jugador no lo ve en ninguna parte.
 
-Los proyectos antiguos (`Jmo.*`, Xamarin y netcoreapp3.1) quedan como referencia histórica.
+Los proyectos antiguos (Xamarin y netcoreapp3.1) quedan como referencia histórica en `legacy/jmo/`.
 
 ---
 
