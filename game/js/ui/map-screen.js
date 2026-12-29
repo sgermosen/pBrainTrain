@@ -23,6 +23,8 @@ const stopOf = (number) => Math.min(number, STOPS.length) - 1;
 /** The sign of a closed station stays this long, and leaves with a map that moves this much. */
 const POST_MS = 7000;
 const POST_PX = 8;
+/** Before this nobody has read it: another tap is a finger that hurries, not somebody who insists. */
+const READ_MS = 600;
 
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
@@ -38,7 +40,7 @@ export class MapScreen {
     const { journey } = this;
     this.nodes = STOPS.map((stop, i) => this.node(i + 1, stop));
     // Whoever touches the train wants to get on. For keys and screen readers its station says the same.
-    this.token = h('button', { class: 'token', tabindex: '-1', 'aria-hidden': true, onclick: () => this.deps.onPick(this.next) });
+    this.token = h('button', { class: 'token', tabindex: '-1', 'aria-hidden': true, onclick: () => this.pick(this.at) });
     this.world = h('div', { class: 'world' }, h('div', { class: 'ground', svg: svg(mapArt(), { w: WIDTH, h: HEIGHT }) }),
       h('div', { class: 'gate' }, h('b', {}, journey.world.next), h('small', {}, 'La vía está en obras. Mientras tanto, vía libre.')), this.nodes, this.token);
     this.scroller = h('div', { class: 'scroller', tabindex: '0', 'aria-label': `Mapa de ${journey.world.name}` }, h('div', { class: 'sizer' }, this.world));
@@ -65,13 +67,19 @@ export class MapScreen {
 
   pick(stop, { detail } = {}) {
     if (stop <= this.journey.current) { this.deps.onPick(this.journey.levels[stop - 1] ?? this.journey.free); return; }
-    // Whoever insists wants to go somewhere: to the one that is open.
-    if (this.post?.stop === stop) { this.comeBack(); return; }
+    if (this.post?.stop === stop) { this.insist(); return; }
+    this.refuse(stop);
+    this.tell(stop, !detail);
+  }
+
+  refuse(stop) {
     this.deps.haptics.light();
     this.deps.sound.tick();
     pulse(this.nodes[stop - 1], 'nope');
-    this.tell(stop, !detail);
   }
+
+  /** Whoever insists wants to go somewhere: to the one that is open. */
+  insist() { if (performance.now() - this.post.since < READ_MS) this.refuse(this.post.stop); else this.comeBack(); }
 
   /** A sign grows from a closed station: who waits there, how far it is and the way to the open one. @param keys whether a key or a screen reader asked */
   tell(stop, keys) {
@@ -80,12 +88,12 @@ export class MapScreen {
     const level = levels[stop - 1] ?? { title: 'Vía libre' };
     const [kind, guest] = level.type ? [kindOf(level), `Te espera ${nameOf(level.says[0]).replace(/^Capitán/, 'el Capitán')}`] : ['Después de la última estación', 'Aquí la vía sigue y sigue'];
     const far = stop - current > 1 ? `Se abre ${stop - current} estaciones más adelante` : 'Es la próxima parada';
-    const way = h('button', { class: 'btn soft' }, `Ir a ${levels[current - 1].title}`);
+    const way = h('button', { class: 'btn soft', onclick: (event) => { event.stopPropagation(); this.comeBack(); } }, `Ir a ${levels[current - 1].title}`);
     // All of it is the way: on a small screen with large letters it covers its own station, and whoever insists touches it.
-    const el = h('aside', { class: 'post', onclick: () => this.comeBack() }, h('span', { class: 'post-who', svg: figure(level.says?.[0] ?? 'chispa') }), h('p', {}, h('small', {}, kind), h('b', {}, level.title), guest), h('p', { class: 'post-far' }, far), way);
+    const el = h('aside', { class: 'post', onclick: () => { if (this.post?.el === el) this.insist(); } }, h('span', { class: 'post-who', svg: figure(level.says?.[0] ?? 'chispa') }), h('p', {}, h('small', {}, kind), h('b', {}, level.title), guest), h('p', { class: 'post-far' }, far), way);
     el.addEventListener('keydown', ({ key }) => { if (key === 'Escape') this.unpost(); });
     this.element.append(el);
-    this.post = { el, stop, from: this.scroller.scrollTop, timer: setTimeout(() => this.fade(), POST_MS) };
+    this.post = { el, stop, since: performance.now(), from: this.scroller.scrollTop, timer: setTimeout(() => this.fade(), POST_MS) };
     this.place(el, this.nodes[stop - 1].querySelector('.disc'));
     announce(`${level.title}. ${kind}. ${guest}. ${far}.`);
     if (keys) way.focus({ preventScroll: true });
@@ -127,6 +135,8 @@ export class MapScreen {
     const { current } = this.journey;
     this.deps.sound.whistle(false);
     this.deps.haptics.light();
+    // After an old station the train is still there.
+    this.park(current);
     this.lookAt(current);
     hop([this.token], { delay: 300, iterations: 3 });
     this.nodes[stopOf(current)].focus({ preventScroll: true });
@@ -201,7 +211,11 @@ export class MapScreen {
     this.scroller.scrollTo({ top: y, behavior });
   }
 
-  park(level) { this.put(track.stops[stopOf(level)]); }
+  /** The train waits at a station, and whoever touches it gets on there. */
+  park(level) {
+    this.at = stopOf(level) + 1;
+    this.put(track.stops[this.at - 1]);
+  }
 
   put(index) {
     const p = track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(index)))];
@@ -219,6 +233,7 @@ export class MapScreen {
     pulse(el, 'land');
     await wait(reducedMotion() ? 50 : 700);
     if (!this.element.isConnected) return;
+    this.at = stopOf(to) + 1;
     this.lookAt(to);
     this.deps.sound.whistle(false);
     const [a, b] = [from, to].map((number) => track.stops[stopOf(number)]);

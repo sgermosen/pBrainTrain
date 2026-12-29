@@ -303,6 +303,7 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
       // Whoever insists gets to the station that is open.
       const spot = await ask(page, 9);
       assert.ok(!await page.evaluate(home));
+      await page.pause(600); // the time to read it
       await page.touch(spot);
       await gone(page);
       await page.until(home);
@@ -338,7 +339,7 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
       const place = () => page.evaluate('document.querySelector(".paint:nth-child(3)").offsetTop');
       const till = () => page.evaluate('[game.api.player.coins, game.api.player.paint, game.api.player.paints.length].join()');
       /** The list goes back to where the drawing is, and while it rolls a finger only stops it. */
-      const tryOn = async (n) => { await page.tap(`.paint:nth-child(${n})`); await page.pause(100); await page.until('!document.querySelector(".sheet-roll").scrollTop'); await page.pause(150); };
+      const tryOn = async (n) => { await page.tap(`.paint:nth-child(${n})`); await page.pause(100); await page.until('!document.querySelector(".sheet-roll").scrollTop'); await page.pause(800); };
       const [grape, spot] = [await wears(), await place()];
       await tryOn(3);
       assert.equal(await read(page, '.try-on .btn'), 'Pintarlo250');
@@ -370,6 +371,33 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
       assert.equal(await till(), '10,menta,3', 'whoever leaves keeps what is theirs');
       assert.deepEqual(page.errors, []);
     }));
+  });
+
+  test('the train takes on whoever touches it where it stands, and a finger that hurries skips nothing and buys nothing', async () => {
+    const page = await phone({ level: 6, more: 'p.coins = 260' });
+    await page.evaluate('game.openMap(2)');
+    await page.until('document.querySelectorAll(".map").length === 1', SLOW);
+    await page.evaluate('document.querySelector(".token").click()');
+    assert.equal(await read(page, '.sheet h2'), await page.evaluate('game.screen.journey.levels[1].title'));
+    await page.evaluate('document.querySelector(".sheet .close, .sheet .quiet").click()');
+    await page.until('!document.querySelector(".sheet")');
+
+    const signs = 'document.querySelectorAll(".post:not(.closing)").length';
+    const closed = 'document.querySelector(".node:nth-of-type(9)")';
+    assert.equal(await page.evaluate(`(() => { ${closed}.click(); ${closed}.click(); document.querySelector(".post").click(); return ${signs}; })()`), 1, 'nobody has read the sign yet');
+    await page.pause(650);
+    assert.equal(await page.evaluate(`(() => { ${closed}.click(); return [${signs}, game.screen.at].join(); })()`), '0,6', 'whoever insists goes to the open one, and the train too');
+
+    await page.tap('.me');
+    await still(page, '.sheet.train');
+    const spent = `(() => { document.querySelector(".try-on .btn").click(); return new Promise((done) => { setTimeout(() => done(game.api.player.coins), 60); }); })()`;
+    await page.evaluate('document.querySelector(".paint:nth-child(3)").scrollIntoView({ block: "start", behavior: "instant" })');
+    assert.ok(await page.evaluate('document.querySelector(".sheet-roll").scrollTop > 8'));
+    assert.equal(await page.evaluate(`(() => { document.querySelector(".paint:nth-child(3)").click(); return ${spent}; })()`), 260, 'the list is rolling under the finger');
+    await page.pause(950);
+    assert.equal(await page.evaluate(spent), 10);
+    // These clicks have no finger, and without one the browser does not let the phone tremble.
+    assert.deepEqual(page.errors.filter((text) => !/vibrate/.test(text)), []);
   });
 
   test('a tool that the coins do not reach says how many are missing, and asked again points to the ride', async () => {

@@ -195,10 +195,6 @@ export function closingSheet(root, { profile, teaser, onDone, onStay }) {
     [go(done, onDone, 'Hasta mañana'), quiet('Me quedo un rato más', () => done(onStay))]));
 }
 
-/**
- * The train belongs to the player: its colour, what is theirs for good and who is keeping the rest.
- * @param diary, onSkip, onPretend only while the game is being tried out. pretending: the shop of that trial is open
- */
 /** The progress lives in the phone: this is how it leaves with its owner. @param onKeep, onBring do it, and return what there is to say */
 function luggage({ onKeep, onBring }) {
   const line = h('p', { class: 'small', role: 'status' }, 'Se guarda en este teléfono, sin que hagas nada. Si te cambias a otro, llévate una copia.');
@@ -222,6 +218,13 @@ export function copySheet(root, { copy, mine, onYes }) {
   return confirmSheet(root, { title: '¿Traer esta copia?', text, face: 'think', yes: 'Traerla', no: 'Ahora no', onYes });
 }
 
+/** The list rolls up by itself to show a paint, and a finger that comes again this soon does not know what is under it now. */
+const ROLL_MS = 900;
+
+/**
+ * The train belongs to the player: its colour, what is theirs for good and who is keeping the rest.
+ * @param diary, onSkip, onPretend only while the game is being tried out. pretending: the shop of that trial is open
+ */
 export function trainSheet(root, { journey, steel, diary, deps, pretending, onPaint, onFunding, onKeep, onBring, onSkip, onPretend }) {
   const total = journey.levels.reduce((sum, l) => sum + l.stars, 0);
   const shelf = journey.shop.paints;
@@ -245,13 +248,18 @@ export function trainSheet(root, { journey, steel, diary, deps, pretending, onPa
     draw();
     paints.children[shelf.findIndex((paint) => paint.key === key)].focus({ preventScroll: true });
   };
+  let rolled = -ROLL_MS;
   /** The drawing and what the paint costs have to be in sight of whoever tries it on. @returns whether the list has to roll */
   const rollUp = () => {
     const roll = art.parentNode;
     const away = roll.scrollTop > 8;
-    if (away) roll.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+    if (away) {
+      rolled = performance.now();
+      roll.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+    }
     return away;
   };
+  const buy = (key) => { if (performance.now() - rolled < ROLL_MS) hop(till.children); else put(key); };
   /** A paint that is not of the player yet is tried on: nothing is bought without the button of its price. */
   const wear = async (paint) => {
     if (isMine(paint)) { await put(paint.key); return; }
@@ -272,7 +280,7 @@ export function trainSheet(root, { journey, steel, diary, deps, pretending, onPa
     if (tall) stand.style.setProperty('--row', `${tall > facts.firstElementChild.offsetHeight ? 0 : tall}px`);
     stand.classList.toggle('trying', Boolean(tried));
     till.replaceChildren(...(!tried ? [] : tried.price > profile.coins ? [h('b', {}, lacks(tried.price - profile.coins)), h('small', {}, EARN)]
-      : [h('button', { class: 'btn sun', onclick: () => put(tried.key) }, 'Pintarlo', coinArt(), number(tried.price))]));
+      : [h('button', { class: 'btn sun', onclick: () => buy(tried.key) }, 'Pintarlo', coinArt(), number(tried.price))]));
     redraw(paints, shelf.map((paint) => {
       const { key, name, price } = paint;
       const on = key === profile.paint;
