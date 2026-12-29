@@ -1,4 +1,5 @@
 // The map: stations along a railway, with the train parked at the next one to play.
+import { PAIR } from '../art/cards.js';
 import { figure, nameOf } from '../art/cast.js';
 import { HEIGHT, mapArt, STOPS, track, WIDTH } from '../art/map-costa.js';
 import { RIVAL_BOX, rival } from '../art/rivals.js';
@@ -26,7 +27,7 @@ const POST_PX = 8;
 const TODAY = `<rect x="-15" y="-13" width="30" height="29" rx="7" fill="#fff"/><path d="M-15,-3 V-7 Q-15,-14 -8,-14 H8 Q15,-14 15,-7 V-3 Z" fill="#FF5C7F"/><path d="M-7,-17 V-11 M7,-17 V-11" stroke="#2B1650" stroke-width="3.4" stroke-linecap="round"/>${at(0, 6.5, star(), 0.52)}`;
 
 export class MapScreen {
-  /** @param deps { sound, haptics, booth, onPick, onPromise, onDaily, onSent, onRematch, onTrain, onBooth, onWeek } */
+  /** @param deps { sound, haptics, booth, onPick, onPromise, onDaily, onSent, onRematch, onGames, onTrain, onBooth, onWeek } */
   constructor(journey, deps) {
     this.journey = journey;
     this.deps = deps;
@@ -44,6 +45,9 @@ export class MapScreen {
     this.bar = h('header', { class: 'bar' });
     this.side = h('nav', { class: 'side', 'aria-label': 'Más viajes' });
     this.play = h('button', { onclick: () => ({ promise: () => this.deps.onPromise(), rematch: () => this.deps.onRematch(), level: () => this.deps.onPick(this.next) })[this.journey.suggest]() });
+    // The door of the games is always beside the way on: whoever has seen only questions finds out that there is more.
+    this.games = h('button', { class: 'extra games', onclick: () => this.deps.onGames() }, h('span', { svg: PAIR }), h('b', {}, 'Juegos'));
+    this.way = h('div', { class: 'way' }, this.games, this.play);
     this.dock = h('footer', { class: 'dock' });
     this.element = h('section', { class: 'screen map' }, this.scroller, h('div', { class: 'dark', 'aria-hidden': true }), this.bar, this.side, this.dock);
     this.element.addEventListener('click', ({ target }) => { if (!target.closest('button, .post')) hop([this.token, this.play]); });
@@ -152,7 +156,9 @@ export class MapScreen {
     [...journey.levels, { ...journey.free, number: STOPS.length, title: 'Vía libre', type: 'open' }].forEach((level, i) => this.paint(this.nodes[i], level));
     const { resting } = profile.today;
     this.element.classList.toggle('night', resting);
-    redraw(this.dock, [resting ? teaserCard(journey.teaser) ?? '' : '', this.play]);
+    redraw(this.dock, [resting ? teaserCard(journey.teaser) ?? '' : '', this.way]);
+    this.games.classList.toggle('news', !profile.toured);
+    this.games.setAttribute('aria-label', `Vagón de juegos${profile.toured ? '' : ': sin estrenar'}`);
     this.play.className = resting ? 'btn soft' : 'btn sun big';
     const now = this.next;
     const place = now.free ? `Vía libre, tramo ${now.free}` : `Estación ${now.number}`;

@@ -51,6 +51,9 @@ async function board(page, level) {
   await page.until('game.screen.run && document.querySelector(".siding .plate, .rock") && !game.screen.busy', SLOW);
 }
 
+/** The table is there and its cards have stopped coming. */
+const dealt = (page) => page.until('game.screen.cards && !game.screen.locked && !document.getAnimations().some((it) => it.effect.target?.classList.contains("memo"))', SLOW);
+
 /** A wagon that waits behind one of another topic: where to touch it and what leaves before it. */
 const waiting = (page) => page.evaluate(`(() => {
   for (const [lane, wagons] of game.screen.state.lanes.entries()) for (const [at, wagon] of wagons.entries()) {
@@ -119,6 +122,79 @@ describe('nothing on the screen is dead', { skip: hasBrowser() || process.env.CI
     await page.touch(three);
     await opened(page);
     assert.deepEqual([await page.evaluate('game.screen.lane'), await page.evaluate('tags')], [three.lane, 0]);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('the car of games calls until it is opened, and on the table every card answers', async () => {
+    const page = await phone({ level: 2 });
+    assert.equal(await count(page, '.games.news'), 1);
+    await page.tap('.extra.games');
+    await still(page, '.sheet');
+    assert.equal(await count(page, '.games.news'), 0, 'once opened, the door stops calling');
+    await page.tap('.game-row.main');
+    await page.until('document.querySelectorAll(".sheet").length === 1 && document.querySelector(".level")');
+    await still(page, '.sheet');
+    await page.tap('.level.rest');
+    assert.equal(await read(page, '.shelf .lit'), 'El 2 se abre con el 1.');
+    await page.tap('.level[data-focus]');
+    await dealt(page);
+    const at = (test) => page.evaluate(`game.screen.cards.findIndex((c, i) => i && !c.isOut && (${test})(c, game.screen.cards[0])) + 1`);
+    const score = () => page.evaluate('[game.screen.turns, game.screen.right, game.screen.wrong].join()');
+    const [other, mate] = [await at('(c, first) => c.pair !== first.pair'), await at('(c, first) => c.pair === first.pair')];
+    await page.tap('.memo:nth-child(1)');
+    await moved(page);
+    await page.tap('.memo:nth-child(1)');
+    assert.ok((await moved(page)).some((name) => name.startsWith('memo')), 'the one that is open hops');
+    await page.tap(`.memo:nth-child(${other})`);
+    assert.deepEqual([await read(page, '.tip'), await score()], ['Primera vez que las ves: no cuenta como fallo.', '1,0,0']);
+    // Nobody has to wait for them to turn back: the next tap takes them away. The same two again are a slip.
+    await page.tap('.memo:nth-child(1)');
+    await page.tap(`.memo:nth-child(${other})`);
+    assert.deepEqual([await read(page, '.tip'), await score()], ['Un descuido: ya habías visto una de esas.', '2,0,1']);
+    await page.until('!document.querySelector(".memo.open")', 15000);
+    await page.tap('.memo:nth-child(1)');
+    await page.tap(`.memo:nth-child(${mate})`);
+    assert.deepEqual([await read(page, '.tip'), await score()], ['Quedan 2 parejas.', '3,1,1']);
+    await moved(page);
+    await page.tap(`.memo:nth-child(${mate})`);
+    assert.ok((await moved(page)).some((name) => name.startsWith('memo')), 'the ones that stay hop too');
+    for (let left = 2; left > 0; left--) {
+      const [one, two] = await page.evaluate('(() => { const { cards } = game.screen; const one = cards.find((c) => !c.isOut); return [cards.indexOf(one) + 1, cards.findIndex((c) => c !== one && c.pair === one.pair) + 1]; })()');
+      await page.tap(`.memo:nth-child(${one})`);
+      await page.tap(`.memo:nth-child(${two})`);
+    }
+    await page.until('document.querySelector(".desk h1")', SLOW);
+    assert.match(await read(page, '.desk h1'), /^¡La Playa.1, completo!$/);
+    await page.tap('.desk .btn.sun');
+    await page.until('game.screen.run?.level.stage === 2 && !game.screen.finished', SLOW);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('El Despiste changes two cards of place only in sight, and each card is where it is seen', async () => {
+    const page = await phone({ level: 2, more: 'p.cards = { playa: [1, 1, 1], gemelos: [1, 1, 1], naranjas: [1, 1, 1], traviesos: [1, 1, 1, 1, 1] }' });
+    await page.evaluate("void game.ride({ kind: 'game', game: 'cards', world: 'traviesos', level: 6 })");
+    await dealt(page);
+    await page.evaluate('window.first = [...game.screen.cards]');
+    const changed = () => page.evaluate('game.screen.cards.filter((c, i) => c !== first[i]).length');
+    const placed = () => page.evaluate('game.screen.cards.every((c, i) => c.el === document.querySelector(".felt").children[i] && c.el.getAttribute("aria-label").startsWith(`Carta ${i + 1}:`))');
+    const miss = async () => {
+      const other = await page.evaluate('game.screen.cards.findIndex((c) => c.pair !== game.screen.cards[0].pair) + 1');
+      await page.tap('.memo:nth-child(1)');
+      await page.tap(`.memo:nth-child(${other})`);
+    };
+    await miss();
+    await page.until('!document.querySelector(".memo.open")', 15000);
+    assert.equal(await changed(), 0, 'not after every turn');
+    await miss();
+    await page.tap('.round');
+    await page.until('document.querySelector(".pause")');
+    await page.pause(2600);
+    assert.equal(await changed(), 0, 'behind the pause nothing moves');
+    await page.tap('.pause .btn.sun');
+    await page.until('game.screen.cards.some((c, i) => c !== first[i])', 15000);
+    assert.equal(await read(page, '.tip'), 'El Despiste cambió esas dos de lugar.');
+    await page.until('!game.screen.locked', 15000);
+    assert.deepEqual([await changed(), await placed()], [2, true]);
     assert.deepEqual(page.errors, []);
   });
 

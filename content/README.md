@@ -41,6 +41,10 @@ node content/blind.mjs grade musica answers.txt   # compares "key: B" lines with
 | `sources` | Pages that were really opened and say it. Two from different sites; `[]` only for riddles that prove themselves |
 | `validUntil` | Date when it must be checked again (records, "el que más…"), or `null` |
 
+## Tables
+
+`tables/*.es.json` hold what the other challenges need: `pairs` (which is bigger, which came first), `rocks` (what to break and what to leave) and `halves` (two texts that complete each other on the memory cards). Each one has its `key` and its `sources`. In `halves`, both texts go on a small card: up to 30 characters and no word longer than 12, and nothing in a set may go with two others.
+
 ## Flavours
 
 | Flavour | What goes in |

@@ -52,7 +52,13 @@ The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` 
 
 **One new thing for each station.** Order (3), rocks (4), scarce coal and the whistle (5), the till (6), gold on request (7), double wagons and the brake (8), against the clock (9), chests and the switch (10), all together (11), Don Embuste (12). Don Soleno, the inspector, comes from station 5 and only asks about what has just happened. The balloons that he will ask about cross in front of everything, are heard, and the foot of the yard says to look at the sky.
 
-**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out.
+**The open line.** After the last station the line goes on: `boards.js` holds the boards that the bots chose, one brave of each five, and `free.js` gives each one a customer who likes what it asks for. They count as stations 13, 14… and start over when they run out. Every fourth stretch is something else, by turns: the cards against the clock, rocks, the till, comparing, and Don Embuste every twelve.
+
+**The car of games.** Its door is beside the main button from the first map: whoever has only seen questions finds there every kind of challenge (memory, attention, sums, comparing, catching a lie) with nothing at stake. What is played there is always new, is no ride left halfway, moves nobody along the map, and makes the day only if nothing else has. The records are the ones of the map.
+
+- **«Parejas»**, the memory cards, has four worlds of six levels: equal pictures, look-alikes, halves that complete each other, and a table where El Despiste changes two cards of place. A level opens with the one before it, a world with three levels of the one before, and each new star pays 5.
+- A level has no clock and cannot be lost. Only the slips take stars: a pair missed with a card that had been seen already. What is turned over for the first time is luck, and luck takes nothing, so whoever forgets nothing always has the three. `test/cards.test.js` plays every level with a perfect memory, a good one and a short one.
+- Whatever changes on the table changes in sight: behind the pause, or while nobody looks, nothing moves.
 
 **Don Embuste** lies about the player's own questions: first the ones a rival holds, then the ones already met, then easy news. A question can be told by him if it has a `claim` in the bank. What he makes the player believe comes back in the rematch. He speaks ten times at most, and the screen counts them: a fight lost by the limit says so. He never gives away the question that waits for tomorrow.
 
@@ -116,6 +122,7 @@ Every call returns a copy and leaves the progress saved. Of two tabs of one brow
 |---|---|
 | `journey()` | World, stations with stars, the next stretch of the open line (`free`, once the stations are done), profile, daily express, shop, the ride left halfway and what the main button should offer (`suggest`: the promise, the rematch or the next station) |
 | `start({ kind: 'level', level })`, `start({ kind: 'rematch' })`, `start({ kind: 'promise' })`, `start({ kind: 'daily' })` | Starts a ride or gives back the one left halfway |
+| `games()`, `start({ kind: 'game', game, world, level })` | What the car of games shows: the worlds of the cards with their stars, and the records. Starts one: `cards` (with `world` and `level`, or against the clock without them), `rocks`, `till`, `pairs` or `boss` |
 | `later()`, `rest()` | «Ahora no» to the rematch; «Hasta mañana» |
 | `answer(runId, { step, lane, option, elapsedMs, double })` | Right or not, the right option and the reason (`told`: a miss keeps them back from whoever prefers to think), what it did to the memory, the new state and, at the end, the result |
 | `settings()`, `set({ music, effects, answers })` | How the player likes it. It is part of the progress |
@@ -134,4 +141,4 @@ Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothi
 
 ## Content
 
-`content/` holds the questions with their sources; `content/README.md` says how to write one. `opening.js` chooses the questions of the first two stations, the same for everybody.
+`content/` holds the questions with their sources; `content/README.md` says how to write one. `opening.js` chooses the questions of the first two stations, the same for everybody. `content/tables/` holds what is not a question: what is compared (`pairs`), what falls on the track (`rocks`) and what goes on the cards with words (`halves`).

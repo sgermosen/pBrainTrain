@@ -8,8 +8,8 @@ const NOON = new Date(2026, 11, 23, 12).getTime();
 const ZERO = /\b0\b(?! de \d)/;
 const WRONG = [
   /null|undefined|NaN|\[object|\{|\}/,
-  /\b1 (vagones|estrellas|cofres|aciertos|fallos|preguntas|clientes|pasos|días|monedas|veces|turnos)\b/i,
-  /\b([2-9]|\d\d) (vagón|estrella|cofre|acierto|fallo|pregunta|cliente|paso|día|moneda|vez|turno)\b/i,
+  /\b1 (vagones|estrellas|cofres|aciertos|fallos|preguntas|clientes|pasos|días|monedas|veces|turnos|parejas|descuidos)\b/i,
+  /\b([2-9]|\d\d) (vagón|estrella|cofre|acierto|fallo|pregunta|cliente|paso|día|moneda|vez|turno|pareja|descuido)\b/i,
   /\b(faltan|faltaron|sobraron|quedan) (el|la|un|una|uno|1)\b(?![^.]* y )/i,
   /\b(falta|faltó|sobró|queda) ([2-9]|los|las)\b/i,
   /  | \.|\.\.(?!\.)|,,/,

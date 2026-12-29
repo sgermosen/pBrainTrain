@@ -1,12 +1,9 @@
 // Against the clock: which one is older, bigger or farther north, and the counter of the shop, where every sum is a
 // customer who wants to go home. The answers are already here: a good answer must not wait for anything.
 import { figure, SHOPPERS } from '../art/cast.js';
-import { star, svg } from '../art/sprites.js';
+import { Clock, Goal } from './clock.js';
 import { announce, h, pulse, reducedMotion, rolls, wait } from './dom.js';
 import { Stage } from './stage.js';
-
-/** A phone may stop the page without saying so. A tick longer than this is an absence, not time to think. */
-const STOPPED_MS = 1000;
 
 const RULES = {
   pairs: { lost: 4, right: 760, wrong: 1500, cheers: ['¡Bien!', '¡Eso es!', '¡Buen ojo!', '¡Vas volando!'] },
@@ -16,14 +13,10 @@ const RULES = {
 export class RushScreen extends Stage {
   constructor(run, deps) {
     super(run, deps);
-    const { goal, seconds } = run.level;
-    Object.assign(this, { rules: RULES[run.type], step: 0, right: 0, wrong: 0, combo: 0, locked: true, left: seconds * 1000, slips: [] });
-    this.fill = h('i');
-    this.score = h('b', {}, '0');
-    this.target = h('small', {}, `/ ${goal}`);
-    this.meter = h('div', { class: 'meter', role: 'status' }, h('span', { class: 'meter-bar' }, this.fill), this.score, this.target);
-    this.clock = h('div', { class: 'clock', role: 'timer' }, String(seconds));
-    this.hud.append(this.meter, this.clock);
+    Object.assign(this, { rules: RULES[run.type], step: 0, right: 0, wrong: 0, combo: 0, locked: true, slips: [] });
+    this.goal = new Goal(this, run.level);
+    this.clock = new Clock(this, run.level.seconds);
+    this.hud.append(this.goal.element, this.clock.element);
     this.ask = h('h1', { class: 'rush-ask', tabindex: '-1' });
     this.choices = h('div', { class: `rush-options ${run.type}` });
     this.shopper = run.type === 'till' ? h('div', { class: 'shopper', 'aria-hidden': true }) : null;
@@ -42,27 +35,13 @@ export class RushScreen extends Stage {
       if (this.gone) return;
     }
     this.shout('¡Vámonos!');
-    this.last = performance.now();
-    this.timer = setInterval(() => this.tick(), 100);
+    this.clock.start();
     this.show();
   }
 
   unmount() {
-    clearInterval(this.timer);
+    this.clock.stop();
     super.unmount();
-  }
-
-  /** The clock stands still while the game is paused or nobody looks. */
-  tick() {
-    const now = performance.now();
-    if (!this.paused && !this.deps.away()) this.left -= Math.min(now - this.last, STOPPED_MS);
-    this.last = now;
-    const seconds = Math.max(0, Math.ceil(this.left / 1000));
-    if (this.clock.textContent !== String(seconds)) {
-      this.clock.textContent = String(seconds);
-      if (seconds <= 5 && seconds > 0) { this.deps.sound.tick(); this.clock.classList.add('low'); }
-    }
-    if (this.left <= 0) this.end('¡Tiempo!');
   }
 
   show() {
@@ -111,18 +90,17 @@ export class RushScreen extends Stage {
       haptics.light();
       this.scene.burst(8);
       if (this.combo % 3 === 0) this.shout(this.rules.cheers[(this.combo / 3) % this.rules.cheers.length], '', Math.min(3, this.combo / 3));
-      this.count();
+      this.goal.count(this.right);
     } else {
       this.wrong += 1;
       this.combo = 0;
       const { text, options, notes, right } = round;
       this.slips.push({ right: options[right], text: notes ? `${round.ask} ${notes[right][0].toUpperCase()}${notes[right].slice(1)}. ${options[1 - right]}: ${notes[1 - right]}.` : text });
-      this.left -= this.rules.lost * 1000;
       this.options[i].classList.add('wrong');
       sound.wrong();
       haptics.error();
       this.shout(`−${this.rules.lost} s`);
-      pulse(this.clock, 'hit');
+      this.clock.take(this.rules.lost);
     }
     this.setCombo(2 + Math.min(this.combo, 5));
     this.step += 1;
@@ -130,26 +108,11 @@ export class RushScreen extends Stage {
     if (!this.gone && !this.finished && !this.over) this.show();
   }
 
-  /** The bar fills up to the goal, and then again up to each star. */
-  count() {
-    const { goal, marks } = this.run.level;
-    const steps = [goal, ...marks];
-    const reached = steps.filter((n) => this.right >= n).length;
-    const [from, to] = [steps[reached - 1] ?? 0, steps[reached] ?? steps.at(-1)];
-    this.score.textContent = String(this.right);
-    this.target.replaceChildren(`/ ${to}`, reached ? h('i', { svg: svg(star(), { x: -16, y: -16, w: 32, h: 32 }) }) : '');
-    this.fill.style.transform = `scaleX(${reached === steps.length ? 1 : (this.right - from) / (to - from)})`;
-    if (!steps.includes(this.right)) return;
-    this.meter.classList.add('met');
-    this.shout(...[['¡Meta!', `Con ${to} son dos estrellas`], ['¡Dos estrellas!', `Con ${to} son tres`], ['¡Tres estrellas!', '']][reached - 1], 3);
-    this.deps.sound.gold();
-  }
-
   async end(word) {
     if (this.over) return;
     this.over = true;
     this.locked = true;
-    clearInterval(this.timer);
+    this.clock.stop();
     this.shout(word);
     this.options?.forEach((el) => { el.disabled = true; });
     const reply = await this.send(() => this.deps.api.finish(this.run.runId, { right: this.right, wrong: this.wrong }));

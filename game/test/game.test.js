@@ -1208,7 +1208,7 @@ test('every stretch of the open line has somebody who asks for it, and nobody as
   assert.deepEqual(yards.slice(BOARDS.length, 2 * BOARDS.length), yards.slice(0, BOARDS.length), 'and they start over');
 });
 
-test('on the open line what the map taught comes back: rocks, the till, the clock, and Don Embuste every twelve', async () => {
+test('on the open line the cards come in and what the map taught comes back, with Don Embuste every twelve', async () => {
   const { api } = game();
   reach(api, 13);
   const types = [];
@@ -1219,7 +1219,7 @@ test('on the open line what the map taught comes back: rocks, the till, the cloc
     const { result } = await pass(api, 12 + n);
     assert.deepEqual([result.won, result.type, result.next], [true, free.type, 13 + n]);
   }
-  assert.deepEqual(types.filter((type) => type !== 'yard'), ['rocks', 'till', 'boss', 'pairs', 'rocks', 'boss']);
+  assert.deepEqual(types.filter((type) => type !== 'yard'), ['cards', 'rocks', 'boss', 'till', 'pairs', 'boss']);
   assert.ok(types.every((type, i) => (type === 'yard') === ((i + 1) % 4 > 0)));
 });
 
@@ -1345,7 +1345,7 @@ test('a save of another version opens: what was missed may be gone, and a statio
   later.save();
   const { api: now } = game({ store, seed: 4 });
   assert.equal((await now.journey()).active, null);
-  assert.equal((await now.start({ kind: 'level', level: 16 })).type, 'rocks');
+  assert.equal((await now.start({ kind: 'level', level: 16 })).type, 'cards');
 
   // A ride may have asked for the other form of a question that has only one in a newer bank.
   const { key, text } = twofold(now, 'ciencia');

@@ -10,8 +10,9 @@ const list = new Intl.ListFormat('es');
 const short = (n, one, many) => `${n === 1 ? 'faltó' : 'faltaron'} ${plural(n, one, many)}`;
 
 /** On the open line there is no station to reach: what counts is what was done. */
-const DONE = { yard: '¡Pedido entregado!', rocks: '¡Vía despejada!', till: '¡Todos cobrados!', pairs: '¡Llegaste a tiempo!' };
-export const reached = ({ title, type, free }) => (type === 'boss' ? '¡Le ganaste a Don Embuste!' : free ? DONE[type] : `¡Llegaste a ${title}!`);
+const DONE = { yard: '¡Pedido entregado!', rocks: '¡Vía despejada!', till: '¡Todos cobrados!', pairs: '¡Llegaste a tiempo!', cards: '¡Todas emparejadas!' };
+/** A game of «Vagón de juegos» has no number: it leads nowhere either. */
+export const reached = ({ number, title, type, free, world }) => (type === 'boss' ? '¡Le ganaste a Don Embuste!' : world ? `¡${title.replace(/ (?=\d)/, '\u00a0')}, completo!` : free || !number ? DONE[type] : `¡Llegaste a ${title}!`);
 
 const nextStar = ({ stars }, { marks }) => (stars < 3 ? ` Con ${marks[stars - 1]} son ${NUMBER[stars + 1]} estrellas.` : '');
 
@@ -31,12 +32,19 @@ const WON = {
   rocks: ({ wrong }) => (wrong ? `Vía limpia, con ${plural(wrong, 'fallo', 'fallos')}. Sin fallos son tres estrellas.` : 'Vía limpia y sin un solo fallo.'),
   till: (result, level) => `Cobraste bien a ${result.right} clientes.${nextStar(result, level)}`,
   pairs: (result, level) => `${result.right} aciertos antes de que se apagara la luz.${nextStar(result, level)}`,
+  cards(result, level) {
+    const { stars, wrong, right } = result;
+    if (!level.slips) return `${right} parejas en ${level.seconds} segundos.${nextStar(result, level)}`;
+    if (!wrong) return 'Ni un descuido. Las tenías todas en la cabeza.';
+    const most = level.slips[2 - stars];
+    return `${plural(wrong, 'descuido', 'descuidos')} en ${right} parejas.${stars < 3 ? ` Con ${most} o menos son ${NUMBER[stars + 1]} estrellas.` : ''}`;
+  },
 };
 export const wonText = (result, level) => WON[result.type](result, level);
 
 /** What waits for whoever has lost twice in a row. @param n more than what this ride already had */
 const GIFTS = {
-  yard: (n) => `si empiezas otra vez, sales con ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
+  yard: (n) => `si empiezas otra vez, sales con ${n} de carbón de más`, till: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, pairs: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`, cards: (n) => `te guardé ${n * EXTRA_SECONDS} segundos de más`,
   rocks: (n) => `la próxima vez te perdono ${plural(n, 'fallo', 'fallos')} más`, boss: (n) => `la próxima vez te ${n === 1 ? 'hace falta un acierto' : 'hacen falta dos aciertos'} menos`,
 };
 
@@ -55,6 +63,7 @@ const LOST = {
   rocks: () => ['Esas piedras eran duras', 'Aquí no hay prisa: puedes leerlas todas antes de tocar una.'],
   till: ({ right }, { goal }) => [`Te ${short(goal - right, 'cliente', 'clientes')}`, 'Redondea primero y ajusta después: es más rápido.'],
   pairs: ({ right }, { goal }) => [`Te ${short(goal - right, 'acierto', 'aciertos')}`, 'La próxima vez sale con otras parejas.'],
+  cards: ({ right }, { goal }) => [`Te ${short(goal - right, 'pareja', 'parejas')}`, 'Un truco: di en voz baja lo que vas viendo.'],
 };
 /** @returns a title and what comes under it. What this ride already had is not news. */
 export function lostText(result, level, state) {

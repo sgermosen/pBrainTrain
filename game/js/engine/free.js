@@ -1,7 +1,8 @@
-// «Vía libre»: after the last station the line goes on. Three orders and then something else, as on the map: rocks, the
-// till, the clock, and Don Embuste every twelve. The boards were chosen with bots (game/dev/boards.mjs); here each one
+// «Vía libre»: after the last station the line goes on. Three orders and then something else: the cards, and as on the
+// map rocks, the till, the clock, and Don Embuste every twelve. The boards were chosen with bots (game/dev/boards.mjs); here each one
 // goes to a customer who likes what it asks for, and says it their own way.
 import { BOARDS } from './boards.js';
+import { CARDS_CLOCK } from './cards.js';
 import { NAMES, STATIONS } from './world.js';
 
 /** {o} is the order, {O} the same with a capital. Each customer asks for it in three ways, and says thanks. */
@@ -55,6 +56,11 @@ const VOICES = {
 
 /** What is said on the stretches that are not a yard, by turns, and who may say it: somebody who does not ask right before or after. */
 const BREAKS = {
+  cards: [['diva', 'guirero', 'manager'], [
+    ['Se me mezclaron las fotos de mis admiradores. ¿Las juntas?', 'Todas juntas. Y todas me adoran.'],
+    ['Se nos cayeron las partituras. Junta cada una con la suya.', 'Ahora sí suena parejo.'],
+    ['Mis estampas de béisbol están regadas. ¿Me las emparejas?', 'Colección completa. Eres de grandes ligas.'],
+  ]],
   rocks: [['soleno'], [
     ['Otra vez el cerro. Le puse una multa, y ni caso.', 'Multa pagada. En piedras.'],
     ['Llovió anoche y el cerro vino de visita.', 'Se fue la visita. Al fin.'],
@@ -76,6 +82,7 @@ const BREAKS = {
     ['Traigo mentiras recién hechas. Están calientitas.', 'Se me acabaron. Voy por más.'],
   ]],
 };
+const TURNS = ['cards', 'rocks', 'till', 'pairs'];
 const EVERY = 4;
 const BOSS_EVERY = 12;
 
@@ -103,12 +110,12 @@ const GUESTS = BOARDS.reduce((guests, { need }) => {
 function breakAt(free) {
   const boss = free % BOSS_EVERY === 0;
   const turn = boss ? free / BOSS_EVERY - 1 : free / EVERY - 1 - Math.floor(free / BOSS_EVERY);
-  const type = boss ? 'boss' : ['rocks', 'till', 'pairs'][turn % 3];
+  const type = boss ? 'boss' : TURNS[turn % TURNS.length];
   const [voices, lines] = BREAKS[type];
-  const [ask, thanks] = lines[(boss ? turn : Math.floor(turn / 3)) % 3];
+  const [ask, thanks] = lines[(boss ? turn : Math.floor(turn / TURNS.length)) % 3];
   const next = free - free / EVERY;
   const near = [next - 1, next].map((yard) => GUESTS[yard % BOARDS.length].who);
-  return { ...STATIONS.find((s) => s.type === type), says: [voices.find((who) => !near.includes(who)), ask, thanks] };
+  return { ...(type === 'cards' ? CARDS_CLOCK : STATIONS.find((s) => s.type === type)), says: [voices.find((who) => !near.includes(who)), ask, thanks] };
 }
 
 /** The station number `number`, past the last one of the map. The boards start over when they run out. */

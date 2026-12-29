@@ -23,7 +23,7 @@ const slim = ({ key, topic, difficulty, text, options, why, back, trap, claim })
 const line = (value) => JSON.stringify(value);
 const list = (name, items) => `export const ${name} = [\n${items.map((item) => `  ${line(item)},`).join('\n')}\n];\n`;
 const table = (name) => read(new URL(`tables/${name}.es.json`, root)).map(({ sources, validUntil, ...rest }) => rest);
-const text = `// Written by game/dev/bank.mjs from content/. Do not edit.\n${list('QUESTIONS', questions.map(slim))}${list('PAIRS', table('pairs'))}${list('ROCKS', table('rocks'))}export const EXPRESS = ${line({ from: Date.parse(express.from) / 86400000, days: express.days.map(tagsOf) })};\n`;
+const text = `// Written by game/dev/bank.mjs from content/. Do not edit.\n${list('QUESTIONS', questions.map(slim))}${list('PAIRS', table('pairs'))}${list('ROCKS', table('rocks'))}${list('HALVES', table('halves'))}export const EXPRESS = ${line({ from: Date.parse(express.from) / 86400000, days: express.days.map(tagsOf) })};\n`;
 writeFileSync(new URL('../js/engine/content.js', import.meta.url), text);
 const count = questions.reduce((all, q) => ({ ...all, [q.topic]: (all[q.topic] ?? 0) + 1 }), {});
 console.log(`${questions.length} questions, ${Math.round(text.length / 1024)} KB, ${express.days.length} days of the express from ${express.from}`, count);

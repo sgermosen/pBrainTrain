@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { TOOLS } from '../js/art/yard.js';
 import { lose, meet } from '../js/core/memory.js';
 import { seeded } from '../js/core/random.js';
+import { LEVELS, WORLDS } from '../js/engine/cards.js';
 import { STATIONS } from '../js/engine/world.js';
 import { lack } from '../js/ui/order.js';
 import { RIVALS } from '../js/ui/rivals.js';
@@ -53,7 +54,15 @@ test('the platform says what is true of any ride, in good Spanish', async () => 
       }
     }
   }
-  for (const type of ['yard', 'rocks', 'till', 'pairs', 'boss']) for (const won of [true, false]) assert.ok(kinds.has(`level ${type} ${won}`), `${type} ${won}`);
+  // The car of games says the same things without a station to name.
+  const { api } = player(7);
+  for (const { key } of WORLDS) api.player.cards[key] = Array(LEVELS).fill(1);
+  for (const chance of [0, 0.7, 0.9, 1]) {
+    for (const game of ['rocks', 'till', 'pairs', 'cards', 'boss']) await hear(api, { kind: 'game', game }, chance);
+    for (const { key } of WORLDS) for (let level = 1; level <= LEVELS; level++) await hear(api, { kind: 'game', game: 'cards', world: key, level }, chance);
+  }
+  assert.ok(![...said.get('reached')].some((text) => /undefined|Tramo|¡Llegaste a (Paso|Cayo|Punta)/.test(text) && !STATIONS.some(({ title }) => text.includes(title))));
+  for (const type of ['yard', 'rocks', 'till', 'pairs', 'cards', 'boss']) for (const won of [true, false]) assert.ok(kinds.has(`level ${type} ${won}`), `${type} ${won}`);
   assert.ok(kinds.has('rematch line true') && said.get('held').size > 20 && said.get('lost yard').size > 20, 'enough to read');
 });
 

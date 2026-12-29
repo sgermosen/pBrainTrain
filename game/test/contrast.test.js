@@ -19,6 +19,12 @@ test('body text reads well on every surface (4.5:1)', () => {
   }
 });
 
+test('the name of each world of the cards reads well on the paper of its sheet', () => {
+  const worlds = [...css.matchAll(/--back-d: (#[0-9A-Fa-f]{6})/g)].map(([, color]) => color);
+  assert.equal(worlds.length, 4);
+  for (const color of worlds) assert.ok(ratio(color, token('paper')) >= 4.5, `${color}: ${ratio(color, token('paper')).toFixed(2)}`);
+});
+
 test('big numbers read well (3:1)', () => {
   assert.ok(ratio('#FFFFFF', token('accent')) >= 3);
   assert.ok(ratio('#FFFFFF', token('bad')) >= 3);

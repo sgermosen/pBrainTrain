@@ -33,7 +33,7 @@ export function dialog(root, { cls, title, role = 'dialog', onClose, held }, con
   return { close, sheet };
 }
 
-const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticket-head' }, head, h('button', { class: 'close', 'aria-label': 'Ahora no', onclick: () => done(), svg: CROSS })), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
+export const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticket-head' }, head, h('button', { class: 'close', 'aria-label': 'Ahora no', onclick: () => done(), svg: CROSS })), h('div', { class: 'tear', 'aria-hidden': true }), h('div', { class: 'ticket-body' }, body), h('div', { class: 'ticket-foot' }, foot)];
 /** Somebody looks over the edge of the sheet; the words roll and the buttons stay in sight, whatever the size of the text. */
 export const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
 export const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
@@ -46,7 +46,7 @@ const notNow = (done, action) => quiet('Ahora no', () => done(action));
 /** The same words at every door of the declaration. «¿Cómo se paga?» would ask what playing costs. */
 export const FUNDING = '¿De qué vive este juego?';
 
-const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de la tienda', pairs: 'Contra reloj', boss: 'El gran embustero' };
+const KINDS = { yard: 'Pedido', rocks: 'Derrumbe en la vía', till: 'La caja de la tienda', pairs: 'Contra reloj', cards: 'Parejas contra reloj', boss: 'El gran embustero' };
 /** What waits at a station, in a few words. */
 export const kindOf = ({ type, free, brave }) => (brave ? (free ? 'Pedido bravo' : 'Estación brava') : KINDS[type]);
 
@@ -61,6 +61,7 @@ function task(level) {
   const [title, hint] = {
     rocks: [`${waves} derrumbes`, `Rompe solo las piedras que te pidan. Si fallas ${picks} veces, se acaba.`],
     till: [`Cobra bien a ${goal} clientes`, `En ${seconds} segundos. ${more}`],
+    cards: [`${goal} parejas en ${seconds} segundos`, `Voltea dos: si son iguales, se quedan. ${more}`],
     pairs: [`${goal} aciertos en ${seconds} segundos`, `Dos opciones: toca la correcta. ${more}`],
     boss: ['¿Verdad o embuste?', `Si aciertas, el vagón de oro viene hacia ti. Si te engaña, se va con él. Tienes ${rounds} turnos.`],
   }[type];

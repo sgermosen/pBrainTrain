@@ -88,6 +88,21 @@ async function playRush({ page, shot }, miss) {
   }
 }
 
+async function playCards({ page, shot }, miss) {
+  await page.until('!game.screen.locked', 30000);
+  await shot('2-table');
+  for (let turn = 0; turn < 60; turn++) {
+    await page.until(`${arrived} || game.screen.over || !game.screen.locked`, 20000);
+    if (await page.evaluate(`Boolean(game.screen.over || ${arrived})`)) break;
+    const wrong = miss(turn);
+    // Two that are still there: the first one with its partner, or with any other.
+    const [a, b] = await page.evaluate(`(() => { const { cards } = game.screen; const left = cards.filter((c) => !c.isOut); const two = [left[0], left.find((c) => c !== left[0] && (c.pair === left[0].pair) !== ${wrong}) ?? left[1]]; return two.map((c) => cards.indexOf(c) + 1); })()`);
+    for (const at of [a, b]) { await page.tap(`.memo:nth-child(${at})`); await page.pause(160); }
+    await shot(wrong ? '3-wrong' : '3-pair');
+    if (wrong) await page.pause(1300);
+  }
+}
+
 async function playRocks({ page, shot }, miss) {
   const waves = await page.evaluate('game.screen.run.rounds.length');
   for (let wave = 0; wave < waves; wave++) {
@@ -131,7 +146,7 @@ async function play(me, { miss = () => false, double = null } = {}) {
   const { page, shot } = me;
   await page.until('game.screen.run && document.querySelector(".play")', 45000);
   const type = await page.evaluate('game.screen.run.type');
-  await { yard: playYard, line: playYard, pairs: playRush, till: playRush, rocks: playRocks, boss: playBoss }[type](me, miss, double);
+  await { yard: playYard, line: playYard, pairs: playRush, till: playRush, rocks: playRocks, cards: playCards, boss: playBoss }[type](me, miss, double);
   await page.until(arrived, 60000);
   await page.pause(400);
   await shot('7-arrival-0');

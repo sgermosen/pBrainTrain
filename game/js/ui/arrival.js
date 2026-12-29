@@ -74,6 +74,12 @@ function views({ run, state, slips = [] }, result, { onNext, onRetry, onMap, ...
     return { title, face: recovered ? 'joy' : 'oops', body: [h('p', { class: 'arrival-note' }, text), prizes(result), doubleUp(result, deps), day, learned(facts, 'Lo que jugaste', deps)], foot: [back] };
   }
   const beaten = record?.before ? h('p', { class: 'record' }, `¡Récord! Antes, ${record.before}.`) : null;
+  if (kind === 'game') {
+    const [title, text] = won ? [reached(run.level), wonText(result, run.level)] : lostText(result, run.level, state);
+    const again = stars < 3 ? 'Otra vez, por las tres estrellas' : 'Otra vez';
+    return { title, stars: won, face: 'oops', body: [h('p', { class: 'arrival-note' }, text), beaten, won ? thanks(run.level.says) : null, prizes(result), dayMet ? day : null, held(facts), learned(facts.filter((f) => f.missed), 'Para la próxima', deps), slipped(slips)],
+      foot: [won && result.next ? go('Siguiente nivel', onNext) : go('Otra vez', onRetry), won && result.next ? quiet(again, onRetry) : null, quiet('Más juegos', onMap)] };
+  }
   if (!won) {
     const [title, text] = lostText(result, run.level, state);
     return { title, face: 'oops', body: [rescueCard(result, deps), h('p', { class: 'arrival-note' }, text), beaten, dayMet ? day : null, learned(facts.filter((f) => f.missed), 'Para la próxima', deps), slipped(slips)], foot: [go('Otra vez', onRetry), quiet('Volver al mapa', onMap)] };

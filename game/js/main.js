@@ -6,8 +6,10 @@ import { giveBack, PretendShell } from './pretend.js';
 import { showArrival } from './ui/arrival.js';
 import { ageSheet, boothSheet, fundingSheet, waitSheet, yours } from './ui/booth-sheets.js';
 import { BossScreen } from './ui/boss-screen.js';
+import { CardsScreen } from './ui/cards-screen.js';
 import { diaryText } from './ui/diary.js';
 import { covered, lively, number, uncover, uncovered, wait } from './ui/dom.js';
+import { cardsSheet, gamesSheet } from './ui/games-sheets.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
@@ -20,7 +22,7 @@ import { YardScreen } from './ui/yard-screen.js';
 const SETTINGS = 'braintrain.settings';
 const PRETEND = 'braintrain.pretend';
 const BROKEN = 'braintrain.broken';
-const SCREENS = { yard: YardScreen, line: YardScreen, pairs: RushScreen, till: RushScreen, rocks: RocksScreen, boss: BossScreen };
+const SCREENS = { yard: YardScreen, line: YardScreen, pairs: RushScreen, till: RushScreen, rocks: RocksScreen, cards: CardsScreen, boss: BossScreen };
 
 const query = new URLSearchParams(location.search);
 const root = document.getElementById('app');
@@ -233,6 +235,7 @@ async function openMap(focus) {
     onSent: guard((kind) => ride({ kind })),
     onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }), onLater: guard(async () => { map.refresh(await api.later()); }) }); }),
     onWeek: guard(() => { weekSheet(root, map.journey); }),
+    onGames: () => openGames(),
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {
@@ -259,6 +262,17 @@ async function openMap(focus) {
   return map;
 }
 
+/** «Vagón de juegos», over the map. @param last what has just been played there: whoever comes from the cards goes back to them */
+const openGames = guard(async (last) => {
+  const games = await api.games();
+  // The door has been opened: it stops calling.
+  await refreshMap();
+  const onPlay = (what) => ride({ kind: 'game', ...what });
+  const all = () => gamesSheet(root, { games, onCards: cards, onPlay });
+  const cards = () => cardsSheet(root, { games, last, deps, onPlay, onBack: all });
+  if (last?.game === 'cards') cards(); else all();
+});
+
 /** A long day says so, whatever comes next. Whoever says goodbye finds the map asleep, with tomorrow's question in it. */
 function closing({ profile, teaser }, onStay) {
   closingSheet(root, { profile, teaser, onStay, onDone: guard(async () => {
@@ -283,6 +297,12 @@ async function goBack(result) {
   const map = screen;
   await meet();
   if (result?.closing && isFree(map)) closing(result);
+}
+
+/** After a game, the car of games again, unless there is something else to say. */
+async function goToGames(what, result) {
+  await goBack(result);
+  if (screen instanceof MapScreen && isFree(screen)) await openGames(what);
 }
 
 /** The first rides of all have enough to say already. After them, on the map and with nothing at stake, the player says when they were born. */
@@ -311,15 +331,16 @@ async function goOn(run, result) {
 const ride = guard(async (what) => board(await api.start(what), what));
 
 async function board(run, what) {
+  const isGame = run.kind === 'game';
   const view = new SCREENS[run.type](run, {
     ...deps,
     pause: ({ onClose }) => pauseSheet(root, {
-      sound, onClose, keeps: ['yard', 'line', 'boss'].includes(run.type), answers: ['yard', 'line'].includes(run.type) ? api.settings().answers : undefined, onSettings: keep, onExit: guard(goHome),
-      onRestart: run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
+      sound, onClose, keeps: !isGame && ['yard', 'line', 'boss'].includes(run.type), answers: ['yard', 'line'].includes(run.type) ? api.settings().answers : undefined, onSettings: keep, onExit: guard(goHome),
+      onRestart: isGame || run.kind === 'level' ? guard(async () => { await api.abandon(run.runId); await ride(what); }) : null,
     }),
     onBroken: async (error) => { await openMap(); sorry(error, 'Ese viaje se perdió'); tellNews(); },
     onArrive: (result, current) => showArrival(current, result, {
-      ...deps, onRetry: () => { if (result.closing) closing(result, () => ride(what)); else ride(what); }, onMap: guard(() => goBack(result)), onNext: guard(() => goOn(run, result)),
+      ...deps, onRetry: () => { if (result.closing) closing(result, () => ride(what)); else ride(what); }, onMap: guard(() => (isGame ? goToGames(what, result) : goBack(result))), onNext: guard(() => (isGame ? ride({ ...what, ...result.next }) : goOn(run, result))),
       onDouble: guard(async () => { const given = await booth.help({ what: 'double', runId: run.runId }); if (given) sound.coin(); return given; }),
       onRefuel: guard(async (by) => {
         const fed = by === 'help' ? (await booth.help({ what: 'coal', runId: run.runId }))?.run : await api.refuel(run.runId);

@@ -5,6 +5,7 @@ import { isCheck, isDue, isNew, learn, rivalFor } from '../core/memory.js';
 import { hash, pick, seeded, shuffled } from '../core/random.js';
 import { coalAtBest, inReach, isComplete, isFree, missing, openYard, shunt, standing, starsFor, take, TOPICS, wagonOf } from '../core/yard.js';
 import { claimsFor, pairsFor, rocksFor, tillFor } from './arcade.js';
+import { CARDS_CLOCK, cardsLevel, dealFor, nextLevel, shelves } from './cards.js';
 import { EXPRESS, PAIRS, QUESTIONS, ROCKS } from './content.js';
 import { keysOf, packLine, packOne, pointsOf, tagOf, tagsOf, unpack } from './dare.js';
 import { freeStation } from './free.js';
@@ -16,6 +17,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTER = Object.fromEntries(Object.entries(TOPICS).map(([letter, topic]) => [topic, letter]));
 /** The stations of the map, and the open line after them. */
 const stationAt = (number) => STATIONS[number - 1] ?? (number > STATIONS.length ? freeStation(number) : null);
+/** What is played for its own sake: a level of the cards or what a station does, out of the map. */
+const gameAt = ({ game, world, level }) => (world ? cardsLevel(world, level) : game === 'cards' ? CARDS_CLOCK : STATIONS.find(({ type }) => type === game && type !== 'yard') ?? null);
+const placeOf = (run) => (run.kind === 'game' ? { ...gameAt(run.what), number: 0 } : stationAt(run.number));
+/** Against the clock there is a record. */
+const TIMED = ['till', 'pairs', 'cards'];
 /** Wagons of other days in one yard: what rivals bring back, yesterday's promise and the one to warm up. */
 const EXTRA = 2;
 /** Days before something known is worth asking again, and before it can come back as one more question. */
@@ -39,6 +45,7 @@ const FRESH = {
   coins: 0, tools: { whistle: 0, brake: 0, shunt: 0 }, given: [], paint: 'uva', paints: ['uva'], levels: {}, facts: {}, form: {}, gold: 0, best: {}, paid: 0,
   days: [], travelled: 0, today: null, teaser: null, runs: {}, rides: 0, lastVisit: null, lines: {}, heard: [], trips: [], offset: 0, saves: 0,
   ticket: false, receipts: [], unsaid: [], born: null, ageAsked: false, wanted: null, settings: null,
+  cards: {}, toured: false,
 };
 /** How the player likes it. answers: a miss tells the answer at once. */
 const SETTINGS = { music: true, effects: true, answers: true };
@@ -85,6 +92,7 @@ export class Game {
     p.runs = keep(p.runs, (run) => { try { return whole(run) && same(run); } catch { return false; } });
     for (const name of ['levels', 'facts', 'lines']) p[name] = keep(p[name]);
     for (const level of Object.values(p.levels)) if (level.missed) level.missed = shape(level.missed) === 'list' ? level.missed.filter((one) => this.byKey.has(one?.key)) : [];
+    p.cards = Object.fromEntries(Object.entries(p.cards).filter(([, stars]) => shape(stars) === 'list'));
     if (p.teaser && !this.byKey.has(p.teaser.key)) p.teaser = null;
     if (!/^\d{4}-\d{2}$/.test(p.born)) p.born = null;
     for (const name of ['wanted', 'settings']) if (shape(p[name]) !== 'object') p[name] = null;
@@ -138,7 +146,7 @@ export class Game {
     const held = facts.filter((f) => f.rival);
     const { rides, learned, recovered, back, resting, helps } = this.today();
     return {
-      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(), ageAsked: p.ageAsked, unsaid: p.unsaid,
+      coins: p.coins, tools: p.tools, paint: p.paint, paints: p.paints, gold: p.gold, days: p.travelled, ticket: p.ticket, helps: Math.max(0, HELPS_PER_DAY - helps), age: this.age(), ageAsked: p.ageAsked, unsaid: p.unsaid, toured: p.toured,
       week: Array.from({ length: 7 }, (_, i) => p.days.includes(monday + i)), weekday: today - monday,
       today: { rides, learned, recovered, back, resting, great: GREAT_DAY },
       steel: facts.filter((f) => f.steelDay).length, cloudy: held.filter((f) => f.steelDay).length, held: held.length, due: Math.min(REMATCH, held.filter((f) => isDue(f, today)).length),
@@ -156,7 +164,7 @@ export class Game {
   async journey() {
     const p = this.player;
     const day = this.day();
-    const active = Object.values(p.runs).find((r) => r.status === 'active' && (r.yard?.step ?? r.step) > 0 && (r.kind === 'level' || r.day === day));
+    const active = Object.values(p.runs).find((r) => r.status === 'active' && r.kind !== 'game' && (r.yard?.step ?? r.step) > 0 && (r.kind === 'level' || r.day === day));
     const current = this.current();
     return this.net({
       world: { key: 'costa', name: 'Costa de Coco', next: 'El Ingenio' }, current, profile: this.profile(), suggest: this.suggest(),
@@ -168,6 +176,12 @@ export class Game {
       teaser: this.teaser(),
       shop: { ...PRICES, paints: PAINTS.filter(({ ticket }) => !ticket || p.ticket) },
     });
+  }
+
+  /** «Vagón de juegos»: every kind of challenge from the first day on, with nothing at stake. */
+  async games() {
+    this.player.toured = true;
+    return this.net({ worlds: shelves(this.player.cards), best: this.player.best });
   }
 
   /** What a friend sent and is still halfway. No station leads to it, so the map opens a door while the day lasts. */
@@ -208,18 +222,18 @@ export class Game {
 
   /** What anybody may know about a station: never what is inside its wagons. @param gift the one of today, or that of the day when a ride began */
   describe(station, gift) {
-    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds } = this.eased(station, gift);
+    const { number, free = 0, title, type, brave = false, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, win: pull, rounds, slips, rule, world, stage } = this.eased(station, gift);
     const [news] = Object.entries(TOOLS_FROM).filter(([key, { station }]) => station === number && !this.player.given.includes(key));
     return {
-      number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, record: this.player.best[type] ?? 0,
+      number, free, title, type, brave, says, need, coal, spare, goal, seconds, marks, waves, picks, boss, pull, rounds, slips, rule, world, stage, record: this.player.best[type] ?? 0,
       tools: type === 'yard' ? this.unlocked() : [], news: news ? { tool: news[0], gift: news[1].gift } : null,
     };
   }
 
   /** One line for each ride that ends. It never leaves the phone unless the player sends it (js/ui/diary.js). */
-  note({ kind, number = 0, at, fuel = null }, { won = false, stars = 0, right = 0, wrong = 0 } = {}) {
+  note({ kind, number = 0, type, at, fuel = null }, { won = false, stars = 0, right = 0, wrong = 0 } = {}) {
     const seconds = at ? Math.max(0, Math.min(TRIP_SECONDS, Math.round((this.clock() - at) / 1000))) : 0;
-    this.player.trips = [...this.player.trips, { day: this.day(), kind, number, won, stars, right, wrong, seconds, ...(fuel && { fuel }) }].slice(-TRIPS_KEPT);
+    this.player.trips = [...this.player.trips, { day: this.day(), kind, number, won, stars, right, wrong, seconds, ...(fuel && { fuel }), ...(kind === 'game' && { game: type }) }].slice(-TRIPS_KEPT);
   }
 
   /** What a test of the game with people wants to know. */
@@ -360,14 +374,14 @@ export class Game {
   /**
    * Starts a run, or gives back the one that was left halfway.
    * @param {{ kind: 'level', level: number } | { kind: 'rematch' } | { kind: 'promise' } | { kind: 'daily', rival?: object }
-   *   | { kind: 'duel', rival: object } | { kind: 'one', key: string }} what rival: a line read by `dare()`
+   *   | { kind: 'duel', rival: object } | { kind: 'one', key: string } | { kind: 'game', game: string, world?: string, level?: number }} what rival: a line read by `dare()`
    */
-  async start({ kind, level, rival, key }) {
+  async start({ kind, level, rival, key, game, world }) {
     // A challenge may be read before midnight and played after it.
     if (kind === 'daily' && rival && rival.day !== this.day()) return this.start({ kind: 'duel', rival });
     const old = this.player.runs[kind];
     const asked = kind === 'daily' ? undefined : key ?? rival?.keys.join();
-    const same = old?.status === 'active' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day() && old.asks === (asked ?? old.asks));
+    const same = old?.status === 'active' && kind !== 'game' && (old.yard || old.type === 'boss') && (kind === 'level' ? old.number === level : old.day === this.day() && old.asks === (asked ?? old.asks));
     if (same) {
       if (old.visit) old.visit = afterBreak(old.visit);
       // Two friends may send the same five: the one to beat is the last one that was opened.
@@ -378,6 +392,7 @@ export class Game {
     const run = {
       level: () => this.startLevel(level), rematch: () => this.startRematch(), promise: () => this.startPromise(), daily: () => this.startDaily(rival),
       duel: () => this.startDuel(rival), one: () => this.lineRun({ type: 'line', title: 'Esta me ganó', asks: key }, [key]),
+      game: () => this.startGame({ game, world, level }),
     }[kind]();
     if (old?.status === 'active') this.leave(old);
     this.player.rides += 1;
@@ -390,10 +405,7 @@ export class Game {
     if (!station || number > this.current()) throw new GameError('level_locked', 'Todavía no has llegado a esa estación.');
     const gift = this.gift(number);
     const base = { type: station.type, number, title: station.title, gift };
-    if (station.type === 'pairs') return { ...base, rounds: pairsFor(PAIRS, this.random) };
-    if (station.type === 'rocks') return { ...base, rounds: rocksFor(ROCKS, this.random, station.waves) };
-    if (station.type === 'till') return { ...base, rounds: tillFor(this.random) };
-    if (station.type === 'boss') return this.nextClaims({ ...base, pull: this.eased(station).win, slack: station.lose, rounds: station.rounds, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
+    if (station.type !== 'yard') return this.arcade(station, base);
 
     this.arm(number);
     const { stars } = this.player.levels[number] ?? {};
@@ -414,6 +426,20 @@ export class Game {
     if (!missed.length) this.dueKeys().every((key) => this.insert(run, key, this.debt(key)));
     this.ready(run);
     return run;
+  }
+
+  /** A station without a yard: everything it is going to ask or, with Don Embuste, the first thing he says. */
+  arcade(station, base) {
+    if (station.type === 'boss') return this.nextClaims({ ...base, pull: this.eased(station, base.gift).win, slack: station.lose, rounds: station.rounds, step: 0, rope: 0, wrong: 0, used: [], log: [], marks: [] });
+    const deal = { pairs: () => pairsFor(PAIRS, this.random), rocks: () => rocksFor(ROCKS, this.random, station.waves), till: () => tillFor(this.random), cards: () => dealFor(station, this.random) };
+    return { ...base, rounds: deal[station.type]() };
+  }
+
+  startGame(what) {
+    const station = gameAt(what);
+    const { world, level } = what;
+    if (!station || (world && !shelves(this.player.cards).find(({ key }) => key === world).levels[level - 1].isOpen)) throw new GameError('level_locked', 'Ese nivel se abre con el anterior.');
+    return this.arcade(station, { type: station.type, number: 0, title: station.title, gift: 0, what });
   }
 
   /** What was missed there in the last loss and has not been won back since. */
@@ -441,7 +467,7 @@ export class Game {
   eased(station, gift = this.gift(station.number)) {
     const { type, coal, seconds, picks, win } = station;
     const time = { seconds: seconds + EXTRA_SECONDS * gift };
-    return gift ? { ...station, ...{ yard: { coal: coal + gift }, rocks: { picks: picks + gift }, till: time, pairs: time, boss: { win: win - gift } }[type] } : station;
+    return gift ? { ...station, ...{ yard: { coal: coal + gift }, rocks: { picks: picks + gift }, till: time, pairs: time, cards: time, boss: { win: win - gift } }[type] } : station;
   }
 
   yardRun(base) { return { ...base, seats: {}, log: [], marks: [], toolsUsed: 0, lastStop: null, visit: null, gold: 0, coins: 0 }; }
@@ -624,7 +650,7 @@ export class Game {
   /** Whoever gets on wakes the map up. */
   open(run) {
     this.today().resting = false;
-    const station = stationAt(run.number);
+    const station = placeOf(run);
     const level = station ? { ...this.describe(station, run.gift), gift: run.gift ?? 0, hints: this.hinted(run.number) } : { number: 0, title: run.title, type: run.type, questions: run.yard.step + run.yard.lanes[0].length };
     const base = { runId: run.id, kind: run.kind, type: run.type, level, profile: this.profile() };
     if (run.type === 'boss') return { ...base, state: this.openBoss(run) };
@@ -911,7 +937,7 @@ export class Game {
   async finish(runId, { right, wrong }) {
     const run = this.find(runId);
     if (run.status !== 'active') return this.net({ result: run.result });
-    const station = this.eased(stationAt(run.number), run.gift);
+    const station = this.eased(placeOf(run), run.gift);
     Object.assign(run, { right, wrong });
     run.status = (station.type === 'rocks' ? wrong < station.picks : right >= station.goal) ? 'won' : 'lost';
     return this.net({ result: this.settle(run) });
@@ -930,11 +956,20 @@ export class Game {
   }
 
   starsOf(run) {
-    if (run.status !== 'won' || run.kind !== 'level') return 0;
-    const { type, marks } = stationAt(run.number);
+    if (run.status !== 'won' || !['level', 'game'].includes(run.kind)) return 0;
+    const { type, marks, slips } = placeOf(run);
     if (type === 'yard') return starsFor(run.yard);
+    if (slips) return 1 + slips.filter((most) => run.wrong <= most).length;
     if (type === 'boss' || type === 'rocks') return Math.max(1, 3 - run.wrong);
     return 1 + marks.filter((m) => run.right >= m).length;
+  }
+
+  /** A level of the cards pays its new stars, as a station does. */
+  shelve({ what: { world, level } }, stars) {
+    const { cards } = this.player;
+    const before = cards[world]?.[level - 1] ?? 0;
+    cards[world] = Object.assign([...(cards[world] ?? [])], { [level - 1]: Math.max(stars, before) });
+    return Math.max(0, stars - before) * COINS.star;
   }
 
   settle(run, left = false) {
@@ -957,6 +992,7 @@ export class Game {
         p.levels[run.number] = { stars: before, tries: this.tries(run.number) + 1, missed: wrong.filter(({ key }, i) => wrong.findLastIndex((a) => a.key === key) === i).slice(-MISSED_BACK).map(({ key }) => ({ key })) };
       }
     }
+    if (run.what?.world) coins += this.shelve(run, stars);
     const five = run.kind === 'daily' || run.kind === 'duel';
     const points = five ? pointsOf(run.marks, run.doubleAt) : null;
     const keys = (run.log ?? []).map((a) => a.key);
@@ -966,8 +1002,9 @@ export class Game {
     const record = this.beat(run);
     const facts = this.takeaways(run);
     const recovered = facts.filter((f) => f.recovered).length;
-    // Any ride that reaches its end makes the day, won or lost. A single question does not: it is what opens it.
-    const ride = !left && !['one', 'promise'].includes(run.kind);
+    // Any ride that reaches its end makes the day, won or lost. A single question does not: it is what opens it. A game
+    // does if nothing else has: each takes a minute, and a few of them are not a long day.
+    const ride = !left && !['one', 'promise'].includes(run.kind) && !(run.kind === 'game' && today.rides);
     if (ride) {
       // One that was lost and went on with more coal ends twice, and counts once.
       if (run.counted !== today.day) today.rides += 1;
@@ -982,16 +1019,16 @@ export class Game {
       short: run.yard && !won ? missing(run.yard) : 0, open: run.yard && !won ? [...new Set(run.yard.order.filter((slot) => !slot.full).map((slot) => slot.kind))] : [], right: run.right ?? run.marks.filter(Boolean).length, wrong: run.wrong ?? run.marks.filter((m) => !m).length,
       marks: run.marks ?? [], day: run.day, ...line, versus: run.versus ?? null, facts, recovered, record, gift: won || run.kind !== 'level' ? 0 : this.gift(run.number),
       dayMet: ride && today.rides === 1, greatDay: ride && today.rides === GREAT_DAY, closing: ride && over >= 0 && over % 2 === 0, teaser: this.teaser(),
-      next: won && run.kind === 'level' ? run.number + 1 : null, newcomer: this.current() === 1, rescue: this.rescueOf(run), profile: this.profile(),
+      next: !won ? null : run.kind === 'level' ? run.number + 1 : run.what?.world ? nextLevel(p.cards, run.what.world, run.what.level) : null, newcomer: this.current() === 1, rescue: this.rescueOf(run), profile: this.profile(),
     };
     this.note(run, run.result);
     return run.result;
   }
 
   /** The best that the player has done against the clock, at any station of that kind. */
-  beat({ type, right }) {
+  beat({ type, right, what }) {
     const { best } = this.player;
-    if (!['till', 'pairs'].includes(type) || right <= (best[type] ?? 0)) return null;
+    if (!TIMED.includes(type) || what?.world || right <= (best[type] ?? 0)) return null;
     const before = best[type] ?? 0;
     best[type] = right;
     return { before, now: right };

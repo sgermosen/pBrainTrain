@@ -5,6 +5,7 @@ import { seeded } from '../js/core/random.js';
 import { packLine, packOne } from '../js/engine/dare.js';
 import { STATIONS } from '../js/engine/world.js';
 import { diaryText } from '../js/ui/diary.js';
+import * as gameSheets from '../js/ui/games-sheets.js';
 import * as sheets from '../js/ui/sheets.js';
 import { emptyRoot, wordsOf } from './page.mjs';
 import { player, read, ride } from './play.mjs';
@@ -15,7 +16,7 @@ const DEMO = { sound: { music: true, effects: false, tap() {} } };
 /** Opens a sheet and reads it whole. */
 function open(name, options) {
   const root = emptyRoot();
-  sheets[name](root, options);
+  ({ ...sheets, ...gameSheets })[name](root, options);
   const sheet = root.querySelector('.sheet');
   const words = wordsOf(sheet);
   words.forEach((text) => read(text, name, { zero: true }));
@@ -119,6 +120,39 @@ test('the day, the week, the train and the goodbyes', async () => {
     open('weekSheet', { profile: journey.profile, teaser });
     open('closingSheet', { profile: journey.profile, teaser, onDone() {}, onStay() {} });
   }
+});
+
+test('the car of games names every kind of challenge, and the worlds of the cards say what opens them', async () => {
+  const { api } = player(4);
+  const asked = [];
+  const see = async (name, more = {}) => open(name, { games: await api.games(), deps, onPlay: (what) => asked.push(what), onCards: () => asked.push('cards'), onBack: () => asked.push('back'), ...more });
+  const all = await see('gamesSheet');
+  for (const kind of ['Memoria', 'Atención', 'Cálculo', 'Rapidez', 'Olfato']) assert.ok(all.text.includes(kind), kind);
+  assert.match(all.text, /4 mundos, 24 niveles/);
+  await all.press('.main');
+  const others = await see('gamesSheet');
+  for (const row of others.sheet.querySelectorAll('.game-row').slice(1)) { const { sheet } = await see('gamesSheet'); await sheet.querySelectorAll('.game-row')[others.sheet.querySelectorAll('.game-row').indexOf(row)].click(); }
+  assert.deepEqual(asked.splice(0), ['cards', { game: 'rocks' }, { game: 'till' }, { game: 'pairs' }, { game: 'boss' }]);
+
+  const fresh = await see('cardsSheet');
+  assert.match(fresh.text, /La Playa\nVoltea dos/);
+  assert.match(fresh.text, /Los Gemelos\nSe abre con 3 niveles de La Playa\./);
+  assert.equal(fresh.sheet.querySelectorAll('.level').length, 6, 'a closed world shows no doors');
+  await fresh.press('.level.rest');
+  assert.match(wordsOf(fresh.sheet).join('\n'), /El 2 se abre con el 1\./, 'and a closed level says why');
+  assert.deepEqual(asked, []);
+  await fresh.press('[data-focus]');
+  assert.deepEqual(asked.splice(0), [{ game: 'cards', world: 'playa', level: 1 }]);
+
+  api.player.cards = { playa: [3, 1, 2], gemelos: [1] };
+  api.player.best.cards = 14;
+  const later = await see('cardsSheet', { last: { game: 'cards', world: 'gemelos', level: 1 } });
+  assert.match(later.text, /Récord: 14/);
+  await later.press('[data-focus]');
+  assert.deepEqual(asked.splice(0), [{ game: 'cards', world: 'gemelos', level: 2 }], 'it goes on where it was left');
+  await (await see('cardsSheet')).press('.quiet');
+  assert.deepEqual(asked, ['back']);
+  assert.match((await see('gamesSheet')).text, /7 de 72 estrellas/);
 });
 
 test('the pause closes once and does what it was asked', async () => {
