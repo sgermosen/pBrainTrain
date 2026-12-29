@@ -95,7 +95,7 @@ systemctl restart postgresql
 En tu máquina de desarrollo (o CI):
 
 ```bash
-cd backend/src/BrainTrain.Api
+cd legacy/backend/src/BrainTrain.Api
 dotnet publish -c Release -o publish
 rsync -av publish/ braintrain@TU-SERVIDOR:/home/braintrain/api/
 ```
@@ -617,7 +617,7 @@ Pasos para activarlo:
    Merchant). Copia **Client ID** y **Secret** de *Sandbox*.
 2. **Prueba en tu PC**, no en el servidor: con los de *Sandbox* en las variables de
    entorno `PayPal__ClientId` y `PayPal__Secret`, arranca la API
-   (`dotnet run` en `backend/src/BrainTrain.Api`). El portal no crea cuentas y la base
+   (`dotnet run` en `legacy/backend/src/BrainTrain.Api`). El portal no crea cuentas y la base
    local empieza sin ninguna. Crea la de la prueba en otra ventana de PowerShell:
 
 ```powershell

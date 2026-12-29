@@ -56,7 +56,7 @@ project.fragment.lock.json
 artifacts/
 **/Properties/launchSettings.json
 # The README relies on this one: port 5116 and the Development environment. It holds no secrets.
-!backend/src/BrainTrain.Api/Properties/launchSettings.json
+!legacy/backend/src/BrainTrain.Api/Properties/launchSettings.json
 
 # StyleCop
 StyleCopReport.xml
@@ -417,7 +417,7 @@ Jmo.web/appsettings.Development.json
 !*.env.example
 secrets.json
 appsettings.*.json
-!/backend/src/BrainTrain.Api/appsettings.Development.json
+!/legacy/backend/src/BrainTrain.Api/appsettings.Development.json
 
 # Private keys and signing. A keystore goes to the secrets of GitHub in base64, which is the same key in a text file
 *.pem

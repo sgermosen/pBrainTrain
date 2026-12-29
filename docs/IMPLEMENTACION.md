@@ -2,8 +2,8 @@
 
 > **Chispas Mentales** es un juego HTML5 (`game/`) dentro de una app .NET MAUI (`mobile/`). Se juega sin conexión y no habla
 > con ningún servidor.
-> La API de la primera versión (`backend/`, .NET 10) sigue en el repositorio con sus pruebas, pero la app no la usa. La
-> sección 3 es suya.
+> La API de la primera versión (`legacy/backend/`, .NET 10) sigue en el repositorio con sus pruebas, pero la app no la usa.
+> La sección 3 es suya.
 
 ---
 
@@ -17,7 +17,7 @@
 | Lo de la app que se prueba sin teléfono | net10.0 | `mobile/src/BrainTrain.App.Core` |
 | Hacer y ensayar una versión | Node 22 y JDK 17 | `tools/release` |
 | El icono y las imágenes de las tiendas | Node 22 y un navegador | `tools/brand` |
-| La API de la primera versión | ASP.NET Core 10 y EF Core 10 (SQLite o PostgreSQL) | `backend/` |
+| La API de la primera versión | ASP.NET Core 10 y EF Core 10 (SQLite o PostgreSQL) | `legacy/backend/` |
 
 «BrainTrain» es el nombre del repositorio y de los proyectos de C#. También está en las claves con las que la página guarda el
 progreso, y ahí **no se cambia**: quien ya juega lo perdería. El jugador no lo ve en ninguna parte.
@@ -172,7 +172,7 @@ no existe. Los enums viajan por su nombre, nunca por su número, y uno obligator
   explicación de las últimas 50 partidas terminadas del jugador (no otorga XP, así que
   exponerlas es seguro), para poder practicar sin internet.
 - **Preguntas con imagen**: `Question.ImagePath` + imágenes de percepción
-  generadas por código (`tools/generate_image_questions.py`: conteo de formas y
+  generadas por código (`legacy/tools/generate_image_questions.py`: conteo de formas y
   "tono distinto", con la respuesta conocida por construcción) servidas desde wwwroot.
 
 ### 3.4 Seguridad
@@ -225,7 +225,7 @@ Presupuesto de recursos: con 1M de usuarios registrados y ~2–5% activos/día
 
 ### 3.6 Contenido seed
 
-`backend/src/BrainTrain.Api/Data/Seed/questions.es.json` (161 preguntas es-LA,
+`legacy/backend/src/BrainTrain.Api/Data/Seed/questions.es.json` (161 preguntas es-LA,
 6 categorías, dificultad 1–5, cada una con explicación didáctica) y
 `achievements.es.json` (26 logros bronze→diamond). Se cargan automáticamente al
 primer arranque con base vacía (`Database:SeedOnStartup`).
@@ -318,7 +318,7 @@ que desinstalar una para poner la otra, y al desinstalar se pierde lo jugado.
 ```bash
 # El juego y la página de pagos del portal (Node 22, sin instalar nada)
 cd game && npm test
-node --test backend/tests/portal/order.test.js
+node --test legacy/backend/tests/portal/order.test.js
 
 # La app: la conversación con la página, el progreso, el dinero y lo que no puede cambiar
 dotnet test mobile/tests/BrainTrain.App.Core.Tests
@@ -328,7 +328,7 @@ dotnet test mobile/tests/BrainTrain.App.Core.Tests
 
 # La API: progresión, selección de preguntas y flujo HTTP completo (auth, partidas, vidas, tienda, reto diario, liga,
 # duelos, premium, minijuegos con topes), con PayPal, Google Play, el App Store y AdMob simulados
-dotnet test backend
+dotnet test legacy/backend
 ```
 
 Las pruebas de la API usan SQLite temporal con el seed completo, así que cada corrida ejercita también la carga del contenido.
@@ -345,7 +345,7 @@ cd mobile/src/BrainTrain.App
 dotnet build -f net10.0-android -t:Run
 
 # La API (puerto 5116, entorno Development: SQLite + seed automático)
-cd backend/src/BrainTrain.Api && dotnet run
+cd legacy/backend/src/BrainTrain.Api && dotnet run
 curl http://localhost:5116/health
 curl -X POST http://localhost:5116/api/v1/auth/guest \
   -H 'Content-Type: application/json' -d '{"deviceId":"mi-dispositivo-12345"}'

@@ -1,8 +1,9 @@
 # CI of BrainTrain.
 #
-# On every push to master and on every PR: the tests of the backend with SQLite and with PostgreSQL,
-# of the app (Core), of the game, of the payments page and of the tools that make a version, and the
-# app for Android as a version of the store carries it (Release, no options).
+# On every push to master and on every PR: the tests of the app (Core), of the game and of the tools
+# that make a version, the app for Android as a version of the store carries it (Release, no options),
+# and the tests of the server of the first version, which is kept in legacy/ (with SQLite and with
+# PostgreSQL) and of its payments page.
 #
 # By hand (Actions > CI > Run workflow) also:
 # - the APK, kept for 3 days. A debug key signs it, so it can neither update the app of the store nor
@@ -61,7 +62,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Test the backend (SQLite)
-        run: dotnet test backend --nologo
+        run: dotnet test legacy/backend --nologo
 
       - name: Test what carries the game in the app
         run: dotnet test mobile/tests/BrainTrain.App.Core.Tests --nologo
@@ -85,7 +86,7 @@ jobs:
         working-directory: game
 
       - name: Test the payments page
-        run: node --test backend/tests/portal/order.test.js
+        run: node --test legacy/backend/tests/portal/order.test.js
 
       - name: Test the tools that make a version
         run: node --test
@@ -130,7 +131,7 @@ jobs:
             -c "ALTER SYSTEM SET log_statement = 'ddl'" -c "SELECT pg_reload_conf()"
 
       - name: Test the backend (PostgreSQL)
-        run: dotnet test backend --nologo
+        run: dotnet test legacy/backend --nologo
 
       - name: Check that the tests used PostgreSQL and deleted their databases
         env:

@@ -13,12 +13,12 @@ node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node
 | `mobile/` | La app **.NET MAUI** que lleva el juego al teléfono, con sus pruebas. |
 | `tools/release/` | Hacer una versión firmada, revisarla y ensayar su actualización. |
 | `tools/brand/` | El icono, la pantalla de arranque y las imágenes de las tiendas. |
-| `backend/` | La API de la primera versión, en **.NET 10**, y sus pruebas. El juego no la usa. |
 | `docs/PUBLICACION.md` | Cómo publicarlo, paso a paso. |
 | `docs/PRIVACIDAD.md` | La política de privacidad: dónde está y cuándo se cambia. |
 | `docs/IMPLEMENTACION.md` | Cómo está hecho por dentro: la app y la API de la primera versión. |
 | `docs/store-assets/` | Las imágenes para Google Play. |
 | `docs/renders/` | Imágenes de la primera versión. |
+| `legacy/` | El servidor de la primera versión, en **.NET 10**, con sus pruebas (`legacy/backend/`) y los guiones que hacían sus imágenes. El juego no lo usa. |
 | `Jmo.*`, `jmo_flutapp/` | Los proyectos de 2018 a 2020 (Xamarin y .NET Core 3.1). Solo de referencia. |
 
 «BrainTrain» fue el primer nombre del juego: queda en el repositorio y en el código, no en lo que ve el jugador.
@@ -37,9 +37,9 @@ dotnet test mobile/tests/BrainTrain.App.Core.Tests
 (cd tools/release && node --test)
 
 # API de la primera versión, con SQLite y contenido de ejemplo: http://localhost:5116
-cd backend/src/BrainTrain.Api && dotnet run
-dotnet test backend
-node --test backend/tests/portal/order.test.js   # página de pagos
+cd legacy/backend/src/BrainTrain.Api && dotnet run
+dotnet test legacy/backend
+node --test legacy/backend/tests/portal/order.test.js   # página de pagos
 ```
 
 ## Con qué se paga
@@ -48,4 +48,4 @@ Con fondos personales de su creador: no muestra anuncios ni vende nada.
 
 ## La primera versión
 
-Tenía partidas por categoría, reto del día, siete minijuegos, bloques de enfoque con audio y respiración guiada, duelos por turnos, ligas semanales, misiones, logros, cuentas de invitado o con correo, tienda y portal de pagos con PayPal. Su API sigue en `backend/`; sus pantallas salieron de la app y están en la historia de git, hasta el commit `9813387`.
+Tenía partidas por categoría, reto del día, siete minijuegos, bloques de enfoque con audio y respiración guiada, duelos por turnos, ligas semanales, misiones, logros, cuentas de invitado o con correo, tienda y portal de pagos con PayPal. Su API sigue en `legacy/backend/`; sus pantallas salieron de la app y están en la historia de git, hasta el commit `9813387`.
