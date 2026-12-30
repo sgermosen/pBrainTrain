@@ -1,9 +1,9 @@
 // Format, lengths, repeats and giveaways of the question files. Errors stop the build; warnings are for the editor.
 import { readFile, readdir } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { basename, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { CONTENT } from './where.mjs';
 
-export const FOLDER = join(dirname(fileURLToPath(import.meta.url)), 'questions');
 const MAX = { text: 120, riddle: 160, option: 34, why: 190, claim: 62 };
 const TRAPS = [null, 'myth', 'trick'];
 const ABSOLUTE = /\b(siempre|nunca|jam[aá]s|todos|todas|ning[uú]n|ninguna|nadie|nada|solo|[uú]nic[oa]s?)\b/i;
@@ -16,11 +16,13 @@ const words = (text) => new Set(plain(text).split(' ').filter((w) => w.length > 
 const overlap = (a, b) => { const both = [...a].filter((w) => b.has(w)).length; return both / Math.max(1, Math.min(a.size, b.size)); };
 
 export async function load(flavors = []) {
-  const files = (await readdir(FOLDER)).filter((f) => f.endsWith('.es.json')).filter((f) => !flavors.length || flavors.includes(basename(f, '.es.json')));
+  if (!CONTENT) throw new Error('The questions are not here. content/README.md says where they go.');
+  const folder = join(CONTENT, 'questions');
+  const files = (await readdir(folder)).filter((f) => f.endsWith('.es.json')).filter((f) => !flavors.length || flavors.includes(basename(f, '.es.json')));
   const bank = [];
   for (const file of files) {
     const flavor = basename(file, '.es.json');
-    for (const q of JSON.parse(await readFile(join(FOLDER, file), 'utf8'))) bank.push({ flavor, ...q });
+    for (const q of JSON.parse(await readFile(join(folder, file), 'utf8'))) bank.push({ flavor, ...q });
   }
   return bank;
 }

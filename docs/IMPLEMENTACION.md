@@ -12,7 +12,7 @@
 | Pieza | Tecnología | Dónde |
 |---|---|---|
 | El juego | HTML, CSS y JavaScript, sin dependencias | `game/` |
-| Las preguntas | JSON, con sus comprobaciones | `content/` |
+| Las preguntas | JSON, en un repositorio privado. Aquí están cómo se escriben, sus comprobaciones y unas de mentira | `content/` |
 | La app | .NET MAUI (Android; iOS se compila en una Mac) | `mobile/src/BrainTrain.App` |
 | Lo de la app que se prueba sin teléfono | net10.0 | `mobile/src/BrainTrain.App.Core` |
 | Hacer y ensayar una versión | Node 22 y JDK 17 | `tools/release` |

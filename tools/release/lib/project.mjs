@@ -2,6 +2,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONTENT } from '../../../content/where.mjs';
+import { isCurrent } from '../../../game/dev/bank.mjs';
 import { Refusal } from './cli.mjs';
 import { must } from './run.mjs';
 
@@ -35,6 +37,17 @@ export const changes = async () => (await git('status', '--porcelain')).split('\
 /** The files of the last commit in a folder, as they are called from the root. */
 export const tracked = async (folder) => (await git('ls-files', '-z', '--', folder)).split('\0').filter((name) => name.trim());
 export const commit = async () => (await git('rev-parse', 'HEAD')).trim();
+/** What the game carries and git ignores: its questions, packed. */
+export const PACKED = 'game/js/engine/content.js';
+/** The commit of the questions that are packed. They live in another repository, which is private (content/where.mjs). */
+export async function questions() {
+  if (!CONTENT) throw new Refusal('The real questions are not here, and a version cannot go out with made-up ones. content/README.md says where they go.');
+  if (!isCurrent()) throw new Refusal(`${PACKED} is not what the questions of ${CONTENT} say now. Run node game/dev/bank.mjs, and play a little before making a version.`);
+  const theirs = async (...args) => (await must('git', ['-C', CONTENT, ...args])).out.trim();
+  const changed = await theirs('status', '--porcelain', '--', '.');
+  if (changed) throw new Refusal(`There are questions that are not in any commit of their repository, and a version has to be possible to make again:\n${changed}`);
+  return theirs('rev-parse', 'HEAD');
+}
 /** The folders where this repository is checked out, the worktrees included. */
 export const checkouts = async () => [...(await git('worktree', 'list', '--porcelain')).matchAll(/^worktree (.+)$/gm)].map(([, folder]) => folder);
 

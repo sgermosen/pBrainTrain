@@ -15,7 +15,7 @@ A whole ride happens on the phone, without signal: the engine is `js/engine/game
 node game/dev/serve.mjs                       # http://localhost:5180
 cd game && npm test                           # every test; one file: node test/game.test.js. taps.test.js opens a Chrome (CHROME_PATH), and is skipped where there is none
 node game/dev/tour.mjs <folder> 390x844 first 3 5:miss 2:last night daily rematch train week taps tabs   # plays it like a person and saves pictures
-node game/dev/bank.mjs                        # packs content/ into js/engine/content.js and writes the days that are missing in the calendar
+node game/dev/bank.mjs                        # packs the questions into js/engine/content.js, which git ignores, and writes the days that are missing in their calendar
 node game/dev/bots.mjs 8 b12                  # what the bots get at station 8 and on board 12 of the open line; without arguments, at every yard of the map
 node game/dev/boards.mjs measure              # after changing a board: writes its numbers down for test/world.test.js
 ```
@@ -86,7 +86,7 @@ Help (joker, brake) saves the station and never counts for the memory: three for
 - **The rematch.** With five or more wagons waiting, the main button offers it once a day, after the first ride. «Ahora no» puts it away until tomorrow.
 - **Coming back.** After three days away nobody hears what was lost. For that day the sidings give advice and every station gives way a little.
 
-**The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`content/daily.es.json`), so two versions of the bank ask the same, and a link of another day still finds its five.
+**The daily express.** Five questions, the same for everybody, once a day. One of them, the player says which, counts as two. The days are written down a year ahead (`daily.es.json`, next to the questions), so two versions of the bank ask the same, and a link of another day still finds its five.
 
 **The link.** What is shared ends with a link, so that whoever gets it finds the game. A page with `<meta name="share-link" content="https://…">` puts one to itself, whose tail holds the whole challenge (`js/engine/dare.js`), so it needs no server. Without that line it is the page of the game in Google Play. A challenge that was left halfway waits on the map until the day ends, in the place of the rematch.
 
@@ -144,4 +144,4 @@ Errors are a `GameError` with a `code`: `level_locked`, `already_played`, `nothi
 
 ## Content
 
-`content/` holds the questions with their sources; `content/README.md` says how to write one. `opening.js` chooses the questions of the first two stations, the same for everybody. `content/tables/` holds what is not a question: what is compared (`pairs`), what falls on the track (`rocks`) and what goes on the cards with words (`halves`).
+The questions, with their sources, live in a private repository; `content/README.md` says where it goes and how to write one. Without it the game is packed with made-up ones, and works the same. `opening.js` chooses the questions of the first two stations, the same for everybody. The `tables/` next to them hold what is not a question: what is compared (`pairs`), what falls on the track (`rocks`) and what goes on the cards with words (`halves`).

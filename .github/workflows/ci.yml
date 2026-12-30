@@ -6,8 +6,8 @@
 # PostgreSQL) and of its payments page.
 #
 # By hand (Actions > CI > Run workflow) also:
-# - the APK, kept for 3 days. A debug key signs it, so it can neither update the app of the store nor
-#   be updated by it;
+# - the APK, kept for 3 days, with made-up questions. A debug key signs it, so it can neither update
+#   the app of the store nor be updated by it;
 # - with the "ios" box ticked, an iOS build for the simulator. Only then: in a private repository a
 #   minute of macOS costs ten times one of Linux, and the free ones are few. Tick it before an iOS
 #   release and after touching mobile/ or the versions of .NET.
@@ -166,6 +166,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Install Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Pack the questions
+        # Made-up ones: the real ones live in a private repository (content/README.md).
+        run: node game/dev/bank.mjs
+
       - name: Install the MAUI Android workload
         run: dotnet workload install maui-android
 
@@ -231,6 +240,15 @@ jobs:
           fi
           sudo xcode-select --switch "$xcode/Contents/Developer"
           xcodebuild -version
+
+      - name: Install Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Pack the questions
+        # Made-up ones: the real ones live in a private repository (content/README.md).
+        run: node game/dev/bank.mjs
 
       - name: Install the MAUI workloads
         # Outside Linux the csproj declares android, ios and maccatalyst, and the restore looks at every

@@ -1,5 +1,5 @@
 // The express of the day is the same for everybody, also between two versions of the game: its days are written in
-// content/daily.es.json. A day that is written does not change. New days leave out what came out in the two months before.
+// daily.es.json, next to the questions. A day that is written does not change. New days leave out what came out in the two months before.
 import { hash } from '../js/core/random.js';
 import { DAILY } from '../js/engine/world.js';
 

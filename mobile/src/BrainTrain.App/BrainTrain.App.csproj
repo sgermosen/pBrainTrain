@@ -222,6 +222,9 @@
 	  is newer than the last time, and a version for the store made after a demo would go out with its page.
 	-->
 	<Target Name="BtCopyPage" BeforeTargets="PrepareForBuild" Condition="'$(TargetFramework)' != ''">
+		<!-- git ignores them, so they may not be there; and what is not there when the build starts is not packed. -->
+		<Error Condition="!Exists('$(MSBuildProjectDirectory)/../../../game/js/engine/content.js')"
+		       Text="The game has no questions yet. Pack them with node game/dev/bank.mjs and build again." />
 		<PropertyGroup>
 			<_BtDemoLine>&lt;meta name="demo" content="yes"&gt;</_BtDemoLine>
 			<_BtPage>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../game/index.html'))</_BtPage>

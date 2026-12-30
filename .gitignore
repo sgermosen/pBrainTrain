@@ -446,6 +446,11 @@ client_secret*.json
 # The key of a service account as it is downloaded: the project and twelve digits of its id
 *[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
 
+# The questions. They live in a private repository (content/README.md), and what is packed out of them is written again
+/content/questions/
+/content/tables/
+/content/daily.es.json
+/game/js/engine/content.js
 # Local settings that may keep a whole command with its password
 *.local.json
 

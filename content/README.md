@@ -1,8 +1,12 @@
 # Questions
 
-One file per flavour in `questions/<flavour>.es.json`. The game and the API read these files; nothing else holds questions.
+**The questions are not here.** They live in a private repository, so that the game can be open and still leave something to guess. Here are the rules to write one, their checks, and the made-up ones that take their place wherever the real ones are not: with them the game, its tests and the app work the same.
+
+Whoever has the private repository puts it next to this one, as `_braintrain-private`, or says in `BRAINTRAIN_CONTENT` where its folder `content/` is. It holds one file per flavour in `questions/<flavour>.es.json`, the `tables/` and the calendar of the daily express (`daily.es.json`).
 
 ```
+node game/dev/bank.mjs                 # packs them for the game, in game/js/engine/content.js. Run it after any change
+node game/dev/bank.mjs --made-up       # the made-up ones instead (content/made-up.mjs)
 node content/check.mjs                 # format, lengths, repeats, giveaways (all files)
 node content/check.mjs musica sabor    # only some
 node content/blind.mjs sheet musica    # the questions as a player sees them, without the answer
@@ -13,14 +17,14 @@ node content/blind.mjs grade musica answers.txt   # compares "key: B" lines with
 
 ```json
 {
-  "key": "mundo-capital-australia",
-  "difficulty": 2,
-  "text": "¿Cuál es la capital de Australia?",
-  "options": ["Canberra", "Sídney", "Melbourne", "Perth"],
-  "why": "Sídney y Melbourne se la disputaban, así que levantaron una ciudad nueva entre las dos.",
-  "back": { "text": "Canberra es la capital de…", "options": ["Australia", "Nueva Zelanda", "Canadá", "Sudáfrica"] },
+  "key": "mundo-capital-nueva-zelanda",
+  "difficulty": 4,
+  "text": "¿Cuál es la capital de Nueva Zelanda?",
+  "options": ["Wellington", "Auckland", "Christchurch", "Queenstown"],
+  "why": "Auckland era la capital, pero quedaba lejos de la isla del Sur. En 1865 la mudaron al centro del país.",
+  "back": { "text": "Wellington es la capital de…", "options": ["Nueva Zelanda", "Australia", "Irlanda", "Escocia"] },
   "trap": "myth",
-  "claim": { "truth": "La capital de Australia es Canberra.", "lie": "La capital de Australia es Sídney." },
+  "claim": { "truth": "La capital de Nueva Zelanda es Wellington.", "lie": "La capital de Nueva Zelanda es Auckland." },
   "countries": [],
   "sources": ["https://…", "https://…"],
   "validUntil": null
@@ -74,5 +78,5 @@ node content/blind.mjs grade musica answers.txt   # compares "key: B" lines with
 11. **One fact, one question.** No question gives another one away.
 12. **Own words.** Nothing is copied from another trivia game, and songs or films are never quoted beyond their title.
 13. **Claims stand alone.** Nobody sees the question next to them. `lie` is `truth` with the mistake that people really make, in the same words and length, so that the form gives nothing away; it is false beyond argument, also for a pedant. No lies about health, safety or the private life of a person: somebody may remember only the lie.
-14. **Told sideways.** The line that the players like most: something that everybody knows, looked at from the side that nobody looks at («¿Qué refrán habla de un marisco con sueño?»). Whoever reads it smiles before answering, and nobody needs to have studied. In doubt, write one of these before another date or another record.
+14. **Told sideways.** The line that the players like most: something that everybody knows, looked at from the side that nobody looks at («¿Quién entra sin permiso, se come la sopa y se duerme en cama ajena?», by Ricitos de Oro). Whoever reads it smiles before answering, and nobody needs to have studied. In doubt, write one of these before another date or another record.
 15. **It lasts.** Prefer facts that will not change. If it can, say the year in the text ("Hasta 2025…") and set `validUntil`.

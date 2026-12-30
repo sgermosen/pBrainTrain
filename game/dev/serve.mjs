@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packIfMissing } from './bank.mjs';
 
 const root = normalize(fileURLToPath(new URL('..', import.meta.url)));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -26,4 +27,7 @@ export const serve = (port, dress = (page) => page) => new Promise((done, fail) 
   server.listen(port, '127.0.0.1', () => done({ server, url: `http://localhost:${server.address().port}/` }));
 });
 
-if (process.argv[1]?.endsWith('serve.mjs')) console.log((await serve(Number(process.argv[2] || 5180))).url);
+if (process.argv[1]?.endsWith('serve.mjs')) {
+  await packIfMissing();
+  console.log((await serve(Number(process.argv[2] || 5180))).url);
+}

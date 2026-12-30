@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node dev/serve.mjs",
+    "pretest": "node dev/bank.mjs --if-missing",
     "test": "node --test"
   }
 }

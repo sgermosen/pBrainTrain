@@ -10,7 +10,7 @@ import { main, readOptions, Refusal } from './lib/cli.mjs';
 import { judge, passes, release, table } from './lib/checks.mjs';
 import { openKey, signApk, signJar } from './lib/key.mjs';
 import { makeUniversal, readPackage } from './lib/package.mjs';
-import { APP, changes, checkouts, commit, isDemo, isInside, PAGE, project, repositoryOf, ROOT, tracked } from './lib/project.mjs';
+import { APP, changes, checkouts, commit, isDemo, isInside, PACKED, PAGE, project, questions, repositoryOf, ROOT, tracked } from './lib/project.mjs';
 import { must } from './lib/run.mjs';
 import { findPackageTools } from './lib/tools.mjs';
 import { assertNoneLost, assertSameKey, pickCode, readVersions, writeVersions } from './lib/versions.mjs';
@@ -48,6 +48,7 @@ async function prepare({ keys = process.env.BRAINTRAIN_KEYS, out = process.env.B
   for (const checkout of await checkouts()) if (isInside(releases, checkout)) throw new Refusal(`${releases} is inside the repository, which is public. Keep the versions in a folder outside it.`);
   const repository = repositoryOf(resolve(keys));
   if (repository) throw new Refusal(`The key is inside a git repository (${repository}). Take it out of there before anything else.`);
+  const bank = rehearsal ? null : await questions();
   if (isDemo(readFileSync(PAGE, 'utf8'))) throw new Refusal('game/index.html has the line <meta name="demo">: with it the game shows a pretended shop and skips days. Take it out and commit.');
   const dirty = rehearsal ? [] : await changes();
   if (dirty.length) throw new Refusal(`There are changes that are not in any commit, and a version has to be possible to make again. Commit them or undo them:\n${dirty.slice(0, 15).join('\n')}${dirty.length > 15 ? `\nand ${dirty.length - 15} more` : ''}`);
@@ -61,11 +62,11 @@ async function prepare({ keys = process.env.BRAINTRAIN_KEYS, out = process.env.B
   if (!rehearsal) assertSameKey(versions, key.sha256);
   const mark = `${app.name}-${code}${rehearsal ? '-REHEARSAL' : ''}`;
   const title = app.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-');
-  return { app, code, rehearsal, tools, key, file: `${title}-${mark}`, folder: join(releases, mark), commit: await commit() };
+  return { app, code, rehearsal, tools, key, file: `${title}-${mark}`, folder: join(releases, mark), commit: await commit(), bank };
 }
 
 await main(async () => {
-  const { app, code, rehearsal, tools, key, file, folder, commit: made } = await prepare(readOptions({ keys: { type: 'string' }, out: { type: 'string' }, code: { type: 'string' }, rehearsal: { type: 'boolean' } }, USAGE));
+  const { app, code, rehearsal, tools, key, file, folder, commit: made, bank } = await prepare(readOptions({ keys: { type: 'string' }, out: { type: 'string' }, code: { type: 'string' }, rehearsal: { type: 'boolean' } }, USAGE));
   const { properties, ...kept } = release();
   console.log(`${app.title} ${app.name} (${code})${rehearsal ? ', a rehearsal' : ''}, from commit ${made.slice(0, 7)}, signed with ${key.sha256.slice(0, 23)}…\n`);
 
@@ -101,7 +102,7 @@ await main(async () => {
   const tables = [];
   const sums = {};
   await step('Checks', async () => {
-    const files = rehearsal ? undefined : (await tracked('game')).map((name) => name.replace(/^game\//, ''));
+    const files = rehearsal ? undefined : [...await tracked('game'), PACKED].map((name) => name.replace(/^game\//, ''));
     for (const one of [apk, bundle]) {
       const facts = await readPackage(one, tools);
       const rows = judge(facts, { ...kept, id: app.id, code, name: app.name, certificate: key.sha256, files });
@@ -111,9 +112,9 @@ await main(async () => {
     }
     return 'all of them pass';
   });
-  if (!rehearsal && ((await commit()) !== made || (await changes()).length)) throw new Refusal(`The repository changed while the version was being built, so nobody knows what is inside. Start again, with nobody touching it. ${useless}`);
+  if (!rehearsal && ((await commit()) !== made || (await changes()).length || (await questions()) !== bank)) throw new Refusal(`The repository changed while the version was being built, so nobody knows what is inside. Start again, with nobody touching it. ${useless}`);
 
-  const version = { code, name: app.name, commit: made, date: new Date().toLocaleDateString('sv'), certificate: key.sha256, ...sums };
+  const version = { code, name: app.name, commit: made, questions: bank, date: new Date().toLocaleDateString('sv'), certificate: key.sha256, ...sums };
   const what = rehearsal ? `A REHEARSAL, for nobody's phone. From commit ${made}${(await changes()).length ? ' and what was changed after it' : ''}.` : JSON.stringify(version);
   writeFileSync(join(work, 'checks.txt'), `${what}\n\n${done.join('\n')}\n\n${tables.join('\n\n')}\n`);
   writeFileSync(join(work, 'sha256.txt'), Object.entries(sums).map(([kind, sum]) => `${sum} *${file}.${kind}\n`).join(''));

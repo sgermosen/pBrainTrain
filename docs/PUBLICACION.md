@@ -259,7 +259,7 @@ Deja en esa carpeta el almacén, un `.env` con lo que lo abre y un `LEEME.txt`. 
 
 ### 2.3 Hacer una versión
 
-Con todo en un commit:
+Con todo en un commit, también las preguntas, que viven en su repositorio privado (`content/README.md`):
 
 ```bash
 node tools/release/build.mjs --keys <llaves> --out <versiones>

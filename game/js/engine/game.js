@@ -515,7 +515,7 @@ export class Game {
     return run;
   }
 
-  /** The five of a day, written down with the bank (content/daily.es.json). A day that nobody wrote draws its own. */
+  /** The five of a day, written down next to the questions (daily.es.json). A day that nobody wrote draws its own. */
   dailyKeys(day = this.day()) {
     const written = EXPRESS.days[day - EXPRESS.from];
     const keys = written ? keysOf(written, (tag) => this.byTag.get(tag)) : [];

@@ -55,6 +55,7 @@ To look again at a file, whenever you want: `node tools/release/check.mjs <file>
 |---|---|
 | There are changes without a commit, or the repository changes meanwhile | The line of `versions.json` says which commit is inside. If somebody finds something wrong in their phone, that commit has to be what they have |
 | The key is not there, or its certificate is not `ANDROID_KEY_SHA256` or that of the versions before | Signed with another key, nobody could take it as an update |
+| The questions packed in the game are made up, or are not what the private repository says now, or that one has some without a commit | They do not live here (`content/README.md`), and the line of `versions.json` keeps the commit of theirs too |
 | The code is not higher than all of `versions.json` | Whoever has the higher one would never get it. Google Play does not take a number twice either |
 | `versions.json` is not in git, or `<versions>` has one that it does not know | Its number may be in a phone already |
 | `game/index.html` has `<meta name="demo">` | The game would show a pretended shop and a button that skips days |
@@ -74,7 +75,7 @@ To look again at a file, whenever you want: `node tools/release/check.mjs <file>
 | `minSdk`, processors, required features | A phone that is left out gets no more updates |
 | Permissions | A library can bring a new one. The page of the store and its form about the data have to say the same |
 | The activity that opens the app | With another name the icon disappears from the home screen of who updates. Unless `[Activity(Name = …)]` fixes it, .NET makes the name out of the namespace and the assembly, and it changes with them |
-| The game, only with files of the commit and without the line of the demo | What git ignores does not show as a change, and it would travel to every phone |
+| The game, only with files of the commit and its questions, and without the line of the demo | What git ignores does not show as a change, and it would travel to every phone |
 | Every library of 64 bits, aligned to 16 KB | The phones with pages of 16 KB do not start it, and Google Play turns it down |
 | Size | Something big that got in by mistake |
 
