@@ -389,7 +389,14 @@ juego, sin servidor.
 
 En Google Play cada uno lleva **una sola opción de compra**, de tipo «Comprar». La primera que se crea queda marcada como
 compatible con versiones anteriores, y así se queda: sin esa marca el producto llega sin precio, y el juego no enseña un
-producto sin precio. La compra de varias unidades se deja apagada: el juego entrega una por compra.
+producto sin precio. La compra de varias unidades se deja apagada: el juego entrega una por compra. El precio se pone de una
+vez para todos los países, en dólares, y Google lo pasa a cada moneda.
+
+Cada uno lleva su descripción, que Google pide de 50 caracteres o más, y su dibujo, en `docs/store-assets/products/`:
+
+- *300 monedas:* «300 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
+- *1,000 monedas:* «1,000 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
+- *Boleto dorado:* «Tres ayudas cada día, monedas o carbón, y la locomotora dorada para tu tren. Se paga una sola vez.»
 
 ### 2.10 La compra en la app (ya implementada)
 
@@ -508,6 +515,9 @@ node tools/brand/feature.mjs
 # Las ocho capturas de Google Play, con su título (1080×1920)
 SCALE=3 node game/dev/tour.mjs capturas 360x640 first 5:miss week games
 node tools/brand/screens.mjs capturas
+# Los dibujos de lo que se vende (512×512), y el tren y los personajes del README
+node tools/brand/products.mjs
+node tools/brand/readme.mjs
 # Las pantallas para Apple, sin título: 6.9 pulgadas (1320×2868) y 6.5 (1284×2778)
 SCALE=3 node game/dev/tour.mjs capturas 440x956 first 3 5:miss daily
 SCALE=3 node game/dev/tour.mjs capturas 428x926 first 3 5:miss daily
