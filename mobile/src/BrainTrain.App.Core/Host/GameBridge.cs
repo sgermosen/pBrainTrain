@@ -14,6 +14,9 @@ public interface IGameShell
     /// <summary>The app was built with the page that says how to help the game (ContributeUrl).</summary>
     bool CanContribute { get; }
 
+    /// <summary>The app was built with the address of its source code (SourceUrl).</summary>
+    bool HasSource { get; }
+
     /// <summary>Hands a message to the page.</summary>
     void Post(string message);
 
@@ -28,6 +31,9 @@ public interface IGameShell
 
     /// <summary>The page that says how to help the game, in the browser of the phone.</summary>
     void OpenContribute();
+
+    /// <summary>The source code of the game, in the browser of the phone.</summary>
+    void OpenSource();
 
     /// <summary>Writes a copy of the progress wherever the player says. It never throws.</summary>
     Task<CopyEnd> KeepCopyAsync(string progress);
@@ -115,7 +121,7 @@ public sealed class GameBridge(
     private void TellHost(string? save)
     {
         _told = shell.Edges;
-        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy, shell.CanContribute));
+        shell.Post(HostMessage.Host(save, _told, platform, version, booth?.Funding ?? default, shell.HasPolicy, shell.CanContribute, shell.HasSource));
     }
 
     /// <summary>The player takes their time in another screen: the answer goes to the page whenever it comes.</summary>
@@ -144,6 +150,9 @@ public sealed class GameBridge(
                 break;
             case PageMessage.Open { What: "contribute" }:
                 shell.OpenContribute();
+                break;
+            case PageMessage.Open { What: "source" }:
+                shell.OpenSource();
                 break;
             case PageMessage.Keep copy:
                 Tell(shell.KeepCopyAsync(copy.Data), HostMessage.Kept);

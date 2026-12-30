@@ -624,7 +624,7 @@ button.today .ring { width: 38px; height: 38px; }
 .offer > i { min-width: min(5.5rem, 100%); max-width: 100%; padding: 7px 14px; border-radius: 14px; background: var(--good); color: #fff; font: min(1.0625rem, 6.4vw)/1.1 var(--display); }
 .offer.wide { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 8px 12px; text-align: left; } .offer.wide > i { grid-column: 2; text-align: center; }
 .offer.wide .offer-art { width: 72px; height: 54px; } .offer:disabled, .offer.rest .offer-art { opacity: .6; } .offer.mine { background: var(--good-l); border-color: transparent; }
-.funding .sheet-roll { gap: 10px; } .funding p { width: 100%; text-align: left; line-height: 1.35; text-wrap: pretty; } .funding p b { font-weight: 900; }
+:is(.funding, .about) .sheet-roll { gap: 10px; } :is(.funding, .about) .sheet-roll > p { width: 100%; text-align: left; line-height: 1.35; text-wrap: pretty; } :is(.funding, .about) p b { font-weight: 900; } .about .brand .small { margin: 0; }
 .age-step { display: grid; justify-items: center; gap: 12px; width: 100%; }
 .months, .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .months button, .keypad button { min-height: 46px; border-radius: 14px; background: var(--grape-l); color: var(--grape-d); font: min(1.0625rem, 4.3vw)/1.1 var(--display); } .keypad button { font-size: 1.375rem; }

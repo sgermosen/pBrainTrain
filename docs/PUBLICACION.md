@@ -325,7 +325,8 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      > No tiene anuncios. Las compras son opcionales, y ninguna hace falta para avanzar.
 
      No se promete memoria, inteligencia ni atención: no está probado, y en Estados Unidos multaron a otro juego por decirlo.
-     Tampoco se habla de donar, ni aquí ni en la página de privacidad: la [norma de pagos](https://support.google.com/googleplay/android-developer/answer/9858738)
+     Tampoco se habla de donar, ni aquí, ni en la página de privacidad, ni en el README del repositorio, que el juego enlaza
+     desde «Acerca del juego»: la [norma de pagos](https://support.google.com/googleplay/android-developer/answer/9858738)
      de Google no deja que un juego lleve a nadie a pagar fuera de su tienda, tampoco a través de una página que termine en otra
      forma de pago. En 2026 le rechazó una actualización a [AnkiDroid](https://gigazine.net/gsc_news/en/20260902-ankidroid-google-play-policy-violation/)
      por un enlace de donación. El botón «Ver cómo contribuir» está hecho y apagado: solo lo trae una versión compilada con

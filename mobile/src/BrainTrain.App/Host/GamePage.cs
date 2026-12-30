@@ -81,7 +81,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
         GameBridge bridge = null!;
         // What a page that no longer exists still wanted to do is dropped.
         bridge = new GameBridge(this, _progress, action => Dispatcher.Dispatch(() => { if (_bridge == bridge) action(); }),
-            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), AppInfo.Current.VersionString, _booth);
+            DeviceInfo.Current.Platform.ToString().ToLowerInvariant(), $"{AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})", _booth);
         bridge.Pause(_paused);
         web.RawMessageReceived += (_, e) => bridge.Receive(e.Message);
         web.EdgesChanged += bridge.EdgesChanged;
@@ -116,6 +116,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
     Edges IGameShell.Edges => _web is null ? default : ReadEdges(_web);
     bool IGameShell.HasPolicy => BuildConfig.PrivacyUrl.Length > 0;
     bool IGameShell.CanContribute => BuildConfig.ContributeUrl.Length > 0;
+    bool IGameShell.HasSource => BuildConfig.SourceUrl.Length > 0;
     void IGameShell.Post(string message) => _web?.SendRawMessage(message);
     void IGameShell.Shown() => ReportDrawn();
     void IGameShell.Vibrate(Buzz kind) => GameHaptics.Play(kind);
@@ -135,6 +136,7 @@ public sealed partial class GamePage : ContentPage, IGameShell
 
     void IGameShell.OpenPolicy() => OpenPage(BuildConfig.PrivacyUrl);
     void IGameShell.OpenContribute() => OpenPage(BuildConfig.ContributeUrl);
+    void IGameShell.OpenSource() => OpenPage(BuildConfig.SourceUrl);
 
     private static async void OpenPage(string address)
     {

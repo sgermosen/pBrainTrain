@@ -94,14 +94,14 @@ test('a copy of the progress goes to the app and comes back from it, and nobody 
   assert.deepEqual(sent, [['keep', { data: '{"saves":3}' }], ['pick', undefined], ['pick', undefined], ['pick', undefined]]);
 });
 
-test('the app says once what it lives on, and a browser lives on nothing', async () => {
+test('the app says once what it lives on and which pages it can open, and a browser has none of it', async () => {
   const { host } = await tab();
-  const said = () => [host.funding, host.policy];
-  assert.deepEqual(said(), [{ ads: false, shop: false }, false]);
-  host.greet({ save: null, platform: 'android', version: '2.0', ads: true, shop: false, policy: true });
-  assert.deepEqual(said(), [{ ads: true, shop: false }, true]);
+  const said = () => [host.funding, host.policy, host.contribute, host.source];
+  assert.deepEqual(said(), [{ ads: false, shop: false }, false, false, false]);
+  host.greet({ save: null, platform: 'android', version: '2.0', ads: true, shop: false, policy: true, source: true });
+  assert.deepEqual(said(), [{ ads: true, shop: false }, true, false, true]);
   host.greet({ save: null, top: 24, platform: 'android', version: '2.0' });
-  assert.deepEqual(said(), [{ ads: true, shop: false }, true], 'a turn of the phone changes nothing of that');
+  assert.deepEqual(said(), [{ ads: true, shop: false }, true, false, true], 'a turn of the phone changes nothing of that');
 });
 
 test('a browser that forgets or forbids the storage does not stop the game', async () => {

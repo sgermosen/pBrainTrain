@@ -143,7 +143,7 @@ public class HostMessageTests
     public void Host_carries_the_progress_untouched()
     {
         const string progress = """{"saves":3,"teaser":"¿Cuál es el río más largo de «Ñandubay»?","note":"a\\b \"c\"\n😀"}""";
-        var message = JsonDocument.Parse(HostMessage.Host(progress, new Edges(31.27272, 24), "android", "1.0.0", default, false, false)).RootElement;
+        var message = JsonDocument.Parse(HostMessage.Host(progress, new Edges(31.27272, 24), "android", "1.0.0", default, false, false, false)).RootElement;
 
         Assert.Equal("host", message.GetProperty("t").GetString());
         Assert.Equal(progress, message.GetProperty("save").GetString());
@@ -155,20 +155,20 @@ public class HostMessageTests
 
     [Fact]
     public void Host_says_when_there_is_no_progress() =>
-        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(HostMessage.Host(null, default, "ios", "1", default, false, false)).RootElement.GetProperty("save").ValueKind);
+        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(HostMessage.Host(null, default, "ios", "1", default, false, false, false)).RootElement.GetProperty("save").ValueKind);
 
     [Fact]
     public void Host_says_what_the_app_lives_on_and_which_pages_it_can_open()
     {
         Assert.EndsWith("""
-            "ads":false,"shop":false,"policy":false,"contribute":false}
-            """, HostMessage.Host(null, default, "ios", "1", default, false, false));
+            "ads":false,"shop":false,"policy":false,"contribute":false,"source":false}
+            """, HostMessage.Host(null, default, "ios", "1", default, false, false, false));
         Assert.EndsWith("""
-            "ads":true,"shop":false,"policy":false,"contribute":true}
-            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: true, Shop: false), false, true));
+            "ads":true,"shop":false,"policy":false,"contribute":true,"source":false}
+            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: true, Shop: false), false, true, false));
         Assert.EndsWith("""
-            "ads":false,"shop":true,"policy":true,"contribute":false}
-            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: false, Shop: true), true, false));
+            "ads":false,"shop":true,"policy":true,"contribute":false,"source":true}
+            """, HostMessage.Host(null, default, "ios", "1", new Funding(Ads: false, Shop: true), true, false, true));
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class HostMessageTests
     {
         var before = Thread.CurrentThread.CurrentCulture;
         Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("es-ES");
-        try { Assert.Contains("\"top\":31.5", HostMessage.Host(null, new Edges(31.5, 0), "android", "1", default, false, false)); }
+        try { Assert.Contains("\"top\":31.5", HostMessage.Host(null, new Edges(31.5, 0), "android", "1", default, false, false, false)); }
         finally { Thread.CurrentThread.CurrentCulture = before; }
     }
 

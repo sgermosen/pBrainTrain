@@ -14,7 +14,7 @@ import { cardsSheet, gamesSheet } from './ui/games-sheets.js';
 import { MapScreen } from './ui/map-screen.js';
 import { RocksScreen } from './ui/rocks-screen.js';
 import { RushScreen } from './ui/rush-screen.js';
-import { closingSheet, confirmSheet, copySheet, dailySheet, dareSheet, pauseSheet, rematchSheet, settingsSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
+import { aboutSheet, closingSheet, confirmSheet, copySheet, dailySheet, dareSheet, pauseSheet, rematchSheet, settingsSheet, ticketSheet, trainSheet, weekSheet } from './ui/sheets.js';
 import { squash } from './ui/squash.js';
 import { TitleScreen } from './ui/title-screen.js';
 import { YardScreen } from './ui/yard-screen.js';
@@ -197,6 +197,7 @@ const bringCopy = guard(async () => {
 /** The doors to a page of the phone's browser, in an app that knows where they lead. */
 const door = (what, isThere) => (isThere ? () => host.send('open', { what }) : null);
 const openFunding = guard(() => { fundingSheet(root, { ...booth.funding, onPolicy: door('privacy', host.policy), onContribute: door('contribute', host.contribute) }); });
+const openAbout = guard(() => { aboutSheet(root, { version: host.version, onSource: door('source', host.source), onPolicy: door('privacy', host.policy) }); });
 
 const arrived = () => api.profile().unsaid.length > 0;
 async function whatArrived() {
@@ -253,7 +254,7 @@ async function openMap(focus) {
     onRematch: guard(() => { rematchSheet(root, { profile: map.journey.profile, onRide: () => ride({ kind: 'rematch' }), onLater: guard(async () => { map.refresh(await api.later()); }) }); }),
     onWeek: guard(() => { weekSheet(root, map.journey); }),
     onGames: () => openGames(),
-    onSettings: guard(() => { settingsSheet(root, { sound, answers: api.settings().answers, onSettings: keep }); }),
+    onSettings: guard(() => { settingsSheet(root, { sound, answers: api.settings().answers, onSettings: keep, onAbout: openAbout }); }),
     onTrain: guard(async () => {
       const { steel } = await api.train();
       trainSheet(root, {

@@ -52,7 +52,7 @@ public class GameBridgeTests : ProgressFolder
     {
         SayHello();
         Assert.EndsWith("""
-            "ads":false,"shop":false,"policy":false,"contribute":false}
+            "ads":false,"shop":false,"policy":false,"contribute":false,"source":false}
             """, _phone.Told[^1]);
     }
 
@@ -74,6 +74,16 @@ public class GameBridgeTests : ProgressFolder
         Assert.True(Last.GetProperty("contribute").GetBoolean());
         Say("""{"t":"open","what":"contribute"}""");
         Assert.Equal(["contribute"], _phone.Done);
+    }
+
+    [Fact]
+    public void Opens_its_source_code_and_says_that_it_can()
+    {
+        _phone.HasSource = true;
+        SayHello();
+        Assert.True(Last.GetProperty("source").GetBoolean());
+        Say("""{"t":"open","what":"source"}""");
+        Assert.Equal(["source"], _phone.Done);
     }
 
     [Fact]

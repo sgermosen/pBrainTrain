@@ -4,7 +4,7 @@ import { coin, clip, loco, svg, ticket, wheel } from '../art/sprites.js';
 import { lump } from '../art/yard.js';
 import { HELP_COINS } from '../engine/world.js';
 import { announce, h, isOnTop, number, plural, redraw, refuse } from './dom.js';
-import { askShape, chispaFace, coinArt, dialog, FUNDING, go, quiet } from './sheets.js';
+import { askShape, chispaFace, coinArt, dialog, FUNDING, go, quiet, say } from './sheets.js';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const box = (w, h) => ({ x: -w / 2, y: -h / 2, w, h });
@@ -20,7 +20,6 @@ const golden = () => ticket('#FFC531', '#E08A00');
  * @param onPolicy opens the privacy policy, in an app that has one
  */
 export function fundingSheet(root, { ads, shop, onPolicy, onContribute }) {
-  const say = (lead, text) => h('p', {}, h('b', {}, lead), ` ${text}`);
   const how = [ads ? 'anuncios' : null, shop ? 'compras' : null].filter(Boolean).join(' y ');
   return dialog(root, { cls: 'ask-sheet funding', title: FUNDING }, (done, title) => askShape(chispaFace('happy'), [title,
     say('Jugar es gratis.', 'Todas las estaciones, el Expreso del día y la revancha.'),

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -20,6 +20,12 @@ test('the csproj says once what the app is', () => {
 
 test('whoever gets a question from a friend is sent to this very app', () => {
   assert.equal(STORE, `https://play.google.com/store/apps/details?id=${project().id}`);
+});
+
+test('the game links to this repository, so nothing here asks for a donation: Google Play would take it as a way to pay outside the store', () => {
+  assert.match(readFileSync(join(ROOT, 'mobile/src/BrainTrain.App/BrainTrain.App.csproj'), 'utf8'), /<SourceUrl[^>]*>https:\/\/github\.com\/sgermosen\/pBrainTrain<\/SourceUrl>/);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'README.md'), 'utf8'), /paypal\.(com|me)|ko-fi|buymeacoffee|patreon|github\.com\/sponsors|\/contribuir|\bdon(at|ar\b|ación|aciones)/i);
+  assert.ok(!existsSync(join(ROOT, '.github/FUNDING.yml')), 'the button «Sponsor» of GitHub');
 });
 
 test('one that leaves something out, repeats it or works it out is refused', () => {

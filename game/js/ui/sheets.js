@@ -37,12 +37,14 @@ export const ticketShape = (done, head, body, foot) => [h('div', { class: 'ticke
 /** Somebody looks over the edge of the sheet; the words roll and the buttons stay in sight, whatever the size of the text. */
 export const askShape = (face, body, foot) => [face, h('div', { class: 'sheet-roll' }, body), h('div', { class: 'sheet-foot' }, foot)];
 export const quiet = (text, onclick) => h('button', { class: 'btn quiet', onclick }, text);
+export const say = (lead, text) => h('p', {}, h('b', {}, lead), ` ${text}`);
 export const go = (done, action, text = '¡Súbete!') => h('button', { class: 'btn sun big', 'data-focus': true, onclick: () => done(action) }, text);
 const back = (done) => h('button', { class: 'btn soft', 'data-focus': true, onclick: () => done() }, 'Volver al mapa');
 const CROSS = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 /** Every way in has a way out in sight: these words, or the cross of a ticket. */
 const notNow = (done, action) => quiet('Ahora no', () => done(action));
 
+const ABOUT = 'Acerca del juego';
 /** The same words at every door of the declaration. «¿Cómo se paga?» would ask what playing costs. */
 export const FUNDING = '¿De qué vive este juego?';
 
@@ -179,8 +181,22 @@ function switches({ sound, answers, onSettings }) {
 }
 
 /** From the map: nobody has to get on a ride to turn the music off. */
-export function settingsSheet(root, likes) {
-  return dialog(root, { cls: 'ask-sheet settings', title: 'Ajustes' }, (done, title) => askShape(chispaFace('happy'), [title, switches(likes)], go(done, null, 'Listo')));
+export function settingsSheet(root, { onAbout, ...likes }) {
+  return dialog(root, { cls: 'ask-sheet settings', title: 'Ajustes' }, (done, title) => askShape(chispaFace('happy'), [title, switches(likes)], [go(done, null, 'Listo'), quiet(ABOUT, () => done(onAbout))]));
+}
+
+/**
+ * What the game is, who makes it and what it is made of.
+ * @param version of the app: a browser has none
+ * @param onSource, onPolicy open the code and the privacy policy, which also says how to write to us, in an app that knows where they are
+ */
+export function aboutSheet(root, { version, onSource, onPolicy }) {
+  return dialog(root, { cls: 'ask-sheet about', title: ABOUT }, (done, title) => askShape(chispaFace('happy'), [title, brand(version ? `Versión ${version}` : 'Versión de navegador'),
+    say('Un juego de preguntas en español.', 'Se juega sin conexión y sin crear una cuenta.'),
+    say('Lo hace Starling Germosen', 'desde Santo Domingo, República Dominicana, con más de 16 años creando software.'),
+    say('Es de código abierto.', 'Puedes ver cómo está hecho, usar el código y mejorarlo, siempre que menciones a su autor.'),
+    h('p', { class: 'small' }, 'Usa las letras Lilita One y Nunito, y otras piezas libres. Sus licencias están junto al código.')],
+    [go(done, null, 'Entendido'), onSource ? h('button', { class: 'btn soft', onclick: onSource }, 'Ver el código en GitHub') : null, onPolicy ? quiet('Privacidad y contacto', onPolicy) : null]));
 }
 
 /** Leaving costs nothing: the run waits where it was. */

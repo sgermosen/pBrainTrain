@@ -182,6 +182,19 @@ test('the music, the effects and the answers have their switches also on the map
   assert.deepEqual([told.at(-1), sound.music], [{ music: true }, true]);
 });
 
+test('«Ajustes» leads to what the game is, who makes it and where its code is', async () => {
+  let opened = 0;
+  const count = () => { opened += 1; };
+  await open('settingsSheet', { ...DEMO, onSettings() {}, onAbout: count }).press('.quiet');
+  assert.equal(opened, 1);
+  const about = open('aboutSheet', { version: '1.3.0 (4)', onSource: count, onPolicy: count });
+  assert.match(about.text, /Versión 1\.3\.0 \(4\)[^]*Starling Germosen[^]*código abierto[^]*GitHub\nPrivacidad y contacto/);
+  await about.press('.soft');
+  await about.press('.quiet');
+  assert.equal(opened, 3);
+  assert.doesNotMatch(open('aboutSheet', {}).text, /GitHub|Privacidad|undefined/, 'a browser has neither');
+});
+
 test('the pause closes once and does what it was asked', async () => {
   const done = [];
   const pause = () => open('pauseSheet', { ...DEMO, keeps: true, onClose: () => done.push('close'), onRestart: () => done.push('restart'), onExit: () => done.push('exit'), onSettings: () => done.push('settings') });
