@@ -91,15 +91,13 @@ Los tableros los prueban **bots** antes que tú: uno que acierta como un adulto,
 
 ```mermaid
 flowchart LR
+  banco["Preguntas"] --> motor
   subgraph telefono["El teléfono"]
-    maui["App .NET MAUI<br>guarda el progreso, vibra,<br>comparte y cobra"]
-    subgraph juego["El juego, en una página"]
-      host["host.js<br>la única puerta"] <--> ui["Pantallas"]
-      ui --> motor["Motor"] --> reglas["Reglas puras"]
-    end
-    maui <--> host
+    direction TB
+    maui["App .NET MAUI<br>guarda el progreso, vibra y cobra"] <-- "host.js" --> ui["Pantallas"]
+    ui --> motor["Motor"]
+    motor --> reglas["Reglas puras"]
   end
-  banco["Preguntas"] -- "bank.mjs" --> motor
   bots["Bots"] -. "prueban los tableros" .-> reglas
 ```
 
