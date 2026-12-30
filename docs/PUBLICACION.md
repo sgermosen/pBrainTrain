@@ -16,13 +16,15 @@
 - [x] Nombre e identificador: «Chispas Mentales», `com.sgrysoft.chispasmentales`. El identificador ya no se puede cambiar
 - [x] La llave de firma creada (sección 2.2)
 - [ ] La llave **respaldada en dos sitios** (sección 2.2)
-- [ ] La versión hecha con `tools/release`, y su actualización ensayada (sección 2.3)
+- [x] La versión hecha con `tools/release`, y su actualización ensayada (sección 2.3)
 - [x] La política de privacidad publicada en su dirección (sección 2.4)
 - [x] La app creada en Play Console y sus declaraciones guardadas, con «Contiene anuncios»: **No** (sección 2.5)
-- [ ] La ficha llena, con sus imágenes (sección 2.5)
-- [ ] **La llave entregada a Google antes del primer lanzamiento** (sección 2.6)
-- [ ] Los tres productos creados: Google no deja hasta que se sube un paquete con el permiso de cobro (sección 2.9)
+- [x] La ficha llena, con sus imágenes (sección 2.5)
+- [x] **La llave entregada a Google antes del primer lanzamiento** (sección 2.6)
+- [x] Los tres productos creados: Google no deja hasta que se sube un paquete con el permiso de cobro (sección 2.9)
 - [ ] La actualización probada en un teléfono que tenga el APK enviado a mano (sección 2.7)
+- [ ] Una compra de prueba, en ese mismo teléfono (sección 2.7)
+- [ ] La dirección del perfil de pagos, revisada antes de publicar: con compras, la ficha la enseña entera (sección 2.7)
 
 ### Para encender los anuncios del juego
 
@@ -361,8 +363,12 @@ Se hace una vez, al subir la primera versión. Después de lanzarla en producci�
    reparte a mano.
 2. Añade tu correo en **Verificadores**, abre el enlace de participación en un teléfono **que tenga el APK enviado a mano** y
    algo jugado, y toca **Actualizar**. Tiene que seguir el mismo avance. No necesita revisión de Google: sale en minutos.
+   Con ese correo también en **Administrar cuenta → Prueba de licencia**, las compras salen con una tarjeta de prueba y no
+   cobran: compra monedas y el boleto, y cierra la app a mitad de una.
 3. **Producción → Crear nueva versión → Añadir de la biblioteca**, la misma. Escoge los países, revisa y lanza. La revisión
    puede tardar unos días. Con la **publicación administrada** encendida, lo aprobado espera hasta que se pulse publicar.
+   Enciéndela la primera vez: con productos a la venta, la ficha enseña la
+   [dirección completa](https://support.google.com/googleplay/android-developer/answer/13628312) del perfil de pagos.
 4. Si Google pide antes una prueba cerrada (12 personas durante 14 días), es porque la cuenta es personal y se creó después
    del 13 de noviembre de 2023.
 
@@ -397,6 +403,9 @@ Cada uno lleva su descripción, que Google pide de 50 caracteres o más, y su di
 - *300 monedas:* «300 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
 - *1,000 monedas:* «1,000 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
 - *Boleto dorado:* «Tres ayudas cada día, monedas o carbón, y la locomotora dorada para tu tren. Se paga una sola vez.»
+
+La [tarifa del 15 %](https://support.google.com/googleplay/android-developer/answer/10632485) de Google se pide aparte, en
+«Cuentas de desarrollador asociadas», y solo cuenta desde ese día.
 
 ### 2.10 La compra en la app (ya implementada)
 
