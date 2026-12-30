@@ -25,6 +25,7 @@
 - [ ] La actualización probada en un teléfono que tenga el APK enviado a mano (sección 2.7)
 - [ ] Una compra de prueba, en ese mismo teléfono (sección 2.7)
 - [ ] La dirección del perfil de pagos, revisada antes de publicar: con compras, la ficha la enseña entera (sección 2.7)
+- [ ] La condición de comerciante, declarada antes del 1 de febrero de 2027 (sección 2.5)
 
 ### Para encender los anuncios del juego
 
@@ -335,9 +336,17 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      `-p:ContributeUrl=https://…`, que no se sube a Google Play.
    - *Imágenes*, todas en `docs/store-assets/`: `icon-512.png`, `feature-1024x500.png` y las ocho de `phone/`, en orden
      (sección 5).
-4. **Países:** República Dominicana y América Latina en español. Si alguien que ya tiene el APK usa una cuenta de Google de
-   otro país, añade también ese: Play solo actualiza lo que está disponible en el país de la cuenta.
-5. **Comerciante:** se contesta para toda la cuenta, antes del 1 de febrero de 2027.
+4. **Países:** casi todo el mundo, con Europa. Fuera quedan cinco, hasta que la app tenga lo que piden: Estados Unidos y
+   Brasil, que la app le pida a la tienda la edad de quien juega
+   ([Texas ya; California y Brasil, desde enero de 2027](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections));
+   Japón, [el nombre, el teléfono y la dirección de quien vende](https://support.google.com/googleplay/android-developer/answer/6223646);
+   China y Vietnam, una licencia para publicar juegos. A quien ya tiene el APK con una cuenta de Google de uno de esos cinco,
+   Play no se lo actualiza: solo actualiza lo que está disponible en el país de la cuenta.
+5. **Comerciante:** se contesta para toda la cuenta, antes del 1 de febrero de 2027. Con compras y en Europa,
+   [la respuesta es «sí»](https://support.google.com/googleplay/android-developer/answer/17594752). Pide un teléfono, que se
+   verifica por mensaje y se enseña en la tienda, y muestra la dirección del perfil de pagos: se declara cuando esa sea la
+   dirección que se quiere enseñar. Después, cada app lo confirma en «Contenido de la app», con el enlace a sus condiciones
+   de uso.
 
 ### 2.6 Entregarle la llave a Google, antes del primer lanzamiento
 
@@ -405,7 +414,7 @@ Cada uno lleva su descripción, que Google pide de 50 caracteres o más, y su di
 - *Boleto dorado:* «Tres ayudas cada día, monedas o carbón, y la locomotora dorada para tu tren. Se paga una sola vez.»
 
 La [tarifa del 15 %](https://support.google.com/googleplay/android-developer/answer/10632485) de Google se pide aparte, en
-«Cuentas de desarrollador asociadas», y solo cuenta desde ese día.
+«Cuentas de desarrollador asociadas», y solo cuenta desde ese día. Esta cuenta ya la tiene.
 
 ### 2.10 La compra en la app (ya implementada)
 
