@@ -22,18 +22,20 @@ Esta página basta para empezar. Primero juega las dos maquetas (unos cinco minu
 **Lo que ya está decidido** (Starling, 29 de diciembre de 2026)
 
 - El concepto gusta: preguntas rápidas, carpetas que se abren, burla y premio.
-- **Los personajes de `mockup/` no gustan: se cambian todos.** El nivel que se busca es el del elenco de Chispas Mentales (`game/js/art/`): colores planos, sin contorno negro, cada uno con su oficio y su carácter.
+- **Los personajes de `mockup/` no gustan: se cambian todos.**
+- **La maqueta de «Piénsalo bien» (`mockup-logic/`) no gustó.** La idea del juego sigue en pie; de cómo se ve no hay nada aprobado. Se retoma cuando llegue su fecha.
 - La burla no se anuncia a cada rato. Se dice una vez y queda claro: «¿Contestas sin pensar? Te sale el pollito burlón».
 
 **Lo que falta decidir**
 
-1. Quién se burla. `mockup-logic/` trae tres candidatos que se cambian en la primera pantalla: **Pío**, el pollito que todo lo sabe; **Doña Rosa**, la gallina del barrio; y **Paco**, un pato que nunca se ríe, salvo si contestas sin leer. Puede ser uno o pueden quedarse los tres.
-2. Los nombres de los juegos.
-3. Si son dos apps, una con dos modos, o modos de Chispas Mentales.
+1. Qué no gustó de `mockup-logic/`: el dibujo, las preguntas, la manera de jugar o todo. Se pregunta antes de tocarla.
+2. Quién se burla. Los tres que salen ahí (**Pío**, el pollito que todo lo sabe; **Doña Rosa**, la gallina del barrio; y **Paco**, un pato que nunca se ríe) sirven para conversar, no como base.
+3. Los nombres de los juegos.
+4. Si son dos apps, una con dos modos, o modos de Chispas Mentales.
 
 **Por dónde empezar**
 
-1. Con el personaje elegido, pasarlo también a «¿Sí o no?».
+1. Traer dos o tres personajes de estilos distintos entre sí y esperar a que uno guste, antes de armar más pantallas. El elenco de Chispas Mentales (`game/js/art/`) sí gusta, pero dibujar como él no bastó en `mockup-logic/`.
 2. Escribir 40 preguntas de «Piénsalo bien» con sus burlas. Las maquetas repiten siempre las mismas, y así la burla pierde la gracia al segundo día.
 3. Llevarlo al teléfono con lo que ya existe en este repositorio: `mobile/` (la app que carga un juego web), `tools/release/` (firmar y ensayar una actualización) y `content/` (datos comprobados, cada uno con su verdad y su mentira, para «¿Sí o no?»).
 
