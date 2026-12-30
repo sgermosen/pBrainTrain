@@ -10,8 +10,8 @@ tienda. **Si una versión cambia eso, primero cambia la página.**
 
 ## Lo que hay que añadir el día que haya anuncios
 
-Antes de encenderlos (sección 6 de `PUBLICACION.md`) la revisa un abogado. Sale la frase de que no tiene anuncios, y entra
-esto, con el nombre de la empresa que los sirva:
+La página cambia antes de encenderlos (sección 6 de `PUBLICACION.md`). Sale la frase de que no tiene anuncios, y entra esto,
+con el nombre de la empresa que los sirva:
 
 - El juego ya pregunta el mes y el año en que naciste, y la fecha se queda en tu teléfono. Al pedir un anuncio, a esa empresa
   solo le decimos si quien juega es menor de edad o no.

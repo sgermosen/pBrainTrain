@@ -28,7 +28,7 @@
 
 ### Para encender los anuncios del juego
 
-- [ ] La sección 6, en orden, con la política de privacidad y las respuestas de la ficha revisadas por un abogado
+- [ ] La sección 6, en orden, con la política de privacidad y las respuestas de la ficha ya cambiadas
 
 ### Para montar el servidor
 
