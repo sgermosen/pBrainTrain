@@ -699,6 +699,23 @@ test('where there are only ads the shop says nothing of purchases', async () => 
   assert.doesNotMatch(text, /[Cc]ompra|[Bb]oleto|teléfono/);
 });
 
+test('where there are only purchases the shop says nothing of ads', async () => {
+  const { api, booth } = open({ videos: false });
+  await api.tellAge(GROWN);
+  booth.open();
+  await settled();
+  const root = emptyRoot();
+  const shop = boothSheet(root, { booth, look: () => api.profile() });
+  const text = look(shop.sheet, 'shop');
+  for (const words of [/300 monedas/, /1,000 monedas/, /Boleto dorado\nTres ayudas cada día, monedas o carbón\. Y la locomotora dorada\./, /Recuperar mis compras/]) assert.match(text, words);
+  assert.doesNotMatch(text, /anuncio|video|25 monedas/);
+  await api.grant({ product: 'golden_ticket', receipt: 'x' });
+  shop.refresh();
+  const mine = look(shop.sheet, 'shop');
+  assert.match(mine, /25 monedas\nCon tu boleto dorado\. Hoy te quedan 3 ayudas\./);
+  assert.doesNotMatch(mine, /anuncio|video/);
+});
+
 test('a lost ride offers the coal that can be paid, and an arrival its coins twice', async () => {
   const { booth, api } = open({ age: GROWN });
   booth.open();

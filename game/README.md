@@ -21,7 +21,7 @@ node game/dev/boards.mjs measure              # after changing a board: writes i
 ```
 
 `?test=7` fixes the random seed and saves nothing. `?mute` turns the sound off. `?map` skips the title.
-With `?demo` in the address, or with the line `<meta name="demo" content="yes">` in the `index.html` of a test build, the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`; `?demo&money` starts with it). The `index.html` of this folder goes to the stores as it is, so it never has that line.
+With `?demo` in the address, or with the line `<meta name="demo" content="yes">` in the `index.html` of a test build, the page is a test page: «Mi tren» can send the diary of the rides (`js/ui/diary.js`), move to the next day and open the shop with a pretended store behind (`js/pretend.js`; `?demo&money` starts with it, and `?demo&money=shop` with one that sells and has no ads, as the app does). The `index.html` of this folder goes to the stores as it is, so it never has that line.
 The tour accepts `TEXT=200%` (large text), `CALM=1` (reduced motion), `SCALE=3` (pictures for the stores, with 360x720) and `DEMO=1` (the page of the tests). `node game/dev/keep.mjs <file>` keeps one browser open for many tours.
 
 ## Folders
@@ -94,7 +94,7 @@ Help (joker, brake) saves the station and never counts for the memory: three for
 
 **Coins** come only from first times and from memory: arriving 10, a new star 5, the boss 50, a steel wagon 10, Don Soleno 5, once at each station. Where the app sells something, also from a help of the day and from the store. They buy paint, tools and the coal of a lost ride, never the way on.
 
-**Money.** All of it is built and switched off: a build without it answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version what the game lives on that day, by what the app told when it greeted, and nothing of what may come: the money of its creator, or else ads, purchases or both, the same for everybody. There are also the doors to the privacy policy and to the page that says how to help the game, each one in an app that knows where it is. No version for Google Play has the second one: that page leads to a payment that is not of the store.
+**Money.** The app of the stores sells and has no ads. A build without either answers nothing, and then the game shows nothing for sale. «Mi tren» says in every version what the game lives on that day, by what the app told when it greeted, and nothing of what may come: the money of its creator, or else ads, purchases or both, the same for everybody. There are also the doors to the privacy policy and to the page that says how to help the game, each one in an app that knows where it is. No version for Google Play has the second one: that page leads to a payment that is not of the store.
 
 - **The helps of a day**, three of them. The player asks for one and watches a video: 25 coins, the coins of an arrival again, or coal for a lost ride. No video ever starts by itself, and none cuts a ride: the one for the coal comes when that ride has already ended.
 - **The store** sells 300 and 1,000 coins, and the golden ticket: paid once, it gives the helps without the videos, and the golden paint.

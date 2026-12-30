@@ -57,7 +57,7 @@ const api = new Game(query.has('test') ? { seed: Number(query.get('test')) || 7 
 const sound = new Sound(settings());
 /** Nobody is looking: neither the music nor the clocks go on. */
 const away = () => document.hidden || host.asleep;
-const booth = new Booth(pretends() ? new PretendShell(root) : host, api, {
+const booth = new Booth(pretends() ? new PretendShell(root, { ads: query.get('money') !== 'shop' }) : host, api, {
   askAge: () => new Promise((done) => {
     let profile = null;
     ageSheet(root, { onAge: async (date) => { ({ profile } = await api.tellAge(date)); }, onClose: () => done(profile) });

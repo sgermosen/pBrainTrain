@@ -1,10 +1,12 @@
 {
-  "properties": {},
+  "properties": { "GameMoney": "true" },
   "launcher": ".MainActivity",
   "permissions": [
     ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.INTERNET",
-    "android.permission.VIBRATE"
+    "android.permission.VIBRATE",
+    "com.android.vending.BILLING"
   ],
   "features": ["android.hardware.faketouch"],
   "abis": ["arm64-v8a", "armeabi-v7a", "x86_64"],

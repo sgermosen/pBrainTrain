@@ -29,10 +29,11 @@ export function giveBack(api) {
 }
 
 export class PretendShell {
-  constructor(root) {
+  /** @param ads false: an app that only sells */
+  constructor(root, { ads = true } = {}) {
     this.root = root;
     this.onMoney = () => {};
-    this.funding = { ads: true, shop: true };
+    this.funding = { ads, shop: true };
     this.once = [];
   }
 
@@ -44,7 +45,7 @@ export class PretendShell {
 
   stock({ once, many }) {
     this.once = once;
-    this.say({ t: 'booth', videos: true, products: [...many, ...once].map((id) => ({ id, price: PRICES[id] })) });
+    this.say({ t: 'booth', videos: this.funding.ads, products: [...many, ...once].map((id) => ({ id, price: PRICES[id] })) });
     owned.list.forEach((purchase) => this.say({ t: 'bought', ...purchase }));
   }
 

@@ -356,7 +356,7 @@ esquema se borra `braintrain-dev.db` y se vuelve a arrancar.
 
 ## 7. Lo que falta y lo que sigue
 
-1. **Los anuncios y las compras del juego** están hechos y apagados: PUBLICACION.md §6.
+1. **Los anuncios del juego** están hechos y apagados. Las compras van encendidas en la versión de las tiendas: PUBLICACION.md §6.
 2. **iOS**: el código está, pero hay que compilarlo y probarlo en una Mac.
 3. **Desafíos nuevos.** Los juegos de la primera versión (memoria, secuencias, diferencias, 2048, cálculo, sopa de letras y la
    guía del cubo) y su sección Enfoque salieron de la app. Con sus motores, sus pruebas y los guiones que hacían sus sonidos y

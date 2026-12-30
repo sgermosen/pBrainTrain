@@ -27,7 +27,7 @@
 		<!-- It can never change (see BtCheckManifest). -->
 		<ApplicationId>com.sgrysoft.chispasmentales</ApplicationId>
 
-		<ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.3.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
 		<!-- 15.4 is the first iOS whose web view has what the game needs (see WebEngine), and the oldest that the SDK of the ads takes. -->
@@ -63,7 +63,7 @@
 		<BtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</BtPlatform>
 		<GameDemo Condition="'$(GameDemo)' == ''">false</GameDemo>
 		<GameMoney Condition="'$(GameMoney)' == ''">false</GameMoney>
-		<PrivacyUrl Condition="'$(PrivacyUrl)' == ''">https://sgermosen.com/chispas-mentales/privacidad/</PrivacyUrl>
+		<PrivacyUrl Condition="'$(PrivacyUrl)' == ''">https://jsmentales.com/privacidad-chispas-mentales/</PrivacyUrl>
 	</PropertyGroup>
 
 	<!--

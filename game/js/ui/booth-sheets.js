@@ -114,6 +114,8 @@ export const yours = (product) => (PACK[product] ? `tus ${number(PACK[product])}
  */
 export function boothSheet(root, { booth, look, onHelp, onBuy, onRestore, onFunding }) {
   let busy = false;
+  // With only ads there is nothing to recover, and with only purchases the ticket spares nobody a video.
+  const { ads, shop } = booth.funding;
   const purse = h('p', { class: 'booth-purse' });
   const news = h('p', { class: 'booth-news', role: 'status', tabindex: '-1' });
   const list = h('div', { class: 'offers' });
@@ -133,7 +135,7 @@ export function boothSheet(root, { booth, look, onHelp, onBuy, onRestore, onFund
       ...Object.entries(PACK).filter(([id]) => priceOf(id)).map(([id, coins]) => offer({ art: svg(coin(), box(26, 26)), name: `${number(coins)} monedas`, price: priceOf(id) }, () => buy(id))),
       player.ticket ? h('div', { class: 'offer wide mine' }, h('span', { class: 'offer-art', svg: svg(golden(), box(34, 26)) }), h('span', {}, h('b', {}, 'Boleto dorado'), h('small', {}, 'Ya lo tienes.')))
         : priceOf('golden_ticket') ? offer({ art: svg(loco('happy', 'dorada'), { x: -4, y: -84, w: 122, h: 88 }), name: 'Boleto dorado', price: priceOf('golden_ticket'), wide: true,
-          hint: 'Tus tres ayudas de cada día, monedas o carbón, sin ver anuncios. Y la locomotora dorada. Se paga una sola vez.' }, () => buy('golden_ticket')) : null,
+          hint: `${ads ? 'Tus tres ayudas de cada día, monedas o carbón, sin ver anuncios' : 'Tres ayudas cada día, monedas o carbón'}. Y la locomotora dorada. Se paga una sola vez.` }, () => buy('golden_ticket')) : null,
     ].filter(Boolean));
   };
   /** One thing at a time, and nothing can be pressed twice. How it ended is said, and the focus goes there. @param act tells what to say */
@@ -158,8 +160,6 @@ export function boothSheet(root, { booth, look, onHelp, onBuy, onRestore, onFund
   const buy = async (id) => { const end = await onBuy(id); return end === 'done' ? THANKS[id] ?? '¡Gracias! Ya son tuyas.' : ENDS[end]; };
   const restore = async () => { const found = await onRestore(); return ENDS[found === null ? 'lost' : found ? 'back' : 'none']; };
   draw();
-  // The day that there are only ads there is nothing to recover.
-  const { shop } = booth.funding;
   const opened = dialog(root, { cls: 'train booth', title: 'Taquilla' }, (done, title) => [
     h('div', { class: 'sheet-roll' }, title, purse, news, list, h('p', { class: 'small' }, `Nada de esto hace falta para avanzar.${shop ? ' El boleto dorado se recupera en otro teléfono con la misma cuenta de la tienda; las monedas, no.' : ''}`),
       shop ? quiet('Recuperar mis compras', () => run(restore)) : null, quiet(FUNDING, () => done(onFunding))),

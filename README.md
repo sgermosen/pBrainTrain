@@ -1,6 +1,6 @@
 # Chispas Mentales
 
-Un juego de preguntas en español para toda la familia. Tu tren se mueve con lo que sabes: cada acierto engancha un vagón, y con el pedido completo llegas a la estación. Cada respuesta trae su porqué, y lo que fallas vuelve otro día, hasta que lo ganas. Se juega sin conexión.
+Un juego de preguntas en español. Tu tren se mueve con lo que sabes: cada acierto engancha un vagón, y con el pedido completo llegas a la estación. Cada respuesta trae su porqué, y lo que fallas vuelve otro día, hasta que lo ganas. Se juega sin conexión.
 
 ```bash
 node game/dev/serve.mjs     # y abre http://localhost:5180 (solo hace falta Node 22)

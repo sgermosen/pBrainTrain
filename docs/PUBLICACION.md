@@ -14,14 +14,17 @@
 ### Para publicar el juego en Google Play
 
 - [x] Nombre e identificador: «Chispas Mentales», `com.sgrysoft.chispasmentales`. El identificador ya no se puede cambiar
-- [ ] La llave de firma creada y **respaldada en dos sitios** (sección 2.2)
+- [x] La llave de firma creada (sección 2.2)
+- [ ] La llave **respaldada en dos sitios** (sección 2.2)
 - [ ] La versión hecha con `tools/release`, y su actualización ensayada (sección 2.3)
-- [ ] La política de privacidad publicada en su dirección (sección 2.4)
-- [ ] La ficha llena, con «Contiene anuncios»: **No** (sección 2.5)
+- [x] La política de privacidad publicada en su dirección (sección 2.4)
+- [x] La app creada en Play Console y sus declaraciones guardadas, con «Contiene anuncios»: **No** (sección 2.5)
+- [ ] La ficha llena, con sus imágenes (sección 2.5)
 - [ ] **La llave entregada a Google antes del primer lanzamiento** (sección 2.6)
+- [ ] Los tres productos creados: Google no deja hasta que se sube un paquete con el permiso de cobro (sección 2.9)
 - [ ] La actualización probada en un teléfono que tenga el APK enviado a mano (sección 2.7)
 
-### Para encender los anuncios y las compras del juego
+### Para encender los anuncios del juego
 
 - [ ] La sección 6, en orden, con la política de privacidad y las respuestas de la ficha revisadas por un abogado
 
@@ -280,7 +283,7 @@ lo que mira, lo que la detiene y cómo se ensaya la actualización antes de entr
 ### 2.4 La política de privacidad
 
 Google la pide en la ficha y dentro del juego, y tiene que estar en su dirección antes de mandar la versión a revisión:
-`https://sgermosen.com/chispas-mentales/privacidad/`. Qué dice, y cuándo hay que cambiarla, está en `PRIVACIDAD.md`.
+`https://jsmentales.com/privacidad-chispas-mentales/`. Qué dice, y cuándo hay que cambiarla, está en `PRIVACIDAD.md`.
 
 ### 2.5 Crear la app y su ficha
 
@@ -290,13 +293,13 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
 
    | Tarea | Respuesta de la primera versión |
    |---|---|
-   | Política de privacidad | `https://sgermosen.com/chispas-mentales/privacidad/` |
-   | Acceso a la app | Todas las funciones están disponibles sin restricciones de acceso |
+   | Política de privacidad | `https://jsmentales.com/privacidad-chispas-mentales/` |
+   | Detalles de acceso | **No**: nada pide cuenta. Decir «Sí» obliga a declarar que Google ve gratis también lo que se paga |
    | Creación de cuentas | Mi app no permite que los usuarios creen una cuenta |
-   | Eliminación de datos | `https://sgermosen.com/chispas-mentales/privacidad/#borrar` |
+   | Eliminación de datos | `https://jsmentales.com/privacidad-chispas-mentales/#borrar` |
    | Anuncios | **No** |
-   | Clasificación de contenido | Cuestionario de juego, y a todo **No**: sin violencia, sin sustos, sin apuestas, sin chat. En Europa puede salir 7 en vez de 3, porque el juego premia volver cada día |
-   | Público objetivo | 9 a 12, 13 a 15, 16 a 17 y 18 o más. Al incluir niños se aplica la política de familias |
+   | Clasificación de contenido | Cuestionario de juego. Las preguntas nombran guerras, vino y puros, y eso se dice: violencia contra personas, solo «se hace referencia»; alcohol y tabaco, «referencia» y «casi nunca». Compras digitales, **Sí**; nada al azar por dinero. Lo demás, **No**. Sale 3+ en América Latina, «Todos» en Estados Unidos y PEGI 3 |
+   | Público objetivo | 13 a 15, 16 a 17 y 18 o más. Sin menores de 13 no se aplica la política de familias, y entonces la ficha no puede parecer de una app infantil |
    | Seguridad de los datos | No recopila ni comparte ningún dato |
    | ID de publicidad | **No** |
    | Apps de salud, funciones financieras y programa gubernamental | **No** |
@@ -319,7 +322,7 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      > • Se juega sin conexión y sin crear una cuenta.
      > • Sin esperar vidas: si pierdes, sales otra vez cuando quieras.
      >
-     > Para toda la familia. No tiene anuncios ni compras: se financia con fondos personales de su creador.
+     > No tiene anuncios. Las compras son opcionales, y ninguna hace falta para avanzar.
 
      No se promete memoria, inteligencia ni atención: no está probado, y en Estados Unidos multaron a otro juego por decirlo.
      Tampoco se habla de donar, ni aquí ni en la página de privacidad: la [norma de pagos](https://support.google.com/googleplay/android-developer/answer/9858738)
@@ -358,7 +361,7 @@ Se hace una vez, al subir la primera versión. Después de lanzarla en producci�
 2. Añade tu correo en **Verificadores**, abre el enlace de participación en un teléfono **que tenga el APK enviado a mano** y
    algo jugado, y toca **Actualizar**. Tiene que seguir el mismo avance. No necesita revisión de Google: sale en minutos.
 3. **Producción → Crear nueva versión → Añadir de la biblioteca**, la misma. Escoge los países, revisa y lanza. La revisión
-   puede tardar unos días, y con niños en el público, algo más.
+   puede tardar unos días. Con la **publicación administrada** encendida, lo aprobado espera hasta que se pulse publicar.
 4. Si Google pide antes una prueba cerrada (12 personas durante 14 días), es porque la cuenta es personal y se creó después
    del 13 de noviembre de 2023.
 
@@ -373,8 +376,8 @@ versión anterior.
 
 ### 2.9 Los productos del juego
 
-Se crean solo cuando se vaya a encender `GameMoney` (sección 6), en Play Console → Monetizar →
-Productos → Productos únicos, con estos identificadores exactos. No van en `appsettings.json`: los entrega el propio
+La versión de las tiendas vende desde la 1.3.0 (`GameMoney`, sección 6). Se crean en Play Console → Monetizar →
+Productos → Productos únicos, cuando ya se subió un paquete con el permiso de cobro, y con estos identificadores exactos. No van en `appsettings.json`: los entrega el propio
 juego, sin servidor.
 
 | ID | Nombre | Precio para empezar | Google Play | App Store |
@@ -429,9 +432,9 @@ dotnet publish -f net10.0-ios -c Release \
    preguntas y puede subir la edad a 13: lee su definición. El juego de hoy no tiene ligas ni clasificaciones entre
    personas.
 4. **No la pongas en la categoría Niños:** ahí no se permiten anuncios de terceros, y el juego los traerá para mayores de 13.
-5. **Privacidad:** «No se recogen datos», mientras el juego no tenga anuncios ni compras. La dirección de la política es
-   obligatoria.
-6. **Compras:** ninguna en la primera versión. Cuando se vaya a encender `GameMoney`, los tres productos de la sección
+5. **Privacidad:** «No se recogen datos», mientras el juego no tenga anuncios: lo que hace falta para cobrar lo recoge la
+   tienda. La dirección de la política es obligatoria.
+6. **Compras:** los tres productos de la sección
    2.9: las monedas como *Consumable* y el boleto dorado como *Non-Consumable*. Apple exige que lo comprado para siempre
    se pueda recuperar, y el juego trae ese botón.
 
@@ -513,7 +516,8 @@ Las de las tiendas quedan en `docs/store-assets/`. Los renders de `docs/renders/
 
 ## 6. Anuncios y compras del juego
 
-El juego trae sus videos con premio y sus compras, **apagados**. Se encienden al compilar:
+El juego trae sus videos con premio y sus compras. Se encienden al compilar, y la versión de las tiendas lleva **solo las
+compras**:
 
 | `-p:GameMoney=` | Qué enciende |
 |---|---|
@@ -535,7 +539,8 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
 ### 6.2 Encenderlo, en orden
 
 1. Los tres productos de la sección 2.9.
-2. Los videos, cuando la app ya esté publicada:
+2. Los videos, cuando la app ya esté publicada. Antes se comprueba que la cuenta puede entrar en AdMob, que es la red que la
+   app trae hoy:
    1. En https://admob.google.com registra la app, enlázala con su ficha y copia el **App ID** (`ca-app-pub-XXXX~YYYY`).
       **No** la marques entera como dirigida a niños: cada petición ya dice si quien va a ver el anuncio es adolescente o
       adulto, y a un niño no se le pide ninguno.
@@ -554,7 +559,8 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
    ```
 
    Van en `properties` de `tools/release/release.json`, que es de donde `build.mjs` toma las opciones de una versión. Ese
-   archivo también lista los permisos que la app puede llevar: las compras añaden uno, y los anuncios, varios.
+   archivo también lista los permisos que la app puede llevar: las compras añaden dos (`com.android.vending.BILLING` y
+   `ACCESS_NETWORK_STATE`), y los anuncios, varios.
 4. Prueba las compras con una cuenta de prueba de la tienda: comprar; cerrar la app a mitad de una compra y abrirla otra
    vez; un pago pendiente; recuperar el boleto dorado en otro teléfono. Prueba los videos en Debug y **sin** pasar
    identificadores, que así salen los de prueba de Google: ver uno entero y dejar otro a la mitad. Con los tuyos son
