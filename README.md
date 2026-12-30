@@ -44,9 +44,14 @@ dotnet test legacy/backend
 node --test legacy/backend/tests/portal/order.test.js   # página de pagos
 ```
 
-## Con qué se paga
+## De qué vive
 
-Con fondos personales de su creador: no muestra anuncios ni vende nada.
+La app vende monedas y un boleto dorado, y nada de eso hace falta para avanzar. No tiene anuncios.
+
+## Licencia
+
+[Apache 2.0](LICENSE). Puedes usar el código como quieras, también para vender, si conservas el archivo [NOTICE](NOTICE), que
+dice de quién es. Lo que el proyecto usa de otros, con sus licencias, está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## La primera versión
 
