@@ -336,11 +336,12 @@ Google la pide en la ficha y dentro del juego, y tiene que estar en su direcció
      `-p:ContributeUrl=https://…`, que no se sube a Google Play.
    - *Imágenes*, todas en `docs/store-assets/`: `icon-512.png`, `feature-1024x500.png` y las ocho de `phone/`, en orden
      (sección 5).
-4. **Países:** casi todo el mundo, con Europa. Fuera quedan cinco, hasta que la app tenga lo que piden: Estados Unidos y
-   Brasil, que la app le pida a la tienda la edad de quien juega
-   ([Texas ya; California y Brasil, desde enero de 2027](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections));
-   Japón, [el nombre, el teléfono y la dirección de quien vende](https://support.google.com/googleplay/android-developer/answer/6223646);
-   China y Vietnam, una licencia para publicar juegos. A quien ya tiene el APK con una cuenta de Google de uno de esos cinco,
+4. **Países:** casi todo el mundo, con Europa. Estados Unidos y Brasil, desde la 1.4.0: allí la app tiene que pedirle a la
+   tienda la edad de quien juega
+   ([Texas ya; California y Brasil, desde enero de 2027](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections)),
+   y esa es la primera que lo hace (sección 6.3). Fuera quedan tres, hasta que tengan lo que piden: Japón,
+   [el nombre, el teléfono y la dirección de quien vende](https://support.google.com/googleplay/android-developer/answer/6223646);
+   China y Vietnam, una licencia para publicar juegos. A quien ya tiene el APK con una cuenta de Google de uno de esos tres,
    Play no se lo actualiza: solo actualiza lo que está disponible en el país de la cuenta.
 5. **Comerciante:** se contesta para toda la cuenta, antes del 1 de febrero de 2027. Con compras y en Europa,
    [la respuesta es «sí»](https://support.google.com/googleplay/android-developer/answer/17594752). Pide un teléfono, que se
@@ -412,6 +413,10 @@ Cada uno lleva su descripción, que Google pide de 50 caracteres o más, y su di
 - *300 monedas:* «300 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
 - *1,000 monedas:* «1,000 monedas del juego. Úsalas en comodines, colores para tu locomotora o carbón para seguir un viaje.»
 - *Boleto dorado:* «Tres ayudas cada día, monedas o carbón, y la locomotora dorada para tu tren. Se paga una sola vez.»
+
+La **clasificación por edad** de los tres es 13+, la del juego. Se pone en «Editar detalles del producto único» → «Impuestos,
+cumplimiento y programas», y Google se la enseña a los padres en los estados de Estados Unidos
+[cuya ley la pide](https://support.google.com/googleplay/android-developer/answer/16569691).
 
 La [tarifa del 15 %](https://support.google.com/googleplay/android-developer/answer/10632485) de Google se pide aparte, en
 «Cuentas de desarrollador asociadas», y solo cuenta desde ese día. Esta cuenta ya la tiene.
@@ -602,6 +607,12 @@ anuncios, y con `true` el juego solo vende. Qué da cada cosa está en `game/REA
 - **A quién.** La biblioteca de anuncios no arranca hasta que el jugador dice que tiene 13 años o más. A la tienda sí se
   le piden antes los precios y lo que quedó por entregar; por quien dijo que tiene menos de 13, ni eso. Los anuncios nunca
   son personalizados y llevan siempre la clasificación G. De 13 a 17 van con la marca de menor de la edad de consentimiento.
+- **La edad que sabe la tienda.** Donde la ley obliga a Google Play a decírsela a las apps, el juego se la pregunta cada vez
+  que abre ([Play Age Signals](https://developer.android.com/google/play/age-signals/overview)). Solo vende si la tienda dice
+  que tiene 13 años o más: si dice menos, si todavía no la ha comprobado o si no contesta, no se ofrece nada, y lo que ya se
+  pagó se entrega igual. En los demás lugares ni la pide, porque a la persona le saldría una pregunta, y vale lo que ella
+  misma le dijo al juego. Las condiciones de Google prohíben usarla para anuncios o estadísticas: el juego no la guarda ni la
+  manda a ningún sitio.
 - **Lo pagado llega.** El juego solo entrega lo que la tienda dice que está cobrado, y la compra se cierra cuando el
   progreso ya está guardado en el teléfono. Si algo falla en medio, el juego la recibe otra vez la próxima vez que abre.
   Google devuelve el dinero de lo que pasa tres días sin cerrarse.

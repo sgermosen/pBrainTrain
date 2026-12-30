@@ -31,12 +31,16 @@ internal static class Money
 #elif GAME_SHOP
         services.AddSingleton<IPlatformPurchaser, StorePurchaser>();
 #endif
+#if ANDROID
+        services.AddSingleton<IStoreAges, PlayAges>();
+#endif
 
         services.AddSingleton(sp => new GameBooth(
             sp.GetService<IPlatformPurchaser>(),
             sp.GetRequiredService<IAdService>(),
             sp.GetRequiredService<ProgressKeeper>(),
             sp.GetRequiredService<IAppPreferences>(),
-            MainThread.BeginInvokeOnMainThread));
+            MainThread.BeginInvokeOnMainThread,
+            ages: sp.GetService<IStoreAges>()));
     }
 }

@@ -13,9 +13,14 @@ namespace BrainTrain.App.Core.Host;
 /// <param name="store">null in an app whose game has videos and sells nothing.</param>
 /// <param name="prefs">Keeps what a video owes, apart from the progress: only a page writes there.</param>
 /// <param name="onUi">Runs an action on the UI thread, which owns everything here and asks the store and the ads.</param>
+/// <param name="ages">null where the store has no age to tell.</param>
 public sealed class GameBooth(
-    IPlatformPurchaser? store, IAdService ads, ProgressKeeper progress, IAppPreferences prefs, Action<Action> onUi, TimeProvider? clock = null)
+    IPlatformPurchaser? store, IAdService ads, ProgressKeeper progress, IAppPreferences prefs, Action<Action> onUi, TimeProvider? clock = null,
+    IStoreAges? ages = null)
 {
+    /// <summary>Whoever is younger is offered nothing. The page has the same age, for what the player says (AGES, in game/js/engine/world.js).</summary>
+    public const int YoungestBuyer = 13;
+
     /// <summary>From the touch of the player to the first image of the video.</summary>
     public static readonly TimeSpan VideoPatience = TimeSpan.FromSeconds(15);
 
@@ -72,7 +77,7 @@ public sealed class GameBooth(
     /// <returns>What has to hear every <see cref="PageMessage.Money"/> and every <see cref="PageMessage.Save"/> of that page, on the UI thread.</returns>
     public Action<PageMessage> Enter(Action<string> say)
     {
-        var page = _page = new Visit(say);
+        var page = _page = new Visit(say) { Open = ages is null };
         return message =>
         {
             if (page == _page)
@@ -100,9 +105,10 @@ public sealed class GameBooth(
                 break;
             case PageMessage.Age age:
                 page.Audience = age.Audience;
-                ads.PrepareVideo(age.Audience);
+                if (page.Open)
+                    ads.PrepareVideo(age.Audience);
                 break;
-            case PageMessage.Video when page is { Stock: not null, Audience: { } audience }:
+            case PageMessage.Video when page is { Stock: not null, Open: true, Audience: { } audience }:
                 if (MustStart(ref _watching, page))
                     _ = WatchAsync(audience);
                 break;
@@ -113,7 +119,7 @@ public sealed class GameBooth(
                 _watching = null;
                 _hurry!.Cancel();
                 break;
-            case PageMessage.Buy buy when page.Audience is not null && page.Sells(buy.Product) && (_buying is null || buy.Product == _product):
+            case PageMessage.Buy buy when page is { Open: true, Audience: not null } && page.Sells(buy.Product) && (_buying is null || buy.Product == _product):
                 if (MustStart(ref _buying, page))
                     _ = BuyAsync(_product = buy.Product);
                 break;
@@ -145,7 +151,10 @@ public sealed class GameBooth(
         return free;
     }
 
-    /// <summary>What is on sale, and then what is still open or owned. A stock that comes meanwhile is answered next.</summary>
+    /// <summary>
+    /// What is on sale, and then what is still open or owned: what is paid is theirs, whatever the store says of their age.
+    /// A stock that comes meanwhile is answered next.
+    /// </summary>
     private async Task AskStoreAsync()
     {
         _asking = true;
@@ -154,20 +163,44 @@ public sealed class GameBooth(
             _askAgain = false;
             string[] products = [.. stock.Many, .. stock.Once];
 
-            var prices = await AnswerAsync(StorePatience, async (store, ct) => await store.GetLocalizedPricesAsync(products, ct));
-            await Ui;
-            if (prices is not null)
-                foreach (var (product, price) in prices)
-                    _prices[product] = price;
-            var priced = products.Where(_prices.ContainsKey).Select(product => (product, _prices[product])).ToList();
-            if (ads.RewardedEnabled || priced.Count > 0)
-                Tell(page, HostMessage.Booth(ads.RewardedEnabled, priced));
+            if (ages is not null)
+            {
+                page.Open = await IsOldEnoughAsync(ages);
+                if (page is { Open: true, Audience: { } audience })
+                    ads.PrepareVideo(audience);
+            }
+            if (page.Open)
+            {
+                var prices = await AnswerAsync(StorePatience, async (store, ct) => await store.GetLocalizedPricesAsync(products, ct));
+                await Ui;
+                if (prices is not null)
+                    foreach (var (product, price) in prices)
+                        _prices[product] = price;
+                var priced = products.Where(_prices.ContainsKey).Select(product => (product, _prices[product])).ToList();
+                if (ads.RewardedEnabled || priced.Count > 0)
+                    Tell(page, HostMessage.Booth(ads.RewardedEnabled, priced));
+            }
 
             var purchases = await PurchasesAsync(restore: false);
             await Ui;
             Offer(page, purchases ?? []);
         }
         _asking = false;
+    }
+
+    /// <summary>
+    /// Where the law makes the store tell the age, it has to say that they are old enough. Anywhere else, and with a store
+    /// that does not know how to answer, the game goes by what the player says when it asks them.
+    /// </summary>
+    private async Task<bool> IsOldEnoughAsync(IStoreAges ages)
+    {
+        var mustTell = await AnswerAsync(StorePatience, ages.MustTellAsync);
+        await Ui;
+        if (!mustTell)
+            return true;
+        var atLeast = await AnswerAsync(StorePatience, ages.GetAtLeastAsync);
+        await Ui;
+        return atLeast >= YoungestBuyer;
     }
 
     private async Task BuyAsync(string product)
@@ -309,14 +342,15 @@ public sealed class GameBooth(
         AnswerAsync(restore ? RestorePatience : StorePatience, async (store, ct) => await store.GetPurchasesAsync(restore, ct));
 
     /// <returns>What the store answers; <c>default</c> if there is none, it fails or it takes too long.</returns>
-    private async Task<T?> AnswerAsync<T>(TimeSpan patience, Func<IPlatformPurchaser, CancellationToken, Task<T>> ask)
+    private Task<T?> AnswerAsync<T>(TimeSpan patience, Func<IPlatformPurchaser, CancellationToken, Task<T>> ask) =>
+        store is null ? Task.FromResult<T?>(default) : AnswerAsync(patience, ct => ask(store, ct));
+
+    private async Task<T?> AnswerAsync<T>(TimeSpan patience, Func<CancellationToken, Task<T>> ask)
     {
-        if (store is null)
-            return default;
         using var hurry = new CancellationTokenSource(patience, _clock);
         try
         {
-            return await ask(store, hurry.Token).WaitAsync(hurry.Token);
+            return await ask(hurry.Token).WaitAsync(hurry.Token);
         }
         catch (Exception e)
         {
@@ -348,6 +382,9 @@ public sealed class GameBooth(
 
         /// <summary>null until the player says how old they are. Nothing is shown nor sold before that.</summary>
         public AdAudience? Audience { get; set; }
+
+        /// <summary>The store has nothing against offering them something. With a store that tells ages, false until it answers.</summary>
+        public bool Open { get; set; }
 
         /// <summary>The last copy of the progress that it has handed over.</summary>
         public string Saved { get; set; } = "";

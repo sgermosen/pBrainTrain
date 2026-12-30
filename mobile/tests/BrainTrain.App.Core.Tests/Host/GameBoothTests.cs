@@ -92,6 +92,32 @@ public class GameBoothTests : ProgressFolder
         public void Break(Exception error) => _screen.SetException(error);
     }
 
+    /// <summary>A store that knows how old the player is, in a place where the law makes it tell.</summary>
+    private sealed class Ages : IStoreAges
+    {
+        public bool Law { get; set; } = true;
+        public int? AtLeast { get; set; }
+        public List<string> Asked { get; } = [];
+
+        /// <summary>What it does instead of answering whether there is a law, and instead of telling the age.</summary>
+        public Func<Task>? Trouble { get; set; }
+        public Func<Task>? TroubleTelling { get; set; }
+
+        public async Task<bool> MustTellAsync(CancellationToken ct = default)
+        {
+            Asked.Add("law");
+            if (Trouble is not null) await Trouble();
+            return Law;
+        }
+
+        public async Task<int?> GetAtLeastAsync(CancellationToken ct = default)
+        {
+            Asked.Add("age");
+            if (TroubleTelling is not null) await TroubleTelling();
+            return AtLeast;
+        }
+    }
+
     private static PlatformPurchase Purchase(string product, string receipt, bool pending = false) =>
         new(receipt, $"token of {receipt}") { ProductId = product, IsPending = pending };
 
@@ -118,9 +144,9 @@ public class GameBoothTests : ProgressFolder
     }
 
     [MemberNotNull(nameof(_booth))]
-    private void StartApp()
+    private void StartApp(IStoreAges? ages = null)
     {
-        _booth = new GameBooth(_store, _ads, _progress, _prefs, _onUi, _clock);
+        _booth = new GameBooth(_store, _ads, _progress, _prefs, _onUi, _clock, ages);
         OpenPage();
     }
 
@@ -314,6 +340,104 @@ public class GameBoothTests : ProgressFolder
         Assert.Empty(_phone.Told);
         Say(Stock);
         Until(() => _phone.Told.Count == 1);
+    }
+
+    // ---------- The age that the store knows ----------
+
+    /// <summary>Under 13, or a store that has to tell the age and does not. That the player says that they are an adult changes nothing.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(12)]
+    [InlineData(null)]
+    public void Where_the_law_makes_the_store_tell_the_age_a_child_is_offered_nothing(int? atLeast)
+    {
+        StartApp(new Ages { AtLeast = atLeast });
+        _store.WillCharge("r1");
+        Say(Stock, Adult);
+        Until(() => _store.Asked.Contains("purchases"));
+        Say(Buy("coins_300"), Video);
+        Hears(HostMessage.Sold("coins_300", "failed"), HostMessage.Video("none"));
+        Assert.Equal(["purchases"], _store.Asked);
+        Assert.Empty(_store.Purchases);
+        Assert.Empty(_ads.Asked);
+    }
+
+    [Theory]
+    [InlineData(13)]
+    [InlineData(18)]
+    public void And_to_whoever_is_old_enough_it_sells(int atLeast)
+    {
+        StartApp(new Ages { AtLeast = atLeast });
+        Say(Stock, Adult);
+        Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
+        _store.WillCharge("r1");
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Bought("coins_300", "r1"), HostMessage.Sold("coins_300", "done"));
+        Assert.Equal(["prepare Adult"], _ads.Asked);
+    }
+
+    /// <summary>The store would put a question on the screen of somebody whom no law asks.</summary>
+    [Fact]
+    public void Where_there_is_no_such_law_nobody_asks_the_store_for_the_age()
+    {
+        var ages = new Ages { Law = false, AtLeast = 0 };
+        StartApp(ages);
+        Say(Stock);
+        Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
+        Assert.Equal(["law"], ages.Asked);
+    }
+
+    /// <summary>A phone without Google Play, one whose Google Play is old, the app that was installed by hand: there it goes by what the player says.</summary>
+    [Fact]
+    public void A_store_that_knows_nothing_of_ages_sells_as_always()
+    {
+        var ages = new Ages { Trouble = () => throw new InvalidOperationException("APP_NOT_OWNED") };
+        StartApp(ages);
+        Say(Stock);
+        Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
+
+        ages.Trouble = () => new TaskCompletionSource().Task;
+        OpenPage();
+        Say(Stock);
+        Assert.Empty(_phone.Told);
+        _clock.Advance(GameBooth.StorePatience);
+        Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
+        Assert.Equal(["law", "law"], ages.Asked);
+    }
+
+    [Fact]
+    public void Nothing_is_offered_until_the_store_tells_the_age_and_the_next_page_asks_again()
+    {
+        var telling = new TaskCompletionSource();
+        var ages = new Ages { AtLeast = 18, TroubleTelling = () => telling.Task };
+        StartApp(ages);
+        _store.WillCharge("r1");
+        Say(Stock, Adult);
+        Until(() => ages.Asked.Contains("age"));
+        Say(Buy("coins_300"));
+        Hears(HostMessage.Sold("coins_300", "failed"));
+        telling.SetException(new InvalidOperationException("no network"));
+        Until(() => _store.Asked.Contains("purchases"));
+        Assert.Empty(_phone.Told);
+        Assert.Empty(_ads.Asked);
+
+        ages.TroubleTelling = null;
+        OpenPage();
+        Say(Stock);
+        Hears(Booth(true, ("coins_300", "US$0.99"), ("coins_1000", "US$2.99"), ("golden_ticket", "RD$ 180.00")));
+    }
+
+    [Fact]
+    public void What_is_paid_already_is_given_whatever_the_store_says_of_the_age()
+    {
+        _store.Charge("golden_ticket", "r1");
+        StartApp(new Ages { AtLeast = 0 });
+        Say(Stock);
+        Hears(HostMessage.Bought("golden_ticket", "r1"));
+        Save("r1");
+        Say(Granted("r1"));
+        Until(() => _store.Done.Count > 0);
+        Assert.Equal(["acknowledge r1"], _store.Done);
     }
 
     // ---------- Buying ----------
