@@ -24,7 +24,7 @@
 - [x] Los tres productos creados: Google no deja hasta que se sube un paquete con el permiso de cobro (sección 2.9)
 - [ ] La actualización probada en un teléfono que tenga el APK enviado a mano (sección 2.7)
 - [ ] Una compra de prueba, en ese mismo teléfono (sección 2.7)
-- [ ] La dirección del perfil de pagos, revisada antes de publicar: con compras, la ficha la enseña entera (sección 2.7)
+- [x] Publicada: la 1.4.0, el 31 de diciembre de 2026, en https://play.google.com/store/apps/details?id=com.sgrysoft.chispasmentales
 - [ ] La condición de comerciante, declarada antes del 1 de febrero de 2027 (sección 2.5)
 
 ### Para encender los anuncios del juego

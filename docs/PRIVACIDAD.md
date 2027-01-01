@@ -6,16 +6,9 @@ desde «Mi tren» → «¿De qué vive este juego?». Las versiones 1.0 a 1.2, q
 https://sgermosen.com/chispas-mentales/privacidad/.
 
 Lo que dice es verdad mientras la app sea la de hoy: sin cuentas, sin servidor, sin anuncios y con compras que cobra la
-tienda. **Si una versión cambia eso, primero cambia la página.**
-
-## Lo que hay que añadir antes de publicar la 1.4.0
-
-Esa versión le pregunta la edad a la tienda (sección 6.3 de `PUBLICACION.md`). La página lo dice antes, en «Por qué pregunta
-cuándo naciste» y en «Menores de 13 años»:
-
-- En algunos lugares, como Texas, California y Brasil, la ley obliga a Google Play a decirles a las aplicaciones qué edad
-  aproximada tiene quien las usa. Ahí el juego se la pregunta cada vez que abre, y solo para no venderle nada a un menor de
-  13 años. No la guarda ni se la manda a nadie. Si Google Play no la dice, tampoco vende nada.
+tienda. **Si una versión cambia eso, primero cambia la página.** Así se hizo con la 1.4.0,
+que le pregunta la edad a la tienda donde la ley obliga (sección 6.3 de `PUBLICACION.md`): la página lo dice desde el 31 de
+diciembre de 2026.
 
 ## Lo que hay que añadir el día que haya anuncios
 

@@ -12,7 +12,7 @@ Cada acierto engancha un vagón. Cada fallo se lo lleva un rival. Cada respuesta
 [![Licencia Apache 2.0](https://img.shields.io/badge/licencia-Apache_2.0-5B3FD6)](LICENSE)
 ![Dependencias del juego: 0](https://img.shields.io/badge/dependencias_del_juego-0-FFB21E)
 ![.NET MAUI](https://img.shields.io/badge/app-.NET_MAUI-512BD4?logo=dotnet&logoColor=white)
-![Google Play: muy pronto](https://img.shields.io/badge/Google_Play-muy_pronto-E8447F)
+[![Google Play: descárgalo](https://img.shields.io/badge/Google_Play-desc%C3%A1rgalo-E8447F?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.sgrysoft.chispasmentales)
 
 [Cómo se juega](#cómo-se-juega) · [Los rivales](#quién-se-lleva-tus-vagones) · [Pruébalo](#pruébalo-en-un-minuto) · [Por dentro](#por-dentro) · [Colabora](#colabora) · [Licencia](#licencia) · [English](#in-english)
 
@@ -67,7 +67,9 @@ Cuando fallas, un rival carga con el vagón. Según cuál sea, sabes por qué fa
 
 ## Pruébalo en un minuto
 
-Solo hace falta [Node 22](https://nodejs.org). No hay que instalar nada más.
+**En tu teléfono:** está en [Google Play](https://play.google.com/store/apps/details?id=com.sgrysoft.chispasmentales), gratis, con las preguntas de verdad y compras opcionales. Funciona desde Android 7.
+
+**En tu computadora, con el código:** solo hace falta [Node 22](https://nodejs.org). No hay que instalar nada más.
 
 ```bash
 git clone https://github.com/sgermosen/pBrainTrain.git
@@ -156,7 +158,7 @@ Este repositorio nació en junio de 2018 como **pBrainTrain**, con Xamarin.Forms
 
 **Chispas Mentales** ("Brain Sparks") is a trivia game in Spanish about a train that runs on what you know. The game is plain HTML, CSS and JavaScript, with no dependencies, no build step and no image or audio files; a .NET MAUI app carries it to the phone. Code, comments and tests are in English, so you can find your way around without speaking Spanish.
 
-Run `node game/dev/serve.mjs` and open http://localhost:5180. It is Apache 2.0: do what you like with the code and keep the [NOTICE](NOTICE), which says who made it.
+The game is on [Google Play](https://play.google.com/store/apps/details?id=com.sgrysoft.chispasmentales), in Spanish only for now. To try the code, run `node game/dev/serve.mjs` and open http://localhost:5180. It is Apache 2.0: do what you like with the code and keep the [NOTICE](NOTICE), which says who made it.
 
 <div align="center">
 <br>
